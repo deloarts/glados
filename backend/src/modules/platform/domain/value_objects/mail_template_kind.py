@@ -27,3 +27,4 @@ class MailTemplateKind(StrValueEnum):
     DISK_SPACE_WARNING = "disk_space_warning"
     SUPPLIER_LINES_TO_SETTLE = "supplier_lines_to_settle"
     MEETING_NOTES = "meeting_notes"
+    PROMISE_DIGEST = "promise_digest"

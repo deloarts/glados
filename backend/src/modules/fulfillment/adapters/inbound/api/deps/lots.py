@@ -44,6 +44,7 @@ from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_production_order_interruption_repo,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_production_order_repo
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_promise_status_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_source_item_allocation_repo,
 )
@@ -152,6 +153,9 @@ from src.modules.fulfillment.ports.outbound.repositories.production_order_interr
 )
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     IProductionOrderRepository,
+)
+from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
+    IPromiseStatusRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.source_item_demand_repository import (
     ISourceItemAllocationRepository,
@@ -291,8 +295,15 @@ def get_lot_use_case(
     repos: SchedulingRepos = Depends(get_scheduling_repos),
     machine_repo: IProductionMachineRepository = Depends(get_production_machine_repo),
     pool_repo: IMachinePoolRepository = Depends(get_machine_pool_repo),
+    promise_repo: IPromiseStatusRepository = Depends(get_promise_status_repo),
 ) -> GetLot:
-    return GetLot(lot_repo=lot_repo, repos=repos, machine_repo=machine_repo, pool_repo=pool_repo)
+    return GetLot(
+        lot_repo=lot_repo,
+        repos=repos,
+        machine_repo=machine_repo,
+        pool_repo=pool_repo,
+        promise_repo=promise_repo,
+    )
 
 
 def get_lots_use_case(
@@ -301,6 +312,7 @@ def get_lots_use_case(
     machine_repo: IProductionMachineRepository = Depends(get_production_machine_repo),
     pool_repo: IMachinePoolRepository = Depends(get_machine_pool_repo),
     settings_repo: IFulfillmentSettingsRepository = Depends(get_fulfillment_settings_repo),
+    promise_repo: IPromiseStatusRepository = Depends(get_promise_status_repo),
 ) -> GetLots:
     return GetLots(
         lot_repo=lot_repo,
@@ -308,6 +320,7 @@ def get_lots_use_case(
         machine_repo=machine_repo,
         pool_repo=pool_repo,
         settings_repo=settings_repo,
+        promise_repo=promise_repo,
     )
 
 

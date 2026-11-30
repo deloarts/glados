@@ -85,6 +85,7 @@ from src.modules.external_data.domain.value_objects.pdm_sync_trigger import PdmS
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_purge_expired_plans
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_record_plan_baseline
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_schedule_walk
+from src.modules.fulfillment.adapters.inbound.api.deps.production import build_send_promise_digest
 from src.modules.fulfillment.adapters.outbound.external.schedules.schedule_tick import TICK_SECONDS
 from src.modules.fulfillment.adapters.outbound.external.schedules.schedule_tick import ScheduleTick
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_repository import (
@@ -235,6 +236,9 @@ _NOTIFICATION_INTERVAL_SECONDS = 300  # 5 minutes
 # The plan baseline job looks every 15 minutes whether the day still needs
 # its baseline, so it is recorded soon after the night walk.
 PLAN_BASELINE_TICK_SECONDS = 15 * 60
+# The promise digest job looks every 5 minutes whether today's digest is
+# due, so it goes out within minutes of the digest time.
+PROMISE_DIGEST_TICK_SECONDS = 5 * 60
 
 
 def _log_task_completion(task: asyncio.Task[Any]) -> None:
@@ -452,6 +456,22 @@ async def _record_plan_baseline() -> None:
         log.exception("Plan baseline job failed.")
 
 
+async def _send_promise_digest() -> None:
+    """The promise digest job: one worker sends the day's digest once it is
+    due; the others find the lock held and skip, and the notification rows
+    keep a later run from sending it again."""
+    try:
+        async with advisory_lock(engine, AdvisoryLockKey.PROMISE_DIGEST) as locked:
+            if not locked:
+                return
+            async with SessionLocal() as db:
+                settings_repo = SqlAlchemyAdminSettingsRepository(db)
+                mail = SmtpMailService(await settings_repo.get_mail(), settings_repo=settings_repo)
+                await build_send_promise_digest(db, mail).execute()
+    except Exception:
+        log.exception("Promise digest job failed.")
+
+
 async def _tenant_today() -> date:
     async with SessionLocal() as db:
         return await tenant_today(db)
@@ -628,6 +648,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         asyncio.create_task(
             run_every(PLAN_BASELINE_TICK_SECONDS, _record_plan_baseline, "plan_baseline"),
             name="plan-baseline",
+        ),
+        asyncio.create_task(
+            run_every(PROMISE_DIGEST_TICK_SECONDS, _send_promise_digest, "promise_digest"),
+            name="promise-digest",
         ),
         asyncio.create_task(
             EventWorker(

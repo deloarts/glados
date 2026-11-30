@@ -3,14 +3,22 @@ Commands and results for the planning settings.
 """
 
 from datetime import datetime
+from datetime import time
 
 from pydantic import BaseModel
 from pydantic import Field
 
 from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    MAX_BUFFER_MARGIN_WORKING_DAYS,
+)
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     MAX_COMMIT_HORIZON_WORKING_DAYS,
 )
+from src.modules.fulfillment.domain.entities.admin_settings.planning import MAX_MATERIAL_LEAD_DAYS
 from src.modules.fulfillment.domain.entities.admin_settings.planning import MAX_PLAN_RETENTION_DAYS
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    MAX_PROMISE_HYSTERESIS_MINUTES,
+)
 from src.modules.fulfillment.domain.entities.admin_settings.planning import MIN_PLAN_RETENTION_DAYS
 from src.modules.platform.application.dto.base import ResultBase
 
@@ -22,9 +30,23 @@ class UpdatePlanningSettingsCommand(BaseModel):
     plan_retention_days: int | None = Field(
         default=None, ge=MIN_PLAN_RETENTION_DAYS, le=MAX_PLAN_RETENTION_DAYS
     )
+    buffer_margin_working_days: int | None = Field(
+        default=None, ge=0, le=MAX_BUFFER_MARGIN_WORKING_DAYS
+    )
+    promise_hysteresis_minutes: int | None = Field(
+        default=None, ge=0, le=MAX_PROMISE_HYSTERESIS_MINUTES
+    )
+    default_material_lead_days: int | None = Field(default=None, ge=0, le=MAX_MATERIAL_LEAD_DAYS)
+    digest_mail_enabled: bool | None = None
+    digest_time: time | None = None
 
 
 class AdminPlanningSettingsResult(ResultBase):
     commit_horizon_working_days: int
     plan_retention_days: int
     booking_quality_since: datetime
+    buffer_margin_working_days: int
+    promise_hysteresis_minutes: int
+    default_material_lead_days: int
+    digest_mail_enabled: bool
+    digest_time: time

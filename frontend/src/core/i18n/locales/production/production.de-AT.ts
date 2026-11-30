@@ -1219,6 +1219,53 @@ export default {
       loadFailed: 'Das Los konnte nicht geladen werden.',
     },
   },
+  // The promise of a lot or a project: its buffer status against the target
+  // date and what set its forecast finish.
+  promise: {
+    label: 'Terminzusage',
+    column: 'Zusage',
+    projectHeading: 'Alle Fertigungsteile bereit',
+    projectLots: '{green} von {total} Losen grün',
+    projectDecidingLot: 'Bestimmt durch Los {lot}',
+    status: {
+      green: 'Im Plan',
+      yellow: 'Knapp',
+      red: 'Verspätet',
+      unknown: 'Unbekannt',
+      no_target: 'Kein Zieltermin',
+    },
+    reason: {
+      ready_now: 'Die Planung kann sofort starten.',
+      queue: 'Der Auftrag davor auf der Maschine bestimmt den Termin.',
+      predecessor: 'Der Arbeitsschritt davor bestimmt den Termin.',
+      order_line: 'Der Liefertermin eines externen Schritts bestimmt den Termin.',
+      raw_material: 'Die Lieferung des Rohmaterials bestimmt den Termin.',
+      not_before: 'Ein Frühestens-Termin bestimmt den Termin.',
+      in_progress: 'Ein laufender Auftrag bestimmt den Termin.',
+      pinned: 'Ein von Hand geplantes Zeitfenster bestimmt den Termin.',
+      frozen: 'Ein für heute gehaltenes Zeitfenster bestimmt den Termin.',
+      completed: 'Alle Teile des letzten Schritts sind fertig.',
+      estimated: 'Ein Auftrag ohne Termin der Planung wird geschätzt.',
+      estimated_without_order: 'Ein Schritt ohne Auftrag wird aus seinen Zeiten geschätzt.',
+      paused_estimate: 'Ein pausierter Auftrag wird aus seiner Restzeit geschätzt.',
+      external_forecast: 'Ein externer Schritt wird aus seiner Lieferzeit geschätzt.',
+      material_date_assumed: 'Das Rohmaterial hat keinen Termin, daher wird die Standard-Lieferzeit angenommen.',
+      on_hold: 'Das Los ist angehalten; seine Termine wissen nichts davon.',
+      chain_cycle: 'Aufträge des Loses warten im Kreis aufeinander.',
+      no_time_estimate: 'Ein Schritt im Haus hat keine Zeitschätzung.',
+      no_working_time: 'Kein Kalender hat Arbeitszeit für einen Auftrag.',
+      no_positions: 'Das Los hat keinen offenen Schritt mehr für eine Prognose.',
+    },
+    basis: {
+      estimated: 'Die Prognose beruht auf Schätzungen.',
+      assumed: 'Die Prognose beruht auf einem angenommenen Materialtermin.',
+    },
+    tooltip: {
+      dates: 'Prognose {finish}, Zieltermin {target}',
+      pending: 'Wird {status}, sobald das hält.',
+      frozen: 'So festgehalten, wie es beim Abschluss des Loses stand.',
+    },
+  },
   // Messages for the error codes the production routes answer with.
   errors: {
     lotOnHold: 'Das Los ist pausiert. Setz es zuerst fort.',

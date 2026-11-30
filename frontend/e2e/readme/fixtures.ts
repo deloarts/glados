@@ -422,6 +422,7 @@ LOTS.forEach((spec, lotIndex) => {
     public_id: uuid(lotId),
     lot_number: lotNumber(lotIndex),
     status: spec.status,
+    promise: null,
     priority: spec.priority,
     quantity: spec.quantity,
     quantity_completed: 0,

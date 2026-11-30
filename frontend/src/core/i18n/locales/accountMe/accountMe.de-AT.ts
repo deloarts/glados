@@ -204,6 +204,8 @@ export default {
       write_production_orders: 'Fertigungsaufträge erstellen und Rückmeldungen erfassen.',
       manage_production_orders:
         'Beliebige Fertigungsaufträge bearbeiten, umplanen oder stornieren und eine falsche Fertigmeldung mit einem Grund stornieren, der erhalten bleibt.',
+      write_production_plan:
+        'Fertigung planen: eine Benachrichtigung bekommen, wenn die Terminzusage eines Loses oder Projekts die Farbe wechselt, und die Morgenübersicht der Terminzusagen.',
       write_inspections: 'Rückmeldungen auf Prüfpositionen erfassen und ihre Nachweisdateien verwalten.',
       read_machines: 'Fertigungsmaschinen anzeigen.',
       write_machines:

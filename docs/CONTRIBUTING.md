@@ -389,4 +389,6 @@ Auto-Plan (`src/modules/fulfillment/application/use_cases/production_schedule/au
 
 Every night after the walk has dated the new day, a baseline records the dates the scheduler persisted for the committed horizon, a week of working days by default, and when each open lot was planned to finish. It never dates anything itself, so later dates can be measured against what the floor saw that morning, and plans older than the retention in the Planning settings are purged.
 
+Every open lot also carries a promise: a forecast of when its last step's pieces are ready, over every step, from the scheduler's dates where it has them and from a deliberately crude estimate where it leaves a step undated, such as a paused order, a step without an order or raw material that has no date yet. Against the lot's target date the promise is green, yellow inside a safety margin of working days, red after the target, or unknown when a step has no basis at all, and a project's "all made parts ready" promise is the latest of its lots. A new colour counts only after it has held for a while, and then the planners, everyone holding the permission to plan production, are notified and get a digest every morning. The promise is computed after each walk and never changes the scheduler's dates.
+
 Full rules: [reference/scheduling.md](reference/scheduling.md).

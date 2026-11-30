@@ -91,6 +91,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.production_mac
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_model import (
     ProductionOrderOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.promise_status_model import (
+    LotPromiseStatusOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.quote_request_model import (
     QuoteRequestLineDemandOrmModel,
 )
@@ -117,6 +120,9 @@ from src.modules.fulfillment.application.use_cases.order.notifications import (
 )
 from src.modules.fulfillment.application.use_cases.production_lot.notifications import (
     LOT_NOTIFICATION_RULES,
+)
+from src.modules.fulfillment.application.use_cases.production_promise.notifications import (
+    PROMISE_NOTIFICATION_RULES,
 )
 from src.modules.fulfillment.domain.events.lot_events import LotCanceled
 from src.modules.fulfillment.domain.events.lot_events import LotCompleted
@@ -167,6 +173,8 @@ from src.modules.fulfillment.domain.events.production_order_events import Produc
 from src.modules.fulfillment.domain.events.production_order_events import (
     ProductionOrderStatusChanged,
 )
+from src.modules.fulfillment.domain.events.promise_events import LotPromiseChanged
+from src.modules.fulfillment.domain.events.promise_events import ProjectPromiseChanged
 from src.modules.fulfillment.domain.events.quote_request_events import QuoteRequestStatusChanged
 from src.modules.fulfillment.domain.events.schedule_events import ScheduleRecomputeRequested
 from src.modules.fulfillment.domain.events.source_item_demand_events import (
@@ -309,6 +317,8 @@ def register_all() -> None:
         LotCanceled,
         LotEndedShort,
         LotSupplierLinesToSettle,
+        LotPromiseChanged,
+        ProjectPromiseChanged,
         ScheduleRecomputeRequested,
         LotPositionAssigned,
         LotPositionDeliveryRecorded,
@@ -447,6 +457,10 @@ def register_all() -> None:
             ProductionLotOrmModel: (LiveTopic(LiveResource.PRODUCTION_LOTS, "id"),),
             LotPositionOrmModel: (LiveTopic(LiveResource.PRODUCTION_LOTS, "lot_id", child=True),),
             LotStepOrmModel: (LiveTopic(LiveResource.PRODUCTION_LOTS, "lot_id", child=True),),
+            # A promise row changes only when its status, reason or dates do.
+            LotPromiseStatusOrmModel: (
+                LiveTopic(LiveResource.PRODUCTION_LOTS, "lot_id", child=True),
+            ),
             ProductionOrderOrmModel: (
                 LiveTopic(LiveResource.PRODUCTION_ORDERS, "id"),
                 # Order dates are also shown in the lots table.
@@ -506,6 +520,7 @@ def register_all() -> None:
     register_notification_rules(DEMAND_NOTIFICATION_RULES)
     register_notification_rules(ORDER_NOTIFICATION_RULES)
     register_notification_rules(LOT_NOTIFICATION_RULES)
+    register_notification_rules(PROMISE_NOTIFICATION_RULES)
     register_notification_rules(PROJECT_NOTIFICATION_RULES)
     register_notification_rules(MEETING_NOTIFICATION_RULES)
     register_notification_rules(PRODUCT_NOTIFICATION_RULES)

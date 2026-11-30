@@ -542,6 +542,11 @@ function makePlanningSettings(overrides: Partial<AdminPlanningSettings> = {}): A
     commit_horizon_working_days: 5,
     plan_retention_days: 400,
     booking_quality_since: '2026-11-27T08:00:00Z',
+    buffer_margin_working_days: 2,
+    promise_hysteresis_minutes: 120,
+    default_material_lead_days: 10,
+    digest_mail_enabled: false,
+    digest_time: '06:00:00',
     ...overrides,
   }
 }

@@ -202,6 +202,8 @@ export default {
       write_production_orders: 'Create production orders and record completions.',
       manage_production_orders:
         'Update, reschedule or cancel any production order, and reverse a mistaken completion with a reason that stays on record.',
+      write_production_plan:
+        'Plan production: receive a notification when a lot or project promise changes colour, and the morning digest of the promises.',
       write_inspections: 'Record completions on inspection positions and manage their evidence files.',
       read_machines: 'View production machines.',
       write_machines:

@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 
 import { formatDateOrDash } from '@/core/utils/dates'
 
+import { PromiseStatusTag } from '@/shared/promise'
+
 import type { LotSummaryResponse } from '../../../types/productionLotsResponse'
 
 const props = defineProps<{
@@ -14,7 +16,8 @@ const props = defineProps<{
 const { t } = useI18n()
 
 // Shows the resolved target date the scheduler uses, with a note naming its
-// origin. Read-only; editing happens from the row context menu.
+// origin, and the lot's promise against it. Read-only; editing happens from
+// the row context menu.
 const note = computed(() => {
   if (props.lot.target_date_source === 'lot') {
     return t('production.lots.columns.requiredDeliverySource.lot')
@@ -46,6 +49,7 @@ const noteTooltip = computed(() => {
       {{ formatDateOrDash(lot.target_date) }}
     </span>
     <span v-if="note" class="required-delivery-note" v-tooltip.top="noteTooltip">{{ note }}</span>
+    <PromiseStatusTag v-if="lot.promise" class="required-delivery-promise" :promise="lot.promise" />
   </div>
 </template>
 
@@ -60,6 +64,10 @@ const noteTooltip = computed(() => {
 .required-delivery-date--late {
   color: var(--p-red-500);
   font-weight: bold;
+}
+
+.required-delivery-promise {
+  align-self: flex-start;
 }
 
 // Matches the muted second line of the other two-line cells.

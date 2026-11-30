@@ -30,6 +30,11 @@ function makePlanningSettings(
     commit_horizon_working_days: 5,
     plan_retention_days: 400,
     booking_quality_since: '2026-11-27T08:00:00Z',
+    buffer_margin_working_days: 2,
+    promise_hysteresis_minutes: 120,
+    default_material_lead_days: 10,
+    digest_mail_enabled: false,
+    digest_time: '06:00:00',
     ...overrides,
   }
 }
@@ -78,7 +83,7 @@ describe('AdminSettingsTabPlanning', () => {
     wrapper.unmount()
   })
 
-  it('sends both numbers on save and never the booking quality start', async () => {
+  it('sends every editable setting on save and never the booking quality start', async () => {
     putMock.mockResolvedValue({ data: makePlanningSettings({ commit_horizon_working_days: 10 }) })
     const wrapper = await mountTab(['write:settings'], makePlanningSettings())
 
@@ -92,7 +97,33 @@ describe('AdminSettingsTabPlanning', () => {
     expect(putMock).toHaveBeenCalledWith('/admin/settings/planning', {
       commit_horizon_working_days: 10,
       plan_retention_days: 400,
+      buffer_margin_working_days: 2,
+      promise_hysteresis_minutes: 120,
+      default_material_lead_days: 10,
+      digest_mail_enabled: false,
+      digest_time: '06:00',
     })
+
+    wrapper.unmount()
+  })
+
+  it('shows the promise settings and sends a changed margin', async () => {
+    putMock.mockResolvedValue({ data: makePlanningSettings() })
+    const wrapper = await mountTab(
+      ['write:settings'],
+      makePlanningSettings({ buffer_margin_working_days: 3, digest_time: '07:30:00' }),
+    )
+
+    expect(input(wrapper, 'adminSettings.planning.bufferMarginWorkingDays').props('modelValue')).toBe(3)
+    expect(input(wrapper, 'adminSettings.planning.promiseHysteresisMinutes').props('modelValue')).toBe(120)
+    await input(wrapper, 'adminSettings.planning.bufferMarginWorkingDays').vm.$emit('update:modelValue', 4)
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(putMock).toHaveBeenCalledWith(
+      '/admin/settings/planning',
+      expect.objectContaining({ buffer_margin_working_days: 4, digest_time: '07:30' }),
+    )
 
     wrapper.unmount()
   })

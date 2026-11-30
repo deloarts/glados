@@ -1,5 +1,5 @@
 import { Permission } from '@/core/auth/permissions'
-import { DAY_MS, startOfDay, toLocalDayStart, todayStart } from '@/core/utils/dates'
+import { DAY_MS, formatISODate, startOfDay, toLocalDayStart, todayStart } from '@/core/utils/dates'
 import type { OrderResponse } from '@/features/orders'
 import type { BoughtItemDemandResponse } from '@/features/bought-items'
 import type { MadeItemDemandResponse } from '@/features/made-items'
@@ -27,6 +27,7 @@ const KIND_CATEGORIES: Record<TodoTaskKind, TodoCategory> = {
   production_conflict: 'planning',
   plan_lot: 'planning',
   resume_lot: 'planning',
+  promise_red_lot: 'planning',
   approve_lot_source: 'planning',
   meeting_todo: 'meetings',
 }
@@ -361,6 +362,30 @@ export function buildTodoTasks(params: BuildTodoTasksParams): TodoTask[] {
         lotId: lot.id,
         permission: Permission.MANAGE_LOTS,
         highPriority: lot.priority === 'critical' || lot.priority === 'high',
+        important: true,
+      })
+    }
+
+    // A red promise misses the target date whatever the lot's own due date,
+    // so it is a task until the forecast turns or the target moves.
+    if (lot.promise?.status === 'red' && !lot.promise.frozen) {
+      push({
+        id: `promise-red-lot-${lot.id}`,
+        kind: 'promise_red_lot',
+        titleKey: 'todo.tasks.promiseRedLot.title',
+        titleParams: { lotNumber: lot.lot_number },
+        subtitleKey: 'todo.tasks.promiseRedLot.subtitle',
+        subtitleParams: {
+          partNumber: params.madeItemLabel(lot.made_item_part_number, lot.made_item_revision),
+          target: lot.promise.target_date ? formatISODate(lot.promise.target_date) : '',
+          finish: lot.promise.forecast_finish ? formatISODate(lot.promise.forecast_finish) : '',
+        },
+        dueDate: lot.promise.target_date ? toLocalDayStart(lot.promise.target_date) : null,
+        bucket: 'blockers',
+        route: `/production/lots/${lot.id}`,
+        lotId: lot.id,
+        permission: Permission.WRITE_PRODUCTION_PLAN,
+        highPriority: true,
         important: true,
       })
     }

@@ -7,6 +7,7 @@ export const PLANNING_EXCEPTION_KINDS: PlanningExceptionKind[] = [
   'lot_ended_short',
   'material_short',
   'late',
+  'promise_red',
 ]
 
 /** The tag colour of each kind, the same in the table and the info bar. */
@@ -16,4 +17,5 @@ export const PLANNING_EXCEPTION_SEVERITY: Record<PlanningExceptionKind, 'danger'
   lot_ended_short: 'danger',
   material_short: 'warn',
   late: 'info',
+  promise_red: 'danger',
 }

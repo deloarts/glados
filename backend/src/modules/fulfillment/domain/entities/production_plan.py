@@ -52,6 +52,9 @@ class ProductionPlanLot(Entity):
     lot_number: str
     target_date: date | None
     planned_finish: datetime | None
+    # The lot promise's forecast finish at recording time, over every
+    # position, the estimated ones included.
+    forecast_finish: datetime | None = None
 
 
 @dataclass

@@ -1211,6 +1211,53 @@ export default {
       loadFailed: 'Failed to load the lot.',
     },
   },
+  // The promise of a lot or a project: its buffer status against the target
+  // date and what set its forecast finish.
+  promise: {
+    label: 'Promise',
+    column: 'Promise',
+    projectHeading: 'All Made Parts Ready',
+    projectLots: '{green} of {total} lots green',
+    projectDecidingLot: 'Set by lot {lot}',
+    status: {
+      green: 'On Track',
+      yellow: 'Tight',
+      red: 'Late',
+      unknown: 'Unknown',
+      no_target: 'No Target',
+    },
+    reason: {
+      ready_now: 'The scheduler can start it now.',
+      queue: 'The order ahead on its machine sets the date.',
+      predecessor: 'The step before it sets the date.',
+      order_line: 'The supplier date of an external step sets the date.',
+      raw_material: 'The raw material delivery sets the date.',
+      not_before: 'A not-before date sets the date.',
+      in_progress: 'A running order sets the date.',
+      pinned: 'A window planned by hand sets the date.',
+      frozen: 'A window kept for today sets the date.',
+      completed: 'Every piece of the last step is done.',
+      estimated: 'An order the scheduler has not dated is estimated.',
+      estimated_without_order: 'A step without an order is estimated from its times.',
+      paused_estimate: 'A paused order is estimated from the time it has left.',
+      external_forecast: 'An external step is estimated from its lead time.',
+      material_date_assumed: 'The raw material has no date, so the default lead time is assumed.',
+      on_hold: 'The lot is on hold; its dates do not know about the hold.',
+      chain_cycle: 'Orders of the lot wait on each other in a cycle.',
+      no_time_estimate: 'A step done in house has no time estimate.',
+      no_working_time: 'No calendar has working time for an order.',
+      no_positions: 'The lot has no open step left to forecast.',
+    },
+    basis: {
+      estimated: 'The forecast rests on estimates.',
+      assumed: 'The forecast rests on an assumed material date.',
+    },
+    tooltip: {
+      dates: 'Forecast {finish}, target {target}',
+      pending: 'Turns {status} once that holds.',
+      frozen: 'Kept as it stood when the lot completed.',
+    },
+  },
   // Messages for the error codes the production routes answer with.
   errors: {
     lotOnHold: 'The lot is on hold. Resume it first.',

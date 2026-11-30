@@ -1,9 +1,11 @@
 """Domain entity for the planning settings singleton: how far ahead the
-committed horizon reaches, how long recorded plans are kept, and from when
-the booking quality view counts bookings."""
+committed horizon reaches, how long recorded plans are kept, from when the
+booking quality view counts bookings, and how the lot promise measures and
+reports its buffer status."""
 
 from dataclasses import dataclass
 from datetime import datetime
+from datetime import time
 
 from src.shared_kernel.domain.entities.base import Entity
 
@@ -17,6 +19,22 @@ MAX_COMMIT_HORIZON_WORKING_DAYS = 20
 DEFAULT_PLAN_RETENTION_DAYS = 400
 MIN_PLAN_RETENTION_DAYS = 30
 MAX_PLAN_RETENTION_DAYS = 3650
+
+# The working days a GREEN promise leaves before its target date.
+DEFAULT_BUFFER_MARGIN_WORKING_DAYS = 2
+MAX_BUFFER_MARGIN_WORKING_DAYS = 20
+
+# How long a new promise colour must hold before it counts, so a status
+# that flips back and forth within a shift raises no signal.
+DEFAULT_PROMISE_HYSTERESIS_MINUTES = 120
+MAX_PROMISE_HYSTERESIS_MINUTES = 24 * 60
+
+# The days raw material without a date is assumed to take to arrive.
+DEFAULT_MATERIAL_LEAD_DAYS = 10
+MAX_MATERIAL_LEAD_DAYS = 365
+
+# When the morning digest of the promises goes out, local to the tenant.
+DEFAULT_DIGEST_TIME = time(6, 0)
 
 
 @dataclass
@@ -33,3 +51,10 @@ class AdminPlanningSettings(Entity):
     # pauses booked before a cause could be picked are not counted as
     # missing one.
     booking_quality_since: datetime
+    buffer_margin_working_days: int = DEFAULT_BUFFER_MARGIN_WORKING_DAYS
+    promise_hysteresis_minutes: int = DEFAULT_PROMISE_HYSTERESIS_MINUTES
+    default_material_lead_days: int = DEFAULT_MATERIAL_LEAD_DAYS
+    # The digest exists in the app every morning; with this on it is also
+    # mailed, while mail is enabled globally.
+    digest_mail_enabled: bool = False
+    digest_time: time = DEFAULT_DIGEST_TIME

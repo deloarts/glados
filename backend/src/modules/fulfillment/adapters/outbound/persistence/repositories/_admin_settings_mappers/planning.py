@@ -19,6 +19,11 @@ def to_entity(o: AdminPlanningSettingsOrmModel) -> AdminPlanningSettings:
         commit_horizon_working_days=o.commit_horizon_working_days,
         plan_retention_days=o.plan_retention_days,
         booking_quality_since=o.booking_quality_since,
+        buffer_margin_working_days=o.buffer_margin_working_days,
+        promise_hysteresis_minutes=o.promise_hysteresis_minutes,
+        default_material_lead_days=o.default_material_lead_days,
+        digest_mail_enabled=o.digest_mail_enabled,
+        digest_time=o.digest_time,
     )
 
 
@@ -27,4 +32,9 @@ def to_dict(s: AdminPlanningSettings) -> dict[str, Any]:
         "commit_horizon_working_days": s.commit_horizon_working_days,
         "plan_retention_days": s.plan_retention_days,
         "booking_quality_since": s.booking_quality_since,
+        "buffer_margin_working_days": s.buffer_margin_working_days,
+        "promise_hysteresis_minutes": s.promise_hysteresis_minutes,
+        "default_material_lead_days": s.default_material_lead_days,
+        "digest_mail_enabled": s.digest_mail_enabled,
+        "digest_time": s.digest_time,
     }

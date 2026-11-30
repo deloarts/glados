@@ -66,6 +66,10 @@ export default {
       title: 'Plan lot {lotNumber}',
       subtitle: '{partNumber} · qty {quantity}',
     },
+    promiseRedLot: {
+      title: 'Lot {lotNumber} will miss its target',
+      subtitle: '{partNumber} · forecast {finish}, target {target}',
+    },
     resumeLot: {
       title: 'Lot {lotNumber} is on hold',
       subtitle: '{partNumber} · qty {quantity}',

@@ -21,6 +21,7 @@ export default {
     lot_ended_short: 'Los mit Fehlmenge beendet',
     material_short: 'Material fehlt',
     late: 'Verspätet',
+    promise_red: 'Zusage rot',
   },
   family: {
     bought: 'Zukaufteile-Bedarf #{id}',
@@ -35,5 +36,6 @@ export default {
     material_undated: 'Rohmaterial ist auf einer Position ohne Liefertermin bestellt.',
     late_planned: 'Ziel {target}, geplantes Ende {end}.',
     late_passed: 'Ziel {target} ist überschritten.',
+    promise_red: 'Ziel {target}, Prognose fertig am {end} über alle Schritte, auch die geschätzten.',
   },
 }

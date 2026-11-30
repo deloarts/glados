@@ -53,6 +53,7 @@ from src.modules.fulfillment.domain.value_objects.production_status import (
     TERMINAL_PRODUCTION_ORDER_STATUSES,
 )
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
+from src.modules.fulfillment.domain.value_objects.promise_status import PromiseStatus
 from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repository import (
     IBoughtItemAllocationRepository,
 )
@@ -62,6 +63,9 @@ from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repo
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import IOrderRepository
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     LotFilterDto,
+)
+from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
+    IPromiseStatusRepository,
 )
 from src.modules.platform.application.services.paging import fetch_all
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
@@ -221,11 +225,13 @@ class GetPlanningExceptions:
         bought_demand_repo: IBoughtItemDemandItemRepository,
         bought_allocation_repo: IBoughtItemAllocationRepository,
         order_repo: IOrderRepository,
+        promise_repo: IPromiseStatusRepository | None = None,
     ) -> None:
         self._repos = repos
         self._bought_demands = bought_demand_repo
         self._bought_allocations = bought_allocation_repo
         self._orders = order_repo
+        self._promises = promise_repo
 
     async def execute(self) -> list[PlanningExceptionResult]:
         rows = await self._line_shortfalls()
@@ -238,7 +244,34 @@ class GetPlanningExceptions:
         )
         rows += await self._material_short(lots)
         rows += await self._late(lots)
+        rows += await self._promise_red(lots)
         return sorted(rows, key=_row_order)
+
+    # ── Live lots whose promise is red ───────────────────────────────────
+
+    async def _promise_red(self, lots: list[ProductionLot]) -> list[PlanningExceptionResult]:
+        if self._promises is None or not lots:
+            return []
+        by_id = {lot.id: lot for lot in lots}
+        rows: list[PlanningExceptionResult] = []
+        for promise in await self._promises.get_lot_statuses_by_lot_ids(sorted(by_id)):
+            lot = by_id.get(promise.lot_id)
+            if lot is None or promise.frozen_at is not None:
+                continue
+            if promise.status != PromiseStatus.RED:
+                continue
+            rows.append(
+                PlanningExceptionResult(
+                    kind=_K.PROMISE_RED,
+                    lot_id=lot.id,
+                    lot_number=lot.lot_number,
+                    target_date=promise.target_date,
+                    planned_end=promise.forecast_finish,
+                    since=promise.status_since,
+                    **_lot_subject(lot).fields(),
+                )
+            )
+        return rows
 
     # ── Demands short after a line lost pieces or was closed short ───────
 

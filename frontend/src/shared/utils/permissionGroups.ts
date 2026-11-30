@@ -111,6 +111,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       granted('read:production_orders'),
       perm(Permission.WRITE_PRODUCTION_ORDERS),
       perm(Permission.MANAGE_PRODUCTION_ORDERS),
+      perm(Permission.WRITE_PRODUCTION_PLAN),
       perm(Permission.WRITE_INSPECTIONS),
     ],
   },

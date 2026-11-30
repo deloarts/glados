@@ -10,6 +10,7 @@ export type TodoTaskKind =
   | 'chase_raw_material'
   | 'plan_lot'
   | 'resume_lot'
+  | 'promise_red_lot'
   | 'approve_lot_source'
   | 'meeting_todo'
 

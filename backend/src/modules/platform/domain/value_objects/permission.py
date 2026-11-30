@@ -87,6 +87,11 @@ class Permission:
     # priority override, and reversing a recorded completion, a correction
     # of the shop-floor record kept apart from recording one.
     MANAGE_PRODUCTION_ORDERS = "manage:production_orders"
+    # Planning actions on the production plan, kept apart from the floor's
+    # bookings, which manage:production_orders covers. Its holders are the
+    # planners: they learn when a lot's or a project's promise changes
+    # colour and get the morning digest of the promises.
+    WRITE_PRODUCTION_PLAN = "write:production_plan"
 
     # The hand-maintained lists product devices pick from (driving media,
     # kinds with their positions and parameters, component roles, energy
@@ -231,6 +236,7 @@ class Permission:
         WRITE_MACHINES,
         WRITE_PRODUCTION_ORDERS,
         MANAGE_PRODUCTION_ORDERS,
+        WRITE_PRODUCTION_PLAN,
         WRITE_PROJECTS,
         MANAGE_PROJECTS,
         WRITE_CALCULATIONS,

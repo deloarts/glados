@@ -10,6 +10,7 @@ import ShareButton from '@/shared/components/resource-view/ShareButton.vue'
 import ViewsBar from '@/shared/components/resource-view/ViewsBar.vue'
 import { HelpButton } from '@/shared/help'
 import LotDetailContent from '../components/LotDetailContent.vue'
+import { PromiseStatusTag } from '@/shared/promise'
 import { Permission } from '@/core/auth/permissions'
 import { hasAction, offersAction } from '@/core/utils/lifecycleActions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
@@ -78,6 +79,7 @@ watch(pageHeading, setPageTitle, { immediate: true })
             :value="t(`production.lots.status.${lot.status}`)"
             :severity="lotStatusSeverity[lot.status]"
           />
+          <PromiseStatusTag v-if="lot.promise" :promise="lot.promise" />
           <span class="info-sep" />
           <span class="info-muted">{{ madeItemLabel(lot.made_item_part_number, lot.made_item_revision) }}</span>
           <span class="info-sep" />

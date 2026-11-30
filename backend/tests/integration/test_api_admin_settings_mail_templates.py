@@ -55,6 +55,7 @@ class TestGetMailTemplates:
             "disk_space_warning",
             "supplier_lines_to_settle",
             "meeting_notes",
+            "promise_digest",
         }
 
     async def test_each_kind_group_carries_family_and_variables_from_the_registry(self, reader):

@@ -1,6 +1,6 @@
 # scheduling
 
-The exact behaviour of the schedule walk and of Auto-Plan: how an order's window is placed, which windows are kept, when the walk runs, how Auto-Plan reads, places and writes, the tenant timezone, machine calendars, machine capability and the nightly baseline of the dates. The concept is in [CONTRIBUTING.md section 11](../CONTRIBUTING.md#11-scheduling-and-auto-plan).
+The exact behaviour of the schedule walk and of Auto-Plan: how an order's window is placed, which windows are kept, when the walk runs, how Auto-Plan reads, places and writes, the tenant timezone, machine calendars, machine capability, the nightly baseline of the dates and the lot promise. The concept is in [CONTRIBUTING.md section 11](../CONTRIBUTING.md#11-scheduling-and-auto-plan).
 
 - [1 the forward walk](#1-the-forward-walk)
   - [1.1 where an order starts](#11-where-an-order-starts)
@@ -17,6 +17,11 @@ The exact behaviour of the schedule walk and of Auto-Plan: how an order's window
 - [6 machine calendars and downtime](#6-machine-calendars-and-downtime)
 - [7 machine capability](#7-machine-capability)
 - [8 the nightly baseline](#8-the-nightly-baseline)
+- [9 the lot promise](#9-the-lot-promise)
+  - [9.1 the forecast finish](#91-the-forecast-finish)
+  - [9.2 the buffer status](#92-the-buffer-status)
+  - [9.3 when it is computed](#93-when-it-is-computed)
+  - [9.4 signals and the morning digest](#94-signals-and-the-morning-digest)
 
 ## 1 the forward walk
 
@@ -165,7 +170,49 @@ Auto-Plan lives in `src/modules/fulfillment/application/use_cases/production_sch
 - A plan is one row of `production_plan_table` with its kind, the scheduler mode, the engine and its version, the plan day and its status.
 - Its entries are the open orders whose planned start lies before the end of the committed horizon: the start of the local day after the `commit_horizon_working_days`-th working day from today, today included when it is one. A working day is a day the admin default calendar gives working time, holidays excluded (`plan_baseline.py`). An undated order has no entry.
 - Each entry copies the order's number, lot, position sequence, machine, pool, queue sequence, window and duration, so it still reads after the order is deleted, when its references turn empty.
-- Every lot with an open order gets one lot row with its target date and its planned finish: the latest planned end of its open orders plus the wait after their position, and a completed order's actual end plus that wait while the wait still runs, as the late checks compute it.
+- Every lot with an open order gets one lot row with its target date and its planned finish: the latest planned end of its open orders plus the wait after their position, and a completed order's actual end plus that wait while the wait still runs, as the late checks compute it. The row also copies the lot promise's forecast finish (section 9), which covers the positions the scheduler left undated too.
 - The pool member a pool's queue would land on is never persisted, so a baseline records only the order's machine and pool.
 - The same job then purges every plan whose plan day lies more than `plan_retention_days` before today, with its rows (`purge_expired_plans.py`).
 - Both settings live in `admin_planning_settings`, the Planning tab of the admin settings: the committed horizon of 1 to 20 working days (default 5) and the retention of 30 to 3650 days (default 400).
+
+## 9 the lot promise
+
+Every lot that is neither a draft nor terminal carries a promise: a forecast finish over all its positions, measured against its target date as a buffer status (`domain/services/promise.py`). It reads the scheduler's dates and never changes them, so the walk, Auto-Plan and the late checks behave as before. LATE on the exceptions tab still reads only the scheduler's dates.
+
+### 9.1 the forecast finish
+
+- One forward pass per lot in position order. A position ends at the latest of the actual ends of its completed orders and the ends of its open orders, plus the wait after it, and never before the pieces of the position before it are ready. The reason of the later one is kept, and so is the position it came from.
+- An open order ends where the scheduler dated it, with the scheduler's placement reason. Where the scheduler left it undated, the pass estimates the end from the order's minutes on its machine's calendar, or on the admin default calendar for a step without a machine and for a machine calendar without working time. The estimate starts at the latest of the predecessor's ready moment, the raw material for a first step, and now.
+- A paused order with booked pieces has the pieces left times its minutes per piece, without setup. Without booked pieces it has its estimate less the working minutes of its closed work spans, at least 0, so the forecast does not jump at a pause.
+- A position without an order, and the quantity no order covers, is estimated from its steps' setup and minutes per piece.
+- An external step is ready on the day of its supplier date, actual delivery or pickup first, or after its lead days from the day the step before it ends, plus the response time.
+- The raw material of a first step counts as ready for a rework lot, for a lot whose first step is under way, and when the arrived or stock-covered quantity covers the step. Ordered lines that all carry a date count from the latest of them, a passed one as today. Anything else, material not ordered, a line without a date, an unresolvable demand and a lot without a demand, is assumed to arrive after `default_material_lead_days`, and the promise then carries the reason `material_date_assumed` (`promise_material.py`).
+- A lot on hold carries the reason `on_hold` whatever its dates, since the walk does not know about holds.
+- The estimate ignores machine queues and is therefore optimistic. It grows no scheduling rules of its own; it only fills the gaps the scheduler leaves.
+- The forecast is unknown, with no finish, when orders of the lot wait on each other in a cycle (`chain_cycle`), an in-house step has no time estimate at all (`no_time_estimate`), or no calendar has working time for an order (`no_working_time`).
+
+### 9.2 the buffer status
+
+- The target date is the lot's own date, else the earliest date of its demands, else its project's `required_delivery_date_made`.
+- `green` finishes at least `buffer_margin_working_days` working days of the admin default calendar before the target date, `yellow` finishes inside that margin and `red` after the target date. An unknown forecast is `unknown` even without a target date, and a known one without a target date is `no_target`.
+- A project's promise, "all made parts ready", is the latest forecast finish over its open lots against `required_delivery_date_made`, with the same colours, the deciding lot and how many lots are green. It is unknown when any of its lots is.
+- A new colour counts only after it has been computed for `promise_hysteresis_minutes`. The row keeps the colour, since when it holds, and the pending colour. A first status counts at once.
+- A completed lot keeps its row, frozen at its last state, so the promise can later be compared with what happened. A lot that is a draft again, canceled, scrapped or deleted loses its row. A project's row is frozen while it has no open lot.
+
+### 9.3 when it is computed
+
+- `RecomputeMachineSchedule` hands its result to the promise service at each exit of a walk that ran: the early one without orders or external work, the one with only external work, and the full walk. It runs inside the `SCHEDULE_RECOMPUTE` lock, after the walk's final commit, in a transaction of its own on the walk's session, so walks and promises stay in one serial order.
+- A coalesced or deferred request ran no walk and skips it, since an empty result would wipe every promise.
+- It reads the lots again through the scheduler's own chain description and takes from the walk's in-memory result what is not persisted: each order's placement reason and the orders caught in a cycle.
+- It has 30 seconds (`PROMISE_TIME_BUDGET_SECONDS`). A failure or an overrun is logged and rolled back and never fails the walk.
+- Rows are stamped with the walk's time, and a result older than a stored row is dropped. Only rows whose status, reason, dates or hysteresis state changed are written, so a walk that moves nothing writes nothing and the live lots list is not refreshed for nothing.
+
+### 9.4 signals and the morning digest
+
+- A colour change that held and goes between green, yellow and red stages `LotPromiseChanged` or `ProjectPromiseChanged` through the outbox. A change into or out of `unknown` or `no_target` raises none.
+- The notification rule tells every active holder of `write:production_plan` in the app, linked to the project (`production_promise/notifications.py`). Floor staff hold `manage:production_orders`, which does not include it.
+- Red lots stand on the exceptions tab next to LATE as `promise_red`, and on the to-do page as a task for the planners whatever their due date.
+- The morning digest goes out once a day from `digest_time` tenant time (`send_promise_digest.py`). A job in every worker checks every 5 minutes (`PROMISE_DIGEST_TICK_SECONDS` in `main.py`) under the `PROMISE_DIGEST` advisory lock as a try-lock. The marker that it ran is each recipient's notification row, whose source event id carries the day, so a retry or a second worker adds nothing.
+- The digest is mailed with the `promise_digest` template only while `digest_mail_enabled` is on and mail is enabled globally, and only to recipients whose notification was new that day.
+- The settings live in `admin_planning_settings`, the Planning tab: the safety margin of 0 to 20 working days (default 2), the hold time of 0 to 1440 minutes (default 120), the assumed material lead time of 0 to 365 days (default 10), the digest time (default 06:00) and the digest mail switch (default off).
+- The lot reads carry each lot's promise, and `GET /production-promises/projects/{project_id}` gives a project's. Both are web only; the `pat` API carries neither.

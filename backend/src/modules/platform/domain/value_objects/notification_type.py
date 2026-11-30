@@ -33,3 +33,7 @@ class NotificationType(str, Enum):
     # recipient: assigned once any todo was assigned, mentioned otherwise.
     MEETING_MENTIONED = "meeting_mentioned"
     MEETING_TODO_ASSIGNED = "meeting_todo_assigned"
+    # A lot's or a project's promise changed colour and the new colour held
+    # for the hysteresis time, and the morning digest of the promises.
+    PROMISE_CHANGED = "promise_changed"
+    PROMISE_DIGEST = "promise_digest"

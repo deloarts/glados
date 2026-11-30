@@ -33,6 +33,7 @@ const TASK_ICONS: Record<string, string> = {
   chase_raw_material: 'mdi mdi-cube-outline',
   plan_lot: 'mdi mdi-calendar-edit',
   resume_lot: 'mdi mdi-pause-circle-outline',
+  promise_red_lot: 'mdi mdi-alert-octagon-outline',
   meeting_todo: 'mdi mdi-account-group-outline',
 }
 

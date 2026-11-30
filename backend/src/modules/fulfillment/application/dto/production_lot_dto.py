@@ -15,6 +15,7 @@ from src.modules.catalogue.domain.value_objects.step_role import StepRole
 from src.modules.fulfillment.application.dto.made_item_demand_dto import MadeItemDemandItemResult
 from src.modules.fulfillment.application.dto.production_order_dto import CreatedLotResult
 from src.modules.fulfillment.application.dto.production_order_dto import ProductionOrderResult
+from src.modules.fulfillment.application.dto.promise_dto import LotPromiseResult
 from src.modules.fulfillment.domain.value_objects.planning_exception_kind import (
     PlanningExceptionKind,
 )
@@ -286,6 +287,9 @@ class LotResult(ResultBase):
     quantity: float
     quantity_completed: float
     status: str
+    # The lot's promise as the last schedule walk left it; None before the
+    # first walk and for a draft.
+    promise: LotPromiseResult | None = None
     # The lifecycle actions the reading user may take now, from the intent
     # table (lifecycle/intents.py); empty where no user is known.
     actions: list[str] = Field(default_factory=list)
@@ -486,6 +490,9 @@ class LotSummaryResult(ResultBase):
     quantity: float
     quantity_completed: float
     status: str
+    # The lot's promise as the last schedule walk left it; None before the
+    # first walk and for a draft.
+    promise: LotPromiseResult | None = None
     # The lifecycle actions the reading user may take now, from the intent
     # table (lifecycle/intents.py); empty where no user is known.
     actions: list[str] = Field(default_factory=list)

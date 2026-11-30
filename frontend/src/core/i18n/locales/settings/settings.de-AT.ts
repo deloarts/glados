@@ -265,6 +265,7 @@ export default {
       writeMachines: 'Fertigungsmaschinen schreiben',
       writeProductionOrders: 'Fertigungsaufträge schreiben',
       manageProductionOrders: 'Fertigungsaufträge verwalten',
+      writeProductionPlan: 'Fertigung planen',
       writeAllocations: 'Zuordnungen schreiben',
       writeSuppliers: 'Lieferanten schreiben',
       deleteSuppliers: 'Lieferanten archivieren',

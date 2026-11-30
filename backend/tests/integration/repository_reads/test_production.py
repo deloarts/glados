@@ -8,8 +8,12 @@ from datetime import datetime
 from datetime import timedelta
 from typing import Any
 
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
+    ProductionLotOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.machine_calendar_repository import (
     SqlAlchemyMachineCalendarRepository,
 )
@@ -40,6 +44,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_plan_repository import (
     SqlAlchemyProductionPlanRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_status_repository import (
+    SqlAlchemyPromiseStatusRepository,
+)
 from src.modules.fulfillment.domain.entities.machine_calendar_exception import (
     MachineCalendarException,
 )
@@ -50,6 +57,9 @@ from src.modules.fulfillment.domain.entities.production_order_file import Produc
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanEntry
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanLot
+from src.modules.fulfillment.domain.entities.promise_status import LotPromiseStatus
+from src.modules.fulfillment.domain.entities.promise_status import ProjectPromiseStatus
+from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.machine_downtime_reason import (
     MachineDowntimeReason,
 )
@@ -60,6 +70,8 @@ from src.modules.fulfillment.domain.value_objects.production_order_file_category
     ProductionOrderFileCategory,
 )
 from src.modules.fulfillment.domain.value_objects.production_status import ComplexityClass
+from src.modules.fulfillment.domain.value_objects.promise_status import PromiseReason
+from src.modules.fulfillment.domain.value_objects.promise_status import PromiseStatus
 from src.modules.fulfillment.ports.outbound.repositories.machine_downtime_repository import (
     MachineDowntimeFilterDto,
 )
@@ -223,6 +235,61 @@ async def _pools(g: Graph, r: Any) -> None:
     await r.get_multi(MachinePoolFilterDto())
     await r.get_list_order()
     await r.next_sort_order()
+
+
+@SCENARIOS.register(SqlAlchemyPromiseStatusRepository)
+async def _promises(g: Graph, r: Any) -> None:
+    lot = await g.lot()
+    project = await g.project()
+    common: dict[str, Any] = {
+        "status": PromiseStatus.RED,
+        "reason": PromiseReason.QUEUE,
+        "estimated": False,
+        "assumed": False,
+        "forecast_finish": NOW,
+        "target_date": TODAY,
+        "status_since": NOW,
+        "pending_status": PromiseStatus.GREEN,
+        "pending_since": NOW,
+        "walk_at": NOW,
+        "computed_at": NOW,
+    }
+    repo = SqlAlchemyPromiseStatusRepository(g.db)
+    await repo.save_lot_statuses(
+        [LotPromiseStatus(id=0, lot_id=lot.id, deciding_position_id=None, **common)]
+    )
+    await repo.save_project_statuses(
+        [
+            ProjectPromiseStatus(
+                id=0,
+                project_id=project.id,
+                deciding_lot_id=lot.id,
+                lot_count=1,
+                green_lot_count=0,
+                **common,
+            )
+        ]
+    )
+    # A draft carries no promise, so the lot is planned for the id read.
+    await g.db.execute(
+        update(ProductionLotOrmModel)
+        .where(ProductionLotOrmModel.id == lot.id)
+        .values(status=LotStatus.PLANNED.value)
+    )
+    await g.db.commit()
+    await r.get_open_lot_ids()
+    # Back to the status its rows derive, for the drift check after the test.
+    await g.db.execute(
+        update(ProductionLotOrmModel)
+        .where(ProductionLotOrmModel.id == lot.id)
+        .values(status=LotStatus.DRAFT.value)
+    )
+    await g.db.commit()
+    await r.get_all_lot_statuses()
+    await r.get_lot_statuses_by_lot_ids([lot.id])
+    await r.get_lot_ids_with_status(PromiseStatus.RED)
+    await r.get_all_project_statuses()
+    await r.get_project_statuses_by_project_ids([project.id])
 
 
 @SCENARIOS.register(SqlAlchemyMachineCalendarRepository)

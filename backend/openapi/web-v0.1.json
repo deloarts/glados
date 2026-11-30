@@ -1616,9 +1616,26 @@
             "title": "Booking Quality Since",
             "type": "string"
           },
+          "buffer_margin_working_days": {
+            "title": "Buffer Margin Working Days",
+            "type": "integer"
+          },
           "commit_horizon_working_days": {
             "title": "Commit Horizon Working Days",
             "type": "integer"
+          },
+          "default_material_lead_days": {
+            "title": "Default Material Lead Days",
+            "type": "integer"
+          },
+          "digest_mail_enabled": {
+            "title": "Digest Mail Enabled",
+            "type": "boolean"
+          },
+          "digest_time": {
+            "format": "time",
+            "title": "Digest Time",
+            "type": "string"
           },
           "id": {
             "title": "Id",
@@ -1626,6 +1643,10 @@
           },
           "plan_retention_days": {
             "title": "Plan Retention Days",
+            "type": "integer"
+          },
+          "promise_hysteresis_minutes": {
+            "title": "Promise Hysteresis Minutes",
             "type": "integer"
           },
           "public_id": {
@@ -1639,7 +1660,12 @@
           "public_id",
           "commit_horizon_working_days",
           "plan_retention_days",
-          "booking_quality_since"
+          "booking_quality_since",
+          "buffer_margin_working_days",
+          "promise_hysteresis_minutes",
+          "default_material_lead_days",
+          "digest_mail_enabled",
+          "digest_time"
         ],
         "title": "AdminPlanningSettingsResponse",
         "type": "object"
@@ -20047,6 +20073,93 @@
         "title": "LotPositionStatus",
         "type": "string"
       },
+      "LotPromiseResponse": {
+        "description": "The buffer status of a lot's promise, the reason and the position\nthat set its forecast finish, and the hysteresis state.",
+        "properties": {
+          "assumed": {
+            "title": "Assumed",
+            "type": "boolean"
+          },
+          "deciding_position_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deciding Position Id"
+          },
+          "estimated": {
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "forecast_finish": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Finish"
+          },
+          "frozen": {
+            "title": "Frozen",
+            "type": "boolean"
+          },
+          "pending_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromiseStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "$ref": "#/components/schemas/PromiseReason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PromiseStatus"
+          },
+          "status_since": {
+            "format": "date-time",
+            "title": "Status Since",
+            "type": "string"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "deciding_position_id",
+          "estimated",
+          "assumed",
+          "forecast_finish",
+          "target_date",
+          "status_since",
+          "pending_status",
+          "frozen"
+        ],
+        "title": "LotPromiseResponse",
+        "type": "object"
+      },
       "LotResponse": {
         "properties": {
           "actions": {
@@ -20298,6 +20411,16 @@
             "title": "Project Number",
             "type": "string"
           },
+          "promise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LotPromiseResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "public_id": {
             "format": "uuid",
             "title": "Public Id",
@@ -20502,6 +20625,7 @@
           "quantity",
           "quantity_completed",
           "status",
+          "promise",
           "actions",
           "blocked_actions",
           "priority",
@@ -21359,6 +21483,16 @@
             "title": "Project Number",
             "type": "string"
           },
+          "promise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LotPromiseResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "public_id": {
             "format": "uuid",
             "title": "Public Id",
@@ -21604,6 +21738,7 @@
           "quantity",
           "quantity_completed",
           "status",
+          "promise",
           "actions",
           "blocked_actions",
           "priority",
@@ -26291,7 +26426,8 @@
           "schedule_error",
           "disk_space_warning",
           "supplier_lines_to_settle",
-          "meeting_notes"
+          "meeting_notes",
+          "promise_digest"
         ],
         "title": "MailTemplateKind",
         "type": "string"
@@ -37410,13 +37546,14 @@
         "type": "object"
       },
       "PlanningExceptionKind": {
-        "description": "LOST_AT_RECEIPT and CLOSED_SHORT: a bought or raw material demand has\na rest open again because its order line lost pieces or was closed\nshort. LOT_ENDED_SHORT: a made demand's lot was force-completed below\nwhat the demand needs. MATERIAL_SHORT: a live lot's raw material is\npartly unallocated or waits on a line without a delivery date, so its\nfirst step cannot be planned in full. LATE: a live lot is past its\ntarget date or planned to end after it.",
+        "description": "LOST_AT_RECEIPT and CLOSED_SHORT: a bought or raw material demand has\na rest open again because its order line lost pieces or was closed\nshort. LOT_ENDED_SHORT: a made demand's lot was force-completed below\nwhat the demand needs. MATERIAL_SHORT: a live lot's raw material is\npartly unallocated or waits on a line without a delivery date, so its\nfirst step cannot be planned in full. LATE: a live lot is past its\ntarget date or planned to end after it. PROMISE_RED: a live lot's\npromise is red, its forecast over every position, the estimated ones\nincluded, finishes after its target date; it stands next to LATE,\nwhich reads only the scheduler's dates.",
         "enum": [
           "lost_at_receipt",
           "closed_short",
           "lot_ended_short",
           "material_short",
-          "late"
+          "late",
+          "promise_red"
         ],
         "title": "PlanningExceptionKind",
         "type": "string"
@@ -44524,6 +44661,120 @@
         "title": "ProjectLiveWorkResponse",
         "type": "object"
       },
+      "ProjectPromiseResponse": {
+        "description": "The \"all made parts ready\" promise of a project, from its open lots.",
+        "properties": {
+          "assumed": {
+            "title": "Assumed",
+            "type": "boolean"
+          },
+          "deciding_lot_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deciding Lot Id"
+          },
+          "deciding_lot_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deciding Lot Number"
+          },
+          "estimated": {
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "forecast_finish": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Finish"
+          },
+          "frozen": {
+            "title": "Frozen",
+            "type": "boolean"
+          },
+          "green_lot_count": {
+            "title": "Green Lot Count",
+            "type": "integer"
+          },
+          "lot_count": {
+            "title": "Lot Count",
+            "type": "integer"
+          },
+          "pending_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromiseStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "integer"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/PromiseReason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PromiseStatus"
+          },
+          "status_since": {
+            "format": "date-time",
+            "title": "Status Since",
+            "type": "string"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          }
+        },
+        "required": [
+          "project_id",
+          "status",
+          "reason",
+          "deciding_lot_id",
+          "deciding_lot_number",
+          "estimated",
+          "assumed",
+          "forecast_finish",
+          "target_date",
+          "lot_count",
+          "green_lot_count",
+          "status_since",
+          "pending_status",
+          "frozen"
+        ],
+        "title": "ProjectPromiseResponse",
+        "type": "object"
+      },
       "ProjectResponse": {
         "properties": {
           "changed": {
@@ -45146,6 +45397,45 @@
         ],
         "title": "ProjectsWidgetData",
         "type": "object"
+      },
+      "PromiseReason": {
+        "description": "What set a forecast finish. The first group comes from the\nscheduler's own placement reason, the rest from the promise's estimates\nand from what keeps a lot from having a forecast.",
+        "enum": [
+          "ready_now",
+          "queue",
+          "predecessor",
+          "order_line",
+          "raw_material",
+          "not_before",
+          "in_progress",
+          "pinned",
+          "frozen",
+          "completed",
+          "estimated",
+          "estimated_without_order",
+          "paused_estimate",
+          "external_forecast",
+          "material_date_assumed",
+          "on_hold",
+          "chain_cycle",
+          "no_time_estimate",
+          "no_working_time",
+          "no_positions"
+        ],
+        "title": "PromiseReason",
+        "type": "string"
+      },
+      "PromiseStatus": {
+        "description": "Buffer status of a lot or a project promise.",
+        "enum": [
+          "green",
+          "yellow",
+          "red",
+          "unknown",
+          "no_target"
+        ],
+        "title": "PromiseStatus",
+        "type": "string"
       },
       "PublicBrandingResponse": {
         "properties": {
@@ -59699,6 +59989,19 @@
       },
       "UpdatePlanningSettingsRequest": {
         "properties": {
+          "buffer_margin_working_days": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buffer Margin Working Days"
+          },
           "commit_horizon_working_days": {
             "anyOf": [
               {
@@ -59712,6 +60015,42 @@
             ],
             "title": "Commit Horizon Working Days"
           },
+          "default_material_lead_days": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Material Lead Days"
+          },
+          "digest_mail_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest Mail Enabled"
+          },
+          "digest_time": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest Time"
+          },
           "plan_retention_days": {
             "anyOf": [
               {
@@ -59724,6 +60063,19 @@
               }
             ],
             "title": "Plan Retention Days"
+          },
+          "promise_hysteresis_minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promise Hysteresis Minutes"
           }
         },
         "title": "UpdatePlanningSettingsRequest",
@@ -98720,6 +99072,62 @@
         "summary": "Start Production Order",
         "tags": [
           "web/production-orders"
+        ]
+      }
+    },
+    "/api/v1/web/production-promises/projects/{project_id}": {
+      "get": {
+        "description": "The \"all made parts ready\" promise of the project: the latest\nforecast finish over its open lots against its made-parts date. Null\nwhile no schedule walk has computed one, such as for a project without\nlots.",
+        "operationId": "read_project_promise_api_v1_web_production_promises_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProjectPromiseResponse"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Read Project Promise Api V1 Web Production Promises Projects  Project Id  Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Project Promise",
+        "tags": [
+          "web/production-promises"
         ]
       }
     },

@@ -52,6 +52,9 @@ class AdvisoryLockKey(IntEnum):
     # Held while one worker records the day's plan baseline and purges
     # expired plans; the others skip.
     PLAN_BASELINE = 0x0107BB
+    # Held while one worker sends the morning digest of the lot promises;
+    # the others skip.
+    PROMISE_DIGEST = 0x0107BC
     INIT_DB_SEED = 7874131
     QUEUE_SEQUENCE_NAMESPACE = 1901054801
     TIME_BUDGET_NAMESPACE = 1901054802

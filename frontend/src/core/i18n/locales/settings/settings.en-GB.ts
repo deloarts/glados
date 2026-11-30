@@ -262,6 +262,7 @@ export default {
       writeMachines: 'Write Production Machines',
       writeProductionOrders: 'Write Production Orders',
       manageProductionOrders: 'Manage Production Orders',
+      writeProductionPlan: 'Plan Production',
       writeAllocations: 'Write Allocations',
       writeSuppliers: 'Write Suppliers',
       deleteSuppliers: 'Archive Suppliers',

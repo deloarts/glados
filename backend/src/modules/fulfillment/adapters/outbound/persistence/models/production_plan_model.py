@@ -118,3 +118,4 @@ class ProductionPlanLotOrmModel(Base):
     lot_number: Mapped[str] = mapped_column(String, nullable=False)
     target_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     planned_finish: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    forecast_finish: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
