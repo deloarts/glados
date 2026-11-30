@@ -3,6 +3,7 @@ orders."""
 
 from src.modules.fulfillment.application.dto.production_lot_dto import LotResult
 from src.modules.fulfillment.application.dto.production_lot_dto import LotSummaryResult
+from src.modules.fulfillment.application.dto.promise_dto import LotPromiseResult
 from src.modules.fulfillment.application.mappers.production_lot_mapper import LotMapper
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.services.scheduling_context import (
@@ -35,6 +36,9 @@ from src.modules.fulfillment.ports.outbound.repositories.production_lot_reposito
 from src.modules.fulfillment.ports.outbound.repositories.production_machine_repository import (
     IProductionMachineRepository,
 )
+from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
+    IPromiseStatusRepository,
+)
 from src.modules.platform.application.services.lookup import found_or_raise
 from src.modules.platform.domain.entities.user import User
 
@@ -61,6 +65,15 @@ def _lead_days_by_position_id(
     return result
 
 
+async def _promises_by_lot_id(
+    repo: IPromiseStatusRepository | None, lot_ids: list[int]
+) -> dict[int, LotPromiseResult]:
+    if repo is None or not lot_ids:
+        return {}
+    rows = await repo.get_lot_statuses_by_lot_ids(lot_ids)
+    return {row.lot_id: LotPromiseResult.of(row) for row in rows}
+
+
 class GetLot:
     def __init__(
         self,
@@ -68,11 +81,13 @@ class GetLot:
         repos: SchedulingRepos,
         machine_repo: IProductionMachineRepository,
         pool_repo: IMachinePoolRepository | None = None,
+        promise_repo: IPromiseStatusRepository | None = None,
     ) -> None:
         self._lots = lot_repo
         self._repos = repos
         self._machines = machine_repo
         self._pools = pool_repo
+        self._promises = promise_repo
 
     async def execute(self, lot_id: int, actor: User | None = None) -> LotResult:
         """The lot with its production orders' conflicts, and with an actor
@@ -89,7 +104,9 @@ class GetLot:
             pool_repo=self._pools,
             actor=actor,
         )
-        return LotMapper.to_result(lot, conflicts_by_order_id)
+        result = LotMapper.to_result(lot, conflicts_by_order_id)
+        promise = (await _promises_by_lot_id(self._promises, [lot.id])).get(lot.id)
+        return result.model_copy(update={"promise": promise}) if promise else result
 
     async def changelog(self, lot_id: int) -> list[str]:
         """The lot's changelog lines, without the conflict computation of
@@ -108,12 +125,14 @@ class GetLots:
         machine_repo: IProductionMachineRepository,
         settings_repo: IFulfillmentSettingsRepository,
         pool_repo: IMachinePoolRepository | None = None,
+        promise_repo: IPromiseStatusRepository | None = None,
     ) -> None:
         self._lots = lot_repo
         self._repos = repos
         self._machines = machine_repo
         self._pools = pool_repo
         self._settings = settings_repo
+        self._promises = promise_repo
 
     async def execute(self, filters: LotFilterDto) -> tuple[int, list[LotSummaryResult]]:
         total, lots = await self._lots.get_multi(filters)
@@ -135,6 +154,7 @@ class GetLots:
             lots, (await self._settings.get_production()).default_external_lead_days
         )
         target_date_by_lot_id = await describe_lot_target_dates(lots, self._repos)
+        promises = await _promises_by_lot_id(self._promises, [lot.id for lot in lots])
         return total, [
             LotMapper.to_summary(
                 lot,
@@ -142,7 +162,7 @@ class GetLots:
                 explanations_by_order_id,
                 lead_days_by_position_id,
                 target_date_by_lot_id,
-            )
+            ).model_copy(update={"promise": promises.get(lot.id)})
             for lot in lots
         ]
 

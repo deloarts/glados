@@ -28,6 +28,7 @@ from src.modules.fulfillment.application.use_cases.production_lot.get_lot import
 from src.modules.fulfillment.application.use_cases.source_item_demand.get_source_item_demand import (
     GetSourceItemDemands,
 )
+from src.modules.fulfillment.domain.value_objects.promise_status import PromiseStatus
 from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repository import (
     DemandItemFilterDto,
 )
@@ -37,6 +38,9 @@ from src.modules.fulfillment.ports.outbound.repositories.made_item_demand_reposi
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import OrderFilterDto
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     LotFilterDto,
+)
+from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
+    IPromiseStatusRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.source_item_demand_repository import (
     SourceItemDemandFilterDto,
@@ -71,8 +75,10 @@ class GetTodoSources:
         source_demands: GetSourceItemDemands,
         lots: GetLots,
         meeting_todos: IMeetingTodoQueries | None = None,
+        promises: IPromiseStatusRepository | None = None,
     ) -> None:
         self._meeting_todos = meeting_todos
+        self._promises = promises
         self._orders = orders
         self._bought_demands = bought_demands
         self._made_demands = made_demands
@@ -123,9 +129,24 @@ class GetTodoSources:
             bought_demands=await _read_all(bought),
             made_demands=await _read_all(made),
             source_demands=await _read_all(source),
-            lots=await _read_all(lots) if include_lots else [],
+            lots=await self._lots_with_red_promises(await _read_all(lots)) if include_lots else [],
             meeting_todos=await self._meeting_todo_rows(user_id, horizon),
         )
+
+    async def _lots_with_red_promises(self, lots: list[LotSummaryResult]) -> list[LotSummaryResult]:
+        """The lots of the horizon plus every lot whose promise is red, which
+        gives a task whatever its due date, since it already misses it."""
+        if self._promises is None:
+            return lots
+        known = {lot.id for lot in lots}
+        red = await self._promises.get_lot_ids_with_status(PromiseStatus.RED)
+        missing = [i for i in red if i not in known]
+        if not missing:
+            return lots
+        _total, extra = await self._lots.execute(
+            LotFilterDto(ids=missing, skip=0, limit=len(missing))
+        )
+        return [*lots, *extra]
 
     async def _meeting_todo_rows(
         self, user_id: int | None, horizon: date

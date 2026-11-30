@@ -9,6 +9,9 @@ import asyncio
 import json
 import logging
 from dataclasses import dataclass
+from datetime import UTC
+from datetime import date
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -81,6 +84,8 @@ from src.modules.fulfillment.domain.events.production_order_events import Produc
 from src.modules.fulfillment.domain.events.production_order_events import (
     ProductionOrderStatusChanged,
 )
+from src.modules.fulfillment.domain.events.promise_events import LotPromiseChanged
+from src.modules.fulfillment.domain.events.promise_events import ProjectPromiseChanged
 from src.modules.fulfillment.domain.events.quote_request_events import QuoteRequestStatusChanged
 from src.modules.fulfillment.domain.events.schedule_events import ScheduleRecomputeRequested
 from src.modules.fulfillment.domain.events.source_item_demand_events import (
@@ -223,6 +228,31 @@ EVENT_INSTANCES = [
         actor_id=7,
     ),
     ScheduleRecomputeRequested(generation=4),
+    LotPromiseChanged(
+        lot_id=1,
+        lot_number="LOT-2026-0001",
+        project_id=2,
+        project_number="J-2",
+        previous_status="green",
+        status="red",
+        reason="queue",
+        forecast_finish=datetime(2026, 3, 6, 12, 0, tzinfo=UTC),
+        target_date=date(2026, 3, 4),
+        estimated=False,
+        assumed=True,
+    ),
+    ProjectPromiseChanged(
+        project_id=2,
+        project_number="J-2",
+        previous_status="yellow",
+        status="red",
+        reason="estimated",
+        forecast_finish=None,
+        target_date=None,
+        deciding_lot_number=None,
+        estimated=True,
+        assumed=False,
+    ),
     LotPositionAssigned(lot_id=1, position_id=1, order_id=5, order_item_id=9, actor_id=7),
     LotPositionDeliveryRecorded(
         lot_id=1, position_id=1, order_item_id=9, quantity_completed=3.0, actor_id=7

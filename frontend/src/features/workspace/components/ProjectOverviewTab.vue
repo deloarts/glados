@@ -10,6 +10,9 @@ import { useHostStore } from '@/core/host/stores/hostStore'
 import { useOrderFormatters } from '@/features/orders'
 import { ProductPicture } from '@/features/products'
 import { getCalculations } from '@/features/tools'
+import { PromiseStatusTag } from '@/shared/promise'
+import type { ProjectPromiseResponse } from '@/shared/promise'
+import { getProjectPromise } from '../api/getProjectPromise'
 import OverviewRelatedRow from '@/shared/components/resource-view/OverviewRelatedRow.vue'
 import OverviewSection from '@/shared/components/resource-view/OverviewSection.vue'
 import UserAvatarPreview from '@/shared/components/user/UserAvatarPreview.vue'
@@ -56,6 +59,24 @@ interface RecordCounts {
 const hostStore = useHostStore()
 
 const recordCounts = ref<RecordCounts>({ calculations: null, checklists: null, failedChecklists: null })
+
+// The "all made parts ready" promise from the schedule walk. Without
+// production planning, or before a walk computed one, the row shows empty.
+const promise = ref<ProjectPromiseResponse | null>(null)
+
+watch(
+  () => props.project.id,
+  async (id) => {
+    promise.value = null
+    if (!hostStore.productionPlanningEnabled) return
+    try {
+      promise.value = await getProjectPromise(id)
+    } catch {
+      promise.value = null
+    }
+  },
+  { immediate: true },
+)
 
 async function total(request: Promise<{ total: number }>): Promise<number | null> {
   try {
@@ -169,6 +190,21 @@ function shownCount(value: number | null | undefined): string {
           <dd :class="{ empty: !project.required_delivery_date_made }">
             {{ project.required_delivery_date_made ? formatISODate(project.required_delivery_date_made) : getEmptyPlaceholder() }}
           </dd>
+          <template v-if="hostStore.productionPlanningEnabled">
+            <dt>{{ t('production.promise.projectHeading') }}</dt>
+            <dd :class="{ empty: !promise }" class="tag-list" data-testid="project-promise">
+              <template v-if="promise">
+                <PromiseStatusTag :promise="promise" />
+                <span class="promise-note">{{
+                  t('production.promise.projectLots', { green: promise.green_lot_count, total: promise.lot_count })
+                }}</span>
+                <span v-if="promise.deciding_lot_number" class="promise-note">{{
+                  t('production.promise.projectDecidingLot', { lot: promise.deciding_lot_number })
+                }}</span>
+              </template>
+              <template v-else>{{ getEmptyPlaceholder() }}</template>
+            </dd>
+          </template>
           <dt>{{ t('resources.projects.fields.productionTimeBudget') }}</dt>
           <dd :class="{ empty: project.production_time_budget === null }">
             {{
@@ -262,5 +298,10 @@ function shownCount(value: number | null | undefined): string {
   &:hover {
     text-decoration: underline;
   }
+}
+
+.promise-note {
+  font-size: var(--font-size-xs);
+  color: var(--p-text-muted-color);
 }
 </style>

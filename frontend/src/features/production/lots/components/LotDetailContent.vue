@@ -307,6 +307,7 @@ defineExpose({
           :actions="lot.actions"
           :blocked-actions="lot.blocked_actions"
           :state-signals="stateSignals"
+          :promise="lot.promise"
           :can-write="canWrite"
           :can-manage="canManage"
           :manage-mode="manageMode"

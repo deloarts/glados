@@ -101,21 +101,25 @@ export type FollowUpLotResponse = Schemas['FollowUpLotResponse']
 // callers read them with a fallback.
 export type LotResponse = Omit<
   Schemas['LotResponse'],
-  'positions' | 'steps' | 'quantity_scrapped' | 'replacement_lot_ids'
+  'positions' | 'steps' | 'quantity_scrapped' | 'replacement_lot_ids' | 'promise'
 > & {
   positions: LotPositionResponse[]
   steps: LotStepResponse[]
   quantity_scrapped?: number
   replacement_lot_ids?: number[]
+  // Null before the first schedule walk and for a draft; optional so a lot
+  // built without it reads as having none.
+  promise?: Schemas['LotPromiseResponse'] | null
 }
 
 export type LotSummaryResponse = Omit<
   Schemas['LotSummaryResponse'],
-  'steps' | 'quantity_scrapped' | 'replacement_lot_ids'
+  'steps' | 'quantity_scrapped' | 'replacement_lot_ids' | 'promise'
 > & {
   steps: LotSummaryStepResponse[]
   quantity_scrapped?: number
   replacement_lot_ids?: number[]
+  promise?: Schemas['LotPromiseResponse'] | null
 }
 
 // Response of both the order scrap and the lot scrap endpoints.

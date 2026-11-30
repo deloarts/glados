@@ -160,6 +160,7 @@ const TEMPLATE_ROWS: TemplateRow[] = [
   { kind: 'project_assigned', group: 'user' },
   { kind: 'product_assigned', group: 'user' },
   { kind: 'supplier_lines_to_settle', group: 'user' },
+  { kind: 'promise_digest', group: 'user' },
   { kind: 'request', group: 'supplier' },
   { kind: 'order', group: 'supplier' },
   { kind: 'order_canceled', group: 'supplier' },

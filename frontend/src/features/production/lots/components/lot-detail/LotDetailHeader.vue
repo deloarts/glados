@@ -4,6 +4,8 @@
 // action shows while the lot's actions offer it.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { PromiseStatusTag } from '@/shared/promise'
+import type { LotPromiseResponse } from '@/shared/promise'
 
 import { Permission } from '@/core/auth/permissions'
 import { hasAction, offersAction } from '@/core/utils/lifecycleActions'
@@ -22,6 +24,8 @@ const props = withDefaults(
     /** The lot's blocked actions with the permission each lacks, from its response. */
     blockedActions?: Readonly<Record<string, string>>
     stateSignals: LotStateSignal[]
+    /** The lot's promise, shown before what the lot waits on. */
+    promise?: LotPromiseResponse | null
     canWrite: boolean
     canManage: boolean
     manageMode: boolean
@@ -78,8 +82,9 @@ const { printMenuItems } = useLotPrintMenu({
 <template>
   <div class="lot-header">
     <div class="lot-header-info">
-      <!-- Only the waiting-on summary stays here; lot facts live on the Lot card. -->
-      <div v-if="stateSignals.length" class="lot-header-state">
+      <!-- Only the promise and the waiting-on summary stay here; lot facts live on the Lot card. -->
+      <div v-if="stateSignals.length || promise" class="lot-header-state">
+        <PromiseStatusTag v-if="promise" :promise="promise" />
         <Tag
           v-for="signal in stateSignals"
           :key="signal.id"

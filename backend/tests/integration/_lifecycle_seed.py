@@ -77,7 +77,7 @@ async def lot(db: AsyncSession, status: str, **values: Any) -> ProductionLotOrmM
             status=status,
             creator_id=1,
             made_item_id=1,
-            project_id=1,
+            project_id=values.pop("project_id", 1),
             **values,
         ),
     )

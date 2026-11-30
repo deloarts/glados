@@ -37,19 +37,8 @@ class UpdatePlanningSettings:
         SettingsRules.assert_can_write(actor)
 
         current = await self._repo.get_planning()
-        settings = replace(
-            current,
-            commit_horizon_working_days=(
-                cmd.commit_horizon_working_days
-                if cmd.commit_horizon_working_days is not None
-                else current.commit_horizon_working_days
-            ),
-            plan_retention_days=(
-                cmd.plan_retention_days
-                if cmd.plan_retention_days is not None
-                else current.plan_retention_days
-            ),
-        )
+        changes = cmd.model_dump(exclude_none=True)
+        settings = replace(current, **changes)
         saved = await self._repo.save_planning(settings)
         await self._repo.append_audit(
             AdminSettingsAuditEntry.by_actor(

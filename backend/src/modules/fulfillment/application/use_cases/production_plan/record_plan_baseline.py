@@ -39,6 +39,9 @@ from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_reposi
 from src.modules.fulfillment.ports.outbound.repositories.production_plan_repository import (
     IProductionPlanRepository,
 )
+from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
+    IPromiseStatusRepository,
+)
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -56,10 +59,12 @@ class RecordPlanBaseline:
         plan_repo: IProductionPlanRepository,
         repos: SchedulingRepos,
         calendar_repo: IMachineCalendarRepository,
+        promise_repo: IPromiseStatusRepository | None = None,
         *,
         uow: IUnitOfWork,
     ) -> None:
         self._plans = plan_repo
+        self._promises = promise_repo
         self._repos = repos
         self._calendars = calendar_repo
         self._uow = uow
@@ -101,6 +106,14 @@ class RecordPlanBaseline:
             {p.id: position_wait_after_minutes(p.kind, step_waits(p.steps)) for p in positions},
         )
         targets = await describe_lot_target_dates(lots, self._repos)
+        forecasts = (
+            {
+                s.lot_id: s.forecast_finish
+                for s in await self._promises.get_lot_statuses_by_lot_ids(lot_ids)
+            }
+            if self._promises is not None and lot_ids
+            else {}
+        )
 
         plan = await self._plans.add(
             ProductionPlan(
@@ -120,6 +133,7 @@ class RecordPlanBaseline:
                         lot_number=lot.lot_number,
                         target_date=targets.get(lot.id, (None, None, None))[0],
                         planned_finish=finishes.get(lot.id),
+                        forecast_finish=forecasts.get(lot.id),
                     )
                     for lot in lots
                 ],

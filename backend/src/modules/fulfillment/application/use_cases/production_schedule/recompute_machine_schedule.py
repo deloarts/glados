@@ -24,14 +24,25 @@ the commits waits for the commit that ends the hold), the walk covers every
 commit that incremented before the lock was taken. A Redis error fails open
 to an unconditional walk, which still takes the lock, so Redis never blocks a
 mutation and never lets two walks run at once.
+
+Every exit of a walk that ran hands the walk's result to the promise
+observer, inside the lock and after the walk's final commit, so the lot
+promises follow the dates in the same serial order. The observer works in a
+transaction of its own within a time budget; a failure or an overrun is
+logged and rolled back and never fails the walk. A coalesced or deferred
+request ran no walk and skips it, since an empty result would wipe every
+promise.
 """
 
 import time
 from datetime import datetime
 from functools import partial
 
+from anyio import fail_after
 from anyio import to_thread
 
+from src.modules.fulfillment.application.services.promise_service import IWalkObserver
+from src.modules.fulfillment.application.services.promise_service import walk_outcome
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.services.scheduling_context import (
     describe_external_work_chains,
@@ -52,6 +63,7 @@ from src.modules.fulfillment.domain.services.scheduling import OrderSchedulingCo
 from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling import placed_ends_by_position
 from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
+from src.modules.fulfillment.domain.services.scheduling.chain_cycles import cycle_blocked_order_ids
 from src.modules.fulfillment.domain.services.scheduling.external_work import forecast_external_work
 from src.modules.fulfillment.ports.outbound.fulfillment_settings_repository import (
     IFulfillmentSettingsRepository,
@@ -83,6 +95,10 @@ from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.unit_of_work_port import IDeferringUnitOfWork
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.shared_kernel.domain.services.clock import now_utc
+
+# How long the promise observer may take after a walk. Every later walk and
+# Auto-Plan wait on the recompute lock it runs under.
+PROMISE_TIME_BUDGET_SECONDS = 30
 
 
 def _empty_schedule_walk_result() -> ScheduleWalkResult:
@@ -150,6 +166,7 @@ class RecomputeMachineSchedule:
         recompute_lock: IScheduleRecomputeLock | None = None,
         event_bus: IEventBus | None = None,
         defer: bool = False,
+        promise_observer: IWalkObserver | None = None,
     ) -> None:
         """With `defer`, execute_all() requests the walk through `event_bus`
         instead of walking; see the module docstring."""
@@ -166,6 +183,7 @@ class RecomputeMachineSchedule:
         self._recompute_lock = recompute_lock
         self._bus = event_bus
         self._defer = defer
+        self._promise_observer = promise_observer
 
     async def execute_all(
         self,
@@ -270,7 +288,11 @@ class RecomputeMachineSchedule:
         orders = await self._repos.orders.get_all_non_terminal()
         external_work_lot_ids = await self._repos.lots.get_ids_with_external_work()
         if not orders and not external_work_lot_ids:
-            return _empty_schedule_walk_result()
+            # Nothing to walk, but lots without orders still get a promise.
+            empty = _empty_schedule_walk_result()
+            await self._uow.commit()
+            await self._observe(empty, now_utc())
+            return empty
 
         settings = settings or await self._settings.get_production()
         if response_time_days is None:
@@ -299,7 +321,9 @@ class RecomputeMachineSchedule:
                 )
             )
             await self._uow.commit()
-            return _empty_schedule_walk_result()
+            empty = _empty_schedule_walk_result()
+            await self._observe(empty, now)
+            return empty
 
         inputs = await build_schedule_walk_inputs(
             orders,
@@ -370,6 +394,9 @@ class RecomputeMachineSchedule:
         await self._repos.lots.save_position_forecasts(list(forecasts.values()))
 
         await self._uow.commit()
+        if self._promise_observer is not None:
+            cycles = cycle_blocked_order_ids(inputs.machine_queues, _walked_contexts(inputs))
+            await self._observe(result, now, cycles)
 
         elapsed_ms = (time.perf_counter() - started) * 1000
         log.info(
@@ -378,6 +405,27 @@ class RecomputeMachineSchedule:
             f"{passes} pass(es) in {elapsed_ms:.1f}ms."
         )
         return result
+
+    async def _observe(
+        self,
+        result: ScheduleWalkResult,
+        walk_at: datetime,
+        cycle_order_ids: frozenset[int] = frozenset(),
+    ) -> None:
+        """Hands the walk's result to the promise observer (module
+        docstring)."""
+        observer = self._promise_observer
+        if observer is None:
+            return
+        try:
+            with fail_after(PROMISE_TIME_BUDGET_SECONDS):
+                await observer.after_walk(walk_outcome(result, walk_at, cycle_order_ids))
+        except Exception:
+            log.exception("Lot promises failed after a schedule walk; the walk is committed")
+            try:
+                await self._uow.rollback()
+            except Exception:
+                log.exception("Could not roll back the lot promises")
 
     @staticmethod
     async def _safe_increment_generation(

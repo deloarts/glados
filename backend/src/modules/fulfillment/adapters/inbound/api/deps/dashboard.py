@@ -15,6 +15,7 @@ from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_d
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_made_item_demand_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_order_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_production_lot_repo
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_promise_status_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_source_item_demand_repo,
 )
@@ -42,6 +43,9 @@ from src.modules.fulfillment.ports.outbound.repositories.made_item_demand_reposi
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import IOrderRepository
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     IProductionLotRepository,
+)
+from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
+    IPromiseStatusRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.source_item_demand_repository import (
     ISourceItemDemandRepository,
@@ -73,6 +77,7 @@ def get_todo_sources_use_case(
     source_demands: GetSourceItemDemands = Depends(get_source_item_demands_use_case),
     lots: GetLots = Depends(get_lots_use_case),
     meeting_todos: IMeetingTodoQueries = Depends(get_meeting_card_repo),
+    promises: IPromiseStatusRepository = Depends(get_promise_status_repo),
 ) -> GetTodoSources:
     return GetTodoSources(
         orders=orders,
@@ -81,4 +86,5 @@ def get_todo_sources_use_case(
         source_demands=source_demands,
         lots=lots,
         meeting_todos=meeting_todos,
+        promises=promises,
     )

@@ -244,6 +244,10 @@ export default {
         label: 'Lieferantenpositionen zu klären',
         hint: 'Wird an alle gesendet, die Bestellungen schreiben, wenn ein storniertes oder zwangsweise abgeschlossenes Los Lieferantenpositionen zu klären hinterlässt.',
       },
+      promise_digest: {
+        label: 'Morgenübersicht der Terminzusagen',
+        hint: 'Geht jeden Morgen an alle, die die Fertigung planen, solange die Planungseinstellungen die Übersicht per Mail schicken.',
+      },
       order_canceled: {
         label: 'Bestellung storniert',
         hint: 'Wird an einen Lieferanten gesendet, wenn eine Bestellung storniert wird.',
@@ -773,6 +777,19 @@ export default {
     bookingQualitySince: 'Buchungsqualität seit',
     bookingQualitySinceHint:
       'Die Buchungsqualität zählt Buchungen ab diesem Zeitpunkt. Er wird einmal gesetzt und lässt sich nicht ändern.',
+    bufferMarginWorkingDays: 'Sicherheitsreserve (Arbeitstage)',
+    bufferMarginHint:
+      'Eine Terminzusage ist grün, wenn die Prognose mindestens so viele Arbeitstage vor dem Zieltermin fertig wird, gelb innerhalb dieser Reserve und rot nach dem Zieltermin.',
+    promiseHysteresisMinutes: 'Haltezeit einer Farbe (Minuten)',
+    promiseHysteresisHint:
+      'Eine neue Farbe zählt erst, wenn sie so lange gehalten hat. So löst eine Farbe, die hin und her springt, keine Benachrichtigung aus.',
+    defaultMaterialLeadDays: 'Angenommene Materiallieferzeit (Tage)',
+    defaultMaterialLeadHint:
+      'Rohmaterial ohne Liefertermin kommt angenommen nach so vielen Tagen. Die Terminzusage weist dann aus, dass der Termin angenommen ist.',
+    digestTime: 'Uhrzeit der Morgenübersicht',
+    digestTimeHint: 'Wann die tägliche Übersicht der Terminzusagen die Planung in der App erreicht.',
+    digestMailEnabled: 'Morgenübersicht per Mail',
+    digestMailHint: 'Schickt die Übersicht zusätzlich per Mail, solange Mail aktiviert ist.',
   },
   retention: {
     logRetentionDays: 'Protokoll-Aufbewahrung (Tage)',

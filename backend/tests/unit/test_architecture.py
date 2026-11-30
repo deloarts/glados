@@ -521,6 +521,10 @@ LIFECYCLE_PORT_NAMES = frozenset(
 # Committing functions of those modules, keyed "path:function", that record
 # no lifecycle fact or intent, so they have nothing to reconcile.
 NON_LIFECYCLE_COMMITS = {
+    # In-app notifications of the morning digest; the lot repository only
+    # gives the lot numbers it names.
+    "src/modules/fulfillment/application/use_cases/production_promise/send_promise_digest.py:"
+    "SendPromiseDigest.execute",
     # Files, thumbnails and catalogue rows.
     "src/modules/fulfillment/application/use_cases/order/delete_order_file.py:DeleteOrderFile.execute",
     "src/modules/fulfillment/application/use_cases/production_order/delete_production_order_file.py:"

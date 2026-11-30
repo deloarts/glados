@@ -17,4 +17,9 @@ class PlanningSettingsMapper:
             commit_horizon_working_days=e.commit_horizon_working_days,
             plan_retention_days=e.plan_retention_days,
             booking_quality_since=e.booking_quality_since,
+            buffer_margin_working_days=e.buffer_margin_working_days,
+            promise_hysteresis_minutes=e.promise_hysteresis_minutes,
+            default_material_lead_days=e.default_material_lead_days,
+            digest_mail_enabled=e.digest_mail_enabled,
+            digest_time=e.digest_time,
         )

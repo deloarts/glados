@@ -39,6 +39,7 @@ from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_production_order_interruption_repo,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_production_order_repo
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_promise_status_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_source_item_allocation_repo,
 )
@@ -49,9 +50,13 @@ from src.modules.fulfillment.adapters.inbound.api.deps.services import get_sched
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_plan_repository import (
     SqlAlchemyProductionPlanRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_status_repository import (
+    SqlAlchemyPromiseStatusRepository,
+)
 from src.modules.fulfillment.application.services.lifecycle_actions import LifecycleActions
 from src.modules.fulfillment.application.services.lifecycle_lock_plan import LockPlan
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
+from src.modules.fulfillment.application.services.promise_service import RefreshPromises
 from src.modules.fulfillment.application.services.replay_reads import ReplayReads
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.use_cases.machine_pool.archive_pool import (
@@ -217,6 +222,12 @@ from src.modules.fulfillment.application.use_cases.production_plan.purge_expired
 from src.modules.fulfillment.application.use_cases.production_plan.record_plan_baseline import (
     RecordPlanBaseline,
 )
+from src.modules.fulfillment.application.use_cases.production_promise.get_project_promise import (
+    GetProjectPromise,
+)
+from src.modules.fulfillment.application.use_cases.production_promise.send_promise_digest import (
+    SendPromiseDigest,
+)
 from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan import AutoPlan
 from src.modules.fulfillment.application.use_cases.production_schedule.get_schedule_board import (
     GetScheduleBoard,
@@ -270,6 +281,9 @@ from src.modules.fulfillment.ports.outbound.repositories.production_order_interr
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     IProductionOrderRepository,
 )
+from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
+    IPromiseStatusRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.source_item_demand_repository import (
     ISourceItemAllocationRepository,
 )
@@ -288,11 +302,13 @@ from src.modules.platform.adapters.inbound.api.deps.bindings import (
 from src.modules.platform.adapters.inbound.api.deps.database import get_db
 from src.modules.platform.adapters.inbound.api.deps.database import get_transactional_event_bus
 from src.modules.platform.adapters.inbound.api.deps.database import get_unit_of_work
+from src.modules.platform.adapters.inbound.api.deps.repositories import get_inapp_notification_repo
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_user_repo
 from src.modules.platform.adapters.inbound.api.deps.services import get_optional_storage_adapter
 from src.modules.platform.adapters.outbound.persistence.lost_race import lost_race
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
+from src.modules.platform.ports.outbound.mail_service_port import IMailService
 from src.modules.platform.ports.outbound.repositories.user_repository import IUserRepository
 from src.modules.platform.ports.outbound.storage_port import IStoragePort
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -326,6 +342,23 @@ def get_scheduling_repos(
     )
 
 
+def build_refresh_promises(db: AsyncSession) -> RefreshPromises:
+    """The lot and project promises a walk refreshes on its own session."""
+    return RefreshPromises(
+        SqlAlchemyPromiseStatusRepository(db),
+        _scheduling_repos(db),
+        get_machine_calendar_repo(db),
+        get_project_repo(db),
+        get_machine_downtime_repo(db),
+        uow=get_unit_of_work(db),
+        event_bus=get_transactional_event_bus(db),
+    )
+
+
+def get_refresh_promises(db: AsyncSession = Depends(get_db)) -> RefreshPromises:
+    return build_refresh_promises(db)
+
+
 def get_recompute_machine_schedule_use_case(
     repos: SchedulingRepos = Depends(get_scheduling_repos),
     machine_repo: IProductionMachineRepository = Depends(get_production_machine_repo),
@@ -339,6 +372,7 @@ def get_recompute_machine_schedule_use_case(
     ),
     recompute_lock: IScheduleRecomputeLock = Depends(get_schedule_recompute_lock),
     event_bus: IEventBus = Depends(get_transactional_event_bus),
+    promises: RefreshPromises = Depends(get_refresh_promises),
 ) -> RecomputeMachineSchedule:
     """The recompute a write runs after its commit, which in the app only
     requests the walk (cfg.scheduling.recompute_in_background)."""
@@ -354,6 +388,7 @@ def get_recompute_machine_schedule_use_case(
         recompute_lock=recompute_lock,
         event_bus=event_bus,
         defer=cfg.scheduling.recompute_in_background,
+        promise_observer=promises,
     )
 
 
@@ -412,6 +447,7 @@ def build_requested_schedule_walk(
         generation_counter=generation_counter,
         recompute_lock=get_schedule_recompute_lock(),
         event_bus=get_transactional_event_bus(db),
+        promises=build_refresh_promises(db),
     )
 
 
@@ -429,6 +465,7 @@ def build_schedule_walk(db: AsyncSession) -> RecomputeMachineSchedule:
         uow=get_unit_of_work(db),
         generation_counter=get_schedule_recompute_generation_counter(),
         recompute_lock=get_schedule_recompute_lock(),
+        promise_observer=build_refresh_promises(db),
     )
 
 
@@ -1268,13 +1305,22 @@ def get_planning_exceptions_use_case(
     bought_demand_repo: IBoughtItemDemandItemRepository = Depends(get_demand_item_repo),
     bought_allocation_repo: IBoughtItemAllocationRepository = Depends(get_allocation_repo),
     order_repo: IOrderRepository = Depends(get_order_repo),
+    promise_repo: IPromiseStatusRepository = Depends(get_promise_status_repo),
 ) -> GetPlanningExceptions:
     return GetPlanningExceptions(
         repos,
         bought_demand_repo=bought_demand_repo,
         bought_allocation_repo=bought_allocation_repo,
         order_repo=order_repo,
+        promise_repo=promise_repo,
     )
+
+
+def get_project_promise_use_case(
+    promise_repo: IPromiseStatusRepository = Depends(get_promise_status_repo),
+    lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
+) -> GetProjectPromise:
+    return GetProjectPromise(promise_repo, lot_repo)
 
 
 def get_qa_tasks_use_case(
@@ -1342,6 +1388,21 @@ def build_record_plan_baseline(db: AsyncSession) -> RecordPlanBaseline:
         SqlAlchemyProductionPlanRepository(db),
         _scheduling_repos(db),
         get_machine_calendar_repo(db),
+        SqlAlchemyPromiseStatusRepository(db),
+        uow=get_unit_of_work(db),
+    )
+
+
+def build_send_promise_digest(db: AsyncSession, mail: IMailService | None) -> SendPromiseDigest:
+    """The morning digest of the promises on one session, for the background
+    job that sends it."""
+    return SendPromiseDigest(
+        SqlAlchemyPromiseStatusRepository(db),
+        get_production_lot_repo(db),
+        get_fulfillment_settings_repo(db),
+        get_user_repo(db),
+        get_inapp_notification_repo(db),
+        mail,
         uow=get_unit_of_work(db),
     )
 

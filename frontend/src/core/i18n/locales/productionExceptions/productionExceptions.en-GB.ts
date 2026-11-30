@@ -21,6 +21,7 @@ export default {
     lot_ended_short: 'Lot ended short',
     material_short: 'Short of material',
     late: 'Late',
+    promise_red: 'Promise red',
   },
   family: {
     bought: 'Bought item demand #{id}',
@@ -35,5 +36,6 @@ export default {
     material_undated: 'Raw material is ordered on a line without a delivery date.',
     late_planned: 'Target {target}, planned to end {end}.',
     late_passed: 'Target {target} has passed.',
+    promise_red: 'Target {target}, forecast to finish {end} over every step, the estimated ones included.',
   },
 }

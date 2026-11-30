@@ -36,6 +36,9 @@ export const Permission = {
   // Manage also covers reversing a recorded completion, a correction kept
   // apart from recording one.
   MANAGE_PRODUCTION_ORDERS: 'manage:production_orders',
+  // Planning actions on the production plan, apart from the floor's bookings.
+  // Its holders get the promise notifications and the morning digest.
+  WRITE_PRODUCTION_PLAN: 'write:production_plan',
 
   WRITE_ALLOCATIONS: 'write:allocations',
 
@@ -150,6 +153,7 @@ export const Permission = {
     'write:machines',
     'write:production_orders',
     'manage:production_orders',
+    'write:production_plan',
     'write:allocations',
     'write:suppliers',
     'delete:suppliers',

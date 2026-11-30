@@ -66,6 +66,7 @@ from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import produc
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_operators
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_order_files
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_orders
+from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_promises
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_qa
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_schedule
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_wip
@@ -501,6 +502,11 @@ router.include_router(
     production_exceptions.router,
     prefix=f"{API_WEB}/production-exceptions",
     tags=["web/production-exceptions"],
+)
+router.include_router(
+    production_promises.router,
+    prefix=f"{API_WEB}/production-promises",
+    tags=["web/production-promises"],
 )
 router.include_router(
     production_qa.router,

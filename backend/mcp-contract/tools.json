@@ -1260,13 +1260,14 @@
       "inputSchema": {
         "$defs": {
           "PlanningExceptionKind": {
-            "description": "LOST_AT_RECEIPT and CLOSED_SHORT: a bought or raw material demand has\na rest open again because its order line lost pieces or was closed\nshort. LOT_ENDED_SHORT: a made demand's lot was force-completed below\nwhat the demand needs. MATERIAL_SHORT: a live lot's raw material is\npartly unallocated or waits on a line without a delivery date, so its\nfirst step cannot be planned in full. LATE: a live lot is past its\ntarget date or planned to end after it.",
+            "description": "LOST_AT_RECEIPT and CLOSED_SHORT: a bought or raw material demand has\na rest open again because its order line lost pieces or was closed\nshort. LOT_ENDED_SHORT: a made demand's lot was force-completed below\nwhat the demand needs. MATERIAL_SHORT: a live lot's raw material is\npartly unallocated or waits on a line without a delivery date, so its\nfirst step cannot be planned in full. LATE: a live lot is past its\ntarget date or planned to end after it. PROMISE_RED: a live lot's\npromise is red, its forecast over every position, the estimated ones\nincluded, finishes after its target date; it stands next to LATE,\nwhich reads only the scheduler's dates.",
             "enum": [
               "lost_at_receipt",
               "closed_short",
               "lot_ended_short",
               "material_short",
-              "late"
+              "late",
+              "promise_red"
             ],
             "title": "PlanningExceptionKind",
             "type": "string"

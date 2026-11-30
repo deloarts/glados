@@ -65,6 +65,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
     SqlAlchemyProductionOrderRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_status_repository import (
+    SqlAlchemyPromiseStatusRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.quote_request_file_repository import (
     SqlAlchemyQuoteRequestFileRepository,
 )
@@ -141,6 +144,9 @@ from src.modules.fulfillment.ports.outbound.repositories.production_order_interr
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     IProductionOrderRepository,
 )
+from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
+    IPromiseStatusRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.quote_request_file_repository import (
     IQuoteRequestFileRepository,
 )
@@ -203,6 +209,9 @@ get_production_machine_repo: Callable[[AsyncSession], IProductionMachineReposito
 )
 get_machine_pool_repo: Callable[[AsyncSession], IMachinePoolRepository] = repo_factory(
     SqlAlchemyMachinePoolRepository
+)
+get_promise_status_repo: Callable[[AsyncSession], IPromiseStatusRepository] = repo_factory(
+    SqlAlchemyPromiseStatusRepository
 )
 get_machine_calendar_repo: Callable[[AsyncSession], IMachineCalendarRepository] = repo_factory(
     SqlAlchemyMachineCalendarRepository

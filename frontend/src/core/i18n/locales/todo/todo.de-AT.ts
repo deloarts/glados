@@ -66,6 +66,10 @@ export default {
       title: 'Los {lotNumber} planen',
       subtitle: '{partNumber} · Menge {quantity}',
     },
+    promiseRedLot: {
+      title: 'Los {lotNumber} verfehlt seinen Zieltermin',
+      subtitle: '{partNumber} · Prognose {finish}, Zieltermin {target}',
+    },
     resumeLot: {
       title: 'Los {lotNumber} ist angehalten',
       subtitle: '{partNumber} · Menge {quantity}',

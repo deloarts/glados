@@ -241,6 +241,10 @@ export default {
         label: 'Supplier lines to settle',
         hint: 'Sent to everyone who writes orders when a canceled or force-completed lot leaves supplier lines to settle.',
       },
+      promise_digest: {
+        label: 'Morning digest of the promises',
+        hint: 'Sent each morning to everyone who plans production, while the planning settings mail the digest.',
+      },
       order_canceled: {
         label: 'Order canceled',
         hint: 'Sent to a supplier when an order is canceled.',
@@ -758,6 +762,19 @@ export default {
     bookingQualitySince: 'Booking Quality Since',
     bookingQualitySinceHint:
       'The booking quality view counts bookings from this moment on. It is set once and cannot be changed.',
+    bufferMarginWorkingDays: 'Safety Margin (working days)',
+    bufferMarginHint:
+      'A lot promise is green when its forecast leaves at least this many working days before the target date, yellow inside them and red after the target date.',
+    promiseHysteresisMinutes: 'Hold Time of a Colour (minutes)',
+    promiseHysteresisHint:
+      'A new promise colour counts only after it has held this long, so a colour that flips back and forth raises no notification.',
+    defaultMaterialLeadDays: 'Assumed Material Lead Time (days)',
+    defaultMaterialLeadHint:
+      'Raw material without a delivery date is assumed to arrive after this many days. The promise then says that the date is assumed.',
+    digestTime: 'Morning Digest Time',
+    digestTimeHint: 'When the daily digest of the promises reaches the planners in the app.',
+    digestMailEnabled: 'Mail the Morning Digest',
+    digestMailHint: 'Also sends the digest by mail, as long as mail is enabled.',
   },
   retention: {
     logRetentionDays: 'Log Retention (days)',

@@ -94,6 +94,11 @@ function detail(row: PlanningExceptionResponse): string {
         : t('productionExceptions.detail.late_passed', {
             target: formatISODate(row.target_date ?? ''),
           })
+    case 'promise_red':
+      return t('productionExceptions.detail.promise_red', {
+        target: formatISODate(row.target_date ?? ''),
+        end: row.planned_end ? formatISODate(row.planned_end) : '',
+      })
   }
   return ''
 }

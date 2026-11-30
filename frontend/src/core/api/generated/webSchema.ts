@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-11-27T11:29:03.843Z
+ * Generated: 2026-11-30T08:07:32.318Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -8513,6 +8513,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/production-promises/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Project Promise
+         * @description The "all made parts ready" promise of the project: the latest
+         *     forecast finish over its open lots against its made-parts date. Null
+         *     while no schedule walk has computed one, such as for a project without
+         *     lots.
+         */
+        get: operations["read_project_promise_api_v1_web_production_promises_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/production-qa/": {
         parameters: {
             query?: never;
@@ -12494,12 +12517,25 @@ export interface components {
              * Format: date-time
              */
             booking_quality_since: string;
+            /** Buffer Margin Working Days */
+            buffer_margin_working_days: number;
             /** Commit Horizon Working Days */
             commit_horizon_working_days: number;
+            /** Default Material Lead Days */
+            default_material_lead_days: number;
+            /** Digest Mail Enabled */
+            digest_mail_enabled: boolean;
+            /**
+             * Digest Time
+             * Format: time
+             */
+            digest_time: string;
             /** Id */
             id: number;
             /** Plan Retention Days */
             plan_retention_days: number;
+            /** Promise Hysteresis Minutes */
+            promise_hysteresis_minutes: number;
             /**
              * Public Id
              * Format: uuid
@@ -18334,6 +18370,33 @@ export interface components {
          * @enum {string}
          */
         LotPositionStatus: "pending" | "ordered_or_queued" | "in_progress" | "partially_completed" | "completed" | "canceled";
+        /**
+         * LotPromiseResponse
+         * @description The buffer status of a lot's promise, the reason and the position
+         *     that set its forecast finish, and the hysteresis state.
+         */
+        LotPromiseResponse: {
+            /** Assumed */
+            assumed: boolean;
+            /** Deciding Position Id */
+            deciding_position_id: number | null;
+            /** Estimated */
+            estimated: boolean;
+            /** Forecast Finish */
+            forecast_finish: string | null;
+            /** Frozen */
+            frozen: boolean;
+            pending_status: components["schemas"]["PromiseStatus"] | null;
+            reason: components["schemas"]["PromiseReason"];
+            status: components["schemas"]["PromiseStatus"];
+            /**
+             * Status Since
+             * Format: date-time
+             */
+            status_since: string;
+            /** Target Date */
+            target_date: string | null;
+        };
         /** LotResponse */
         LotResponse: {
             /** Actions */
@@ -18406,6 +18469,7 @@ export interface components {
             project_id: number;
             /** Project Number */
             project_number: string;
+            promise: components["schemas"]["LotPromiseResponse"] | null;
             /**
              * Public Id
              * Format: uuid
@@ -18695,6 +18759,7 @@ export interface components {
             project_id: number;
             /** Project Number */
             project_number: string;
+            promise: components["schemas"]["LotPromiseResponse"] | null;
             /**
              * Public Id
              * Format: uuid
@@ -20185,7 +20250,7 @@ export interface components {
          * MailTemplateKind
          * @enum {string}
          */
-        MailTemplateKind: "welcome" | "notification_digest" | "test_mail" | "request" | "order" | "account_deactivated" | "permissions_changed" | "project_assigned" | "product_assigned" | "order_canceled" | "schedule_error" | "disk_space_warning" | "supplier_lines_to_settle" | "meeting_notes";
+        MailTemplateKind: "welcome" | "notification_digest" | "test_mail" | "request" | "order" | "account_deactivated" | "permissions_changed" | "project_assigned" | "product_assigned" | "order_canceled" | "schedule_error" | "disk_space_warning" | "supplier_lines_to_settle" | "meeting_notes" | "promise_digest";
         /** MailTemplateKindResponse */
         MailTemplateKindResponse: {
             /** Default Subject */
@@ -23773,10 +23838,13 @@ export interface components {
          *     what the demand needs. MATERIAL_SHORT: a live lot's raw material is
          *     partly unallocated or waits on a line without a delivery date, so its
          *     first step cannot be planned in full. LATE: a live lot is past its
-         *     target date or planned to end after it.
+         *     target date or planned to end after it. PROMISE_RED: a live lot's
+         *     promise is red, its forecast over every position, the estimated ones
+         *     included, finishes after its target date; it stands next to LATE,
+         *     which reads only the scheduler's dates.
          * @enum {string}
          */
-        PlanningExceptionKind: "lost_at_receipt" | "closed_short" | "lot_ended_short" | "material_short" | "late";
+        PlanningExceptionKind: "lost_at_receipt" | "closed_short" | "lot_ended_short" | "material_short" | "late" | "promise_red";
         /** PlanningExceptionResponse */
         PlanningExceptionResponse: {
             /** Demand Id */
@@ -26013,6 +26081,40 @@ export interface components {
             /** Source Demands */
             source_demands: number;
         };
+        /**
+         * ProjectPromiseResponse
+         * @description The "all made parts ready" promise of a project, from its open lots.
+         */
+        ProjectPromiseResponse: {
+            /** Assumed */
+            assumed: boolean;
+            /** Deciding Lot Id */
+            deciding_lot_id: number | null;
+            /** Deciding Lot Number */
+            deciding_lot_number: string | null;
+            /** Estimated */
+            estimated: boolean;
+            /** Forecast Finish */
+            forecast_finish: string | null;
+            /** Frozen */
+            frozen: boolean;
+            /** Green Lot Count */
+            green_lot_count: number;
+            /** Lot Count */
+            lot_count: number;
+            pending_status: components["schemas"]["PromiseStatus"] | null;
+            /** Project Id */
+            project_id: number;
+            reason: components["schemas"]["PromiseReason"];
+            status: components["schemas"]["PromiseStatus"];
+            /**
+             * Status Since
+             * Format: date-time
+             */
+            status_since: string;
+            /** Target Date */
+            target_date: string | null;
+        };
         /** ProjectResponse */
         ProjectResponse: {
             /** Changed */
@@ -26191,6 +26293,20 @@ export interface components {
              */
             type: "projects";
         };
+        /**
+         * PromiseReason
+         * @description What set a forecast finish. The first group comes from the
+         *     scheduler's own placement reason, the rest from the promise's estimates
+         *     and from what keeps a lot from having a forecast.
+         * @enum {string}
+         */
+        PromiseReason: "ready_now" | "queue" | "predecessor" | "order_line" | "raw_material" | "not_before" | "in_progress" | "pinned" | "frozen" | "completed" | "estimated" | "estimated_without_order" | "paused_estimate" | "external_forecast" | "material_date_assumed" | "on_hold" | "chain_cycle" | "no_time_estimate" | "no_working_time" | "no_positions";
+        /**
+         * PromiseStatus
+         * @description Buffer status of a lot or a project promise.
+         * @enum {string}
+         */
+        PromiseStatus: "green" | "yellow" | "red" | "unknown" | "no_target";
         /** PublicBrandingResponse */
         PublicBrandingResponse: {
             /** App Description */
@@ -30615,10 +30731,20 @@ export interface components {
         };
         /** UpdatePlanningSettingsRequest */
         UpdatePlanningSettingsRequest: {
+            /** Buffer Margin Working Days */
+            buffer_margin_working_days?: number | null;
             /** Commit Horizon Working Days */
             commit_horizon_working_days?: number | null;
+            /** Default Material Lead Days */
+            default_material_lead_days?: number | null;
+            /** Digest Mail Enabled */
+            digest_mail_enabled?: boolean | null;
+            /** Digest Time */
+            digest_time?: string | null;
             /** Plan Retention Days */
             plan_retention_days?: number | null;
+            /** Promise Hysteresis Minutes */
+            promise_hysteresis_minutes?: number | null;
         };
         /** UpdateProductionOrderRequest */
         UpdateProductionOrderRequest: {
@@ -49484,6 +49610,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductionOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_project_promise_api_v1_web_production_promises_projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPromiseResponse"] | null;
                 };
             };
             /** @description Validation Error */

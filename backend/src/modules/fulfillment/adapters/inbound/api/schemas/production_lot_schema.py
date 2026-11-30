@@ -25,6 +25,7 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schem
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schema import (
     ProductionOrderResponse,
 )
+from src.modules.fulfillment.adapters.inbound.api.schemas.promise_schema import LotPromiseResponse
 from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
 from src.modules.fulfillment.domain.value_objects.lot_origin_disposition import LotOriginDisposition
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
@@ -462,6 +463,7 @@ class LotResponse(EntityResponse):
     quantity: float
     quantity_completed: float
     status: LotStatus
+    promise: LotPromiseResponse | None = None
     # The lifecycle actions the reading user may take now, computed from the
     # aggregate's intent table; the client gates its buttons on them.
     actions: list[LifecycleAction] = Field(default_factory=list)
@@ -615,6 +617,7 @@ class LotSummaryResponse(EntityResponse):
     quantity: float
     quantity_completed: float
     status: LotStatus
+    promise: LotPromiseResponse | None = None
     # The lifecycle actions the reading user may take now, computed from the
     # aggregate's intent table; the client gates its buttons on them.
     actions: list[LifecycleAction] = Field(default_factory=list)

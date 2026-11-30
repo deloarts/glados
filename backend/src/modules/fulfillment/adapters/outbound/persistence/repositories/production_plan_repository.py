@@ -74,6 +74,7 @@ def _lot_to_entity(orm: ProductionPlanLotOrmModel) -> ProductionPlanLot:
         lot_number=orm.lot_number,
         target_date=orm.target_date,
         planned_finish=orm.planned_finish,
+        forecast_finish=orm.forecast_finish,
     )
 
 
@@ -117,6 +118,7 @@ class SqlAlchemyProductionPlanRepository:
                 lot_number=lot.lot_number,
                 target_date=lot.target_date,
                 planned_finish=lot.planned_finish,
+                forecast_finish=lot.forecast_finish,
             )
             for lot in plan.lots
         ]
