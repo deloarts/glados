@@ -442,6 +442,48 @@ describe('LotStepList', () => {
     wrapper.unmount()
   })
 
+  it('sends the unattended share with every other step field', async () => {
+    const pinia = createTestPinia()
+    const updateSpy = vi
+      .spyOn(useProductionLotDetailStore(), 'updateStep')
+      .mockResolvedValue(undefined as never)
+    const wrapper = mountWithApp(LotStepList, {
+      pinia,
+      attachTo: document.body,
+      props: {
+        lotId: 1,
+        steps: [step],
+        positions: [position],
+        madeItemId: 1,
+        madeItemPartNumber: 'PN-1',
+        madeItemRevision: 'A',
+        madeItemArticleName: 'Bracket',
+        readonly: false,
+      },
+      global: {
+        plugins: [ConfirmationService, makeTestRouter()],
+        stubs: { RouterLink: true },
+      },
+    })
+    await flushPromises()
+
+    const share = wrapper
+      .findAllComponents({ name: 'InputNumber' })
+      .find((input) => input.props('placeholder') === 'Machine default')!
+    share.vm.$emit('update:modelValue', 40)
+    await flushPromises()
+
+    expect(updateSpy).toHaveBeenCalledWith(1, 1, {
+      fabrication_method_id: 1,
+      inspection_method_id: null,
+      note: null,
+      estimated_setup_minutes: 10,
+      estimated_minutes_per_piece: 2,
+      unattended_share: 40,
+    })
+    wrapper.unmount()
+  })
+
   it('disables deleting a step whose position is already assigned', async () => {
     const wrapper = mountWithApp(LotStepList, {
       pinia: createTestPinia(),

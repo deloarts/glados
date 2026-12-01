@@ -67,6 +67,21 @@ export default {
       unknown: 'Something went wrong. Please try again.',
     },
   },
+  planning: {
+    manage: 'Manage Planning',
+    title: 'Planning, {name}',
+    tendingLoad: 'Tending Load',
+    tendingLoadHint:
+      'How much of a person the machine binds while it processes attended. An operator who tends two machines at once costs half a person on each.',
+    defaultUnattendedShare: 'Default Unattended Share',
+    defaultUnattendedShareHint:
+      'The part of processing that runs without people when a lot step does not say otherwise.',
+    plannableShare: 'Plannable Share',
+    laterHint: 'Read only by the experimental scheduler, which comes later.',
+    unattendedHours: 'Unattended Hours',
+    unattendedHoursHint:
+      'When the machine may run without anybody present, beyond its calendar. Read only by the experimental scheduler, which comes later.',
+  },
   calendar: {
     manage: 'Manage Calendar',
     title: 'Calendar, {name}',

@@ -8,6 +8,10 @@ from fastapi import Depends
 from fastapi import status
 from fastapi.routing import APIRouter
 
+from src.modules.fulfillment.adapters.inbound.api.deps.crews import get_machine_planning_use_case
+from src.modules.fulfillment.adapters.inbound.api.deps.crews import (
+    get_set_machine_planning_use_case,
+)
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_add_machine_downtime_use_case,
 )
@@ -74,6 +78,8 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production import (
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_update_production_machine_use_case,
 )
+from src.modules.fulfillment.adapters.inbound.api.schemas.crew_schema import MachinePlanningRequest
+from src.modules.fulfillment.adapters.inbound.api.schemas.crew_schema import MachinePlanningResponse
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_machine_schema import (
     MachineCalendarExceptionCreateRequest,
 )
@@ -119,6 +125,8 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_machine_sch
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_machine_schema import (
     WorkIntervalSchema,
 )
+from src.modules.fulfillment.application.dto.crew_dto import MachinePlanningResult
+from src.modules.fulfillment.application.dto.crew_dto import SaveMachinePlanningCommand
 from src.modules.fulfillment.application.dto.machine_calendar_dto import (
     CreateMachineCalendarExceptionCommand,
 )
@@ -146,6 +154,8 @@ from src.modules.fulfillment.application.dto.production_machine_dto import Produ
 from src.modules.fulfillment.application.dto.production_machine_dto import (
     UpdateProductionMachineCommand,
 )
+from src.modules.fulfillment.application.use_cases.crew.machine_planning import GetMachinePlanning
+from src.modules.fulfillment.application.use_cases.crew.machine_planning import SetMachinePlanning
 from src.modules.fulfillment.application.use_cases.production_machine.archive_machine import (
     ArchiveProductionMachine,
 )
@@ -472,3 +482,27 @@ async def delete_machine_calendar_exception(
     ),
 ) -> None:
     await use_case.execute(actor=actor, exception_id=exception_id)
+
+
+@router.get("/{machine_id}/planning", response_model=MachinePlanningResponse)
+async def read_machine_planning(
+    machine_id: int,
+    _: User = Depends(get_current_active_user),
+    use_case: GetMachinePlanning = Depends(get_machine_planning_use_case),
+) -> MachinePlanningResult:
+    """The tending load, the default unattended share, the plannable share
+    and the unattended hours, the defaults while nothing was set."""
+    return await use_case.execute(machine_id)
+
+
+@router.put("/{machine_id}/planning", response_model=MachinePlanningResponse)
+async def set_machine_planning(
+    machine_id: int,
+    body: MachinePlanningRequest,
+    actor: User = Depends(get_current_active_user),
+    use_case: SetMachinePlanning = Depends(get_set_machine_planning_use_case),
+) -> MachinePlanningResult:
+    """Needs write:machines."""
+    return await use_case.execute(
+        actor, machine_id, SaveMachinePlanningCommand(**body.model_dump())
+    )

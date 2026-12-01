@@ -45,6 +45,8 @@ interface FormState {
   lead_time_days: number | null
   // null means the pieces wait nothing after the step.
   wait_after_minutes: number | null
+  // The people a step of the method needs at once, at least one.
+  persons_required: number
   default_for_assemblies: boolean
 }
 
@@ -59,6 +61,7 @@ function createEmptyForm(): FormState {
     default_supplier_id: null,
     lead_time_days: null,
     wait_after_minutes: null,
+    persons_required: 1,
     default_for_assemblies: false,
   }
 }
@@ -74,6 +77,7 @@ function formFromMethod(method: FabricationMethodResponse): FormState {
     default_supplier_id: method.default_supplier_id ?? null,
     lead_time_days: method.lead_time_days ?? null,
     wait_after_minutes: method.wait_after_minutes ?? null,
+    persons_required: method.persons_required ?? 1,
     default_for_assemblies: method.default_for_assemblies,
   }
 }
@@ -99,6 +103,7 @@ const { form, submitting, errorMessage, isEditMode, onSubmit, onCancel } = useEn
       default_supplier_id: form.default_supplier_id,
       lead_time_days: form.lead_time_days,
       wait_after_minutes: form.wait_after_minutes,
+      persons_required: form.persons_required,
       default_for_assemblies: form.default_for_assemblies,
     }
     return isEditMode && method
@@ -230,6 +235,21 @@ watch(visible, (isVisible) => {
           <small class="hint">{{
             t('resources.fabricationMethods.fields.waitAfterMinutesHint')
           }}</small>
+        </div>
+
+        <div class="field">
+          <label for="fm-persons-required">{{
+            t('resources.fabricationMethods.fields.personsRequired')
+          }}</label>
+          <InputNumber
+            input-id="fm-persons-required"
+            v-model="form.persons_required"
+            :min="1"
+            :allow-empty="false"
+            show-buttons
+            fluid
+          />
+          <small class="hint">{{ t('resources.fabricationMethods.fields.personsRequiredHint') }}</small>
         </div>
 
         <div class="field field-wide">

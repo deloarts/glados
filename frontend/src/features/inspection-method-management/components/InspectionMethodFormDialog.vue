@@ -47,6 +47,8 @@ interface FormState {
   default_minutes_per_piece: number | null
   // null means the pieces wait nothing after the check.
   wait_after_minutes: number | null
+  // The people a step of the method needs at once, at least one.
+  persons_required: number
   requires_evidence: boolean
   // null means manual QA work without a machine.
   default_machine_id: number | null
@@ -61,6 +63,7 @@ function createEmptyForm(): FormState {
     default_setup_minutes: null,
     default_minutes_per_piece: null,
     wait_after_minutes: null,
+    persons_required: 1,
     requires_evidence: false,
     default_machine_id: null,
   }
@@ -75,6 +78,7 @@ function formFromMethod(method: InspectionMethodResponse): FormState {
     default_setup_minutes: method.default_setup_minutes,
     default_minutes_per_piece: method.default_minutes_per_piece,
     wait_after_minutes: method.wait_after_minutes ?? null,
+    persons_required: method.persons_required ?? 1,
     requires_evidence: method.requires_evidence,
     default_machine_id: method.default_machine_id,
   }
@@ -123,6 +127,7 @@ const { form, submitting, errorMessage, isEditMode, onSubmit, onCancel } = useEn
       default_setup_minutes: form.default_setup_minutes,
       default_minutes_per_piece: form.default_minutes_per_piece,
       wait_after_minutes: form.wait_after_minutes,
+      persons_required: form.persons_required,
       requires_evidence: form.requires_evidence,
       default_machine_id: form.default_machine_id,
     }
@@ -226,6 +231,21 @@ const selectedMachine = computed<ProductionMachineResponse | null>(
           <small class="hint">{{
             t('resources.inspectionMethods.fields.waitAfterMinutesHint')
           }}</small>
+        </div>
+
+        <div class="field">
+          <label for="im-persons-required">{{
+            t('resources.inspectionMethods.fields.personsRequired')
+          }}</label>
+          <InputNumber
+            input-id="im-persons-required"
+            v-model="form.persons_required"
+            :min="1"
+            :allow-empty="false"
+            show-buttons
+            fluid
+          />
+          <small class="hint">{{ t('resources.inspectionMethods.fields.personsRequiredHint') }}</small>
         </div>
 
         <div class="field field-wide">

@@ -1,6 +1,67 @@
 {
   "components": {
     "schemas": {
+      "AbsentDayBookingRowResult": {
+        "properties": {
+          "booked_minutes": {
+            "title": "Booked Minutes",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "lot_id": {
+            "title": "Lot Id",
+            "type": "integer"
+          },
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
+          },
+          "operator_id": {
+            "title": "Operator Id",
+            "type": "integer"
+          },
+          "operator_name": {
+            "title": "Operator Name",
+            "type": "string"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer"
+          },
+          "production_order_number": {
+            "title": "Production Order Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "production_order_number",
+          "lot_id",
+          "lot_number",
+          "machine_id",
+          "operator_id",
+          "operator_name",
+          "day",
+          "booked_minutes"
+        ],
+        "title": "AbsentDayBookingRowResult",
+        "type": "object"
+      },
       "AcknowledgementRecipientResult": {
         "properties": {
           "acknowledged_at": {
@@ -226,6 +287,19 @@
           "role": {
             "$ref": "#/components/schemas/StepRole",
             "default": "fabrication"
+          },
+          "unattended_share": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unattended Share"
           }
         },
         "required": [
@@ -3019,6 +3093,19 @@
           "role": {
             "$ref": "#/components/schemas/StepRole",
             "default": "fabrication"
+          },
+          "unattended_share": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unattended Share"
           }
         },
         "title": "AppendLotPositionStepRequest",
@@ -11307,6 +11394,382 @@
         "title": "CredentialsInvalidReason",
         "type": "string"
       },
+      "CrewLoadCrewResponse": {
+        "properties": {
+          "crew_id": {
+            "title": "Crew Id",
+            "type": "integer"
+          },
+          "crew_name": {
+            "title": "Crew Name",
+            "type": "string"
+          },
+          "four_weeks_available_minutes": {
+            "title": "Four Weeks Available Minutes",
+            "type": "integer"
+          },
+          "four_weeks_demand_minutes": {
+            "title": "Four Weeks Demand Minutes",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CrewLoadShiftRowResponse"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "crew_id",
+          "crew_name",
+          "rows",
+          "four_weeks_demand_minutes",
+          "four_weeks_available_minutes"
+        ],
+        "title": "CrewLoadCrewResponse",
+        "type": "object"
+      },
+      "CrewLoadResponse": {
+        "properties": {
+          "crews": {
+            "items": {
+              "$ref": "#/components/schemas/CrewLoadCrewResponse"
+            },
+            "title": "Crews",
+            "type": "array"
+          },
+          "people_without_shift": {
+            "items": {
+              "type": "string"
+            },
+            "title": "People Without Shift",
+            "type": "array"
+          },
+          "shop": {
+            "items": {
+              "$ref": "#/components/schemas/CrewLoadWeekResponse"
+            },
+            "title": "Shop",
+            "type": "array"
+          },
+          "shop_four_weeks_available_minutes": {
+            "default": 0,
+            "title": "Shop Four Weeks Available Minutes",
+            "type": "integer"
+          },
+          "shop_four_weeks_demand_minutes": {
+            "default": 0,
+            "title": "Shop Four Weeks Demand Minutes",
+            "type": "integer"
+          },
+          "uncovered": {
+            "items": {
+              "$ref": "#/components/schemas/CrewLoadWeekResponse"
+            },
+            "title": "Uncovered",
+            "type": "array"
+          },
+          "weeks": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "weeks",
+          "crews",
+          "shop",
+          "shop_four_weeks_demand_minutes",
+          "shop_four_weeks_available_minutes",
+          "uncovered",
+          "people_without_shift"
+        ],
+        "title": "CrewLoadResponse",
+        "type": "object"
+      },
+      "CrewLoadShiftRowResponse": {
+        "properties": {
+          "shift_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Id"
+          },
+          "shift_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Name"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/CrewLoadWeekResponse"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "shift_id",
+          "shift_name",
+          "weeks"
+        ],
+        "title": "CrewLoadShiftRowResponse",
+        "type": "object"
+      },
+      "CrewLoadWeekResponse": {
+        "properties": {
+          "available_minutes": {
+            "title": "Available Minutes",
+            "type": "integer"
+          },
+          "demand_minutes": {
+            "title": "Demand Minutes",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "demand_minutes",
+          "available_minutes"
+        ],
+        "title": "CrewLoadWeekResponse",
+        "type": "object"
+      },
+      "CrewMemberResponse": {
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "is_lead": {
+            "title": "Is Lead",
+            "type": "boolean"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "full_name",
+          "is_lead"
+        ],
+        "title": "CrewMemberResponse",
+        "type": "object"
+      },
+      "CrewMemberSchema": {
+        "properties": {
+          "is_lead": {
+            "default": false,
+            "title": "Is Lead",
+            "type": "boolean"
+          },
+          "user_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "CrewMemberSchema",
+        "type": "object"
+      },
+      "CrewResponse": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "changed": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed"
+          },
+          "changed_by_full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By Full Name"
+          },
+          "changed_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By Id"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "creator_full_name": {
+            "title": "Creator Full Name",
+            "type": "string"
+          },
+          "creator_id": {
+            "title": "Creator Id",
+            "type": "integer"
+          },
+          "fabrication_method_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Fabrication Method Ids",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "inspection_method_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Inspection Method Ids",
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/CrewMemberResponse"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "public_id",
+          "created",
+          "changed",
+          "archived",
+          "name",
+          "note",
+          "members",
+          "fabrication_method_ids",
+          "inspection_method_ids",
+          "creator_id",
+          "creator_full_name",
+          "changed_by_id",
+          "changed_by_full_name",
+          "changes"
+        ],
+        "title": "CrewResponse",
+        "type": "object"
+      },
+      "CrewSaveRequest": {
+        "description": "The whole crew; every field replaces the stored one.",
+        "properties": {
+          "fabrication_method_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Fabrication Method Ids",
+            "type": "array"
+          },
+          "inspection_method_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Inspection Method Ids",
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/CrewMemberSchema"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CrewSaveRequest",
+        "type": "object"
+      },
       "CurrentSessionResult": {
         "description": "Shape for GET /users/me/sessions/current, the countdown's data\nsource. Not a ResultBase subtype: it answers \"when does the session\nmaking this request expire,\" not a row with an id of its own.",
         "properties": {
@@ -14339,6 +14802,19 @@
             "title": "Name",
             "type": "object"
           },
+          "persons_required": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "title": "Persons Required"
+          },
           "required_external": {
             "anyOf": [
               {
@@ -14619,6 +15095,11 @@
             "title": "Name",
             "type": "object"
           },
+          "persons_required": {
+            "default": 1,
+            "title": "Persons Required",
+            "type": "integer"
+          },
           "public_id": {
             "format": "uuid",
             "title": "Public Id",
@@ -14668,6 +15149,7 @@
           "default_supplier_id",
           "lead_time_days",
           "wait_after_minutes",
+          "persons_required",
           "default_for_assemblies",
           "archived",
           "sort_order"
@@ -14761,6 +15243,19 @@
             "title": "Name",
             "type": "object"
           },
+          "persons_required": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "title": "Persons Required"
+          },
           "required_external": {
             "anyOf": [
               {
@@ -14805,7 +15300,7 @@
         "type": "object"
       },
       "FabricationMethodWebResponse": {
-        "description": "The web shape: `name` and `description` as language maps, plus\nlead_time_days, which feeds the scheduler's external lead-time forecast,\nand wait_after_minutes, the wait the scheduler adds after a step of the\nmethod. Neither has a pat use (the SolidWorks add-in never reads or sets\nthem).",
+        "description": "The web shape: `name` and `description` as language maps, plus\nlead_time_days, which feeds the scheduler's external lead-time forecast,\nwait_after_minutes, the wait the scheduler adds after a step of the\nmethod, and persons_required, the people a step needs at once for the\ncrew load. None has a pat use (the SolidWorks add-in never reads or sets\nthem).",
         "properties": {
           "archived": {
             "default": false,
@@ -14910,6 +15405,11 @@
             "title": "Name",
             "type": "object"
           },
+          "persons_required": {
+            "default": 1,
+            "title": "Persons Required",
+            "type": "integer"
+          },
           "public_id": {
             "format": "uuid",
             "title": "Public Id",
@@ -14956,7 +15456,8 @@
           "default_for_assemblies",
           "archived",
           "lead_time_days",
-          "wait_after_minutes"
+          "wait_after_minutes",
+          "persons_required"
         ],
         "title": "FabricationMethodWebResponse",
         "type": "object"
@@ -17826,6 +18327,19 @@
             "title": "Name",
             "type": "object"
           },
+          "persons_required": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "title": "Persons Required"
+          },
           "requires_evidence": {
             "anyOf": [
               {
@@ -18099,6 +18613,19 @@
             "title": "Name",
             "type": "object"
           },
+          "persons_required": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "title": "Persons Required"
+          },
           "requires_evidence": {
             "anyOf": [
               {
@@ -18131,7 +18658,7 @@
         "type": "object"
       },
       "InspectionMethodWebResponse": {
-        "description": "The web shape: `name` and `description` as language maps, plus\nwait_after_minutes, the wait the scheduler adds after a check of the\nmethod, which has no pat use.",
+        "description": "The web shape: `name` and `description` as language maps, plus\nwait_after_minutes, the wait the scheduler adds after a check of the\nmethod, and persons_required, the people a check needs at once for the\ncrew load. Neither has a pat use.",
         "properties": {
           "archived": {
             "default": false,
@@ -18253,6 +18780,11 @@
             "title": "Name",
             "type": "object"
           },
+          "persons_required": {
+            "default": 1,
+            "title": "Persons Required",
+            "type": "integer"
+          },
           "public_id": {
             "format": "uuid",
             "title": "Public Id",
@@ -18294,7 +18826,8 @@
           "archived",
           "default_machine_id",
           "default_machine_name",
-          "wait_after_minutes"
+          "wait_after_minutes",
+          "persons_required"
         ],
         "title": "InspectionMethodWebResponse",
         "type": "object"
@@ -20874,6 +21407,17 @@
               }
             ],
             "title": "Time Budget Per Piece"
+          },
+          "unattended_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unattended Share"
           }
         },
         "required": [
@@ -20897,7 +21441,8 @@
           "lot_id",
           "position_id",
           "source_process_id",
-          "time_budget_per_piece"
+          "time_budget_per_piece",
+          "unattended_share"
         ],
         "title": "LotStepResponse",
         "type": "object"
@@ -21980,6 +22525,17 @@
               }
             ],
             "title": "Time Budget Per Piece"
+          },
+          "unattended_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unattended Share"
           }
         },
         "required": [
@@ -21990,6 +22546,7 @@
           "estimated_setup_minutes",
           "estimated_minutes_per_piece",
           "time_budget_per_piece",
+          "unattended_share",
           "sequence",
           "creator_id",
           "role",
@@ -22908,6 +23465,98 @@
           "reason"
         ],
         "title": "MachineDowntimeUpdateRequest",
+        "type": "object"
+      },
+      "MachinePlanningRequest": {
+        "properties": {
+          "default_unattended_share": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Default Unattended Share",
+            "type": "number"
+          },
+          "plannable_share": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Plannable Share",
+            "type": "number"
+          },
+          "tending_load": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Tending Load",
+            "type": "number"
+          },
+          "unattended_weekly_hours": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/WorkIntervalSchema"
+              },
+              "type": "array"
+            },
+            "title": "Unattended Weekly Hours",
+            "type": "object"
+          }
+        },
+        "required": [
+          "tending_load",
+          "default_unattended_share",
+          "plannable_share",
+          "unattended_weekly_hours"
+        ],
+        "title": "MachinePlanningRequest",
+        "type": "object"
+      },
+      "MachinePlanningResponse": {
+        "properties": {
+          "changed": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed"
+          },
+          "default_unattended_share": {
+            "title": "Default Unattended Share",
+            "type": "number"
+          },
+          "machine_id": {
+            "title": "Machine Id",
+            "type": "integer"
+          },
+          "plannable_share": {
+            "title": "Plannable Share",
+            "type": "number"
+          },
+          "tending_load": {
+            "title": "Tending Load",
+            "type": "number"
+          },
+          "unattended_weekly_hours": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/WorkIntervalSchema"
+              },
+              "type": "array"
+            },
+            "title": "Unattended Weekly Hours",
+            "type": "object"
+          }
+        },
+        "required": [
+          "machine_id",
+          "tending_load",
+          "default_unattended_share",
+          "plannable_share",
+          "unattended_weekly_hours",
+          "changed"
+        ],
+        "title": "MachinePlanningResponse",
         "type": "object"
       },
       "MachinePoolCreateRequest": {
@@ -26527,6 +27176,17 @@
             ],
             "title": "Actual Setup Minutes"
           },
+          "actual_unattended_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Unattended Share"
+          },
           "complexity": {
             "$ref": "#/components/schemas/ComplexityClass"
           },
@@ -26582,6 +27242,7 @@
           "operator",
           "actual_minutes_per_piece",
           "actual_setup_minutes",
+          "actual_unattended_share",
           "complexity",
           "note",
           "created"
@@ -32790,6 +33451,66 @@
         "title": "OrderUpdateRequest",
         "type": "object"
       },
+      "OutsideShiftRowResult": {
+        "properties": {
+          "booked_minutes": {
+            "title": "Booked Minutes",
+            "type": "integer"
+          },
+          "lot_id": {
+            "title": "Lot Id",
+            "type": "integer"
+          },
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
+          },
+          "operator_id": {
+            "title": "Operator Id",
+            "type": "integer"
+          },
+          "operator_name": {
+            "title": "Operator Name",
+            "type": "string"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer"
+          },
+          "outside_minutes": {
+            "title": "Outside Minutes",
+            "type": "integer"
+          },
+          "production_order_number": {
+            "title": "Production Order Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "production_order_number",
+          "lot_id",
+          "lot_number",
+          "machine_id",
+          "operator_id",
+          "operator_name",
+          "booked_minutes",
+          "outside_minutes"
+        ],
+        "title": "OutsideShiftRowResult",
+        "type": "object"
+      },
       "OutsideWorkingTimeRowResult": {
         "properties": {
           "booked_minutes": {
@@ -33256,6 +33977,44 @@
           "skip"
         ],
         "title": "PageResponse[ContactResponse]",
+        "type": "object"
+      },
+      "PageResponse_CrewResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CrewResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "skip": {
+            "title": "Skip",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "skip"
+        ],
+        "title": "PageResponse[CrewResponse]",
         "type": "object"
       },
       "PageResponse_CustomerResponse_": {
@@ -34548,6 +35307,44 @@
           "skip"
         ],
         "title": "PageResponse[SequenceSummaryResponse]",
+        "type": "object"
+      },
+      "PageResponse_ShiftResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "skip": {
+            "title": "Skip",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "skip"
+        ],
+        "title": "PageResponse[ShiftResponse]",
         "type": "object"
       },
       "PageResponse_SourceItemDemandResponse_": {
@@ -37353,6 +38150,91 @@
         "title": "PendingAcknowledgementResult",
         "type": "object"
       },
+      "PersonAbsenceRequest": {
+        "properties": {
+          "absence_date": {
+            "format": "date",
+            "title": "Absence Date",
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1440.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          }
+        },
+        "required": [
+          "absence_date"
+        ],
+        "title": "PersonAbsenceRequest",
+        "type": "object"
+      },
+      "PersonAbsenceResponse": {
+        "properties": {
+          "absence_date": {
+            "format": "date",
+            "title": "Absence Date",
+            "type": "string"
+          },
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "entered_by_full_name": {
+            "title": "Entered By Full Name",
+            "type": "string"
+          },
+          "entered_by_id": {
+            "title": "Entered By Id",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "public_id",
+          "user_id",
+          "absence_date",
+          "minutes",
+          "entered_by_id",
+          "entered_by_full_name",
+          "created"
+        ],
+        "title": "PersonAbsenceResponse",
+        "type": "object"
+      },
       "PersonMatchResponse": {
         "properties": {
           "best": {
@@ -37383,6 +38265,110 @@
           "best"
         ],
         "title": "PersonMatchResponse",
+        "type": "object"
+      },
+      "PersonPlanningRequest": {
+        "description": "A person's whole planning row. A lead may change the default shift\nonly, so the other two must come back as they were read.",
+        "properties": {
+          "default_shift_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Shift Id"
+          },
+          "max_daily_minutes": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1440.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Daily Minutes"
+          },
+          "plannable_share": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Plannable Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "plannable_share"
+        ],
+        "title": "PersonPlanningRequest",
+        "type": "object"
+      },
+      "PersonResponse": {
+        "properties": {
+          "crew_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Crew Ids",
+            "type": "array"
+          },
+          "default_shift_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Shift Id"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "lead_of_crew_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Lead Of Crew Ids",
+            "type": "array"
+          },
+          "max_daily_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Daily Minutes"
+          },
+          "plannable_share": {
+            "title": "Plannable Share",
+            "type": "number"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "full_name",
+          "crew_ids",
+          "lead_of_crew_ids",
+          "default_shift_id",
+          "max_daily_minutes",
+          "plannable_share"
+        ],
+        "title": "PersonResponse",
         "type": "object"
       },
       "PersonSuggestionResponse": {
@@ -42851,6 +43837,13 @@
       },
       "ProductionKpiBookingQualityResult": {
         "properties": {
+          "absent_day_bookings": {
+            "items": {
+              "$ref": "#/components/schemas/AbsentDayBookingRowResult"
+            },
+            "title": "Absent Day Bookings",
+            "type": "array"
+          },
           "booking_quality_since": {
             "format": "date-time",
             "title": "Booking Quality Since",
@@ -42875,6 +43868,13 @@
             "title": "Orders With Bookings",
             "type": "integer"
           },
+          "outside_shift": {
+            "items": {
+              "$ref": "#/components/schemas/OutsideShiftRowResult"
+            },
+            "title": "Outside Shift",
+            "type": "array"
+          },
           "outside_working_time": {
             "items": {
               "$ref": "#/components/schemas/OutsideWorkingTimeRowResult"
@@ -42897,7 +43897,9 @@
           "final_completions",
           "missing_assessments",
           "manual_pauses",
-          "uncaused_pauses"
+          "uncaused_pauses",
+          "outside_shift",
+          "absent_day_bookings"
         ],
         "title": "ProductionKpiBookingQualityResult",
         "type": "object"
@@ -47649,6 +48651,19 @@
             ],
             "title": "Actual Setup Minutes"
           },
+          "actual_unattended_share": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Unattended Share"
+          },
           "complexity": {
             "$ref": "#/components/schemas/ComplexityClass"
           },
@@ -48397,6 +49412,19 @@
           "role": {
             "$ref": "#/components/schemas/StepRole",
             "default": "fabrication"
+          },
+          "unattended_share": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unattended Share"
           }
         },
         "title": "ReplaceLotStructureStepRequest",
@@ -49308,6 +50336,16 @@
       },
       "ScheduleBoardResponse": {
         "properties": {
+          "crew_load": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CrewLoadResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "machines": {
             "items": {
               "$ref": "#/components/schemas/ScheduleBoardMachineResponse"
@@ -49346,7 +50384,8 @@
           "machines",
           "pools",
           "unassigned",
-          "stale_since"
+          "stale_since",
+          "crew_load"
         ],
         "title": "ScheduleBoardResponse",
         "type": "object"
@@ -51567,6 +52606,160 @@
           "enabled"
         ],
         "title": "SetAcknowledgementEnabledRequest",
+        "type": "object"
+      },
+      "ShiftResponse": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "changed": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed"
+          },
+          "changed_by_full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By Full Name"
+          },
+          "changed_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By Id"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "creator_full_name": {
+            "title": "Creator Full Name",
+            "type": "string"
+          },
+          "creator_id": {
+            "title": "Creator Id",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          },
+          "weekly_hours": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/WorkIntervalSchema"
+              },
+              "type": "array"
+            },
+            "title": "Weekly Hours",
+            "type": "object"
+          },
+          "weekly_minutes": {
+            "title": "Weekly Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "public_id",
+          "created",
+          "changed",
+          "archived",
+          "name",
+          "note",
+          "weekly_hours",
+          "weekly_minutes",
+          "creator_id",
+          "creator_full_name",
+          "changed_by_id",
+          "changed_by_full_name",
+          "changes"
+        ],
+        "title": "ShiftResponse",
+        "type": "object"
+      },
+      "ShiftSaveRequest": {
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "weekly_hours": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/WorkIntervalSchema"
+              },
+              "type": "array"
+            },
+            "title": "Weekly Hours",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "weekly_hours"
+        ],
+        "title": "ShiftSaveRequest",
         "type": "object"
       },
       "SignalTagNameRequest": {
@@ -59069,6 +60262,19 @@
           "role": {
             "$ref": "#/components/schemas/StepRole",
             "default": "fabrication"
+          },
+          "unattended_share": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unattended Share"
           }
         },
         "title": "UpdateLotStepRequest",
@@ -75701,6 +76907,680 @@
         "summary": "Restore Contact",
         "tags": [
           "web/contacts"
+        ]
+      }
+    },
+    "/api/v1/web/crew-people/": {
+      "get": {
+        "description": "Every member of a crew that is not archived, by name.",
+        "operationId": "read_people_api_v1_web_crew_people__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PersonResponse"
+                  },
+                  "title": "Response Read People Api V1 Web Crew People  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read People",
+        "tags": [
+          "web/crew-people"
+        ]
+      }
+    },
+    "/api/v1/web/crew-people/absences": {
+      "get": {
+        "description": "The absences from `date_from` to `date_to`, both included.",
+        "operationId": "read_absences_api_v1_web_crew_people_absences_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PersonAbsenceResponse"
+                  },
+                  "title": "Response Read Absences Api V1 Web Crew People Absences Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Absences",
+        "tags": [
+          "web/crew-people"
+        ]
+      }
+    },
+    "/api/v1/web/crew-people/absences/{absence_id}": {
+      "delete": {
+        "operationId": "delete_absence_api_v1_web_crew_people_absences__absence_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "absence_id",
+            "required": true,
+            "schema": {
+              "title": "Absence Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Absence",
+        "tags": [
+          "web/crew-people"
+        ]
+      }
+    },
+    "/api/v1/web/crew-people/{user_id}": {
+      "put": {
+        "description": "The default shift needs write:crews or a lead of the person's crew;\nthe daily maximum and the plannable share need write:crews.",
+        "operationId": "update_person_api_v1_web_crew_people__user_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonPlanningRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Person",
+        "tags": [
+          "web/crew-people"
+        ]
+      }
+    },
+    "/api/v1/web/crew-people/{user_id}/absences": {
+      "put": {
+        "description": "Enters the absence on its day, or changes the one already there.",
+        "operationId": "save_absence_api_v1_web_crew_people__user_id__absences_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonAbsenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonAbsenceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Save Absence",
+        "tags": [
+          "web/crew-people"
+        ]
+      }
+    },
+    "/api/v1/web/crews/": {
+      "get": {
+        "operationId": "read_crews_api_v1_web_crews__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "skip",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Skip"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 500,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "member_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Member Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Archived",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponse_CrewResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Crews",
+        "tags": [
+          "web/crews"
+        ]
+      },
+      "post": {
+        "description": "Needs write:crews.",
+        "operationId": "create_crew_api_v1_web_crews__post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Crew",
+        "tags": [
+          "web/crews"
+        ]
+      }
+    },
+    "/api/v1/web/crews/{crew_id}": {
+      "get": {
+        "operationId": "read_crew_api_v1_web_crews__crew_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "crew_id",
+            "required": true,
+            "schema": {
+              "title": "Crew Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Crew",
+        "tags": [
+          "web/crews"
+        ]
+      },
+      "put": {
+        "description": "Needs write:crews, or write:crew_capacity as a lead of the crew when\nonly members who are not leads change.",
+        "operationId": "update_crew_api_v1_web_crews__crew_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "crew_id",
+            "required": true,
+            "schema": {
+              "title": "Crew Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Crew",
+        "tags": [
+          "web/crews"
+        ]
+      }
+    },
+    "/api/v1/web/crews/{crew_id}/archive": {
+      "post": {
+        "operationId": "archive_crew_api_v1_web_crews__crew_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "crew_id",
+            "required": true,
+            "schema": {
+              "title": "Crew Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Archive Crew",
+        "tags": [
+          "web/crews"
+        ]
+      }
+    },
+    "/api/v1/web/crews/{crew_id}/place": {
+      "post": {
+        "description": "Puts the crew next to another one, as dragging its row does.",
+        "operationId": "place_crew_api_v1_web_crews__crew_id__place_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "crew_id",
+            "required": true,
+            "schema": {
+              "title": "Crew Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListPlaceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Place Crew",
+        "tags": [
+          "web/crews"
+        ]
+      }
+    },
+    "/api/v1/web/crews/{crew_id}/restore": {
+      "post": {
+        "operationId": "restore_crew_api_v1_web_crews__crew_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "crew_id",
+            "required": true,
+            "schema": {
+              "title": "Crew Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Restore Crew",
+        "tags": [
+          "web/crews"
         ]
       }
     },
@@ -97353,6 +99233,110 @@
         ]
       }
     },
+    "/api/v1/web/production-machines/{machine_id}/planning": {
+      "get": {
+        "description": "The tending load, the default unattended share, the plannable share\nand the unattended hours, the defaults while nothing was set.",
+        "operationId": "read_machine_planning_api_v1_web_production_machines__machine_id__planning_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "machine_id",
+            "required": true,
+            "schema": {
+              "title": "Machine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachinePlanningResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Machine Planning",
+        "tags": [
+          "web/production-machines"
+        ]
+      },
+      "put": {
+        "description": "Needs write:machines.",
+        "operationId": "set_machine_planning_api_v1_web_production_machines__machine_id__planning_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "machine_id",
+            "required": true,
+            "schema": {
+              "title": "Machine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachinePlanningRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachinePlanningResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Machine Planning",
+        "tags": [
+          "web/production-machines"
+        ]
+      }
+    },
     "/api/v1/web/production-machines/{machine_id}/restore": {
       "post": {
         "operationId": "restore_production_machine_api_v1_web_production_machines__machine_id__restore_post",
@@ -105030,6 +107014,397 @@
         "summary": "Read Sequence Revisions",
         "tags": [
           "web/sequences"
+        ]
+      }
+    },
+    "/api/v1/web/shifts/": {
+      "get": {
+        "operationId": "read_shifts_api_v1_web_shifts__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "skip",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Skip"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 500,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Archived",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponse_ShiftResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Shifts",
+        "tags": [
+          "web/shifts"
+        ]
+      },
+      "post": {
+        "description": "Needs write:crews.",
+        "operationId": "create_shift_api_v1_web_shifts__post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Shift",
+        "tags": [
+          "web/shifts"
+        ]
+      }
+    },
+    "/api/v1/web/shifts/{shift_id}": {
+      "get": {
+        "operationId": "read_shift_api_v1_web_shifts__shift_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Shift",
+        "tags": [
+          "web/shifts"
+        ]
+      },
+      "put": {
+        "description": "Needs write:crews.",
+        "operationId": "update_shift_api_v1_web_shifts__shift_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Shift",
+        "tags": [
+          "web/shifts"
+        ]
+      }
+    },
+    "/api/v1/web/shifts/{shift_id}/archive": {
+      "post": {
+        "operationId": "archive_shift_api_v1_web_shifts__shift_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Archive Shift",
+        "tags": [
+          "web/shifts"
+        ]
+      }
+    },
+    "/api/v1/web/shifts/{shift_id}/place": {
+      "post": {
+        "operationId": "place_shift_api_v1_web_shifts__shift_id__place_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListPlaceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Place Shift",
+        "tags": [
+          "web/shifts"
+        ]
+      }
+    },
+    "/api/v1/web/shifts/{shift_id}/restore": {
+      "post": {
+        "operationId": "restore_shift_api_v1_web_shifts__shift_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Restore Shift",
+        "tags": [
+          "web/shifts"
         ]
       }
     },

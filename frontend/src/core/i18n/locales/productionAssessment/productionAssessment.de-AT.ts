@@ -6,6 +6,8 @@ export default {
   fields: {
     actualMinutesPerPiece: 'Tatsächliche Minuten pro Stück',
     actualSetupMinutes: 'Tatsächliche Rüstminuten',
+    actualUnattendedShare: 'Ohne Bedienung gelaufen (%)',
+    actualUnattendedShareHint: 'Der Teil der Bearbeitung, der ohne Person an der Maschine lief, so wie du es gesehen hast. Optional.',
     complexity: 'Komplexität',
     note: 'Notiz',
   },

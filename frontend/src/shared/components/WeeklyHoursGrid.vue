@@ -62,6 +62,7 @@ function toggleClosed(day: number, closed: boolean): void {
         :disabled="disabled || isClosed(day)"
         :aria-label="t('common.weeklyHours.start')"
         size="small"
+        fluid
         @update:model-value="(value) => value && setFirst(day, { start: value })"
       />
       <InputNumber
@@ -72,6 +73,7 @@ function toggleClosed(day: number, closed: boolean): void {
         :aria-label="t('common.weeklyHours.minutes')"
         suffix=" min"
         size="small"
+        fluid
         @update:model-value="(value) => setFirst(day, { minutes: (value as number | null) ?? 0 })"
       />
       <div class="day-extras">
@@ -105,6 +107,12 @@ function toggleClosed(day: number, closed: boolean): void {
   grid-template-columns: 6rem 7rem 8rem auto;
   align-items: center;
   gap: var(--space-3);
+
+  // Grid items default to their content's width; without this the number
+  // input outgrows its column and the closed toggle lands on top of it.
+  > * {
+    min-width: 0;
+  }
 }
 
 .weekly-hours-head {

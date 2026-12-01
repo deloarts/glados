@@ -48,6 +48,10 @@ class InspectionMethod(Entity):
     # over weekends. None waits nothing.
     wait_after_minutes: int | None = None
 
+    # How many people a step of this method needs at once, read by the
+    # crew load. At least one.
+    persons_required: int = 1
+
     # Hides the method from pickers for new steps; steps already using it keep
     # working. It cannot be archived while it is the production settings'
     # default_inspection_method_id, and only Archive/RestoreInspectionMethod

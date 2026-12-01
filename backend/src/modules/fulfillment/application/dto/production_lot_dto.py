@@ -73,6 +73,7 @@ class AddLotStepCommand(BaseModel):
     note: str | None = None
     estimated_setup_minutes: int | None = Field(default=None, ge=0)
     estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    unattended_share: float | None = Field(default=None, ge=0, le=100)
 
 
 class UpdateLotStepCommand(BaseModel):
@@ -82,6 +83,7 @@ class UpdateLotStepCommand(BaseModel):
     note: str | None = None
     estimated_setup_minutes: int | None = Field(default=None, ge=0)
     estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    unattended_share: float | None = Field(default=None, ge=0, le=100)
 
 
 class ReorderLotStepsCommand(BaseModel):
@@ -99,6 +101,7 @@ class AppendLotPositionStepInput(BaseModel):
     note: str | None = None
     estimated_setup_minutes: int | None = Field(default=None, ge=0)
     estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    unattended_share: float | None = Field(default=None, ge=0, le=100)
 
 
 class AppendLotPositionCommand(BaseModel):
@@ -115,6 +118,7 @@ class ReplaceLotStructureStepInput(BaseModel):
     note: str | None = None
     estimated_setup_minutes: int | None = Field(default=None, ge=0)
     estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    unattended_share: float | None = Field(default=None, ge=0, le=100)
 
 
 class ReplaceLotStructurePositionInput(BaseModel):
@@ -225,6 +229,7 @@ class LotStepResult(ResultBase):
     position_id: int
     source_process_id: int | None
     time_budget_per_piece: float | None
+    unattended_share: float | None = None
 
 
 class LotPositionOrderLineResult(BaseModel):
@@ -371,6 +376,7 @@ class LotSummaryStepResult(ResultBase):
     estimated_setup_minutes: int | None
     estimated_minutes_per_piece: float | None
     time_budget_per_piece: float | None
+    unattended_share: float | None = None
     sequence: int
     creator_id: int
     role: str

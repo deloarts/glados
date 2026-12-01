@@ -670,3 +670,27 @@ class ProductionOrderFileInvalidTypeError(UnsupportedFileTypeError):
 
 class ProductionOrderFileTooLargeError(PayloadTooLargeError):
     pass
+
+
+# ── Crews, shifts and people ──────────────────────────────────────────
+
+
+class CrewNotFoundError(NotFoundError):
+    pass
+
+
+class ShiftNotFoundError(NotFoundError):
+    pass
+
+
+class PersonAbsenceNotFoundError(NotFoundError):
+    pass
+
+
+class InvalidCrewMemberError(InvalidInputError):
+    """A crew member must be an active personal account: not the system
+    user, not a service account and not a shared account."""
+
+
+class InvalidPlanningValueError(InvalidInputError):
+    """A share outside 0 to 100 percent, or minutes outside a day."""

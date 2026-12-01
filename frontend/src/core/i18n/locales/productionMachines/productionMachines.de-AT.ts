@@ -67,6 +67,21 @@ export default {
       unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
     },
   },
+  planning: {
+    manage: 'Planung verwalten',
+    title: 'Planung, {name}',
+    tendingLoad: 'Bedienanteil',
+    tendingLoadHint:
+      'Wie viel einer Person die Maschine bindet, während sie bedient bearbeitet. Wer zwei Maschinen gleichzeitig bedient, zählt an jeder zur Hälfte.',
+    defaultUnattendedShare: 'Standardanteil ohne Bedienung',
+    defaultUnattendedShareHint:
+      'Der Teil der Bearbeitung, der ohne Personen läuft, wenn ein Losschritt nichts anderes sagt.',
+    plannableShare: 'Planbarer Anteil',
+    laterHint: 'Wird nur vom experimentellen Planer gelesen, der später kommt.',
+    unattendedHours: 'Zeiten ohne Bedienung',
+    unattendedHoursHint:
+      'Wann die Maschine über ihren Kalender hinaus ohne anwesende Person laufen darf. Wird nur vom experimentellen Planer gelesen, der später kommt.',
+  },
   calendar: {
     manage: 'Kalender verwalten',
     title: 'Kalender, {name}',

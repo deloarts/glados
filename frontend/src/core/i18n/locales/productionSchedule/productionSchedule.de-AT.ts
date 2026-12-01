@@ -15,6 +15,22 @@ export default {
   floatingTooltip:
     'Dieser Auftrag ist im Pool eingeplant, aber noch keiner bestimmten Maschine zugewiesen; die Termine sind vorläufig und können sich noch ändern.',
   floatingTooltipReserved: 'Auf {machine} reserviert.',
+  crewLoad: {
+    title: 'Teamauslastung',
+    hint: 'Personenminuten, die die eingeplante Arbeit braucht, gegen die Minuten, für die die Mitglieder der Teams eingeplant sind, je Woche.',
+    columns: {
+      crew: 'Team',
+      shift: 'Schicht',
+      fourWeeks: 'Nächste 4 Wochen',
+    },
+    outsideShifts: 'Außerhalb jeder Schicht',
+    allShifts: 'Alle Personen einmal',
+    shop: 'Ganzer Betrieb',
+    uncovered: 'Kein Team qualifiziert',
+    notLevelled:
+      'Die Zeilen je Schicht sind nicht ausgeglichen: Der aktuelle Planer setzt Handarbeit auf ihren frühesten Start, ohne gemeinsame Reihe, deshalb wirken nahe Wochen überlastet. Ob ein Team mitkommt, zeigen die nächsten vier Wochen. Eine Person in zwei Teams zählt in beiden, eine Teamzeile ist also eine Obergrenze; die Zeile ganzer Betrieb zählt alle einmal.',
+    peopleWithoutShift: 'Ohne Standardschicht, daher nicht gezählt: {names}',
+  },
   columns: {
     machine: 'Maschine',
     orders: 'Aufträge',

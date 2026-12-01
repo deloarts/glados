@@ -41,10 +41,17 @@ export type LotSummaryPositionResponse = Schemas['LotSummaryPositionResponse']
 // A step either has a fabrication method or an inspection method, never both.
 export type StepRole = Schemas['StepRole']
 
+// The unattended share is optional here, though the backend always sends
+// it, so step fixtures written before it existed stay valid.
 type LotStepBaseResponse = Omit<
   Schemas['LotStepResponse'],
-  'role' | 'fabrication_method_id' | 'inspection_method_id' | 'inspection_method_name' | 'inspection_method_requires_evidence'
->
+  | 'role'
+  | 'fabrication_method_id'
+  | 'inspection_method_id'
+  | 'inspection_method_name'
+  | 'inspection_method_requires_evidence'
+  | 'unattended_share'
+> & { unattended_share?: number | null }
 
 export interface FabricationLotStep extends LotStepBaseResponse {
   role: 'fabrication'

@@ -82,6 +82,7 @@ class CreateInspectionMethod:
             default_setup_minutes=cmd.default_setup_minutes,
             default_minutes_per_piece=cmd.default_minutes_per_piece,
             wait_after_minutes=cmd.wait_after_minutes,
+            persons_required=cmd.persons_required,
             requires_evidence=cmd.requires_evidence,
             default_machine_id=cmd.default_machine_id,
             sort_order=await self._inspection_methods.next_sort_order(),

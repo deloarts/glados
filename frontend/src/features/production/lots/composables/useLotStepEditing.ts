@@ -51,6 +51,7 @@ export function useLotStepEditing(
           note: step.note,
           estimated_setup_minutes: step.estimated_setup_minutes,
           estimated_minutes_per_piece: step.estimated_minutes_per_piece,
+          unattended_share: step.unattended_share ?? null,
           ...patch,
         })
         return true

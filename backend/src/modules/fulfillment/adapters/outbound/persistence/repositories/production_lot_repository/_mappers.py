@@ -73,6 +73,12 @@ def _method_wait_after_minutes(orm: LotStepOrmModel, is_inspection: bool) -> int
     return method.wait_after_minutes if method is not None else None
 
 
+def _method_persons_required(orm: LotStepOrmModel, is_inspection: bool) -> int:
+    """The people the step's method needs at once, one without a method."""
+    method = orm.inspection_method if is_inspection else orm.fabrication_method
+    return method.persons_required if method is not None else 1
+
+
 def step_orm_to_entity(orm: LotStepOrmModel) -> LotStep:
     is_inspection = orm.role == StepRole.INSPECTION.value
     return LotStep(
@@ -119,6 +125,8 @@ def step_orm_to_entity(orm: LotStepOrmModel) -> LotStep:
         ),
         method_wait_after_minutes=_method_wait_after_minutes(orm, is_inspection),
         time_budget_per_piece=orm.time_budget_per_piece,
+        unattended_share=orm.unattended_share,
+        method_persons_required=_method_persons_required(orm, is_inspection),
     )
 
 
@@ -137,6 +145,7 @@ def step_entity_to_dict(step: LotStep) -> dict[str, Any]:
         "role": step.role.value,
         "inspection_method_id": step.inspection_method_id,
         "time_budget_per_piece": step.time_budget_per_piece,
+        "unattended_share": step.unattended_share,
     }
 
 

@@ -94,6 +94,7 @@ class UpdateFabricationMethod:
         entity.default_supplier_id = cmd.default_supplier_id
         entity.lead_time_days = cmd.lead_time_days
         entity.wait_after_minutes = cmd.wait_after_minutes
+        entity.persons_required = cmd.persons_required
         entity.default_for_assemblies = cmd.default_for_assemblies
         entity.changed = now_utc()
         entity.changes = append_changelog(entity.changes, actor.full_name, changelog_entry)

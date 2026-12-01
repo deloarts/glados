@@ -17,6 +17,7 @@ import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
 import SectionCard from '@/shared/components/resource-view/SectionCard.vue'
 import ProductionCapacityControls from '../components/ProductionCapacityControls.vue'
 import MachineOrdersDialog from '../components/MachineOrdersDialog.vue'
+import CrewLoadTable from '../components/CrewLoadTable.vue'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
@@ -50,6 +51,7 @@ const board = ref<ScheduleBoardResponse>({
   pools: [],
   unassigned: [],
   stale_since: null,
+  crew_load: null,
 })
 
 // The board walks on every read; the stored dates other pages show may lag
@@ -211,6 +213,9 @@ useLiveRefresh(
     LiveResource.MACHINE_POOLS,
     LiveResource.PRODUCTION_ORDERS,
     LiveResource.PRODUCTION_LOTS,
+    LiveResource.CREWS,
+    LiveResource.SHIFTS,
+    LiveResource.CREW_PEOPLE,
   ],
   load,
 )
@@ -391,6 +396,8 @@ function onAutoPlanApplied(): void {
           </template>
         </DataTable>
       </SectionCard>
+
+      <CrewLoadTable v-if="board.crew_load" :crew-load="board.crew_load" />
     </div>
   </PageLayout>
 

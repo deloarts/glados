@@ -92,6 +92,7 @@ class UpdateInspectionMethod:
         entity.default_setup_minutes = cmd.default_setup_minutes
         entity.default_minutes_per_piece = cmd.default_minutes_per_piece
         entity.wait_after_minutes = cmd.wait_after_minutes
+        entity.persons_required = cmd.persons_required
         entity.requires_evidence = cmd.requires_evidence
         entity.default_machine_id = cmd.default_machine_id
         entity.changed = now_utc()

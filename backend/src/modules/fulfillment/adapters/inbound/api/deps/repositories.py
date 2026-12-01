@@ -14,6 +14,12 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.bought_i
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.bought_item_repository.demand_item import (
     SqlAlchemyBoughtItemDemandItemRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository import (
+    SqlAlchemyCrewRepository,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository import (
+    SqlAlchemyShiftRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.fulfillment_settings_repository import (
     SqlAlchemyFulfillmentSettingsRepository,
 )
@@ -49,6 +55,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_re
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_repository import (
     SqlAlchemyOrderRepository,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.person_planning_repository import (
+    SqlAlchemyPersonPlanningRepository,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository import (
     SqlAlchemyProductionLotRepository,
@@ -98,6 +107,8 @@ from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repo
 from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repository import (
     IBoughtItemDemandItemRepository,
 )
+from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
+from src.modules.fulfillment.ports.outbound.repositories.crew_repository import IShiftRepository
 from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_repository import (
     IMachineCalendarRepository,
 )
@@ -129,6 +140,9 @@ from src.modules.fulfillment.ports.outbound.repositories.order_repository import
     IOrderItemRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import IOrderRepository
+from src.modules.fulfillment.ports.outbound.repositories.person_planning_repository import (
+    IPersonPlanningRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     IProductionLotRepository,
 )
@@ -248,4 +262,10 @@ get_order_item_delivery_repo: Callable[[AsyncSession], IOrderItemDeliveryReposit
 
 get_fulfillment_settings_repo: Callable[[AsyncSession], IFulfillmentSettingsRepository] = (
     repo_factory(SqlAlchemyFulfillmentSettingsRepository)
+)
+
+get_crew_repo: Callable[[AsyncSession], ICrewRepository] = repo_factory(SqlAlchemyCrewRepository)
+get_shift_repo: Callable[[AsyncSession], IShiftRepository] = repo_factory(SqlAlchemyShiftRepository)
+get_person_planning_repo: Callable[[AsyncSession], IPersonPlanningRepository] = repo_factory(
+    SqlAlchemyPersonPlanningRepository
 )

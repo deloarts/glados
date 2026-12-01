@@ -355,6 +355,7 @@ class AppendLotPosition:
                 note=step_input.note,
                 estimated_setup_minutes=setup_minutes,
                 estimated_minutes_per_piece=minutes_per_piece,
+                unattended_share=step_input.unattended_share,
                 sequence=next_step_sequence + offset,
                 creator_id=actor.id,
                 fabrication_method_id=step_input.fabrication_method_id,

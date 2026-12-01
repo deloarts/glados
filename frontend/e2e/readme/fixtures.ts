@@ -73,6 +73,7 @@ const fabricationMethods: Schemas['FabricationMethodResult'][] = METHODS.map(([n
   label_font_color: '#ffffff',
   lead_time_days: null,
   wait_after_minutes: null,
+  persons_required: 1,
   default_supplier_id: null,
   default_for_assemblies: false,
   required_external: false,
@@ -399,6 +400,7 @@ LOTS.forEach((spec, lotIndex) => {
       estimated_minutes_per_piece: Math.round((step.hours * 60) / spec.quantity),
       estimated_setup_minutes: 30,
       time_budget_per_piece: null,
+      unattended_share: null,
       source_process_id: null,
       note: null,
       created: NOW,
@@ -574,6 +576,7 @@ export function scheduleBoard(): Schemas['ScheduleBoardResponse'] {
   }
   return {
     stale_since: null,
+    crew_load: null,
     unassigned: [],
     pools: [],
     machines: MACHINES.map(([internal_name], index) => {

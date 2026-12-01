@@ -55,6 +55,10 @@ class FabricationMethod(Entity):
     # weekends. None waits nothing.
     wait_after_minutes: int | None = None
 
+    # How many people a step of this method needs at once, read by the
+    # crew load. At least one.
+    persons_required: int = 1
+
     # The method preselected for assemblies, read by the SolidWorks add-in
     # when it builds the process of an assembly. At most one method carries
     # it: setting it on one method clears it on the previous holder, and an

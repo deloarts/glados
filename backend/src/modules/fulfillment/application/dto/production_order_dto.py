@@ -163,6 +163,7 @@ class ScrapProductionPiecesCommand(BaseModel):
 class RecordManufacturingAssessmentCommand(BaseModel):
     actual_minutes_per_piece: float = Field(..., ge=0, allow_inf_nan=False)
     actual_setup_minutes: int | None = Field(default=None, ge=0)
+    actual_unattended_share: float | None = Field(default=None, ge=0, le=100)
     complexity: ComplexityClass
     note: str | None = None
 
@@ -214,6 +215,7 @@ class ManufacturingAssessmentResult(ResultBase):
     operator: PublicUserResult | None
     actual_minutes_per_piece: float
     actual_setup_minutes: int | None
+    actual_unattended_share: float | None = None
     complexity: str
     note: str | None
     created: datetime

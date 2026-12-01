@@ -226,6 +226,7 @@ class AddLotStep:
             note=cmd.note,
             estimated_setup_minutes=setup_minutes,
             estimated_minutes_per_piece=minutes_per_piece,
+            unattended_share=cmd.unattended_share,
             sequence=max((s.sequence for s in steps), default=0) + 1,
             creator_id=actor.id,
             fabrication_method_id=cmd.fabrication_method_id,
@@ -344,6 +345,7 @@ class UpdateLotStep:
         step.note = cmd.note
         step.estimated_setup_minutes = cmd.estimated_setup_minutes
         step.estimated_minutes_per_piece = cmd.estimated_minutes_per_piece
+        step.unattended_share = cmd.unattended_share
 
         saved = await self._lots.save_step(step)
         await self._lots.record_event(

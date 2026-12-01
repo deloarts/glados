@@ -82,6 +82,8 @@ export default {
       outside: '{count} von {total} Aufträgen liefen durch Stunden ohne Arbeitszeit',
       missing: '{count} von {total} Fertigmeldungen haben keine Fertigungsbewertung',
       uncaused: '{count} von {total} manuellen Pausen haben keine Ursache (gezählt seit {since})',
+      presence:
+        '{shift} Buchungen außerhalb der Standardschicht der bedienenden Person und {absent} an einem Tag der Abwesenheit. Geprüft werden nur Personen mit Standardschicht, gegen die Standardschicht, die sie heute haben.',
     },
     columns: {
       finding: 'Auffälligkeit',
@@ -93,11 +95,15 @@ export default {
       outside: 'Außerhalb der Arbeitszeit',
       missing: 'Keine Fertigungsbewertung',
       uncaused: 'Pause ohne Ursache',
+      outsideShift: 'Außerhalb der Schicht',
+      absentDay: 'Gebucht trotz Abwesenheit',
     },
     details: {
       outside: '{minutes} von {booked} gebuchten Minuten außerhalb der Arbeitszeit',
       completedAt: 'Fertiggemeldet {date}',
       pausedAt: 'Pausiert {date}',
+      outsideShift: '{name}: {minutes} von {booked} gebuchten Minuten außerhalb der Standardschicht',
+      absentDay: '{name}: {booked} Minuten am {date} gebucht, als abwesend eingetragen',
     },
   },
   estimateAccuracy: {

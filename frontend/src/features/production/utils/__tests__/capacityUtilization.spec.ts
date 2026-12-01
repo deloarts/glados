@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { overbookedMinutes, utilizationClass } from '../capacityUtilization'
+import { loadClass, overbookedMinutes, utilizationClass } from '../capacityUtilization'
 
 import type { MachineCapacityDayResponse } from '../../types/scheduleBoardResponse'
 
@@ -53,5 +53,18 @@ describe('overbookedMinutes', () => {
 
   it('passes through a positive overbooked_minutes value', () => {
     expect(overbookedMinutes(day({ overbooked_minutes: 90 }))).toBe(90)
+  })
+})
+
+describe('loadClass', () => {
+  it('colours demand against what is available like a machine day', () => {
+    expect(loadClass(100, 200)).toBe('utilization-normal')
+    expect(loadClass(150, 200)).toBe('utilization-high')
+    expect(loadClass(250, 200)).toBe('utilization-over')
+  })
+
+  it('treats demand with nothing available as over and no demand as uncoloured', () => {
+    expect(loadClass(30, 0)).toBe('utilization-over')
+    expect(loadClass(0, 0)).toBe('')
   })
 })

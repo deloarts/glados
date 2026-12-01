@@ -126,6 +126,7 @@ function makeMachine(overrides: Partial<ProductionMachineResponse> = {}): Produc
         creator: null,
         lead_time_days: null,
         wait_after_minutes: null,
+        persons_required: 1,
       },
     ],
     max_part_dimension: null,

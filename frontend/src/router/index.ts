@@ -9,6 +9,7 @@ import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { MODULE_FLAGS, type ModuleFeature } from '@/core/host/moduleFeatures'
 import { useLoadingBarStore } from '@/core/stores/loadingBarStore'
+import { isProductionPlanningResourcesPath } from './productionPlanningPaths'
 
 // A public id (UUID) as a route parameter pattern.
 const UUID_PATTERN = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
@@ -470,10 +471,11 @@ router.beforeEach(async (to) => {
     return { path: '/dashboard' }
   }
 
-  // Production Planning gate. `/resources/machines` is matched by path because
-  // every resources tab shares one route, so it has no meta of its own.
+  // Production Planning gate. The planning tabs of the resources section are
+  // matched by path because every resources tab shares one route, so they
+  // have no meta of their own.
   const needsProductionPlanning =
-    to.meta.requiresProductionPlanning === true || to.path.startsWith('/resources/machines')
+    to.meta.requiresProductionPlanning === true || isProductionPlanningResourcesPath(to.path)
   if (isAuthenticated && needsProductionPlanning) {
     const hostStore = useHostStore()
     // The bootstrap above is fire-and-forget, so on a cold deep-link the flag
