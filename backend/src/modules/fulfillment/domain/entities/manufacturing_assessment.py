@@ -38,6 +38,9 @@ class ManufacturingAssessment(Entity):
     # When a later assessment of the same order replaced this one; None
     # while it is the order's active assessment.
     superseded_at: datetime | None = None
+    # Percent of processing that ran without people, as the operator saw it;
+    # None when not said.
+    actual_unattended_share: float | None = None
 
     # ── Denormalized (read-only, populated by repository mapper) ──────
     operator: User | None = None

@@ -21,6 +21,7 @@ from sqlalchemy.orm import mapped_column
 from sqlalchemy.orm import relationship
 
 from src.modules.platform.adapters.outbound.persistence.models.base import Base
+from src.modules.platform.adapters.outbound.persistence.models.percent_type import PercentType
 
 if TYPE_CHECKING:
     from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_model import (
@@ -75,6 +76,8 @@ class ManufacturingAssessmentOrmModel(Base):
 
     actual_minutes_per_piece: Mapped[float] = mapped_column(Float, nullable=False)
     actual_setup_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Percent of processing that ran without people, as the operator saw it.
+    actual_unattended_share: Mapped[float | None] = mapped_column(PercentType, nullable=True)
     complexity: Mapped[str] = mapped_column(String, nullable=False)
     note: Mapped[str | None] = mapped_column(String, nullable=True)
     # When a later assessment of the same order replaced this one.

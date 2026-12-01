@@ -12,6 +12,7 @@ from src.modules.catalogue.ports.outbound.catalogue_queries import IMadeItemQuer
 from src.modules.fulfillment.adapters.inbound.api.deps.lifecycle import get_lifecycle_lock_plan
 from src.modules.fulfillment.adapters.inbound.api.deps.lifecycle import get_lifecycle_reconciler
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_allocation_repo
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_crew_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_demand_item_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_fulfillment_settings_repo,
@@ -28,6 +29,7 @@ from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_order_item_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_order_repo
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_person_planning_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_production_lot_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_production_machine_repo,
@@ -40,6 +42,7 @@ from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_production_order_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_promise_status_repo
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_shift_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_source_item_allocation_repo,
 )
@@ -53,6 +56,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_status_repository import (
     SqlAlchemyPromiseStatusRepository,
 )
+from src.modules.fulfillment.application.services.crew_load_service import CrewLoadReader
 from src.modules.fulfillment.application.services.lifecycle_actions import LifecycleActions
 from src.modules.fulfillment.application.services.lifecycle_lock_plan import LockPlan
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
@@ -244,6 +248,8 @@ from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repo
 from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repository import (
     IBoughtItemDemandItemRepository,
 )
+from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
+from src.modules.fulfillment.ports.outbound.repositories.crew_repository import IShiftRepository
 from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_repository import (
     IMachineCalendarRepository,
 )
@@ -266,6 +272,9 @@ from src.modules.fulfillment.ports.outbound.repositories.order_repository import
     IOrderItemRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import IOrderRepository
+from src.modules.fulfillment.ports.outbound.repositories.person_planning_repository import (
+    IPersonPlanningRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     IProductionLotRepository,
 )
@@ -403,6 +412,9 @@ def get_schedule_board_use_case(
         get_schedule_recompute_generation_counter
     ),
     uow: IUnitOfWork = Depends(get_unit_of_work),
+    crew_repo: ICrewRepository = Depends(get_crew_repo),
+    shift_repo: IShiftRepository = Depends(get_shift_repo),
+    person_planning_repo: IPersonPlanningRepository = Depends(get_person_planning_repo),
 ) -> GetScheduleBoard:
     return GetScheduleBoard(
         repos=repos,
@@ -413,6 +425,7 @@ def get_schedule_board_use_case(
         downtime_repo=downtime_repo,
         generation_counter=generation_counter,
         uow=uow,
+        crew_load=CrewLoadReader(crew_repo, shift_repo, person_planning_repo),
     )
 
 

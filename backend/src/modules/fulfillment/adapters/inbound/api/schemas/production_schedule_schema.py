@@ -101,11 +101,45 @@ class ScheduleBoardPoolResponse(ResponseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class CrewLoadWeekResponse(ResponseModel):
+    week_start: date
+    demand_minutes: int
+    available_minutes: int
+
+
+class CrewLoadShiftRowResponse(ResponseModel):
+    shift_id: int | None
+    shift_name: str | None
+    weeks: list[CrewLoadWeekResponse] = Field(default_factory=list)
+
+
+class CrewLoadCrewResponse(ResponseModel):
+    crew_id: int
+    crew_name: str
+    rows: list[CrewLoadShiftRowResponse] = Field(default_factory=list)
+    four_weeks_demand_minutes: int
+    four_weeks_available_minutes: int
+
+
+class CrewLoadResponse(ResponseModel):
+    weeks: list[date] = Field(default_factory=list)
+    crews: list[CrewLoadCrewResponse] = Field(default_factory=list)
+    shop: list[CrewLoadWeekResponse] = Field(default_factory=list)
+    shop_four_weeks_demand_minutes: int = 0
+    shop_four_weeks_available_minutes: int = 0
+    uncovered: list[CrewLoadWeekResponse] = Field(default_factory=list)
+    people_without_shift: list[str] = Field(default_factory=list)
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ScheduleBoardResponse(ResponseModel):
     machines: list[ScheduleBoardMachineResponse] = Field(default_factory=list)
     pools: list[ScheduleBoardPoolResponse] = Field(default_factory=list)
     unassigned: list[ScheduleBoardOrderResponse] = Field(default_factory=list)
     stale_since: datetime | None = None
+    # None while no crew exists.
+    crew_load: CrewLoadResponse | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

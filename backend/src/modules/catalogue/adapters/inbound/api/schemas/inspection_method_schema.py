@@ -37,6 +37,7 @@ class _InspectionMethodWriteRequest(LabeledCatalogueWriteRequest):
 
     _null_defaults: ClassVar[dict[str, Any]] = {
         **LABEL_FIELD_DEFAULTS,
+        "persons_required": 1,
         "requires_evidence": False,
     }
 
@@ -46,6 +47,7 @@ class _InspectionMethodWriteRequest(LabeledCatalogueWriteRequest):
     default_setup_minutes: int | None = Field(default=None, ge=0)
     default_minutes_per_piece: float | None = Field(default=None, ge=0)
     wait_after_minutes: int | None = Field(default=None, ge=0)
+    persons_required: int | None = Field(default=1, ge=1)
     requires_evidence: bool | None = False
     default_machine_id: int | None = None
 
@@ -91,9 +93,11 @@ class InspectionMethodResponse(_InspectionMethodFields[ResolvedLabel]):
 class InspectionMethodWebResponse(_InspectionMethodFields[dict[str, str]]):
     """The web shape: `name` and `description` as language maps, plus
     wait_after_minutes, the wait the scheduler adds after a check of the
-    method, which has no pat use."""
+    method, and persons_required, the people a check needs at once for the
+    crew load. Neither has a pat use."""
 
     wait_after_minutes: int | None = None
+    persons_required: int = 1
 
 
 # ── Filter params ─────────────────────────────────────────────────────

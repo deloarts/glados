@@ -70,3 +70,9 @@ class LotStep(Entity):
     # budget (time_budget_service.py). The scheduler uses it only while
     # estimated_minutes_per_piece is None; a recompute writes it.
     time_budget_per_piece: float | None = None
+    # Percent of processing that runs without people. None takes the
+    # machine's default; a step without a machine is attended throughout.
+    # It changes people's minutes only, never the duration.
+    unattended_share: float | None = None
+    # Denormalized from the step's method: the people a step needs at once.
+    method_persons_required: int = 1

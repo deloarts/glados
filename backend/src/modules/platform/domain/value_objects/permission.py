@@ -92,6 +92,13 @@ class Permission:
     # planners: they learn when a lot's or a project's promise changes
     # colour and get the morning digest of the promises.
     WRITE_PRODUCTION_PLAN = "write:production_plan"
+    # Crews, shifts and what planning knows about people: write covers every
+    # crew, its leads and methods, the shifts, and each person's default
+    # shift, daily maximum, plannable share and absences. Capacity lets a
+    # crew's lead keep the members, default shifts and absences of the
+    # crews they lead up to date, and nothing else.
+    WRITE_CREWS = "write:crews"
+    WRITE_CREW_CAPACITY = "write:crew_capacity"
 
     # The hand-maintained lists product devices pick from (driving media,
     # kinds with their positions and parameters, component roles, energy
@@ -237,6 +244,8 @@ class Permission:
         WRITE_PRODUCTION_ORDERS,
         MANAGE_PRODUCTION_ORDERS,
         WRITE_PRODUCTION_PLAN,
+        WRITE_CREWS,
+        WRITE_CREW_CAPACITY,
         WRITE_PROJECTS,
         MANAGE_PROJECTS,
         WRITE_CALCULATIONS,

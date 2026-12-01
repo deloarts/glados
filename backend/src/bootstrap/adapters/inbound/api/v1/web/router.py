@@ -52,6 +52,7 @@ from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import bought
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import (
     bought_items_demand_buckets,
 )
+from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import crews
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import dashboard
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import external_work
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import made_items_allocations
@@ -466,6 +467,11 @@ router.include_router(
     production_machine_pools.router,
     prefix=f"{API_WEB}/production-machine-pools",
     tags=["web/production-machine-pools"],
+)
+router.include_router(crews.crews_router, prefix=f"{API_WEB}/crews", tags=["web/crews"])
+router.include_router(crews.shifts_router, prefix=f"{API_WEB}/shifts", tags=["web/shifts"])
+router.include_router(
+    crews.people_router, prefix=f"{API_WEB}/crew-people", tags=["web/crew-people"]
 )
 router.include_router(tenant_holidays.router, prefix=f"{API_WEB}/holidays", tags=["web/holidays"])
 router.include_router(

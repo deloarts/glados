@@ -3,20 +3,26 @@
 from fastapi import Depends
 
 from src.modules.fulfillment.adapters.inbound.api.deps.production import get_scheduling_repos
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_crew_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_fulfillment_settings_repo,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_machine_calendar_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_machine_downtime_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_machine_pool_repo
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_person_planning_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_production_machine_repo,
 )
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_shift_repo
 from src.modules.fulfillment.application.facade.scheduling import IMachineCalendarRepository
 from src.modules.fulfillment.application.facade.scheduling import IMachinePoolRepository
 from src.modules.fulfillment.application.facade.scheduling import IProductionMachineRepository
 from src.modules.fulfillment.application.facade.scheduling import SchedulingRepos
+from src.modules.fulfillment.ports.outbound.fulfillment_queries import ICrewQueries
 from src.modules.fulfillment.ports.outbound.fulfillment_queries import IMachineDowntimeQueries
+from src.modules.fulfillment.ports.outbound.fulfillment_queries import IPersonPresenceQueries
+from src.modules.fulfillment.ports.outbound.fulfillment_queries import IShiftQueries
 from src.modules.fulfillment.ports.outbound.fulfillment_settings_repository import (
     IFulfillmentSettingsRepository,
 )
@@ -37,6 +43,9 @@ def get_compute_production_kpis_use_case(
     calendar_repo: IMachineCalendarRepository = Depends(get_machine_calendar_repo),
     settings_repo: IFulfillmentSettingsRepository = Depends(get_fulfillment_settings_repo),
     downtime_repo: IMachineDowntimeQueries = Depends(get_machine_downtime_repo),
+    crews: ICrewQueries = Depends(get_crew_repo),
+    shifts: IShiftQueries = Depends(get_shift_repo),
+    presence: IPersonPresenceQueries = Depends(get_person_planning_repo),
 ) -> ComputeProductionKpis:
     return ComputeProductionKpis(
         kpi_repo=kpi_repo,
@@ -46,4 +55,7 @@ def get_compute_production_kpis_use_case(
         calendar_repo=calendar_repo,
         settings_repo=settings_repo,
         downtime_repo=downtime_repo,
+        crews=crews,
+        shifts=shifts,
+        presence=presence,
     )

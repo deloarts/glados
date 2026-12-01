@@ -72,6 +72,43 @@ class ScheduleBoardPoolResult(BaseModel):
     capacity: list[MachineCapacityDayResult] = Field(default_factory=list)
 
 
+class CrewLoadWeekResult(BaseModel):
+    week_start: date
+    demand_minutes: int
+    available_minutes: int
+
+
+class CrewLoadShiftRowResult(BaseModel):
+    """One shift of a crew; shift None holds demand outside every shift."""
+
+    shift_id: int | None
+    shift_name: str | None
+    weeks: list[CrewLoadWeekResult] = Field(default_factory=list)
+
+
+class CrewLoadCrewResult(BaseModel):
+    crew_id: int
+    crew_name: str
+    rows: list[CrewLoadShiftRowResult] = Field(default_factory=list)
+    four_weeks_demand_minutes: int
+    four_weeks_available_minutes: int
+
+
+class CrewLoadResult(BaseModel):
+    """People's minutes against the work that needs them (crew_capacity.py):
+    per crew, shift and week over the board's range, and over four weeks
+    from today, which is what judges whether a crew keeps up."""
+
+    weeks: list[date] = Field(default_factory=list)
+    crews: list[CrewLoadCrewResult] = Field(default_factory=list)
+    shop: list[CrewLoadWeekResult] = Field(default_factory=list)
+    shop_four_weeks_demand_minutes: int = 0
+    shop_four_weeks_available_minutes: int = 0
+    # Demand of steps whose method no crew is qualified for, per week.
+    uncovered: list[CrewLoadWeekResult] = Field(default_factory=list)
+    people_without_shift: list[str] = Field(default_factory=list)
+
+
 class ScheduleBoardResult(BaseModel):
     machines: list[ScheduleBoardMachineResult] = Field(default_factory=list)
     pools: list[ScheduleBoardPoolResult] = Field(default_factory=list)
@@ -79,6 +116,7 @@ class ScheduleBoardResult(BaseModel):
     # Since when the stored planned dates await a background walk; the board
     # itself walks on read and is current. None when no walk is pending.
     stale_since: datetime | None = None
+    crew_load: CrewLoadResult | None = None
 
 
 # ══════════════════════════════════════════════════════════════════════

@@ -122,7 +122,7 @@ The rules for models, repositories, sessions and commits, for soft delete, and f
 
 ## 2 soft delete
 
-- User-managed master data is archived, not deleted: supplier, contact, article_group, source_item_type, source_item, bought_item, made_item, customer, printer, production_machine, machine_pool, product, product_family, product_device, product_device_kind (with its positions and parameters), product_device_option, product_variant, fabrication_method and inspection_method.
+- User-managed master data is archived, not deleted: supplier, contact, article_group, source_item_type, source_item, bought_item, made_item, customer, printer, production_machine, machine_pool, crew, shift, product, product_family, product_device, product_device_kind (with its positions and parameters), product_device_option, product_variant, fabrication_method and inspection_method.
 - The model has `archived: Mapped[bool]` with a server default of false.
 - Repositories filter `archived = false` explicitly in list queries unless the caller passes `include_archived`.
 - `GET /{id}` resolves archived rows too.

@@ -24,6 +24,7 @@ class CreateInspectionMethodCommand(BaseModel):
     default_setup_minutes: int | None = Field(default=None, ge=0)
     default_minutes_per_piece: float | None = Field(default=None, ge=0)
     wait_after_minutes: int | None = Field(default=None, ge=0)
+    persons_required: int = Field(default=1, ge=1)
     requires_evidence: bool = False
     # Optional QA machine pre-filled onto this method's steps at lot
     # creation (see create_lot.py). None = genuinely machine-less manual
@@ -41,6 +42,7 @@ class UpdateInspectionMethodCommand(BaseModel):
     default_setup_minutes: int | None = Field(default=None, ge=0)
     default_minutes_per_piece: float | None = Field(default=None, ge=0)
     wait_after_minutes: int | None = Field(default=None, ge=0)
+    persons_required: int = Field(default=1, ge=1)
     requires_evidence: bool = False
     # Optional QA machine pre-filled onto this method's steps at lot
     # creation (see create_lot.py). None = genuinely machine-less manual
@@ -65,6 +67,7 @@ class InspectionMethodResult(ResultBase):
     default_setup_minutes: int | None = None
     default_minutes_per_piece: float | None = None
     wait_after_minutes: int | None = None
+    persons_required: int = 1
     requires_evidence: bool = False
     archived: bool = False
     sort_order: int
