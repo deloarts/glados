@@ -611,6 +611,7 @@ describe('LotRecordPositionCard', () => {
           // 15 setup + 5 x 3 = 30 actual, i.e. +10 min / +50%
           actual_minutes_per_piece: 3,
           actual_setup_minutes: 15,
+          actual_unattended_share: null,
           complexity: 'normal',
           note: null,
           created: '2026-07-11',
@@ -644,6 +645,7 @@ describe('LotRecordPositionCard', () => {
           // 3 x 6.75 = 20.25 actual against 15 estimated.
           actual_minutes_per_piece: 6.75,
           actual_setup_minutes: null,
+          actual_unattended_share: null,
           complexity: 'normal',
           note: null,
           created: '2026-11-27T12:28:10.804229Z',
@@ -754,6 +756,7 @@ describe('LotRecordPositionCard', () => {
           },
           actual_minutes_per_piece: 9,
           actual_setup_minutes: 20,
+          actual_unattended_share: null,
           complexity: 'very',
           note: 'fixture slipped twice',
           created: '2026-07-11',

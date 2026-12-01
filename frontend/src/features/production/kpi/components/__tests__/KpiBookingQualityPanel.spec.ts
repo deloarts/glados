@@ -71,4 +71,32 @@ describe('KpiBookingQualityPanel', () => {
 
     expect(wrapper.text()).toContain('No findings in this period.')
   })
+
+  it('lists bookings outside the shift and on days of absence with the operator', async () => {
+    const order = {
+      order_id: 3,
+      production_order_number: 'PO-0003',
+      lot_id: 1,
+      lot_number: 'L-1',
+      machine_id: 1,
+      operator_id: 7,
+      operator_name: 'Ada Lovelace',
+    }
+    const wrapper = mountWithApp(KpiBookingQualityPanel, {
+      props: {
+        result: makeResult({
+          outside_shift: [{ ...order, booked_minutes: 480, outside_minutes: 120 }],
+          absent_day_bookings: [{ ...order, day: '2026-03-02', booked_minutes: 90 }],
+        }),
+      },
+    })
+    await flushPromises()
+
+    const text = wrapper.text()
+    expect(text).toContain('1 bookings outside the operator\'s default shift and 1 on a day of absence')
+    expect(text).toContain('Outside the Shift')
+    expect(text).toContain('Ada Lovelace: 120 of 480 booked minutes outside the default shift')
+    expect(text).toContain('Booked While Absent')
+    expect(text).toContain('Ada Lovelace: 90 minutes booked on')
+  })
 })

@@ -357,6 +357,26 @@ const canReorder = computed(() => !props.readonly && props.positions.length > 1)
           />
         </template>
       </Column>
+      <Column :header="t('production.lots.detail.steps.unattendedShare')" style="width: 9rem">
+        <template #body="{ data }">
+          <InputNumber
+            :model-value="(data as LotStepResponse).unattended_share ?? null"
+            :min="0"
+            :max="100"
+            suffix=" %"
+            :placeholder="t('production.lots.detail.steps.unattendedShareDefault')"
+            :disabled="readonly"
+            v-tooltip.top="t('production.lots.detail.steps.unattendedShareHint')"
+            fluid
+            @update:model-value="
+              (v) =>
+                onFieldChange(data as LotStepResponse, {
+                  unattended_share: v as number | null,
+                })
+            "
+          />
+        </template>
+      </Column>
       <Column :header="t('production.lots.detail.steps.note')" style="min-width: 10rem">
         <template #body="{ data }">
           <InputText

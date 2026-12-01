@@ -7,6 +7,7 @@ import ProductionMachinesViews from '../components/ProductionMachinesViews.vue'
 import ProductionMachinesTable from '../components/ProductionMachinesTable.vue'
 import ProductionMachineFormDialog from '../components/ProductionMachineFormDialog.vue'
 import MachineCalendarDialog from '../components/MachineCalendarDialog.vue'
+import MachinePlanningDialog from '../components/MachinePlanningDialog.vue'
 import DefaultCalendarDialog from '../components/DefaultCalendarDialog.vue'
 import MachineDowntimeFormDialog from '../components/MachineDowntimeFormDialog.vue'
 import MachineDowntimesDialog from '../components/MachineDowntimesDialog.vue'
@@ -19,6 +20,8 @@ const editingMachine = ref<ProductionMachineResponse | null>(null)
 const showCalendarDialog = ref(false)
 const calendarMachine = ref<ProductionMachineResponse | null>(null)
 const showDefaultCalendarDialog = ref(false)
+const showPlanningDialog = ref(false)
+const planningMachine = ref<ProductionMachineResponse | null>(null)
 const showDowntimeFormDialog = ref(false)
 const downtimeMachine = ref<ProductionMachineResponse | null>(null)
 const showDowntimesDialog = ref(false)
@@ -36,6 +39,11 @@ function openEdit(machine: ProductionMachineResponse): void {
 function openCalendar(machine: ProductionMachineResponse): void {
   calendarMachine.value = machine
   showCalendarDialog.value = true
+}
+
+function openPlanning(machine: ProductionMachineResponse): void {
+  planningMachine.value = machine
+  showPlanningDialog.value = true
 }
 
 function openAddDowntime(machine: ProductionMachineResponse): void {
@@ -66,6 +74,7 @@ function onSaved(): void {
       ref="tableRef"
       @edit="openEdit"
       @manage-calendar="openCalendar"
+      @manage-planning="openPlanning"
       @add-downtime="openAddDowntime"
     />
   </PageLayout>
@@ -76,6 +85,7 @@ function onSaved(): void {
     @saved="onSaved"
   />
   <MachineCalendarDialog v-model:visible="showCalendarDialog" :machine="calendarMachine" />
+  <MachinePlanningDialog v-model:visible="showPlanningDialog" :machine="planningMachine" />
   <DefaultCalendarDialog v-model:visible="showDefaultCalendarDialog" />
   <MachineDowntimeFormDialog
     v-model:visible="showDowntimeFormDialog"

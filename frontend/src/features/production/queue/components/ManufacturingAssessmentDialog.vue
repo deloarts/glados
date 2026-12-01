@@ -25,6 +25,7 @@ const store = useProductionQueueStore()
 
 const actualMinutesPerPiece = ref<number | null>(null)
 const actualSetupMinutes = ref<number | null>(null)
+const actualUnattendedShare = ref<number | null>(null)
 // Rubrics below are deliberately simple placeholders, the shop team
 // can refine the wording once real assessment data starts coming in.
 const complexity = ref<ManufacturingComplexity>('normal')
@@ -43,6 +44,7 @@ watch(visible, (isVisible) => {
   if (!isVisible) return
   actualMinutesPerPiece.value = null
   actualSetupMinutes.value = null
+  actualUnattendedShare.value = null
   complexity.value = 'normal'
   note.value = ''
   errorMessage.value = null
@@ -74,6 +76,7 @@ async function onSubmit(): Promise<void> {
     await store.recordAssessment(order.id, {
       actual_minutes_per_piece: actualMinutesPerPiece.value!,
       actual_setup_minutes: actualSetupMinutes.value ?? undefined,
+      actual_unattended_share: actualUnattendedShare.value ?? undefined,
       complexity: complexity.value,
       note: note.value.trim() || undefined,
     })
@@ -81,7 +84,14 @@ async function onSubmit(): Promise<void> {
   }, t('productionAssessment.errors.unknown'))
 }
 
-defineExpose({ actualMinutesPerPiece, actualSetupMinutes, complexity, isValid, onSkip })
+defineExpose({
+  actualMinutesPerPiece,
+  actualSetupMinutes,
+  actualUnattendedShare,
+  complexity,
+  isValid,
+  onSkip,
+})
 </script>
 
 <template>
@@ -113,6 +123,21 @@ defineExpose({ actualMinutesPerPiece, actualSetupMinutes, complexity, isValid, o
       <div class="field">
         <label :for="`${uid}-actual-setup-minutes`">{{ t('productionAssessment.fields.actualSetupMinutes') }}</label>
         <InputNumber v-model="actualSetupMinutes" :input-id="`${uid}-actual-setup-minutes`" :min="0" fluid />
+      </div>
+
+      <div class="field">
+        <label :for="`${uid}-actual-unattended-share`">{{
+          t('productionAssessment.fields.actualUnattendedShare')
+        }}</label>
+        <InputNumber
+          v-model="actualUnattendedShare"
+          :input-id="`${uid}-actual-unattended-share`"
+          :min="0"
+          :max="100"
+          suffix=" %"
+          fluid
+        />
+        <small class="field-hint">{{ t('productionAssessment.fields.actualUnattendedShareHint') }}</small>
       </div>
 
       <div class="field">

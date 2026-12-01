@@ -43,6 +43,7 @@ function makeAssessment(
     operator: null,
     actual_minutes_per_piece: 3,
     actual_setup_minutes: 15,
+    actual_unattended_share: null,
     complexity: 'normal',
     note: null,
     created: '2026-07-11',

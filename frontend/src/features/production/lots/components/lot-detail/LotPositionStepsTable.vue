@@ -38,6 +38,8 @@ const stepRows = computed(() =>
       setup: step.estimated_setup_minutes,
       perPiece: perPiece.value,
       perPieceFromBudget: perPiece.fromBudget,
+      // None takes the machine's default.
+      unattended: step.unattended_share ?? null,
       // Same formula as the backend's estimated duration: setup plus
       // quantity times per-piece.
       total:
@@ -61,6 +63,7 @@ const stepRows = computed(() =>
             <th class="num">{{ t('production.lots.detail.record.execution.estSetup') }}</th>
             <th class="num">{{ t('production.lots.detail.record.execution.estPerPiece') }}</th>
             <th class="num">{{ t('production.lots.detail.record.execution.estTotal') }}</th>
+            <th class="num">{{ t('production.lots.detail.record.execution.unattended') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -103,9 +106,21 @@ const stepRows = computed(() =>
             <td class="num">
               {{ row.total === null ? getEmptyPlaceholder() : formatMinutesDuration(row.total) }}
             </td>
+            <td
+              class="num"
+              v-tooltip.top="
+                row.unattended === null
+                  ? t('production.lots.detail.steps.unattendedShareDefault')
+                  : undefined
+              "
+            >
+              {{
+                row.unattended === null ? getEmptyPlaceholder() : `${formatDecimal(row.unattended)} %`
+              }}
+            </td>
           </tr>
           <tr v-if="stepRows.length === 0">
-            <td colspan="5" class="empty-note">
+            <td colspan="6" class="empty-note">
               {{ t('production.lots.detail.record.execution.noSteps') }}
             </td>
           </tr>

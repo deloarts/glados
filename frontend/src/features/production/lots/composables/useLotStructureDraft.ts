@@ -34,6 +34,7 @@ export type LotStepPatch = Partial<{
   note: string | null
   estimated_setup_minutes: number | null
   estimated_minutes_per_piece: number | null
+  unattended_share: number | null
 }>
 
 export type AppendedStep =
@@ -205,6 +206,7 @@ export function useLotStructureDraft(lot: Ref<LotResponse | null>) {
       estimated_setup_minutes: null,
       estimated_minutes_per_piece: null,
       time_budget_per_piece: null,
+      unattended_share: null,
       sequence: 0,
       creator_id: 0,
       lot_id: lot.value?.id ?? 0,
@@ -308,6 +310,7 @@ export function useLotStructureDraft(lot: Ref<LotResponse | null>) {
       note: step.note,
       estimated_setup_minutes: step.estimated_setup_minutes,
       estimated_minutes_per_piece: step.estimated_minutes_per_piece,
+      unattended_share: step.unattended_share ?? null,
     }
   }
 

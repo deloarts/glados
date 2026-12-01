@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import { makeProductionOrderResponse } from '@/test-utils/factories'
@@ -14,7 +15,10 @@ vi.mock('@/core/api', () => ({
 }))
 
 import ManufacturingAssessmentDialog from '../ManufacturingAssessmentDialog.vue'
+import { useProductionQueueStore } from '../../../stores/productionQueueStore'
 import type { ProductionOrderResponse } from '../../../types/productionOrdersResponse'
+
+const SUBMIT_LABEL = 'Save Assessment'
 
 function makeOrder(): ProductionOrderResponse {
   return makeProductionOrderResponse({ status: 'completed', quantity_completed: 10 })
@@ -142,6 +146,38 @@ describe('ManufacturingAssessmentDialog', () => {
     expect(postSpy).not.toHaveBeenCalled()
     expect(wrapper.emitted('update:visible')).toEqual([[false]])
 
+    wrapper.unmount()
+  })
+
+  it('sends the share that ran without people with the assessment', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useProductionQueueStore()
+    const recordSpy = vi.spyOn(store, 'recordAssessment').mockResolvedValue(null as never)
+    const wrapper = mountWithApp(ManufacturingAssessmentDialog, {
+      pinia,
+      attachTo: document.body,
+      props: { visible: true, order: makeOrder() },
+    })
+    await flushPromises()
+    const vm = wrapper.vm as unknown as {
+      actualMinutesPerPiece: number | null
+      actualUnattendedShare: number | null
+    }
+    vm.actualMinutesPerPiece = 4
+    vm.actualUnattendedShare = 30
+    await flushPromises()
+
+    const submit = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent?.trim() === SUBMIT_LABEL,
+    )
+    submit?.click()
+    await flushPromises()
+
+    expect(recordSpy).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.objectContaining({ actual_minutes_per_piece: 4, actual_unattended_share: 30 }),
+    )
     wrapper.unmount()
   })
 })
