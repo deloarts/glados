@@ -488,6 +488,9 @@ export default {
       waitAfterMinutes: 'Wait after the step [min]',
       waitAfterMinutesHint:
         'Minutes the pieces have to wait after a step of this method before the next step may start, such as for curing. The wait runs on clock time, overnight and over weekends too. Leave empty for no wait.',
+      personsRequired: 'People Required',
+      personsRequiredHint:
+        'How many people a step of this method needs at once. The crew load counts its minutes for each of them.',
       defaultForAssemblies: 'Default for assemblies',
       defaultForAssembliesHint:
         'Preselected for assemblies. Only one method can be the default, so ticking it here removes it from the current one. Archived methods cannot be the default.',
@@ -552,6 +555,9 @@ export default {
       waitAfterMinutes: 'Wait after the check [min]',
       waitAfterMinutesHint:
         'Minutes the pieces have to wait after a check of this method before the next step may start, such as for a lab result. The wait runs on clock time, overnight and over weekends too. Leave empty for no wait.',
+      personsRequired: 'People Required',
+      personsRequiredHint:
+        'How many people a check of this method needs at once. The crew load counts its minutes for each of them.',
       defaultMachine: 'Default QA machine',
       defaultMachinePlaceholder: 'No machine (manual QA)',
       defaultMachineHint:

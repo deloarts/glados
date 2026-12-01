@@ -39,6 +39,10 @@ export const Permission = {
   // Planning actions on the production plan, apart from the floor's bookings.
   // Its holders get the promise notifications and the morning digest.
   WRITE_PRODUCTION_PLAN: 'write:production_plan',
+  // Crews, shifts and what planning knows about people. Capacity lets a
+  // crew's lead keep its members, default shifts and absences up to date.
+  WRITE_CREWS: 'write:crews',
+  WRITE_CREW_CAPACITY: 'write:crew_capacity',
 
   WRITE_ALLOCATIONS: 'write:allocations',
 
@@ -154,6 +158,8 @@ export const Permission = {
     'write:production_orders',
     'manage:production_orders',
     'write:production_plan',
+    'write:crews',
+    'write:crew_capacity',
     'write:allocations',
     'write:suppliers',
     'delete:suppliers',

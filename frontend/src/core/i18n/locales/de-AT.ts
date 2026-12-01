@@ -25,6 +25,7 @@ import printersDeAT from './printers/printers.de-AT'
 import printLabelsDeAT from './printLabels/printLabels.de-AT'
 import printDocketsDeAT from './printDockets/printDockets.de-AT'
 import productionMachinePoolsDeAT from './productionMachinePools/productionMachinePools.de-AT'
+import crewsDeAT from './crews/crews.de-AT'
 import productionQaDeAT from './productionQa/productionQa.de-AT'
 import productionWipDeAT from './productionWip/productionWip.de-AT'
 import productionExceptionsDeAT from './productionExceptions/productionExceptions.de-AT'
@@ -88,6 +89,7 @@ export default {
   printLabels: printLabelsDeAT,
   printDockets: printDocketsDeAT,
   productionMachinePools: productionMachinePoolsDeAT,
+  crews: crewsDeAT,
   productionQa: productionQaDeAT,
   productionWip: productionWipDeAT,
   productionExceptions: productionExceptionsDeAT,

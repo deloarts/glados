@@ -96,6 +96,12 @@ const TABS: TabConfig[] = [
     ),
   },
   {
+    value: 'crews',
+    labelKey: 'crews.tabs.crews',
+    icon: 'mdi-account-group-outline',
+    component: asyncTab(() => import('@/features/crews/views/CrewsView.vue')),
+  },
+  {
     value: 'holidays',
     labelKey: 'main.sidebar.resources.holidays',
     icon: 'mdi-calendar-remove-outline',
