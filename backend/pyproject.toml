@@ -103,6 +103,9 @@ import-linter = "^2.13"
 pytest-cov = "^7.1.0"
 # complexipy 8.1 declares Python <3.16, and Poetry refuses a dependency that
 # does not cover the whole project range unless the marker narrows it.
+# complexipy 9 also counts every conditional expression, so the field by field
+# patch merges in the persistence mappers and settings use cases score above the
+# CI ceiling of 25. Upgrading means splitting those functions first.
 complexipy = {version = ">=8.1,<9", python = "<3.16"}
 aiosqlite = "^0.22"
 hypothesis = "^6.169.0"
