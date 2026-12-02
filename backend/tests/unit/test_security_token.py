@@ -286,11 +286,12 @@ class TestTotp:
         assert verify_totp(generate_totp_secret(), code) is False
 
     def test_provisioning_uri_embeds_the_account_and_issuer(self):
-        uri = get_totp_provisioning_uri("JBSWY3DPEHPK3PXP", "alice", "Glados")
+        secret = generate_totp_secret()
+        uri = get_totp_provisioning_uri(secret, "alice", "Glados")
         assert uri.startswith("otpauth://totp/")
         assert "alice" in uri
         assert "issuer=Glados" in uri
-        assert "secret=JBSWY3DPEHPK3PXP" in uri
+        assert f"secret={secret}" in uri
 
 
 # ── verify_totp_once (replay protection) ────────────────────────────

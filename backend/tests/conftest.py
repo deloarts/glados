@@ -182,10 +182,11 @@ def _pin_totp_clock(monkeypatch: pytest.MonkeyPatch) -> None:
     def verify_pinned(
         self: pyotp.TOTP,
         otp: str,
+        *,
         for_time: datetime.datetime | None = None,
         valid_window: int = 0,
     ) -> bool:
-        return original_verify(self, otp, for_time or pinned, valid_window)
+        return original_verify(self, otp, for_time=for_time or pinned, valid_window=valid_window)
 
     monkeypatch.setattr(pyotp.TOTP, "now", now_pinned)
     monkeypatch.setattr(pyotp.TOTP, "verify", verify_pinned)
