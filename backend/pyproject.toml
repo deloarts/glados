@@ -208,6 +208,7 @@ disallow_subclassing_any = false
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 markers = [
   "benchmark: wall-clock guard for the global schedule re-walk",
