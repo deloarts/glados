@@ -22,7 +22,7 @@ fastapi = "^0.165"
 uvicorn = {version = "^0.55", extras = ["standard"]}
 # The gunicorn worker class that replaced the deprecated uvicorn.workers.
 uvicorn-worker = "^0.4"
-gunicorn = ">=26.2,<27"
+gunicorn = ">=27.0.1,<28"
 
 # Database. SQLAlchemy's asyncio extension runs on greenlet. SQLAlchemy stays
 # below 2.1, which makes autoflush unconditional (text() statements too),
