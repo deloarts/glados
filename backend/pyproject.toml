@@ -18,8 +18,8 @@ python = "^3.13"
 # Web framework. A caret on a 0.x version caps at the next minor, and 0.x
 # minors of fastapi, uvicorn and uvicorn-worker can break, so each bump reads
 # the changelog first. gunicorn follows semver and takes any 26.x.
-fastapi = "^0.162"
-uvicorn = {version = "^0.54", extras = ["standard"]}
+fastapi = "^0.165"
+uvicorn = {version = "^0.55", extras = ["standard"]}
 # The gunicorn worker class that replaced the deprecated uvicorn.workers.
 uvicorn-worker = "^0.4"
 gunicorn = ">=26.2,<27"
@@ -45,7 +45,7 @@ pyjwt = "^2.10"
 ldap3 = "^2.9.1"
 # Form and file upload parsing for FastAPI. A caret on 0.0.x pins the exact
 # patch, so every release is a deliberate bump.
-python-multipart = "^0.0.32"
+python-multipart = "^0.0.34"
 pyotp = "^2.9"
 # WebAuthn passkeys (Windows Hello, Touch ID, security keys): option
 # generation and verification of registration and authentication responses.
@@ -77,7 +77,7 @@ apscheduler = "^3.10"
 
 # HTTP client for PDM, the time tracking service, the EPLAN Data Portal and webhooks. The caret
 # on 0.28 caps at 0.29, since httpx minors have removed arguments before.
-httpx = "^0.28"
+httpx = "^0.29"
 
 # Live row-sync SSE endpoint
 sse-starlette = "^3.4"
@@ -104,7 +104,7 @@ pytest-cov = "^7.1.0"
 # complexipy 8.1 declares Python <3.16, and Poetry refuses a dependency that
 # does not cover the whole project range unless the marker narrows it.
 complexipy = {version = ">=8.1,<9", python = "<3.16"}
-aiosqlite = "^0.21"
+aiosqlite = "^0.22"
 hypothesis = "^6.169.0"
 # Type stubs for runtime packages that ship without inline types, so mypy
 # checks their call sites instead of treating them as Any.
