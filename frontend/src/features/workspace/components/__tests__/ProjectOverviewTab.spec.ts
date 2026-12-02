@@ -14,6 +14,11 @@ vi.mock('@/features/checklists', () => ({
   getChecklists: (params: { verdict?: string }) => getChecklistsMock(params),
 }))
 
+const getTimeAgainstSoldMock = vi.fn<(projectId: number) => Promise<unknown>>()
+vi.mock('../../api/getProjectTimeAgainstSold', () => ({
+  getProjectTimeAgainstSold: (projectId: number) => getTimeAgainstSoldMock(projectId),
+}))
+
 import ProjectOverviewTab from '../ProjectOverviewTab.vue'
 
 function makeProject(overrides: Partial<ProjectResponse> = {}): ProjectResponse {
@@ -78,6 +83,8 @@ function count(wrapper: ReturnType<typeof mountTab>, row: string): string {
 
 describe('ProjectOverviewTab', () => {
   beforeEach(() => {
+    getTimeAgainstSoldMock.mockReset()
+    getTimeAgainstSoldMock.mockRejectedValue(new Error('not mocked'))
     getCalculationsMock.mockReset()
     getCalculationsMock.mockResolvedValue({ total: 0 })
     getChecklistsMock.mockReset()
@@ -144,5 +151,61 @@ describe('ProjectOverviewTab', () => {
     }
 
     expect(wrapper.emitted('openTab')).toEqual([['bom'], ['orders'], ['calculations'], ['checklists']])
+  })
+
+  it('shows the booked time against what was sold, warning above the budget', async () => {
+    getTimeAgainstSoldMock.mockResolvedValue({
+      project_id: 7,
+      production_minutes: 660,
+      production_budget_minutes: 600,
+      qa_minutes: 45,
+      qa_budget_minutes: null,
+      completed_orders: 4,
+    })
+    const wrapper = mountTab(makeProject())
+    await flushPromises()
+
+    expect(getTimeAgainstSoldMock).toHaveBeenCalledWith(7)
+    const production = wrapper.get('[data-testid="project-time-against-sold-production"]')
+    expect(production.text()).toContain('11:00 h')
+    expect(production.text()).toContain('10:00 h')
+    expect(production.text()).toContain('110 %')
+    expect(production.findComponent({ name: 'Tag' }).props('severity')).toBe('warn')
+    const qa = wrapper.get('[data-testid="project-time-against-sold-qa"]')
+    expect(qa.text()).toContain('0:45 h')
+    expect(qa.text()).toContain('No budget')
+    expect(wrapper.get('[data-testid="project-time-against-sold-note"]').text()).toContain('4')
+  })
+
+  it('reads the time against sold again when the budgets are saved', async () => {
+    const sold = (production: number | null, qa: number | null) => ({
+      project_id: 7,
+      production_minutes: 60,
+      production_budget_minutes: production,
+      qa_minutes: 20,
+      qa_budget_minutes: qa,
+      completed_orders: 1,
+    })
+    getTimeAgainstSoldMock.mockResolvedValue(sold(120, null))
+    const wrapper = mountTab(makeProject({ production_time_budget: 120 }))
+    await flushPromises()
+
+    getTimeAgainstSoldMock.mockResolvedValue(sold(300, 600))
+    await wrapper.setProps({ project: makeProject({ production_time_budget: 300, qa_time_budget: 600 }) })
+    await flushPromises()
+
+    expect(getTimeAgainstSoldMock).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-testid="project-time-against-sold-production"]').text()).toContain('5:00 h')
+    expect(wrapper.get('[data-testid="project-time-against-sold-qa"]').text()).toContain('10:00 h')
+    // The booked line names the budget, so the separate budget row is left out.
+    expect(wrapper.text()).not.toContain('Production Time Budget')
+    expect(wrapper.text()).not.toContain('300 min')
+  })
+
+  it('shows no time against sold while it cannot be read', async () => {
+    const wrapper = mountTab(makeProject())
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="project-time-against-sold-production"]').exists()).toBe(false)
   })
 })

@@ -2,6 +2,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { Permission } from '@/core/auth/permissions'
+import { hasAction } from '@/core/utils/lifecycleActions'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
+import { useLotLearnedEstimates } from '../../../learning/composables/useLotLearnedEstimates'
 import LotRecordPositionCard from './LotRecordPositionCard.vue'
 
 import type {
@@ -30,6 +34,15 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { missing } = useMissingPermission()
+const learning = useLotLearnedEstimates(() => props.lot.id)
+
+// The expected complexity is a structure edit of the lot.
+const complexityBlocked = computed(
+  () =>
+    missing(Permission.WRITE_LOTS) ||
+    (hasAction(props.lot, 'edit_structure') ? '' : t('production.learning.complexity.locked')),
+)
 
 // No Panel, since the Execution tab label already names it.
 
@@ -52,6 +65,10 @@ const sortedPositions = computed(() =>
           :assessment-for-order="assessmentForOrder"
           :files-for-order="filesForOrder"
           :events="events"
+          :learned-estimate="learning.estimateFor(position.id)"
+          :learning-on="learning.mode.value !== 'off'"
+          :complexity-blocked="complexityBlocked"
+          @complexity-changed="learning.refresh()"
         />
       </template>
       <div v-if="sortedPositions.length === 0" class="empty-note">

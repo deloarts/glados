@@ -11,8 +11,8 @@ import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 // The planning features that work next to the scheduler: how far ahead the
 // nightly baseline records, how long recorded plans are kept, from when the
 // booking quality view counts bookings, and how the lot promise measures its
-// buffer and reports it in the morning digest. The booking quality start is
-// set once and only shown.
+// buffer and reports it in the morning digest, and how learned estimates
+// weigh their samples. The booking quality start is set once and only shown.
 const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
@@ -30,7 +30,14 @@ interface Form {
   digest_mail_enabled: boolean
   // HH:MM in the tenant's time, as the backend stores it.
   digest_time: string
+  learning_mode: LearningMode
+  learning_anchor_weight: number
+  learning_half_life_days: number
+  learning_revision_threshold: number
+  learning_min_samples: number
 }
+
+type LearningMode = 'off' | 'show_only'
 
 const form = reactive<Form>({
   commit_horizon_working_days: 5,
@@ -40,7 +47,17 @@ const form = reactive<Form>({
   default_material_lead_days: 10,
   digest_mail_enabled: false,
   digest_time: '06:00',
+  learning_mode: 'show_only',
+  learning_anchor_weight: 2,
+  learning_half_life_days: 182,
+  learning_revision_threshold: 25,
+  learning_min_samples: 3,
 })
+
+const learningModeOptions = computed<{ label: string; value: LearningMode }[]>(() => [
+  { label: t('adminSettings.planning.learningModeOff'), value: 'off' },
+  { label: t('adminSettings.planning.learningModeShowOnly'), value: 'show_only' },
+])
 
 // The time picker works on a Date; only its hours and minutes count.
 const digestTime = computed<Date>({
@@ -68,6 +85,11 @@ watch(
     form.default_material_lead_days = p.default_material_lead_days
     form.digest_mail_enabled = p.digest_mail_enabled
     form.digest_time = p.digest_time.slice(0, 5)
+    form.learning_mode = p.learning_mode
+    form.learning_anchor_weight = p.learning_anchor_weight
+    form.learning_half_life_days = p.learning_half_life_days
+    form.learning_revision_threshold = p.learning_revision_threshold
+    form.learning_min_samples = p.learning_min_samples
   },
   { immediate: true },
 )
@@ -201,6 +223,78 @@ defineExpose({ form })
           v-model="form.digest_mail_enabled"
           :input-id="`${uid}-digest-mail`"
           :disabled="!canWrite"
+        />
+      </div>
+      <div class="field-row">
+        <label :id="`${uid}-learning-mode-label`" :for="`${uid}-learning-mode`">
+          {{ t('adminSettings.planning.learningMode') }}
+          <small class="hint">{{ t('adminSettings.planning.learningModeHint') }}</small>
+        </label>
+        <Select
+          v-model="form.learning_mode"
+          :input-id="`${uid}-learning-mode`"
+          :aria-labelledby="`${uid}-learning-mode-label`"
+          :options="learningModeOptions"
+          option-label="label"
+          option-value="value"
+          :disabled="!canWrite"
+        />
+      </div>
+      <div class="field-row">
+        <label :for="`${uid}-learning-anchor-weight`">
+          {{ t('adminSettings.planning.learningAnchorWeight') }}
+          <small class="hint">{{ t('adminSettings.planning.learningAnchorWeightHint') }}</small>
+        </label>
+        <InputNumber
+          v-model="form.learning_anchor_weight"
+          :input-id="`${uid}-learning-anchor-weight`"
+          :disabled="!canWrite"
+          :min="0"
+          :max="50"
+          :use-grouping="false"
+        />
+      </div>
+      <div class="field-row">
+        <label :for="`${uid}-learning-half-life`">
+          {{ t('adminSettings.planning.learningHalfLifeDays') }}
+          <small class="hint">{{ t('adminSettings.planning.learningHalfLifeHint') }}</small>
+        </label>
+        <InputNumber
+          v-model="form.learning_half_life_days"
+          :input-id="`${uid}-learning-half-life`"
+          :disabled="!canWrite"
+          :min="7"
+          :max="3650"
+          :use-grouping="false"
+        />
+      </div>
+      <div class="field-row">
+        <label :for="`${uid}-learning-revision`">
+          {{ t('adminSettings.planning.learningRevisionThreshold') }}
+          <small class="hint">{{ t('adminSettings.planning.learningRevisionThresholdHint') }}</small>
+        </label>
+        <InputNumber
+          v-model="form.learning_revision_threshold"
+          :input-id="`${uid}-learning-revision`"
+          :disabled="!canWrite"
+          :min="0"
+          :max="100"
+          suffix=" %"
+          :use-grouping="false"
+        />
+      </div>
+      <div class="field-row">
+        <label :for="`${uid}-learning-min-samples`">
+          {{ t('adminSettings.planning.learningMinSamples') }}
+          <small class="hint">{{ t('adminSettings.planning.learningMinSamplesHint') }}</small>
+        </label>
+        <InputNumber
+          v-model="form.learning_min_samples"
+          :input-id="`${uid}-learning-min-samples`"
+          :disabled="!canWrite"
+          :min="1"
+          :max="100"
+          :use-grouping="false"
         />
       </div>
     </div>

@@ -124,6 +124,7 @@ class ProjectOrmModel(ChangedByColumns, Base):
     )
 
     production_time_budget: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    qa_time_budget: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     required_delivery_date_made: Mapped[date | None] = mapped_column(Date, nullable=True)
     required_delivery_date_bought: Mapped[date | None] = mapped_column(Date, nullable=True)

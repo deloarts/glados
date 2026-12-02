@@ -862,6 +862,12 @@ class LotRules:
         assert_lot_action(action, lot, actor)
 
     @staticmethod
+    def assert_can_set_expected_complexity(actor: User) -> None:
+        """The planner's expected complexity of a position is a structure
+        edit's permission, checked before the lot is read."""
+        assert_has_permission(actor, Permission.WRITE_LOTS, "edit", "production lot structure")
+
+    @staticmethod
     def assert_can_append_position(actor: User, lot: ProductionLot) -> None:
         """Appending a position is a structure edit, decided by the lot
         intent table (403 before 409)."""

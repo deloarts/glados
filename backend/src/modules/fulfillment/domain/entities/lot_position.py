@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.order_status import OrderItemStatus
+from src.modules.fulfillment.domain.value_objects.production_status import ComplexityClass
 from src.shared_kernel.domain.entities.base import Entity
 
 if TYPE_CHECKING:
@@ -89,6 +90,9 @@ class LotPosition(Entity):
     earlier_order_lines: list[EarlierOrderLine] = field(default_factory=list)
     # The pieces handed to the supplier of an EXTERNAL or MIXED position.
     provisioned_quantity: float = 0.0
+    # How hard the planner expects the part to be, before any order runs;
+    # learned estimates key on it. None while not judged.
+    expected_complexity: ComplexityClass | None = None
     # Delivery facts, so the lots list needs no extra order fetch.
     order_item_delivery_date: datetime | None = None
     order_item_expected_pickup_date: date | None = None

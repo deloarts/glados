@@ -35,6 +35,11 @@ function makePlanningSettings(
     default_material_lead_days: 10,
     digest_mail_enabled: false,
     digest_time: '06:00:00',
+    learning_mode: 'show_only',
+    learning_anchor_weight: 2,
+    learning_half_life_days: 182,
+    learning_revision_threshold: 25,
+    learning_min_samples: 3,
     ...overrides,
   }
 }
@@ -102,7 +107,42 @@ describe('AdminSettingsTabPlanning', () => {
       default_material_lead_days: 10,
       digest_mail_enabled: false,
       digest_time: '06:00',
+      learning_mode: 'show_only',
+      learning_anchor_weight: 2,
+      learning_half_life_days: 182,
+      learning_revision_threshold: 25,
+      learning_min_samples: 3,
     })
+
+    wrapper.unmount()
+  })
+
+  it('shows the learning settings and sends a changed half-life and mode', async () => {
+    putMock.mockResolvedValue({ data: makePlanningSettings() })
+    const wrapper = await mountTab(
+      ['write:settings'],
+      makePlanningSettings({ learning_anchor_weight: 4, learning_min_samples: 5 }),
+    )
+
+    expect(input(wrapper, 'adminSettings.planning.learningAnchorWeight').props('modelValue')).toBe(4)
+    expect(input(wrapper, 'adminSettings.planning.learningMinSamples').props('modelValue')).toBe(5)
+    await input(wrapper, 'adminSettings.planning.learningHalfLifeDays').vm.$emit(
+      'update:modelValue',
+      90,
+    )
+    await wrapper.findComponent({ name: 'Select' }).vm.$emit('update:modelValue', 'off')
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(putMock).toHaveBeenCalledWith(
+      '/admin/settings/planning',
+      expect.objectContaining({
+        learning_mode: 'off',
+        learning_half_life_days: 90,
+        learning_anchor_weight: 4,
+        learning_min_samples: 5,
+      }),
+    )
 
     wrapper.unmount()
   })

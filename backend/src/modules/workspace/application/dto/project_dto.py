@@ -26,6 +26,7 @@ class CreateProjectCommand(BaseModel):
     designated_user_id: int | None = None
     status: ProjectStatus = ProjectStatus.ACTIVE
     production_time_budget: int | None = None
+    qa_time_budget: int | None = None
     required_delivery_date_made: date | None = None
     required_delivery_date_bought: date | None = None
 
@@ -38,6 +39,7 @@ class UpdateProjectCommand(BaseModel):
     designated_user_id: int | None = None
     status: ProjectStatus | None = None
     production_time_budget: int | None = None
+    qa_time_budget: int | None = None
     required_delivery_date_made: date | None = None
     required_delivery_date_bought: date | None = None
     # Bulk-propagate the corresponding date onto all non-completed demands of
@@ -82,6 +84,7 @@ class ProjectResult(ResultBase):
     changed_by_id: int | None
     changed_by: PublicUserResult | None
     production_time_budget: int | None
+    qa_time_budget: int | None = None
     required_delivery_date_made: date | None
     required_delivery_date_bought: date | None
     edit_version: int = 0

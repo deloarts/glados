@@ -35,6 +35,7 @@ const project: ProjectResponse = {
   creator_id: 1,
   creator: null,
   production_time_budget: null,
+  qa_time_budget: 90,
   required_delivery_date_made: '2026-09-01',
   required_delivery_date_bought: null,
   edit_version: 0,
@@ -95,6 +96,19 @@ describe('ProjectFormDialog', () => {
 
     expect(wrapper.exists()).toBe(true)
     expect(logs).toEqual([])
+
+    wrapper.unmount()
+  })
+
+  it('takes the QA time budget of the project it edits', async () => {
+    // The form is filled when the dialog opens.
+    const wrapper = mountDialog({ project, visible: false })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    const budgets = wrapper.findAllComponents({ name: 'InputNumber' })
+    expect(budgets.map((c) => c.props('modelValue'))).toContain(90)
+    expect(document.getElementById('pr-qa-time-budget')).not.toBeNull()
 
     wrapper.unmount()
   })

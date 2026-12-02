@@ -57,6 +57,7 @@ export default {
     scrapRatio: 'Ausschussquote (ISO 22400): verschrottete Menge als Anteil der insgesamt abgeschlossenen Menge.',
     reworkRatio: 'Nacharbeitsquote (ISO 22400): zur Nacharbeit gegebene Menge als Anteil der insgesamt abgeschlossenen Menge.',
     oee: 'Gesamtanlageneffektivität (ISO 22400): Verfügbarkeit × Leistung × Qualität, nur angezeigt, wenn alle drei Faktoren berechenbar sind.',
+    learnedEstimates: 'Ist-Minuten jedes abgeschlossenen Auftrags gegenüber jeder seiner Schätzungen, über alle Proben unabhängig von den Filtern. Eine Korrektur über 1 heißt, die Schätzungen waren zu niedrig.',
     estimateAccuracy: 'Verhältnis von tatsächlicher Nettoarbeitszeit zur geschätzten Dauer, Median je Fertigungsverfahren. Über 100 % heißt, der Auftrag hat länger als geschätzt gedauert.',
     bookingQuality: 'Wo die Buchungen noch nicht tragen, was die Planung aus ihnen liest: Aufträge, die mindestens 30 Minuten außerhalb der Arbeitszeit als laufend gebucht waren, Fertigmeldungen ohne Fertigungsbewertung und manuelle Pausen ohne Ursache. Pausen durch ein pausiertes Los zählen nie mit.',
     waitingTime: 'Median der Tage zwischen der Bereitschaft einer Vorgängerposition und dem tatsächlichen Start des nächsten Auftrags, gruppiert nach Positionsart.',
@@ -104,6 +105,30 @@ export default {
       pausedAt: 'Pausiert {date}',
       outsideShift: '{name}: {minutes} von {booked} gebuchten Minuten außerhalb der Standardschicht',
       absentDay: '{name}: {booked} Minuten am {date} gebucht, als abwesend eingetragen',
+    },
+  },
+  learnedEstimates: {
+    title: 'Gelernte Schätzungen',
+    empty: 'Noch keine abgeschlossenen Aufträge erfasst.',
+    noFabrication: 'Noch keine Fertigungsaufträge erfasst.',
+    columns: {
+      source: 'Schätzquelle',
+      samples: 'Aufträge',
+      factor: 'Korrektur',
+      medianRatio: 'Median-Verhältnis',
+      spread: 'Streuung',
+    },
+    complexity: {
+      title: 'Erwartete und bewertete Komplexität',
+      empty: 'Noch kein Auftrag hat sowohl eine erwartete als auch eine bewertete Komplexität.',
+      agreement: '{share} von {count} Aufträgen stimmen überein',
+      pair: 'Erwartet {expected}, bewertet {assessed}: {count}',
+    },
+    inspection: {
+      title: 'Prüfminuten',
+      empty: 'Noch keine Prüfaufträge erfasst.',
+      row: '{method}: {perPiece} min je Stück, Rüsten {setup} min ({count})',
+      rowWithoutSetup: '{method}: {perPiece} min je Stück ({count})',
     },
   },
   estimateAccuracy: {

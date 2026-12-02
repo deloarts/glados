@@ -547,6 +547,11 @@ function makePlanningSettings(overrides: Partial<AdminPlanningSettings> = {}): A
     default_material_lead_days: 10,
     digest_mail_enabled: false,
     digest_time: '06:00:00',
+    learning_mode: 'show_only',
+    learning_anchor_weight: 2,
+    learning_half_life_days: 182,
+    learning_revision_threshold: 25,
+    learning_min_samples: 3,
     ...overrides,
   }
 }

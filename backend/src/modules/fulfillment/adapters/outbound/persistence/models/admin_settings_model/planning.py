@@ -8,6 +8,7 @@ from datetime import time
 from sqlalchemy import Boolean
 from sqlalchemy import DateTime
 from sqlalchemy import Integer
+from sqlalchemy import String
 from sqlalchemy import Time
 from sqlalchemy import func
 from sqlalchemy import text
@@ -21,6 +22,18 @@ from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     DEFAULT_COMMIT_HORIZON_WORKING_DAYS,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    DEFAULT_LEARNING_ANCHOR_WEIGHT,
+)
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    DEFAULT_LEARNING_HALF_LIFE_DAYS,
+)
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    DEFAULT_LEARNING_MIN_SAMPLES,
+)
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    DEFAULT_LEARNING_REVISION_THRESHOLD,
+)
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     DEFAULT_MATERIAL_LEAD_DAYS,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import (
@@ -30,6 +43,7 @@ from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     DEFAULT_PROMISE_HYSTERESIS_MINUTES,
 )
 from src.modules.platform.adapters.outbound.persistence.models.base import Base
+from src.modules.platform.adapters.outbound.persistence.models.percent_type import PercentType
 
 
 class AdminPlanningSettingsOrmModel(Base):
@@ -61,4 +75,18 @@ class AdminPlanningSettingsOrmModel(Base):
     )
     digest_time: Mapped[time] = mapped_column(
         Time, nullable=False, server_default=text("'06:00:00'")
+    )
+    # LearningMode
+    learning_mode: Mapped[str] = mapped_column(String, nullable=False, server_default="show_only")
+    learning_anchor_weight: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=str(DEFAULT_LEARNING_ANCHOR_WEIGHT)
+    )
+    learning_half_life_days: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=str(DEFAULT_LEARNING_HALF_LIFE_DAYS)
+    )
+    learning_revision_threshold: Mapped[float] = mapped_column(
+        PercentType, nullable=False, server_default=str(DEFAULT_LEARNING_REVISION_THRESHOLD)
+    )
+    learning_min_samples: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=str(DEFAULT_LEARNING_MIN_SAMPLES)
     )

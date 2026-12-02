@@ -65,6 +65,8 @@ class LotPositionOrmModel(ChangedByColumns, Base):
     quantity: Mapped[float] = mapped_column(QuantityType, nullable=False)
     quantity_completed: Mapped[float] = mapped_column(QuantityType, nullable=False, default=0.0)
     note: Mapped[str | None] = mapped_column(String, nullable=True)
+    # ComplexityClass, the planner's expectation
+    expected_complexity: Mapped[str | None] = mapped_column(String, nullable=True)
     # EXTERNAL/MIXED lead-time forecast, written only by the scheduler's
     # recompute (RecomputeMachineSchedule), NULL while the chain feeding
     # this position isn't known yet. See scheduling.ExternalForecast.

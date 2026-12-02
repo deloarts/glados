@@ -28,6 +28,7 @@ class ProjectCreateRequest(BaseModel):
     designated_user_id: int | None = Field(default=None, gt=0)
     status: ProjectStatus = ProjectStatus.ACTIVE
     production_time_budget: int | None = Field(default=None, ge=0)
+    qa_time_budget: int | None = Field(default=None, ge=0)
     required_delivery_date_made: date | None = None
     required_delivery_date_bought: date | None = None
 
@@ -40,6 +41,7 @@ class ProjectUpdateRequest(BaseModel):
     designated_user_id: int | None = Field(default=None, gt=0)
     status: ProjectStatus | None = None
     production_time_budget: int | None = Field(default=None, ge=0)
+    qa_time_budget: int | None = Field(default=None, ge=0)
     required_delivery_date_made: date | None = None
     required_delivery_date_bought: date | None = None
     # If the corresponding date above changed to a new non-null value,

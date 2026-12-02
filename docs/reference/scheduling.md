@@ -27,6 +27,11 @@ The exact behaviour of the schedule walk and of Auto-Plan: how an order's window
   - [10.2 buckets and people minutes](#102-buckets-and-people-minutes)
   - [10.3 the crew load on the board](#103-the-crew-load-on-the-board)
   - [10.4 who may change what](#104-who-may-change-what)
+- [11 learned estimates](#11-learned-estimates)
+  - [11.1 samples](#111-samples)
+  - [11.2 what is learned](#112-what-is-learned)
+  - [11.3 where it shows](#113-where-it-shows)
+  - [11.4 time against sold](#114-time-against-sold)
 
 ## 1 the forward walk
 
@@ -257,3 +262,35 @@ People are recorded so the crew load can show whether the crews keep up with the
 - `write:crews` changes everything: crews, their leads and methods, shifts, and every person's default shift, daily maximum, plannable share and absences.
 - `write:crew_capacity` lets a lead of a crew add and remove members who are not leads, and set the default shift and the absences of the members of the crews they lead. Naming leads, the methods, the daily maximum and the plannable share stay with `write:crews` (`crew_rules.py`).
 - A machine's planning row needs `write:machines`, like the rest of the machine.
+
+## 11 learned estimates
+
+Learning shows how far the estimates are off and what a step is likely to take. It only shows: no learned value feeds the walk, Auto-Plan, the promise or the crew load, and `estimated_duration_minutes` keeps its writers. Planners who trust a learned value type it into the step themselves. The Planning settings switch it between off and show only (`learning_mode`, default show only); samples are recorded in both modes.
+
+### 11.1 samples
+
+- A sample (`learned_estimate_sample_table`) is one completed production order: its key, how long it actually took and every estimate it had. An order covers all steps of its lot position, so the key is the ordered tuple of the position's methods (`f<id>` for a fabrication method, `i<id>` for an inspection method) with the position's expected complexity, the made item and its part number and revision.
+- The job `learning-samples` (`SyncLearnedEstimateSamples`, every five minutes under `AdvisoryLockKey.LEARNING_SAMPLES`) samples the completed orders that have no active sample, including those completed before learning existed. It is idempotent: a reversal that sends an order back to work supersedes its sample, and an assessment recorded after the sample supersedes it too, so the next pass samples the order again. Superseded rows are kept, and at most one row per order is active.
+- The actual time comes from the operator's assessment when the order has one: the assessed setup, the minutes per piece times the pieces processed, split into attended and unattended by the assessed unattended share. Without one it is the booked work time (`booked_work.py`), clipped to the machine's working and unattended hours, or for manual work to the operator's default shift and to the default calendar without one, and for manual work shared evenly with the operator's other manual orders running at the same moment. Booked time gives a total only, so setup is learned from assessments alone.
+- The estimates are snapshotted because a lot step stays editable until its lot ends: the PDM estimate of the made item's processes, the Glados estimate where the lot steps differ from PDM, the budget share where every step has one, and the planner's duration where the order's duration differs from what its steps compute. An inspection step without any estimate is left out, as the estimate source of an order leaves it out.
+- An order cut back to the pieces it had processed, one without pieces and one without minutes keep their sample with an exclusion and are never learned from. Deleting the order only empties its reference; the order number stays.
+
+### 11.2 what is learned
+
+- Learned values are computed from the samples on each read (`estimate_learning.py`); nothing is cached.
+- For each estimate source the correction is the ratio of the summed actual minutes to the summed estimate. The source "none" counts pieces, so its factor is plain minutes per piece. Each sample loses half its weight per half-life (`learning_half_life_days`, default 182).
+- The factor comes from the finest level with at least `learning_min_samples` samples (default 3): the method tuple with the expected complexity, the tuple alone, any of its methods, the whole shop. Inspection orders learn only from inspection orders. Below that on every level nothing is learned and the estimate stays as it is.
+- A repeat item, one whose part number has samples of its own with the same method tuple and of the same kind (inspection or fabrication), fades from the calibrated factor to its own history: with n weighted samples of its own and the anchor weight k (`learning_anchor_weight`, default 2) its factor is (n times its own plus k times the calibrated one) over (n plus k). Where no level is calibrated, the estimate itself stands in with the factor 1, so one order of its own moves the estimate only part of the way. The source without an estimate has nothing to stand in and uses its own history alone, once that reaches `learning_min_samples`. A sample of another revision whose PDM estimate moved by more than `learning_revision_threshold` percent (default 25) counts a quarter.
+- The learned values are rounded on the server, minutes to two decimals and ratios to four, so the float noise of the weighted sums never tips a displayed value the wrong way.
+- An order is predicted for every source it has, and the one with the smallest relative spread wins, ties going to PDM, Glados, planner, budget, none in that order. The prediction names the source, the level, the factor and the samples behind it.
+
+### 11.3 where it shows
+
+- `GET /learned-estimates/lots/{lot_id}`, `/orders/{order_id}` and `/made-items/{made_item_id}` give the learned value next to the estimate on the lot's positions, the order and the made item's process groups; a made item's group is predicted for one piece. While learning is off they return the mode alone.
+- `GET /learned-estimates/report` feeds the KPI tab: the accuracy of each source over the fabrication samples, how often the planner's expected complexity matched the operator's, and the inspection minutes per inspection method. The existing estimate accuracy panel stays unchanged.
+- The expected complexity is set per lot position (`PUT /production-lots/{lot_id}/positions/{position_id}/expected-complexity`) under the lot's structure rule, `write:lots` at a status that allows a structure edit. Reading any of it needs a signed-in user.
+
+### 11.4 time against sold
+
+- `GET /learned-estimates/projects/{project_id}` sets the actual minutes of the project's sampled orders against what was sold: fabrication against `production_time_budget`, inspection against `qa_time_budget`. It counts completed orders only and does not depend on the learning mode.
+- `qa_time_budget` is entered by hand on the project and is only compared. It is never apportioned to steps, so the walk and Auto-Plan keep dating an inspection step without an estimate at 0 minutes. It is on the web response only; the project response in the `pat` snapshot is unchanged.

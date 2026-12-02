@@ -82,6 +82,9 @@ from src.modules.external_data.application.use_cases.eplan_data_portal.fill_edp_
 from src.modules.external_data.application.use_cases.pdm.refresh_pdm_file import RefreshPdmFile
 from src.modules.external_data.domain.events.pdm_events import PdmFileChangeRequested
 from src.modules.external_data.domain.value_objects.pdm_sync_trigger import PdmSyncTrigger
+from src.modules.fulfillment.adapters.inbound.api.deps.learning import (
+    build_sync_learned_estimate_samples,
+)
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_purge_expired_plans
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_record_plan_baseline
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_schedule_walk
@@ -239,6 +242,9 @@ PLAN_BASELINE_TICK_SECONDS = 15 * 60
 # The promise digest job looks every 5 minutes whether today's digest is
 # due, so it goes out within minutes of the digest time.
 PROMISE_DIGEST_TICK_SECONDS = 5 * 60
+# The learning sample sync looks every 5 minutes for completed orders
+# without a sample, so a sample snapshots the estimates soon after completion.
+LEARNING_SAMPLES_TICK_SECONDS = 5 * 60
 
 
 def _log_task_completion(task: asyncio.Task[Any]) -> None:
@@ -472,6 +478,19 @@ async def _send_promise_digest() -> None:
         log.exception("Promise digest job failed.")
 
 
+async def _sync_learning_samples() -> None:
+    """The learning sample sync: one worker samples the completed orders
+    that have none; the others find the lock held and skip."""
+    try:
+        async with advisory_lock(engine, AdvisoryLockKey.LEARNING_SAMPLES) as locked:
+            if not locked:
+                return
+            async with SessionLocal() as db:
+                await build_sync_learned_estimate_samples(db).execute()
+    except Exception:
+        log.exception("Learning sample sync failed.")
+
+
 async def _tenant_today() -> date:
     async with SessionLocal() as db:
         return await tenant_today(db)
@@ -652,6 +671,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         asyncio.create_task(
             run_every(PROMISE_DIGEST_TICK_SECONDS, _send_promise_digest, "promise_digest"),
             name="promise-digest",
+        ),
+        asyncio.create_task(
+            run_every(LEARNING_SAMPLES_TICK_SECONDS, _sync_learning_samples, "learning_samples"),
+            name="learning-samples",
         ),
         asyncio.create_task(
             EventWorker(

@@ -790,6 +790,22 @@ export default {
     digestTimeHint: 'Wann die tägliche Übersicht der Terminzusagen die Planung in der App erreicht.',
     digestMailEnabled: 'Morgenübersicht per Mail',
     digestMailHint: 'Schickt die Übersicht zusätzlich per Mail, solange Mail aktiviert ist.',
+    learningMode: 'Gelernte Schätzungen',
+    learningModeHint:
+      'Nur anzeigen stellt den gelernten Wert neben jede Schätzung; geplant wird damit nicht. Stichproben werden in jedem Fall erfasst.',
+    learningModeOff: 'Aus',
+    learningModeShowOnly: 'Nur Anzeigen',
+    learningAnchorWeight: 'Ankergewicht (Aufträge)',
+    learningAnchorWeightHint:
+      'Bei einem Wiederholteil zählt die kalibrierte Schätzung so viel wie diese Anzahl eigener Aufträge des Teils.',
+    learningHalfLifeDays: 'Halbwertszeit einer Stichprobe (Tage)',
+    learningHalfLifeHint: 'Eine Stichprobe verliert nach so vielen Tagen die Hälfte ihres Gewichts.',
+    learningRevisionThreshold: 'Revisionsschwelle',
+    learningRevisionThresholdHint:
+      'Weicht die PDM-Schätzung einer neuen Revision um mehr als diesen Wert ab, zählt die ältere Historie weniger.',
+    learningMinSamples: 'Mindestanzahl Stichproben',
+    learningMinSamplesHint:
+      'Eine Methode oder Methodenfolge braucht so viele Stichproben, bevor ihr eigener Wert statt eines gröberen verwendet wird.',
   },
   retention: {
     logRetentionDays: 'Protokoll-Aufbewahrung (Tage)',

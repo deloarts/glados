@@ -77,6 +77,7 @@ interface FormState {
   designated_user_id: number | null
   status: ProjectStatus
   production_time_budget: number | null
+  qa_time_budget: number | null
   required_delivery_date_made: Date | null
   required_delivery_date_bought: Date | null
 }
@@ -90,6 +91,7 @@ function createEmptyForm(): FormState {
     designated_user_id: currentUserStore.user?.id ?? null,
     status: 'active',
     production_time_budget: null,
+    qa_time_budget: null,
     required_delivery_date_made: null,
     required_delivery_date_bought: null,
   }
@@ -104,6 +106,7 @@ function formFromProject(project: ProjectResponse): FormState {
     designated_user_id: project.designated_user_id,
     status: project.status,
     production_time_budget: project.production_time_budget,
+    qa_time_budget: project.qa_time_budget ?? null,
     required_delivery_date_made: project.required_delivery_date_made
       ? toLocalDayStart(project.required_delivery_date_made)
       : null,
@@ -216,6 +219,7 @@ async function onSubmit(): Promise<void> {
         designated_user_id: form.designated_user_id ?? undefined,
         status: form.status,
         production_time_budget: form.production_time_budget,
+        qa_time_budget: form.qa_time_budget,
         required_delivery_date_made: newDateMade,
         required_delivery_date_bought: newDateBought,
         propagate_delivery_date_made: propagateMade,
@@ -231,6 +235,7 @@ async function onSubmit(): Promise<void> {
         designated_user_id: form.designated_user_id ?? undefined,
         status: form.status,
         production_time_budget: form.production_time_budget,
+        qa_time_budget: form.qa_time_budget,
         required_delivery_date_made: dateToParam(form.required_delivery_date_made),
         required_delivery_date_bought: dateToParam(form.required_delivery_date_bought),
       })
@@ -355,6 +360,21 @@ function onCancel(): void {
           <InputNumber
             id="pr-time-budget"
             v-model="form.production_time_budget"
+            :min="0"
+            suffix=" min"
+            show-buttons
+            fluid
+          />
+        </div>
+
+        <div class="field">
+          <label for="pr-qa-time-budget">
+            {{ t('resources.projects.fields.qaTimeBudget') }}
+            <small class="field-hint">{{ t('resources.projects.fields.qaTimeBudgetHint') }}</small>
+          </label>
+          <InputNumber
+            id="pr-qa-time-budget"
+            v-model="form.qa_time_budget"
             :min="0"
             suffix=" min"
             show-buttons

@@ -525,6 +525,12 @@ NON_LIFECYCLE_COMMITS = {
     # gives the lot numbers it names.
     "src/modules/fulfillment/application/use_cases/production_promise/send_promise_digest.py:"
     "SendPromiseDigest.execute",
+    # Learning samples; the order and lot repositories are only read.
+    "src/modules/fulfillment/application/use_cases/learning/sync_learned_estimate_samples.py:"
+    "SyncLearnedEstimateSamples.execute",
+    # The planner's expected complexity of a position, which no status reads.
+    "src/modules/fulfillment/application/use_cases/production_lot/position_complexity.py:"
+    "SetLotPositionComplexity.execute",
     # Files, thumbnails and catalogue rows.
     "src/modules/fulfillment/application/use_cases/order/delete_order_file.py:DeleteOrderFile.execute",
     "src/modules/fulfillment/application/use_cases/production_order/delete_production_order_file.py:"

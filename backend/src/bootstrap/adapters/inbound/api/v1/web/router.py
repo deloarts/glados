@@ -55,6 +55,7 @@ from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import (
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import crews
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import dashboard
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import external_work
+from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import learned_estimates
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import made_items_allocations
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import made_items_demand
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import made_items_demand_buckets
@@ -469,6 +470,11 @@ router.include_router(
     tags=["web/production-machine-pools"],
 )
 router.include_router(crews.crews_router, prefix=f"{API_WEB}/crews", tags=["web/crews"])
+router.include_router(
+    learned_estimates.router,
+    prefix=f"{API_WEB}/learned-estimates",
+    tags=["web/learned-estimates"],
+)
 router.include_router(crews.shifts_router, prefix=f"{API_WEB}/shifts", tags=["web/shifts"])
 router.include_router(
     crews.people_router, prefix=f"{API_WEB}/crew-people", tags=["web/crew-people"]

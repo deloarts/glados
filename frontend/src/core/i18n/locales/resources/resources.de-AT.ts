@@ -230,6 +230,9 @@ export default {
       status: 'Status',
       productionTimeBudget: 'Fertigungszeitbudget',
       productionTimeBudgetHint: 'Für dieses Projekt budgetierte Fertigungsminuten insgesamt.',
+      qaTimeBudget: 'QS-Zeitbudget',
+      qaTimeBudgetHint:
+        'Für dieses Projekt verkaufte Prüfminuten insgesamt. Wird nur mit der gebuchten Prüfzeit verglichen, nie verplant.',
       requiredDeliveryDateMade: 'Liefertermin (Eigenfertigung)',
       requiredDeliveryDateMadeHint:
         'Standard-Liefertermin für neue Bedarfe an Eigenfertigungsartikeln dieses Projekts.',
@@ -310,6 +313,14 @@ export default {
         totalDelivered: 'Gesamt geliefert',
         minutes: '{count} min',
         withFindings: '{count} mit Befunden',
+        timeAgainstSold: {
+          production: 'Fertigung gebucht',
+          qa: 'QS gebucht',
+          hours: '{value} h',
+          ofSold: 'von {sold} verkauft',
+          noBudget: 'Kein Budget',
+          note: 'Zählt nur abgeschlossene Aufträge ({count}).',
+        },
       },
       bom: {
         subTabs: {

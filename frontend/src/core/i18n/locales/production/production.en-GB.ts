@@ -1263,6 +1263,35 @@ export default {
       frozen: 'Kept as it stood when the lot completed.',
     },
   },
+  // Learned estimates and the planner's expected complexity of a position.
+  learning: {
+    label: 'Learned',
+    notEnough: 'Not enough samples yet',
+    perPiece: '{minutes} min per piece',
+    perPieceHeading: 'Learned Per Piece',
+    samples: '{count} order | {count} orders',
+    sources: {
+      pdm: 'PDM',
+      glados: 'Glados estimate',
+      budget: 'Budget share',
+      planner: 'Planner duration',
+      none: 'Actual minutes',
+    },
+    levels: {
+      item: 'this part',
+      key: 'same methods and complexity',
+      methods: 'same methods',
+      method: 'a shared method',
+      shop: 'whole shop',
+      anchor: 'nothing learned yet',
+    },
+    complexity: {
+      label: 'Expected Complexity',
+      placeholder: 'Not judged',
+      locked: 'The lot no longer allows changes to its structure.',
+      saveFailed: 'Could not save the expected complexity',
+    },
+  },
   // Messages for the error codes the production routes answer with.
   errors: {
     lotOnHold: 'The lot is on hold. Resume it first.',

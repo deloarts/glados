@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-11-30T14:08:34.558Z
+ * Generated: 2026-12-01T11:21:59.101Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -4278,6 +4278,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/learned-estimates/lots/{lot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Lot Learned Estimates */
+        get: operations["read_lot_learned_estimates_api_v1_web_learned_estimates_lots__lot_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/learned-estimates/made-items/{made_item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Made Item Learned Estimates */
+        get: operations["read_made_item_learned_estimates_api_v1_web_learned_estimates_made_items__made_item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/learned-estimates/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Order Learned Estimate */
+        get: operations["read_order_learned_estimate_api_v1_web_learned_estimates_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/learned-estimates/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Project Time Against Sold */
+        get: operations["read_project_time_against_sold_api_v1_web_learned_estimates_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/learned-estimates/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Learning Report */
+        get: operations["read_learning_report_api_v1_web_learned_estimates_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/live/": {
         parameters: {
             query?: never;
@@ -7810,6 +7895,23 @@ export interface paths {
         put?: never;
         /** Assign Internal Position */
         post: operations["assign_internal_position_api_v1_web_production_lots__lot_id__positions__position_id__assign_internal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-lots/{lot_id}/positions/{position_id}/expected-complexity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Lot Position Complexity */
+        put: operations["set_lot_position_complexity_api_v1_web_production_lots__lot_id__positions__position_id__expected_complexity_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12871,6 +12973,15 @@ export interface components {
             digest_time: string;
             /** Id */
             id: number;
+            /** Learning Anchor Weight */
+            learning_anchor_weight: number;
+            /** Learning Half Life Days */
+            learning_half_life_days: number;
+            /** Learning Min Samples */
+            learning_min_samples: number;
+            learning_mode: components["schemas"]["LearningMode"];
+            /** Learning Revision Threshold */
+            learning_revision_threshold: number;
             /** Plan Retention Days */
             plan_retention_days: number;
             /** Promise Hysteresis Minutes */
@@ -15535,6 +15646,13 @@ export interface components {
          * @enum {string}
          */
         ComplexityClass: "low" | "normal" | "very";
+        /** ComplexityPairResponse */
+        ComplexityPairResponse: {
+            assessed: components["schemas"]["ComplexityClass"];
+            /** Count */
+            count: number;
+            expected: components["schemas"]["ComplexityClass"];
+        };
         /** ConfirmTimeTrackingKeyRequest */
         ConfirmTimeTrackingKeyRequest: {
             /** Credential Key Id */
@@ -16794,6 +16912,11 @@ export interface components {
             /** Median Ratio */
             median_ratio: number | null;
         };
+        /**
+         * EstimateSource
+         * @enum {string}
+         */
+        EstimateSource: "pdm" | "glados" | "budget" | "planner" | "none";
         /** ExportColumnSchema */
         ExportColumnSchema: {
             /** Header */
@@ -18242,6 +18365,17 @@ export interface components {
             /** Wait After Minutes */
             wait_after_minutes: number | null;
         };
+        /** InspectionMinutesResponse */
+        InspectionMinutesResponse: {
+            /** Inspection Method Id */
+            inspection_method_id: number;
+            /** Median Minutes Per Piece */
+            median_minutes_per_piece: number | null;
+            /** Median Setup Minutes */
+            median_setup_minutes: number | null;
+            /** Samples */
+            samples: number;
+        };
         /** IntegrationStatusResponse */
         IntegrationStatusResponse: {
             /** Key */
@@ -18387,6 +18521,60 @@ export interface components {
              * @enum {string}
              */
             type: "late_lots";
+        };
+        /** LearnedEstimateResponse */
+        LearnedEstimateResponse: {
+            /** Estimate Minutes */
+            estimate_minutes: number | null;
+            /** Factor */
+            factor: number;
+            /** Learned Minutes */
+            learned_minutes: number | null;
+            level: components["schemas"]["LearningLevel"];
+            /** Samples */
+            samples: number;
+            source: components["schemas"]["EstimateSource"];
+            /** Spread */
+            spread: number | null;
+        };
+        /** LearnedPositionEstimateResponse */
+        LearnedPositionEstimateResponse: {
+            estimate: components["schemas"]["LearnedEstimateResponse"];
+            /** Lot Position Id */
+            lot_position_id: number;
+        };
+        /** LearnedProcessGroupEstimateResponse */
+        LearnedProcessGroupEstimateResponse: {
+            estimate: components["schemas"]["LearnedEstimateResponse"];
+            /** Group Index */
+            group_index: number;
+        };
+        /**
+         * LearningLevel
+         * @description Where a learned value comes from, finest first: the item's own
+         *     history, its method tuple and expected complexity, the tuple alone, any
+         *     of its methods, the whole shop, or nothing learned yet.
+         * @enum {string}
+         */
+        LearningLevel: "item" | "key" | "methods" | "method" | "shop" | "anchor";
+        /**
+         * LearningMode
+         * @description Whether learned estimates are shown. Samples are recorded in every
+         *     mode, so learning has a history once it is switched on.
+         * @enum {string}
+         */
+        LearningMode: "off" | "show_only";
+        /** LearningReportResponse */
+        LearningReportResponse: {
+            /** Complexity */
+            complexity: components["schemas"]["ComplexityPairResponse"][];
+            /** Inspection */
+            inspection: components["schemas"]["InspectionMinutesResponse"][];
+            mode: components["schemas"]["LearningMode"];
+            /** Samples */
+            samples: number;
+            /** Sources */
+            sources: components["schemas"]["SourceAccuracyResponse"][];
         };
         /**
          * LifecycleAction
@@ -18644,6 +18832,12 @@ export interface components {
          * @enum {string}
          */
         LotEventType: "lot_created" | "lot_updated" | "lot_material_source_switched" | "lot_canceled" | "lot_completed" | "lot_held" | "lot_resumed" | "lot_scrapped" | "lot_status_changed" | "lot_source_approved" | "lot_source_rejected" | "lot_closed_short" | "rework_lot_created" | "replacement_lot_created" | "pieces_scrapped" | "replacement_skipped" | "pieces_lost_at_receipt" | "wip_dropped" | "raw_material_left_over" | "positions_regrouped" | "position_appended" | "position_assigned_external" | "position_unassigned_external" | "position_provision_recorded" | "position_assigned_internal" | "step_added" | "step_updated" | "step_deleted" | "steps_reordered" | "order_started" | "order_paused" | "order_canceled" | "order_split" | "order_merged" | "order_completion_recorded" | "order_completion_reversed" | "inspection_recorded";
+        /** LotLearnedEstimatesResponse */
+        LotLearnedEstimatesResponse: {
+            mode: components["schemas"]["LearningMode"];
+            /** Positions */
+            positions: components["schemas"]["LearnedPositionEstimateResponse"][];
+        };
         /**
          * LotMaterialReceiptResponse
          * @description One receipt of the material a lot consumes, with its batch or heat
@@ -18810,6 +19004,7 @@ export interface components {
             creator_id: number;
             /** Earlier Order Lines */
             earlier_order_lines: components["schemas"]["LotPositionOrderLineResponse"][];
+            expected_complexity: components["schemas"]["ComplexityClass"] | null;
             /** Expected Delivery Date */
             expected_delivery_date: string | null;
             /** Id */
@@ -20241,6 +20436,12 @@ export interface components {
             remaining_unallocated: number;
             /** Total Fulfilled From Stock */
             total_fulfilled_from_stock: number;
+        };
+        /** MadeItemLearnedEstimatesResponse */
+        MadeItemLearnedEstimatesResponse: {
+            /** Groups */
+            groups: components["schemas"]["LearnedProcessGroupEstimateResponse"][];
+            mode: components["schemas"]["LearningMode"];
         };
         /**
          * MadeItemMergeTargetResponse
@@ -22653,6 +22854,11 @@ export interface components {
             unit: string;
             /** Virtual Name */
             virtual_name?: string | null;
+        };
+        /** OrderLearnedEstimateResponse */
+        OrderLearnedEstimateResponse: {
+            estimate: components["schemas"]["LearnedEstimateResponse"] | null;
+            mode: components["schemas"]["LearningMode"];
         };
         /** OrderLineDemandAllocationRequest */
         OrderLineDemandAllocationRequest: {
@@ -26713,6 +26919,8 @@ export interface components {
             production_time_budget?: number | null;
             /** Project Number */
             project_number: string;
+            /** Qa Time Budget */
+            qa_time_budget?: number | null;
             /** Required Delivery Date Bought */
             required_delivery_date_bought?: string | null;
             /** Required Delivery Date Made */
@@ -26842,6 +27050,21 @@ export interface components {
             /** Total Ordered Cost */
             total_ordered_cost: number;
         };
+        /** ProjectTimeAgainstSoldResponse */
+        ProjectTimeAgainstSoldResponse: {
+            /** Completed Orders */
+            completed_orders: number;
+            /** Production Budget Minutes */
+            production_budget_minutes: number | null;
+            /** Production Minutes */
+            production_minutes: number;
+            /** Project Id */
+            project_id: number;
+            /** Qa Budget Minutes */
+            qa_budget_minutes: number | null;
+            /** Qa Minutes */
+            qa_minutes: number;
+        };
         /** ProjectUpdateRequest */
         ProjectUpdateRequest: {
             /** Customer Id */
@@ -26868,6 +27091,8 @@ export interface components {
              * @default false
              */
             propagate_delivery_date_made: boolean;
+            /** Qa Time Budget */
+            qa_time_budget?: number | null;
             /** Required Delivery Date Bought */
             required_delivery_date_bought?: string | null;
             /** Required Delivery Date Made */
@@ -26922,6 +27147,8 @@ export interface components {
              * Format: uuid
              */
             public_id: string;
+            /** Qa Time Budget */
+            qa_time_budget: number | null;
             /** Required Delivery Date Bought */
             required_delivery_date_bought: string | null;
             /** Required Delivery Date Made */
@@ -28815,6 +29042,10 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** SetLotPositionComplexityRequest */
+        SetLotPositionComplexityRequest: {
+            expected_complexity?: components["schemas"]["ComplexityClass"] | null;
+        };
         /** ShiftResponse */
         ShiftResponse: {
             /** Archived */
@@ -28873,6 +29104,18 @@ export interface components {
             signal_index: number;
             /** Tag Name */
             tag_name?: string | null;
+        };
+        /** SourceAccuracyResponse */
+        SourceAccuracyResponse: {
+            /** Factor */
+            factor: number | null;
+            /** Median Ratio */
+            median_ratio: number | null;
+            /** Samples */
+            samples: number;
+            source: components["schemas"]["EstimateSource"];
+            /** Spread */
+            spread: number | null;
         };
         /**
          * SourceApprovalStatus
@@ -31458,6 +31701,15 @@ export interface components {
             digest_mail_enabled?: boolean | null;
             /** Digest Time */
             digest_time?: string | null;
+            /** Learning Anchor Weight */
+            learning_anchor_weight?: number | null;
+            /** Learning Half Life Days */
+            learning_half_life_days?: number | null;
+            /** Learning Min Samples */
+            learning_min_samples?: number | null;
+            learning_mode?: components["schemas"]["LearningMode"] | null;
+            /** Learning Revision Threshold */
+            learning_revision_threshold?: number | null;
             /** Plan Retention Days */
             plan_retention_days?: number | null;
             /** Promise Hysteresis Minutes */
@@ -40989,6 +41241,150 @@ export interface operations {
             };
         };
     };
+    read_lot_learned_estimates_api_v1_web_learned_estimates_lots__lot_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lot_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotLearnedEstimatesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_made_item_learned_estimates_api_v1_web_learned_estimates_made_items__made_item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                made_item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeItemLearnedEstimatesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_order_learned_estimate_api_v1_web_learned_estimates_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderLearnedEstimateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_project_time_against_sold_api_v1_web_learned_estimates_projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTimeAgainstSoldResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_learning_report_api_v1_web_learned_estimates_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningReportResponse"];
+                };
+            };
+        };
+    };
     live_stream_api_v1_web_live__get: {
         parameters: {
             query?: never;
@@ -48510,6 +48906,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssignInternalPositionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotPositionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_lot_position_complexity_api_v1_web_production_lots__lot_id__positions__position_id__expected_complexity_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lot_id: number;
+                position_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetLotPositionComplexityRequest"];
             };
         };
         responses: {

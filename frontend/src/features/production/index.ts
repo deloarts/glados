@@ -42,6 +42,7 @@ export type { ProjectedSpan } from './utils/productionPlanningTasks'
 export type { WipLotResponse } from './wip/types/productionWipResponse'
 
 export { default as LotCreateDialog } from './lots/components/LotCreateDialog.vue'
+export { default as MadeItemLearnedEstimates } from './learning/components/MadeItemLearnedEstimates.vue'
 export { default as LotPositionAssignDialog } from './lots/components/LotPositionAssignDialog.vue'
 export { default as LotPositionProvisionDialog } from './lots/components/LotPositionProvisionDialog.vue'
 export { default as SourceItemDemandCreateDialog } from './lots/components/SourceItemDemandCreateDialog.vue'

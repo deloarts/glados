@@ -1715,6 +1715,25 @@
             "title": "Id",
             "type": "integer"
           },
+          "learning_anchor_weight": {
+            "title": "Learning Anchor Weight",
+            "type": "integer"
+          },
+          "learning_half_life_days": {
+            "title": "Learning Half Life Days",
+            "type": "integer"
+          },
+          "learning_min_samples": {
+            "title": "Learning Min Samples",
+            "type": "integer"
+          },
+          "learning_mode": {
+            "$ref": "#/components/schemas/LearningMode"
+          },
+          "learning_revision_threshold": {
+            "title": "Learning Revision Threshold",
+            "type": "number"
+          },
           "plan_retention_days": {
             "title": "Plan Retention Days",
             "type": "integer"
@@ -1739,7 +1758,12 @@
           "promise_hysteresis_minutes",
           "default_material_lead_days",
           "digest_mail_enabled",
-          "digest_time"
+          "digest_time",
+          "learning_mode",
+          "learning_anchor_weight",
+          "learning_half_life_days",
+          "learning_revision_threshold",
+          "learning_min_samples"
         ],
         "title": "AdminPlanningSettingsResponse",
         "type": "object"
@@ -10345,6 +10369,27 @@
         "title": "ComplexityClass",
         "type": "string"
       },
+      "ComplexityPairResponse": {
+        "properties": {
+          "assessed": {
+            "$ref": "#/components/schemas/ComplexityClass"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "expected": {
+            "$ref": "#/components/schemas/ComplexityClass"
+          }
+        },
+        "required": [
+          "expected",
+          "assessed",
+          "count"
+        ],
+        "title": "ComplexityPairResponse",
+        "type": "object"
+      },
       "ConfirmTimeTrackingKeyRequest": {
         "properties": {
           "credential_key_id": {
@@ -14180,6 +14225,17 @@
         ],
         "title": "EstimateAccuracyRowResult",
         "type": "object"
+      },
+      "EstimateSource": {
+        "enum": [
+          "pdm",
+          "glados",
+          "budget",
+          "planner",
+          "none"
+        ],
+        "title": "EstimateSource",
+        "type": "string"
       },
       "ExportColumnSchema": {
         "properties": {
@@ -18832,6 +18888,48 @@
         "title": "InspectionMethodWebResponse",
         "type": "object"
       },
+      "InspectionMinutesResponse": {
+        "properties": {
+          "inspection_method_id": {
+            "title": "Inspection Method Id",
+            "type": "integer"
+          },
+          "median_minutes_per_piece": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes Per Piece"
+          },
+          "median_setup_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Setup Minutes"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "inspection_method_id",
+          "samples",
+          "median_minutes_per_piece",
+          "median_setup_minutes"
+        ],
+        "title": "InspectionMinutesResponse",
+        "type": "object"
+      },
       "IntegrationStatusResponse": {
         "properties": {
           "key": {
@@ -19170,6 +19268,165 @@
           "lots"
         ],
         "title": "LateLotsWidgetData",
+        "type": "object"
+      },
+      "LearnedEstimateResponse": {
+        "properties": {
+          "estimate_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Minutes"
+          },
+          "factor": {
+            "title": "Factor",
+            "type": "number"
+          },
+          "learned_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learned Minutes"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LearningLevel"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/EstimateSource"
+          },
+          "spread": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spread"
+          }
+        },
+        "required": [
+          "source",
+          "level",
+          "factor",
+          "samples",
+          "estimate_minutes",
+          "learned_minutes",
+          "spread"
+        ],
+        "title": "LearnedEstimateResponse",
+        "type": "object"
+      },
+      "LearnedPositionEstimateResponse": {
+        "properties": {
+          "estimate": {
+            "$ref": "#/components/schemas/LearnedEstimateResponse"
+          },
+          "lot_position_id": {
+            "title": "Lot Position Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lot_position_id",
+          "estimate"
+        ],
+        "title": "LearnedPositionEstimateResponse",
+        "type": "object"
+      },
+      "LearnedProcessGroupEstimateResponse": {
+        "properties": {
+          "estimate": {
+            "$ref": "#/components/schemas/LearnedEstimateResponse"
+          },
+          "group_index": {
+            "title": "Group Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_index",
+          "estimate"
+        ],
+        "title": "LearnedProcessGroupEstimateResponse",
+        "type": "object"
+      },
+      "LearningLevel": {
+        "description": "Where a learned value comes from, finest first: the item's own\nhistory, its method tuple and expected complexity, the tuple alone, any\nof its methods, the whole shop, or nothing learned yet.",
+        "enum": [
+          "item",
+          "key",
+          "methods",
+          "method",
+          "shop",
+          "anchor"
+        ],
+        "title": "LearningLevel",
+        "type": "string"
+      },
+      "LearningMode": {
+        "description": "Whether learned estimates are shown. Samples are recorded in every\nmode, so learning has a history once it is switched on.",
+        "enum": [
+          "off",
+          "show_only"
+        ],
+        "title": "LearningMode",
+        "type": "string"
+      },
+      "LearningReportResponse": {
+        "properties": {
+          "complexity": {
+            "items": {
+              "$ref": "#/components/schemas/ComplexityPairResponse"
+            },
+            "title": "Complexity",
+            "type": "array"
+          },
+          "inspection": {
+            "items": {
+              "$ref": "#/components/schemas/InspectionMinutesResponse"
+            },
+            "title": "Inspection",
+            "type": "array"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/LearningMode"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceAccuracyResponse"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "samples",
+          "sources",
+          "complexity",
+          "inspection"
+        ],
+        "title": "LearningReportResponse",
         "type": "object"
       },
       "LifecycleAction": {
@@ -20023,6 +20280,26 @@
         "title": "LotEventType",
         "type": "string"
       },
+      "LotLearnedEstimatesResponse": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/LearningMode"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedPositionEstimateResponse"
+            },
+            "title": "Positions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "positions"
+        ],
+        "title": "LotLearnedEstimatesResponse",
+        "type": "object"
+      },
       "LotMaterialReceiptResponse": {
         "description": "One receipt of the material a lot consumes, with its batch or heat\nnumber, delivery note and certificate.",
         "properties": {
@@ -20413,6 +20690,16 @@
             "title": "Earlier Order Lines",
             "type": "array"
           },
+          "expected_complexity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplexityClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "expected_delivery_date": {
             "anyOf": [
               {
@@ -20573,6 +20860,7 @@
           "quantity_completed",
           "quantity_remaining",
           "note",
+          "expected_complexity",
           "creator_id",
           "changed_by_id",
           "changed_by",
@@ -25014,6 +25302,26 @@
           "demand_status_changed_to"
         ],
         "title": "MadeItemFulfillFromStockResponse",
+        "type": "object"
+      },
+      "MadeItemLearnedEstimatesResponse": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedProcessGroupEstimateResponse"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/LearningMode"
+          }
+        },
+        "required": [
+          "mode",
+          "groups"
+        ],
+        "title": "MadeItemLearnedEstimatesResponse",
         "type": "object"
       },
       "MadeItemMergeTargetResponse": {
@@ -33018,6 +33326,29 @@
           "expected_edit_version"
         ],
         "title": "OrderItemUpdateRequest",
+        "type": "object"
+      },
+      "OrderLearnedEstimateResponse": {
+        "properties": {
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LearnedEstimateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "$ref": "#/components/schemas/LearningMode"
+          }
+        },
+        "required": [
+          "mode",
+          "estimate"
+        ],
+        "title": "OrderLearnedEstimateResponse",
         "type": "object"
       },
       "OrderLineDemandAllocationRequest": {
@@ -45584,6 +45915,18 @@
             "title": "Project Number",
             "type": "string"
           },
+          "qa_time_budget": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qa Time Budget"
+          },
           "required_delivery_date_bought": {
             "anyOf": [
               {
@@ -46014,6 +46357,58 @@
         "title": "ProjectSummaryResponse",
         "type": "object"
       },
+      "ProjectTimeAgainstSoldResponse": {
+        "properties": {
+          "completed_orders": {
+            "title": "Completed Orders",
+            "type": "integer"
+          },
+          "production_budget_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Budget Minutes"
+          },
+          "production_minutes": {
+            "title": "Production Minutes",
+            "type": "number"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "integer"
+          },
+          "qa_budget_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qa Budget Minutes"
+          },
+          "qa_minutes": {
+            "title": "Qa Minutes",
+            "type": "number"
+          }
+        },
+        "required": [
+          "project_id",
+          "production_minutes",
+          "production_budget_minutes",
+          "qa_minutes",
+          "qa_budget_minutes",
+          "completed_orders"
+        ],
+        "title": "ProjectTimeAgainstSoldResponse",
+        "type": "object"
+      },
       "ProjectUpdateRequest": {
         "properties": {
           "customer_id": {
@@ -46091,6 +46486,18 @@
             "default": false,
             "title": "Propagate Delivery Date Made",
             "type": "boolean"
+          },
+          "qa_time_budget": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qa Time Budget"
           },
           "required_delivery_date_bought": {
             "anyOf": [
@@ -46291,6 +46698,17 @@
             "title": "Public Id",
             "type": "string"
           },
+          "qa_time_budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qa Time Budget"
+          },
           "required_delivery_date_bought": {
             "anyOf": [
               {
@@ -46340,6 +46758,7 @@
           "required_delivery_date_made",
           "required_delivery_date_bought",
           "edit_version",
+          "qa_time_budget",
           "actions",
           "live_work"
         ],
@@ -52608,6 +53027,22 @@
         "title": "SetAcknowledgementEnabledRequest",
         "type": "object"
       },
+      "SetLotPositionComplexityRequest": {
+        "properties": {
+          "expected_complexity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplexityClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "SetLotPositionComplexityRequest",
+        "type": "object"
+      },
       "ShiftResponse": {
         "properties": {
           "archived": {
@@ -52791,6 +53226,59 @@
           "signal_index"
         ],
         "title": "SignalTagNameRequest",
+        "type": "object"
+      },
+      "SourceAccuracyResponse": {
+        "properties": {
+          "factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factor"
+          },
+          "median_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Ratio"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/EstimateSource"
+          },
+          "spread": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spread"
+          }
+        },
+        "required": [
+          "source",
+          "samples",
+          "factor",
+          "median_ratio",
+          "spread"
+        ],
+        "title": "SourceAccuracyResponse",
         "type": "object"
       },
       "SourceApprovalStatus": {
@@ -61256,6 +61744,68 @@
               }
             ],
             "title": "Digest Time"
+          },
+          "learning_anchor_weight": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learning Anchor Weight"
+          },
+          "learning_half_life_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 7.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learning Half Life Days"
+          },
+          "learning_min_samples": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learning Min Samples"
+          },
+          "learning_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LearningMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "learning_revision_threshold": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learning Revision Threshold"
           },
           "plan_retention_days": {
             "anyOf": [
@@ -80813,6 +81363,220 @@
         ]
       }
     },
+    "/api/v1/web/learned-estimates/lots/{lot_id}": {
+      "get": {
+        "operationId": "read_lot_learned_estimates_api_v1_web_learned_estimates_lots__lot_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lot_id",
+            "required": true,
+            "schema": {
+              "title": "Lot Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotLearnedEstimatesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Lot Learned Estimates",
+        "tags": [
+          "web/learned-estimates"
+        ]
+      }
+    },
+    "/api/v1/web/learned-estimates/made-items/{made_item_id}": {
+      "get": {
+        "operationId": "read_made_item_learned_estimates_api_v1_web_learned_estimates_made_items__made_item_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "made_item_id",
+            "required": true,
+            "schema": {
+              "title": "Made Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeItemLearnedEstimatesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Made Item Learned Estimates",
+        "tags": [
+          "web/learned-estimates"
+        ]
+      }
+    },
+    "/api/v1/web/learned-estimates/orders/{order_id}": {
+      "get": {
+        "operationId": "read_order_learned_estimate_api_v1_web_learned_estimates_orders__order_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLearnedEstimateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Order Learned Estimate",
+        "tags": [
+          "web/learned-estimates"
+        ]
+      }
+    },
+    "/api/v1/web/learned-estimates/projects/{project_id}": {
+      "get": {
+        "operationId": "read_project_time_against_sold_api_v1_web_learned_estimates_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectTimeAgainstSoldResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Project Time Against Sold",
+        "tags": [
+          "web/learned-estimates"
+        ]
+      }
+    },
+    "/api/v1/web/learned-estimates/report": {
+      "get": {
+        "operationId": "read_learning_report_api_v1_web_learned_estimates_report_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Learning Report",
+        "tags": [
+          "web/learned-estimates"
+        ]
+      }
+    },
     "/api/v1/web/live/": {
       "get": {
         "operationId": "live_stream_api_v1_web_live__get",
@@ -96781,6 +97545,72 @@
           }
         ],
         "summary": "Assign Internal Position",
+        "tags": [
+          "web/production-lots"
+        ]
+      }
+    },
+    "/api/v1/web/production-lots/{lot_id}/positions/{position_id}/expected-complexity": {
+      "put": {
+        "operationId": "set_lot_position_complexity_api_v1_web_production_lots__lot_id__positions__position_id__expected_complexity_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lot_id",
+            "required": true,
+            "schema": {
+              "title": "Lot Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "position_id",
+            "required": true,
+            "schema": {
+              "title": "Position Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLotPositionComplexityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotPositionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Lot Position Complexity",
         "tags": [
           "web/production-lots"
         ]

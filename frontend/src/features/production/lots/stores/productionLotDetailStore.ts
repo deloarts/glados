@@ -15,6 +15,7 @@ import { appendLotPosition } from '../api/appendLotPosition'
 import { replaceLotStructure } from '../api/replaceLotStructure'
 import { assignExternalPosition } from '../api/assignExternalPosition'
 import { unassignExternalPosition } from '../api/unassignExternalPosition'
+import { setLotPositionComplexity } from '../api/setLotPositionComplexity'
 import { assignInternalPosition } from '../api/assignInternalPosition'
 import { cancelLot } from '../../api/cancelLot'
 import { reverseProductionOrderCompletion } from '../../api/reverseProductionOrderCompletion'
@@ -39,6 +40,7 @@ import type {
   LotPositionProvisionResponse,
   LotResponse,
 } from '../../types/productionLotsResponse'
+import type { ManufacturingComplexity } from '../../types/productionOrdersResponse'
 
 export const useProductionLotDetailStore = defineStore('productionLotDetail', () => {
   // Sequenced so that switching lots quickly (e.g. paging through a list
@@ -134,6 +136,14 @@ export const useProductionLotDetailStore = defineStore('productionLotDetail', ()
     await withMutation(() => unassignExternalPosition(lotId, positionId))
   }
 
+  async function setPositionComplexity(
+    lotId: number,
+    positionId: number,
+    complexity: ManufacturingComplexity | null,
+  ): Promise<void> {
+    await withMutation(() => setLotPositionComplexity(lotId, positionId, complexity))
+  }
+
   async function assignInternal(
     lotId: number,
     positionId: number,
@@ -217,6 +227,7 @@ export const useProductionLotDetailStore = defineStore('productionLotDetail', ()
     saveStructure,
     assignPosition,
     unassignPosition,
+    setPositionComplexity,
     assignInternal,
     cancel,
     complete,
