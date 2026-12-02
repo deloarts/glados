@@ -16,6 +16,9 @@ from src.modules.fulfillment.application.dto.production_schedule_dto import (
 from src.modules.fulfillment.application.dto.production_schedule_dto import ScheduleBoardOrderResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import ScheduleBoardPoolResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import ScheduleBoardResult
+from src.modules.fulfillment.application.services.crew_load_service import CrewLoadReader
+from src.modules.fulfillment.application.services.crew_load_service import WalkView
+from src.modules.fulfillment.application.services.crew_load_service import compute_board_crew_load
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import (
     ScheduleWalkInputs,
@@ -93,8 +96,10 @@ class GetScheduleBoard:
         downtime_repo: IMachineDowntimeRepository | None = None,
         generation_counter: IScheduleRecomputeGenerationCounter | None = None,
         uow: IUnitOfWork | None = None,
+        crew_load: CrewLoadReader | None = None,
     ) -> None:
         self._repos = repos
+        self._crew_load = crew_load
         self._uow = uow
         self._generation_counter = generation_counter
         self._machines = machine_repo
@@ -111,6 +116,17 @@ class GetScheduleBoard:
         pools = await self._load_active_pools()
         active_machines = await self._load_active_machines()
         active_machine_ids = [m.id for m in active_machines]
+        # Read before the walk, which ends the read transaction.
+        crew_sources = (
+            await self._crew_load.load(
+                active_machine_ids,
+                date_from,
+                date_to,
+                now.astimezone(await tenant_zone(self._settings)).date(),
+            )
+            if self._crew_load is not None
+            else None
+        )
 
         result, inputs = await self._run_walk(settings, now, pools, active_machine_ids)
 
@@ -125,6 +141,23 @@ class GetScheduleBoard:
             pools=pool_results,
             unassigned=unassigned_results,
             stale_since=await self._stale_since(),
+            crew_load=(
+                compute_board_crew_load(
+                    crew_sources,
+                    WalkView(
+                        scheduled=result.all_orders(),
+                        orders_by_id=inputs.orders_by_id,
+                        lots_by_id=inputs.prefetch.lots_by_id,
+                        machine_calendars=inputs.machine_calendars,
+                        manual_calendar=inputs.manual_calendar,
+                    ),
+                    now,
+                    date_from,
+                    date_to,
+                )
+                if crew_sources is not None
+                else None
+            ),
         )
 
     async def _stale_since(self) -> datetime | None:

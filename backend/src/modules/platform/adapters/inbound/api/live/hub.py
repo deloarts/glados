@@ -54,6 +54,10 @@ _RESOURCE_READ_PERMISSION: dict[str, str | None] = {
     LiveResource.PRODUCTION_ORDERS: None,
     LiveResource.PRODUCTION_MACHINES: None,
     LiveResource.MACHINE_POOLS: None,
+    # Crews and people are readable by every signed-in user.
+    LiveResource.CREWS: None,
+    LiveResource.SHIFTS: None,
+    LiveResource.CREW_PEOPLE: None,
     LiveResource.PRINTERS: None,
     LiveResource.ANNOUNCEMENTS: None,
     LiveResource.AUTO_PLAN_RUN: None,

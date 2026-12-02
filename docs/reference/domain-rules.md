@@ -25,6 +25,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - [15 terminals](#15-terminals)
 - [16 contacts](#16-contacts)
 - [17 meetings](#17-meetings)
+- [18 crews and shifts](#18-crews-and-shifts)
   - [17.1 cards, revisions and mentions](#171-cards-revisions-and-mentions)
   - [17.2 todos, follow-ups and notifications](#172-todos-follow-ups-and-notifications)
   - [17.3 files and retention](#173-files-and-retention)
@@ -278,3 +279,11 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A snapshot keeps the meeting's facts, the included cards with their decisions and todos, the attendees, the documents listed and attached, the options, the issue, the language, the recipients of a send and the PDF's size and checksum. Users are kept by id, contacts and guests by id with a copy of name and address that anonymising blanks, while the checksum stays as proof that the PDF went out.
 - Changes Since compares a snapshot with the notes today card by card, and leaves out the internal cards a snapshot left out.
 
+## 18 crews and shifts
+
+- A crew is qualified for the methods it is linked to; a step draws on the crews of its method, never on a crew of its machine. A method without a crew draws on nobody, and its demand shows as uncovered.
+- A crew member is an active personal account. A person may belong to several crews.
+- A crew's lead may change only the members who are not leads, and the default shifts and absences of the crew's members.
+- A shift's hours follow the rules of a machine calendar, and a plant holiday closes it. Archiving a shift keeps it as the default shift of whoever has it.
+- A day holds one absence per person, the whole day or some minutes.
+- Shares (plannable share, tending load, unattended share) are percentages from 0 to 100.

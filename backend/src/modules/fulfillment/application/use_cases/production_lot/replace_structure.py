@@ -482,6 +482,7 @@ class ReplaceLotStructure:
             note=step_input.note,
             estimated_setup_minutes=setup_minutes,
             estimated_minutes_per_piece=minutes_per_piece,
+            unattended_share=step_input.unattended_share,
             sequence=sequence,
             creator_id=actor.id,
             fabrication_method_id=step_input.fabrication_method_id,
@@ -502,12 +503,14 @@ class ReplaceLotStructure:
             or step.note != step_input.note
             or step.estimated_setup_minutes != step_input.estimated_setup_minutes
             or step.estimated_minutes_per_piece != step_input.estimated_minutes_per_piece
+            or step.unattended_share != step_input.unattended_share
         )
         step.fabrication_method_id = step_input.fabrication_method_id
         step.inspection_method_id = step_input.inspection_method_id
         step.note = step_input.note
         step.estimated_setup_minutes = step_input.estimated_setup_minutes
         step.estimated_minutes_per_piece = step_input.estimated_minutes_per_piece
+        step.unattended_share = step_input.unattended_share
         return changed
 
     async def _record_events(

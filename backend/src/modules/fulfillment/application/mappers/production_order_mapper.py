@@ -148,6 +148,7 @@ class ManufacturingAssessmentMapper:
             operator=UserMapper.to_public_result(entity.operator) if entity.operator else None,
             actual_minutes_per_piece=entity.actual_minutes_per_piece,
             actual_setup_minutes=entity.actual_setup_minutes,
+            actual_unattended_share=entity.actual_unattended_share,
             complexity=entity.complexity,
             note=entity.note,
             created=entity.created,

@@ -18,7 +18,15 @@ export type ProductionKpiUtilizationResult = Schemas['ProductionKpiUtilizationRe
 export type EstimateAccuracyRowResult = Schemas['EstimateAccuracyRowResult']
 
 export type ProductionKpiEstimateAccuracyResult = Schemas['ProductionKpiEstimateAccuracyResult']
-export type ProductionKpiBookingQualityResult = Schemas['ProductionKpiBookingQualityResult']
+// The capacity checks are optional here, though the backend always sends
+// them, so fixtures written before they existed stay valid.
+export type ProductionKpiBookingQualityResult = Omit<
+  Schemas['ProductionKpiBookingQualityResult'],
+  'outside_shift' | 'absent_day_bookings'
+> &
+  Partial<
+    Pick<Schemas['ProductionKpiBookingQualityResult'], 'outside_shift' | 'absent_day_bookings'>
+  >
 
 export type WaitingTimeRowResult = Schemas['WaitingTimeRowResult']
 

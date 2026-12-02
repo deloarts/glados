@@ -82,6 +82,8 @@ export default {
       outside: '{count} of {total} orders ran through hours without working time',
       missing: '{count} of {total} final completions have no assessment',
       uncaused: '{count} of {total} manual pauses have no cause (counted since {since})',
+      presence:
+        '{shift} bookings outside the operator\'s default shift and {absent} on a day of absence. Only operators with a default shift are checked, against the default shift they have today.',
     },
     columns: {
       finding: 'Finding',
@@ -93,11 +95,15 @@ export default {
       outside: 'Outside Working Time',
       missing: 'No Assessment',
       uncaused: 'Pause Without Cause',
+      outsideShift: 'Outside the Shift',
+      absentDay: 'Booked While Absent',
     },
     details: {
       outside: '{minutes} of {booked} booked minutes outside working time',
       completedAt: 'Completed {date}',
       pausedAt: 'Paused {date}',
+      outsideShift: '{name}: {minutes} of {booked} booked minutes outside the default shift',
+      absentDay: '{name}: {booked} minutes booked on {date}, entered as absent',
     },
   },
   estimateAccuracy: {

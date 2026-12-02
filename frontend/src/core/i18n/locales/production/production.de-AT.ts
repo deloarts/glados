@@ -831,6 +831,7 @@ export default {
           estSetup: 'Gepl. Rüsten',
           estPerPiece: 'Gepl. / Stück',
           estTotal: 'Gepl. Gesamt',
+          unattended: 'Ohne Bedienung',
           diff: 'Abw.',
           noSteps: 'Keine Arbeitsschritte auf dieser Position.',
           fromBudgetTooltip:
@@ -993,6 +994,10 @@ export default {
           'Dieser Schritt gehört zu einer bereits zugewiesenen Position und kann nicht mehr umstrukturiert werden, Notiz, Rüstzeit und Zeit/Stück bleiben in dieser Zeile weiterhin bearbeitbar.',
         setupMinutes: 'Rüstzeit (min)',
         perPieceMinutes: 'Zeit/Stück (min)',
+        unattendedShare: 'Ohne Bedienung (%)',
+        unattendedShareDefault: 'Maschinenstandard',
+        unattendedShareHint:
+          'Der Teil der Bearbeitung, der ohne Personen läuft. Leer übernimmt den Standard der Maschine; ein Schritt ohne Maschine ist durchgehend bedient.',
         note: 'Notiz',
         empty: 'Noch keine Schritte.',
       },

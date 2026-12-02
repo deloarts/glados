@@ -23,6 +23,7 @@ from sqlalchemy.orm import relationship
 
 from src.modules.catalogue.domain.value_objects.step_role import StepRole
 from src.modules.platform.adapters.outbound.persistence.models.base import Base
+from src.modules.platform.adapters.outbound.persistence.models.percent_type import PercentType
 
 if TYPE_CHECKING:
     from src.modules.catalogue.adapters.outbound.persistence.models.fabrication_method_model import (
@@ -64,6 +65,9 @@ class LotStepOrmModel(Base):
     estimated_minutes_per_piece: Mapped[float | None] = mapped_column(Float, nullable=True)
     sequence: Mapped[int] = mapped_column(Integer, nullable=False)
     time_budget_per_piece: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Percent of processing that runs without people; NULL takes the
+    # machine's default.
+    unattended_share: Mapped[float | None] = mapped_column(PercentType, nullable=True)
 
     creator_id: Mapped[int] = mapped_column(
         Integer,

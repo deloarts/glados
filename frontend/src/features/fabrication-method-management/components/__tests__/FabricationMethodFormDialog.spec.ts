@@ -309,6 +309,10 @@ describe('FabricationMethodFormDialog', () => {
     expect((await submitNewMethod(null)).wait_after_minutes).toBe(null)
   })
 
+  it('sends one person required unless the field says otherwise', async () => {
+    expect((await submitNewMethod(null)).persons_required).toBe(1)
+  })
+
   // Referencing an already-archived supplier as a method's default supplier
   // is allowed; see useArchivableOptions.ts. The suppliers fetch
   // requests every row regardless of archived state, and an archived

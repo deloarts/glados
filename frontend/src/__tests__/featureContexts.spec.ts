@@ -66,7 +66,15 @@ const CONTEXT_FEATURES: Record<Context, string[]> = {
   ],
   workspace: ['meetings', 'product-devices', 'products', 'projects'],
   'external-data': [],
-  fulfillment: ['buckets', 'orders', 'procurement', 'production', 'production-machines', 'quote-requests'],
+  fulfillment: [
+    'buckets',
+    'crews',
+    'orders',
+    'procurement',
+    'production',
+    'production-machines',
+    'quote-requests',
+  ],
   quality: ['checklists', 'print-dockets', 'print-labels', 'printers', 'production-qa', 'sequences', 'tools'],
   operations: ['infoscreens', 'terminals', 'time-tracking'],
   // Cross-context readers (dashboard, search, scan, the to-do list), the

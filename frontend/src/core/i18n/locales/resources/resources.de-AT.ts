@@ -489,6 +489,9 @@ export default {
       waitAfterMinutes: 'Wartezeit nach dem Schritt [min]',
       waitAfterMinutesHint:
         'Minuten, die die Teile nach einem Schritt mit dieser Methode warten müssen, bevor der nächste Schritt beginnen kann, etwa zum Aushärten. Die Wartezeit läuft nach der Uhr, also auch über Nacht und am Wochenende. Leer lassen für keine Wartezeit.',
+      personsRequired: 'Benötigte Personen',
+      personsRequiredHint:
+        'Wie viele Personen ein Schritt mit dieser Methode gleichzeitig braucht. Die Teamauslastung zählt seine Minuten für jede von ihnen.',
       defaultForAssemblies: 'Standard für Baugruppen',
       defaultForAssembliesHint:
         'Wird für Baugruppen vorausgewählt. Nur eine Methode kann der Standard sein, wenn du sie hier aktivierst, verliert die bisherige Methode diese Einstellung. Archivierte Methoden können nicht der Standard sein.',
@@ -554,6 +557,9 @@ export default {
       waitAfterMinutes: 'Wartezeit nach der Prüfung [min]',
       waitAfterMinutesHint:
         'Minuten, die die Teile nach einer Prüfung mit dieser Methode warten müssen, bevor der nächste Schritt beginnen kann, etwa auf ein Laborergebnis. Die Wartezeit läuft nach der Uhr, also auch über Nacht und am Wochenende. Leer lassen für keine Wartezeit.',
+      personsRequired: 'Benötigte Personen',
+      personsRequiredHint:
+        'Wie viele Personen eine Prüfung mit dieser Methode gleichzeitig braucht. Die Teamauslastung zählt ihre Minuten für jede von ihnen.',
       defaultMachine: 'Standard-QS-Maschine',
       defaultMachinePlaceholder: 'Keine Maschine (manuelle Prüfung)',
       defaultMachineHint:

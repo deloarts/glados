@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-11-30T08:07:32.318Z
+ * Generated: 2026-11-30T14:08:34.558Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -3409,6 +3409,201 @@ export interface paths {
         put?: never;
         /** Restore Contact */
         post: operations["restore_contact_api_v1_web_contacts__contact_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crew-people/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read People
+         * @description Every member of a crew that is not archived, by name.
+         */
+        get: operations["read_people_api_v1_web_crew_people__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crew-people/absences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Absences
+         * @description The absences from `date_from` to `date_to`, both included.
+         */
+        get: operations["read_absences_api_v1_web_crew_people_absences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crew-people/absences/{absence_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Absence */
+        delete: operations["delete_absence_api_v1_web_crew_people_absences__absence_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crew-people/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Person
+         * @description The default shift needs write:crews or a lead of the person's crew;
+         *     the daily maximum and the plannable share need write:crews.
+         */
+        put: operations["update_person_api_v1_web_crew_people__user_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crew-people/{user_id}/absences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Absence
+         * @description Enters the absence on its day, or changes the one already there.
+         */
+        put: operations["save_absence_api_v1_web_crew_people__user_id__absences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crews/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Crews */
+        get: operations["read_crews_api_v1_web_crews__get"];
+        put?: never;
+        /**
+         * Create Crew
+         * @description Needs write:crews.
+         */
+        post: operations["create_crew_api_v1_web_crews__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crews/{crew_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Crew */
+        get: operations["read_crew_api_v1_web_crews__crew_id__get"];
+        /**
+         * Update Crew
+         * @description Needs write:crews, or write:crew_capacity as a lead of the crew when
+         *     only members who are not leads change.
+         */
+        put: operations["update_crew_api_v1_web_crews__crew_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crews/{crew_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Crew */
+        post: operations["archive_crew_api_v1_web_crews__crew_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crews/{crew_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place Crew
+         * @description Puts the crew next to another one, as dragging its row does.
+         */
+        post: operations["place_crew_api_v1_web_crews__crew_id__place_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crews/{crew_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Crew */
+        post: operations["restore_crew_api_v1_web_crews__crew_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8112,6 +8307,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/production-machines/{machine_id}/planning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Machine Planning
+         * @description The tending load, the default unattended share, the plannable share
+         *     and the unattended hours, the defaults while nothing was set.
+         */
+        get: operations["read_machine_planning_api_v1_web_production_machines__machine_id__planning_get"];
+        /**
+         * Set Machine Planning
+         * @description Needs write:machines.
+         */
+        put: operations["set_machine_planning_api_v1_web_production_machines__machine_id__planning_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/production-machines/{machine_id}/restore": {
         parameters: {
             query?: never;
@@ -9767,6 +9987,99 @@ export interface paths {
         get: operations["read_sequence_revisions_api_v1_web_sequences__sequence_id__revisions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/shifts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Shifts */
+        get: operations["read_shifts_api_v1_web_shifts__get"];
+        put?: never;
+        /**
+         * Create Shift
+         * @description Needs write:crews.
+         */
+        post: operations["create_shift_api_v1_web_shifts__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/shifts/{shift_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Shift */
+        get: operations["read_shift_api_v1_web_shifts__shift_id__get"];
+        /**
+         * Update Shift
+         * @description Needs write:crews.
+         */
+        put: operations["update_shift_api_v1_web_shifts__shift_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/shifts/{shift_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Shift */
+        post: operations["archive_shift_api_v1_web_shifts__shift_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/shifts/{shift_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place Shift */
+        post: operations["place_shift_api_v1_web_shifts__shift_id__place_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/shifts/{shift_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Shift */
+        post: operations["restore_shift_api_v1_web_shifts__shift_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11908,6 +12221,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbsentDayBookingRowResult */
+        AbsentDayBookingRowResult: {
+            /** Booked Minutes */
+            booked_minutes: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Lot Id */
+            lot_id: number;
+            /** Lot Number */
+            lot_number: string;
+            /** Machine Id */
+            machine_id: number | null;
+            /** Operator Id */
+            operator_id: number;
+            /** Operator Name */
+            operator_name: string;
+            /** Order Id */
+            order_id: number;
+            /** Production Order Number */
+            production_order_number: string;
+        };
         /** AcknowledgementRecipientResult */
         AcknowledgementRecipientResult: {
             /** Acknowledged At */
@@ -11997,6 +12334,8 @@ export interface components {
             position_id: number;
             /** @default fabrication */
             role: components["schemas"]["StepRole"];
+            /** Unattended Share */
+            unattended_share?: number | null;
         };
         /** AdminAgentSettingsResponse */
         AdminAgentSettingsResponse: {
@@ -13013,6 +13352,8 @@ export interface components {
             note?: string | null;
             /** @default fabrication */
             role: components["schemas"]["StepRole"];
+            /** Unattended Share */
+            unattended_share?: number | null;
         };
         /** ApplyEdpLookupRequest */
         ApplyEdpLookupRequest: {
@@ -15548,6 +15889,137 @@ export interface components {
          * @enum {string}
          */
         CredentialsInvalidReason: "missing" | "undecryptable" | "binding_changed" | "auth_failed" | "consent_outdated";
+        /** CrewLoadCrewResponse */
+        CrewLoadCrewResponse: {
+            /** Crew Id */
+            crew_id: number;
+            /** Crew Name */
+            crew_name: string;
+            /** Four Weeks Available Minutes */
+            four_weeks_available_minutes: number;
+            /** Four Weeks Demand Minutes */
+            four_weeks_demand_minutes: number;
+            /** Rows */
+            rows: components["schemas"]["CrewLoadShiftRowResponse"][];
+        };
+        /** CrewLoadResponse */
+        CrewLoadResponse: {
+            /** Crews */
+            crews: components["schemas"]["CrewLoadCrewResponse"][];
+            /** People Without Shift */
+            people_without_shift: string[];
+            /** Shop */
+            shop: components["schemas"]["CrewLoadWeekResponse"][];
+            /**
+             * Shop Four Weeks Available Minutes
+             * @default 0
+             */
+            shop_four_weeks_available_minutes: number;
+            /**
+             * Shop Four Weeks Demand Minutes
+             * @default 0
+             */
+            shop_four_weeks_demand_minutes: number;
+            /** Uncovered */
+            uncovered: components["schemas"]["CrewLoadWeekResponse"][];
+            /** Weeks */
+            weeks: string[];
+        };
+        /** CrewLoadShiftRowResponse */
+        CrewLoadShiftRowResponse: {
+            /** Shift Id */
+            shift_id: number | null;
+            /** Shift Name */
+            shift_name: string | null;
+            /** Weeks */
+            weeks: components["schemas"]["CrewLoadWeekResponse"][];
+        };
+        /** CrewLoadWeekResponse */
+        CrewLoadWeekResponse: {
+            /** Available Minutes */
+            available_minutes: number;
+            /** Demand Minutes */
+            demand_minutes: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** CrewMemberResponse */
+        CrewMemberResponse: {
+            /** Full Name */
+            full_name: string;
+            /** Is Lead */
+            is_lead: boolean;
+            /** User Id */
+            user_id: number;
+        };
+        /** CrewMemberSchema */
+        CrewMemberSchema: {
+            /**
+             * Is Lead
+             * @default false
+             */
+            is_lead: boolean;
+            /** User Id */
+            user_id: number;
+        };
+        /** CrewResponse */
+        CrewResponse: {
+            /** Archived */
+            archived: boolean;
+            /** Changed */
+            changed: string | null;
+            /** Changed By Full Name */
+            changed_by_full_name: string | null;
+            /** Changed By Id */
+            changed_by_id: number | null;
+            /** Changes */
+            changes: string[];
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Creator Full Name */
+            creator_full_name: string;
+            /** Creator Id */
+            creator_id: number;
+            /** Fabrication Method Ids */
+            fabrication_method_ids: number[];
+            /** Id */
+            id: number;
+            /** Inspection Method Ids */
+            inspection_method_ids: number[];
+            /** Members */
+            members: components["schemas"]["CrewMemberResponse"][];
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Public Id
+             * Format: uuid
+             */
+            public_id: string;
+        };
+        /**
+         * CrewSaveRequest
+         * @description The whole crew; every field replaces the stored one.
+         */
+        CrewSaveRequest: {
+            /** Fabrication Method Ids */
+            fabrication_method_ids?: number[];
+            /** Inspection Method Ids */
+            inspection_method_ids?: number[];
+            /** Members */
+            members?: components["schemas"]["CrewMemberSchema"][];
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+        };
         /**
          * CurrentSessionResult
          * @description Shape for GET /users/me/sessions/current, the countdown's data
@@ -16526,6 +16998,11 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * Persons Required
+             * @default 1
+             */
+            persons_required: number | null;
+            /**
              * Required External
              * @default false
              */
@@ -16646,6 +17123,11 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * Persons Required
+             * @default 1
+             */
+            persons_required: number;
+            /**
              * Public Id
              * Format: uuid
              */
@@ -16695,6 +17177,11 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * Persons Required
+             * @default 1
+             */
+            persons_required: number | null;
+            /**
              * Required External
              * @default false
              */
@@ -16711,8 +17198,9 @@ export interface components {
          * FabricationMethodWebResponse
          * @description The web shape: `name` and `description` as language maps, plus
          *     lead_time_days, which feeds the scheduler's external lead-time forecast,
-         *     and wait_after_minutes, the wait the scheduler adds after a step of the
-         *     method. Neither has a pat use (the SolidWorks add-in never reads or sets
+         *     wait_after_minutes, the wait the scheduler adds after a step of the
+         *     method, and persons_required, the people a step needs at once for the
+         *     crew load. None has a pat use (the SolidWorks add-in never reads or sets
          *     them).
          */
         FabricationMethodWebResponse: {
@@ -16760,6 +17248,11 @@ export interface components {
             name: {
                 [key: string]: string;
             };
+            /**
+             * Persons Required
+             * @default 1
+             */
+            persons_required: number;
             /**
              * Public Id
              * Format: uuid
@@ -17572,6 +18065,11 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * Persons Required
+             * @default 1
+             */
+            persons_required: number | null;
+            /**
              * Requires Evidence
              * @default false
              */
@@ -17663,6 +18161,11 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * Persons Required
+             * @default 1
+             */
+            persons_required: number | null;
+            /**
              * Requires Evidence
              * @default false
              */
@@ -17674,7 +18177,8 @@ export interface components {
          * InspectionMethodWebResponse
          * @description The web shape: `name` and `description` as language maps, plus
          *     wait_after_minutes, the wait the scheduler adds after a check of the
-         *     method, which has no pat use.
+         *     method, and persons_required, the people a check needs at once for the
+         *     crew load. Neither has a pat use.
          */
         InspectionMethodWebResponse: {
             /**
@@ -17720,6 +18224,11 @@ export interface components {
             name: {
                 [key: string]: string;
             };
+            /**
+             * Persons Required
+             * @default 1
+             */
+            persons_required: number;
             /**
              * Public Id
              * Format: uuid
@@ -18592,6 +19101,8 @@ export interface components {
             source_process_id: number | null;
             /** Time Budget Per Piece */
             time_budget_per_piece: number | null;
+            /** Unattended Share */
+            unattended_share: number | null;
         };
         /**
          * LotSummaryPositionResponse
@@ -18891,6 +19402,8 @@ export interface components {
             source_process_id: number | null;
             /** Time Budget Per Piece */
             time_budget_per_piece: number | null;
+            /** Unattended Share */
+            unattended_share: number | null;
         };
         /** LotUpdateRequest */
         LotUpdateRequest: {
@@ -19212,6 +19725,36 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+        };
+        /** MachinePlanningRequest */
+        MachinePlanningRequest: {
+            /** Default Unattended Share */
+            default_unattended_share: number;
+            /** Plannable Share */
+            plannable_share: number;
+            /** Tending Load */
+            tending_load: number;
+            /** Unattended Weekly Hours */
+            unattended_weekly_hours: {
+                [key: string]: components["schemas"]["WorkIntervalSchema"][];
+            };
+        };
+        /** MachinePlanningResponse */
+        MachinePlanningResponse: {
+            /** Changed */
+            changed: string | null;
+            /** Default Unattended Share */
+            default_unattended_share: number;
+            /** Machine Id */
+            machine_id: number;
+            /** Plannable Share */
+            plannable_share: number;
+            /** Tending Load */
+            tending_load: number;
+            /** Unattended Weekly Hours */
+            unattended_weekly_hours: {
+                [key: string]: components["schemas"]["WorkIntervalSchema"][];
+            };
         };
         /** MachinePoolCreateRequest */
         MachinePoolCreateRequest: {
@@ -20286,6 +20829,8 @@ export interface components {
             actual_minutes_per_piece: number;
             /** Actual Setup Minutes */
             actual_setup_minutes: number | null;
+            /** Actual Unattended Share */
+            actual_unattended_share: number | null;
             complexity: components["schemas"]["ComplexityClass"];
             /**
              * Created
@@ -22236,6 +22781,27 @@ export interface components {
              */
             update_items_delivery_date: boolean;
         };
+        /** OutsideShiftRowResult */
+        OutsideShiftRowResult: {
+            /** Booked Minutes */
+            booked_minutes: number;
+            /** Lot Id */
+            lot_id: number;
+            /** Lot Number */
+            lot_number: string;
+            /** Machine Id */
+            machine_id: number | null;
+            /** Operator Id */
+            operator_id: number;
+            /** Operator Name */
+            operator_name: string;
+            /** Order Id */
+            order_id: number;
+            /** Outside Minutes */
+            outside_minutes: number;
+            /** Production Order Number */
+            production_order_number: string;
+        };
         /** OutsideWorkingTimeRowResult */
         OutsideWorkingTimeRowResult: {
             /** Booked Minutes */
@@ -22367,6 +22933,17 @@ export interface components {
         PageResponse_ContactResponse_: {
             /** Items */
             items: components["schemas"]["ContactResponse"][];
+            /** Limit */
+            limit: number | null;
+            /** Skip */
+            skip: number;
+            /** Total */
+            total: number;
+        };
+        /** PageResponse[CrewResponse] */
+        PageResponse_CrewResponse_: {
+            /** Items */
+            items: components["schemas"]["CrewResponse"][];
             /** Limit */
             limit: number | null;
             /** Skip */
@@ -22741,6 +23318,17 @@ export interface components {
         PageResponse_SequenceSummaryResponse_: {
             /** Items */
             items: components["schemas"]["SequenceSummaryResponse"][];
+            /** Limit */
+            limit: number | null;
+            /** Skip */
+            skip: number;
+            /** Total */
+            total: number;
+        };
+        /** PageResponse[ShiftResponse] */
+        PageResponse_ShiftResponse_: {
+            /** Items */
+            items: components["schemas"]["ShiftResponse"][];
             /** Limit */
             limit: number | null;
             /** Skip */
@@ -23763,6 +24351,44 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PersonAbsenceRequest */
+        PersonAbsenceRequest: {
+            /**
+             * Absence Date
+             * Format: date
+             */
+            absence_date: string;
+            /** Minutes */
+            minutes?: number | null;
+        };
+        /** PersonAbsenceResponse */
+        PersonAbsenceResponse: {
+            /**
+             * Absence Date
+             * Format: date
+             */
+            absence_date: string;
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Entered By Full Name */
+            entered_by_full_name: string;
+            /** Entered By Id */
+            entered_by_id: number;
+            /** Id */
+            id: number;
+            /** Minutes */
+            minutes: number | null;
+            /**
+             * Public Id
+             * Format: uuid
+             */
+            public_id: string;
+            /** User Id */
+            user_id: number;
+        };
         /** PersonMatchResponse */
         PersonMatchResponse: {
             best: components["schemas"]["PersonSuggestionResponse"] | null;
@@ -23770,6 +24396,36 @@ export interface components {
             candidates: components["schemas"]["PersonSuggestionResponse"][];
             /** Written */
             written: string;
+        };
+        /**
+         * PersonPlanningRequest
+         * @description A person's whole planning row. A lead may change the default shift
+         *     only, so the other two must come back as they were read.
+         */
+        PersonPlanningRequest: {
+            /** Default Shift Id */
+            default_shift_id?: number | null;
+            /** Max Daily Minutes */
+            max_daily_minutes?: number | null;
+            /** Plannable Share */
+            plannable_share: number;
+        };
+        /** PersonResponse */
+        PersonResponse: {
+            /** Crew Ids */
+            crew_ids: number[];
+            /** Default Shift Id */
+            default_shift_id: number | null;
+            /** Full Name */
+            full_name: string;
+            /** Lead Of Crew Ids */
+            lead_of_crew_ids: number[];
+            /** Max Daily Minutes */
+            max_daily_minutes: number | null;
+            /** Plannable Share */
+            plannable_share: number;
+            /** User Id */
+            user_id: number;
         };
         /** PersonSuggestionResponse */
         PersonSuggestionResponse: {
@@ -25510,6 +26166,8 @@ export interface components {
         };
         /** ProductionKpiBookingQualityResult */
         ProductionKpiBookingQualityResult: {
+            /** Absent Day Bookings */
+            absent_day_bookings: components["schemas"]["AbsentDayBookingRowResult"][];
             /**
              * Booking Quality Since
              * Format: date-time
@@ -25523,6 +26181,8 @@ export interface components {
             missing_assessments: components["schemas"]["MissingAssessmentRowResult"][];
             /** Orders With Bookings */
             orders_with_bookings: number;
+            /** Outside Shift */
+            outside_shift: components["schemas"]["OutsideShiftRowResult"][];
             /** Outside Working Time */
             outside_working_time: components["schemas"]["OutsideWorkingTimeRowResult"][];
             /** Uncaused Pauses */
@@ -26976,6 +27636,8 @@ export interface components {
             actual_minutes_per_piece: number;
             /** Actual Setup Minutes */
             actual_setup_minutes?: number | null;
+            /** Actual Unattended Share */
+            actual_unattended_share?: number | null;
             complexity: components["schemas"]["ComplexityClass"];
             /** Note */
             note?: string | null;
@@ -27176,6 +27838,8 @@ export interface components {
             note?: string | null;
             /** @default fabrication */
             role: components["schemas"]["StepRole"];
+            /** Unattended Share */
+            unattended_share?: number | null;
         };
         /** ReportDownloadRequest */
         ReportDownloadRequest: {
@@ -27517,6 +28181,7 @@ export interface components {
         };
         /** ScheduleBoardResponse */
         ScheduleBoardResponse: {
+            crew_load: components["schemas"]["CrewLoadResponse"] | null;
             /** Machines */
             machines: components["schemas"]["ScheduleBoardMachineResponse"][];
             /** Pools */
@@ -28149,6 +28814,56 @@ export interface components {
         SetAcknowledgementEnabledRequest: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** ShiftResponse */
+        ShiftResponse: {
+            /** Archived */
+            archived: boolean;
+            /** Changed */
+            changed: string | null;
+            /** Changed By Full Name */
+            changed_by_full_name: string | null;
+            /** Changed By Id */
+            changed_by_id: number | null;
+            /** Changes */
+            changes: string[];
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Creator Full Name */
+            creator_full_name: string;
+            /** Creator Id */
+            creator_id: number;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Public Id
+             * Format: uuid
+             */
+            public_id: string;
+            /** Weekly Hours */
+            weekly_hours: {
+                [key: string]: components["schemas"]["WorkIntervalSchema"][];
+            };
+            /** Weekly Minutes */
+            weekly_minutes: number;
+        };
+        /** ShiftSaveRequest */
+        ShiftSaveRequest: {
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /** Weekly Hours */
+            weekly_hours: {
+                [key: string]: components["schemas"]["WorkIntervalSchema"][];
+            };
         };
         /** SignalTagNameRequest */
         SignalTagNameRequest: {
@@ -30505,6 +31220,8 @@ export interface components {
             note?: string | null;
             /** @default fabrication */
             role: components["schemas"]["StepRole"];
+            /** Unattended Share */
+            unattended_share?: number | null;
         };
         /** UpdateMadeItemSettingsRequest */
         UpdateMadeItemSettingsRequest: {
@@ -38428,6 +39145,387 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContactResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_people_api_v1_web_crew_people__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonResponse"][];
+                };
+            };
+        };
+    };
+    read_absences_api_v1_web_crew_people_absences_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                user_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonAbsenceResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_absence_api_v1_web_crew_people_absences__absence_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absence_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_person_api_v1_web_crew_people__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonPlanningRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_absence_api_v1_web_crew_people__user_id__absences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonAbsenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonAbsenceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_crews_api_v1_web_crews__get: {
+        parameters: {
+            query?: {
+                skip?: number | null;
+                limit?: number | null;
+                search?: string | null;
+                member_id?: number | null;
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponse_CrewResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_crew_api_v1_web_crews__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_crew_api_v1_web_crews__crew_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crew_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_crew_api_v1_web_crews__crew_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crew_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_crew_api_v1_web_crews__crew_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crew_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_crew_api_v1_web_crews__crew_id__place_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crew_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListPlaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_crew_api_v1_web_crews__crew_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crew_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewResponse"];
                 };
             };
             /** @description Validation Error */
@@ -48680,6 +49778,72 @@ export interface operations {
             };
         };
     };
+    read_machine_planning_api_v1_web_production_machines__machine_id__planning_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                machine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachinePlanningResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_machine_planning_api_v1_web_production_machines__machine_id__planning_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                machine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachinePlanningRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachinePlanningResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     restore_production_machine_api_v1_web_production_machines__machine_id__restore_post: {
         parameters: {
             query?: never;
@@ -52553,6 +53717,234 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SequenceSummaryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_shifts_api_v1_web_shifts__get: {
+        parameters: {
+            query?: {
+                skip?: number | null;
+                limit?: number | null;
+                search?: string | null;
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponse_ShiftResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_shift_api_v1_web_shifts__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_shift_api_v1_web_shifts__shift_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_shift_api_v1_web_shifts__shift_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_shift_api_v1_web_shifts__shift_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_shift_api_v1_web_shifts__shift_id__place_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListPlaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_shift_api_v1_web_shifts__shift_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftResponse"];
                 };
             };
             /** @description Validation Error */

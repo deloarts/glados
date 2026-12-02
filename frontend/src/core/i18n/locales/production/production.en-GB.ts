@@ -821,6 +821,7 @@ export default {
           estSetup: 'Est. Setup',
           estPerPiece: 'Est. / Piece',
           estTotal: 'Est. Total',
+          unattended: 'Unattended',
           diff: 'Diff',
           noSteps: 'No steps on this position.',
           fromBudgetTooltip:
@@ -986,6 +987,10 @@ export default {
           'This step belongs to an already-assigned position and can no longer be restructured, note, setup, and per-piece time stay editable elsewhere in this row.',
         setupMinutes: 'Setup (min)',
         perPieceMinutes: 'Per Piece (min)',
+        unattendedShare: 'Unattended (%)',
+        unattendedShareDefault: 'Machine default',
+        unattendedShareHint:
+          'The part of processing that runs without people. Empty takes the machine\'s default; a step without a machine is attended throughout.',
         note: 'Note',
         empty: 'No steps yet.',
       },

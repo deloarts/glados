@@ -1,6 +1,6 @@
 # scheduling
 
-The exact behaviour of the schedule walk and of Auto-Plan: how an order's window is placed, which windows are kept, when the walk runs, how Auto-Plan reads, places and writes, the tenant timezone, machine calendars, machine capability, the nightly baseline of the dates and the lot promise. The concept is in [CONTRIBUTING.md section 11](../CONTRIBUTING.md#11-scheduling-and-auto-plan).
+The exact behaviour of the schedule walk and of Auto-Plan: how an order's window is placed, which windows are kept, when the walk runs, how Auto-Plan reads, places and writes, the tenant timezone, machine calendars, machine capability, the nightly baseline of the dates, the lot promise and the crew load. The concept is in [CONTRIBUTING.md section 11](../CONTRIBUTING.md#11-scheduling-and-auto-plan).
 
 - [1 the forward walk](#1-the-forward-walk)
   - [1.1 where an order starts](#11-where-an-order-starts)
@@ -22,6 +22,11 @@ The exact behaviour of the schedule walk and of Auto-Plan: how an order's window
   - [9.2 the buffer status](#92-the-buffer-status)
   - [9.3 when it is computed](#93-when-it-is-computed)
   - [9.4 signals and the morning digest](#94-signals-and-the-morning-digest)
+- [10 crews and the crew load](#10-crews-and-the-crew-load)
+  - [10.1 crews, shifts and people](#101-crews-shifts-and-people)
+  - [10.2 buckets and people minutes](#102-buckets-and-people-minutes)
+  - [10.3 the crew load on the board](#103-the-crew-load-on-the-board)
+  - [10.4 who may change what](#104-who-may-change-what)
 
 ## 1 the forward walk
 
@@ -216,3 +221,39 @@ Every lot that is neither a draft nor terminal carries a promise: a forecast fin
 - The digest is mailed with the `promise_digest` template only while `digest_mail_enabled` is on and mail is enabled globally, and only to recipients whose notification was new that day.
 - The settings live in `admin_planning_settings`, the Planning tab: the safety margin of 0 to 20 working days (default 2), the hold time of 0 to 1440 minutes (default 120), the assumed material lead time of 0 to 365 days (default 10), the digest time (default 06:00) and the digest mail switch (default off).
 - The lot reads carry each lot's promise, and `GET /production-promises/projects/{project_id}` gives a project's. Both are web only; the `pat` API carries neither.
+
+## 10 crews and the crew load
+
+People are recorded so the crew load can show whether the crews keep up with the work the walk dated. Nothing here changes the walk, Auto-Plan or the promise.
+
+### 10.1 crews, shifts and people
+
+- A crew (`crew_table`) has members, some of them leads (`crew_member_table`), and the fabrication and inspection methods its members are qualified for (`crew_fabrication_method_table`, `crew_inspection_method_table`). Crews link to methods only, never to machines: a step draws on the crews of its method whether it runs on a machine or not.
+- A member is an active personal account: not the system user, not a service account and not a shared account (`CrewRules.assert_valid_member`).
+- A shift (`shift_table`) has working hours per weekday in the shape of a machine calendar (`_calendar_hours.py`, validated by `validate_weekly_hours`). Plant holidays close every shift.
+- A person's planning row (`person_planning_table`, created on the first edit) holds the default shift, an optional daily maximum in minutes and the plannable share, default 85 percent. A person without a row reads as no default shift, no daily maximum and the default share. There is no history of the default shift.
+- An absence (`person_absence_table`) is one row per person and day: the whole day, or some minutes of it. Entering a second one on the same day changes the first.
+- A machine's planning row (`machine_planning_table`, read as the defaults until set) holds the tending load (default 100 percent), the default unattended share (default 0), the plannable share (default 90 percent) and the unattended weekly hours. The crew load reads the first two; the plannable share and the unattended hours are read by nothing yet.
+- `persons_required` on the fabrication and inspection methods (default 1) is the number of people a step needs at once. It is on the web responses only, not in the `pat` snapshot.
+- A lot step's `unattended_share` is the part of its processing that runs without people; empty takes the machine's default. It is web data only and never copied from the made item's process, whose timings belong to the add-in. It changes people's minutes, never the duration.
+
+### 10.2 buckets and people minutes
+
+- A person's bucket on a day is the default shift's minutes that day times the plannable share, capped by the daily maximum, less a part-day absence (`domain/services/crew_capacity.py`). A full-day absence, a holiday or no default shift leaves nothing.
+- A step needs its setup in full, its attended processing (processing minutes times one less the unattended share) times the machine's tending load, and nothing for unattended processing, all of it times `persons_required`. A step without a machine is attended throughout and binds a whole person.
+- Processing minutes are the order's quantity times the step's minutes per piece, or its time budget per piece while it has none (`resolve_effective_per_piece_minutes`).
+
+### 10.3 the crew load on the board
+
+- The schedule board (`GET /production-schedule/`) carries `crew_load`, empty while no crew exists (`crew_load_service.py`). It reads the dates of the board's own walk, so it agrees with the machine rows.
+- An order's people minutes spread evenly over the working time the walk dated it in, cut to what lies ahead of now. Each piece of that time belongs to the shifts it falls into, shared evenly where shifts overlap, or to no shift at all.
+- Each crew gets a row per shift and ISO week of the board's range from today on, with the demand against its members' buckets on that shift, and a total over four weeks from today whatever the range. Demand counts in every crew qualified for its method, and a person in two crews counts in both, so a crew row is an upper bound on both sides. The shop row, all demand against all people once, is exact.
+- Demand of a method no crew is qualified for is shown as uncovered, and the people without a default shift are listed.
+- In the current mode the per-shift rows are not levelled: the walk dates manual work at its earliest start without a shared line, so a near-term overload per shift shows by construction. The four-week totals are what judges whether a crew keeps up.
+
+### 10.4 who may change what
+
+- Reading crews, shifts, people, absences and the crew load needs a signed-in user only.
+- `write:crews` changes everything: crews, their leads and methods, shifts, and every person's default shift, daily maximum, plannable share and absences.
+- `write:crew_capacity` lets a lead of a crew add and remove members who are not leads, and set the default shift and the absences of the members of the crews they lead. Naming leads, the methods, the daily maximum and the plannable share stay with `write:crews` (`crew_rules.py`).
+- A machine's planning row needs `write:machines`, like the rest of the machine.

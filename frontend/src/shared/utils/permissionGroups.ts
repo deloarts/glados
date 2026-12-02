@@ -124,6 +124,15 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ],
   },
   {
+    titleKey: 'accountMe.permissions.groups.crews',
+    icon: 'mdi-account-group-outline',
+    permissions: [
+      granted('read:crews'),
+      perm(Permission.WRITE_CREWS),
+      perm(Permission.WRITE_CREW_CAPACITY),
+    ],
+  },
+  {
     titleKey: 'accountMe.permissions.groups.articleGroups',
     icon: 'mdi-tag-multiple',
     permissions: [

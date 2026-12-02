@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Where the period's bookings do not yet carry what planning will read from
 // them: orders that ran through hours without working time, final
-// completions without an assessment, and manual pauses without a cause.
+// completions without an assessment, manual pauses without a cause, and
+// bookings outside the operator's default shift or on a day of absence.
 // One table lists every finding, worst first within each kind.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { formatISODateTime } from '@/core/utils/dates'
+import { formatISODate, formatISODateTime } from '@/core/utils/dates'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import SectionCard from '@/shared/components/resource-view/SectionCard.vue'
 
@@ -18,7 +19,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 
-type FindingKind = 'outside' | 'missing' | 'uncaused'
+type FindingKind = 'outside' | 'missing' | 'uncaused' | 'outsideShift' | 'absentDay'
 
 interface FindingRow {
   key: string
@@ -60,6 +61,28 @@ const rows = computed<FindingRow[]>(() => {
         date: formatISODateTime(r.paused_at),
       }),
     })),
+    ...(result.outside_shift ?? []).map((r) => ({
+      key: `outside-shift-${r.order_id}-${r.operator_id}`,
+      kind: 'outsideShift' as const,
+      orderNumber: r.production_order_number,
+      lotNumber: r.lot_number,
+      detail: t('productionKpi.bookingQuality.details.outsideShift', {
+        name: r.operator_name,
+        minutes: r.outside_minutes,
+        booked: r.booked_minutes,
+      }),
+    })),
+    ...(result.absent_day_bookings ?? []).map((r) => ({
+      key: `absent-${r.order_id}-${r.operator_id}-${r.day}`,
+      kind: 'absentDay' as const,
+      orderNumber: r.production_order_number,
+      lotNumber: r.lot_number,
+      detail: t('productionKpi.bookingQuality.details.absentDay', {
+        name: r.operator_name,
+        booked: r.booked_minutes,
+        date: formatISODate(r.day),
+      }),
+    })),
   ]
 })
 
@@ -79,6 +102,10 @@ const summary = computed(() => {
       count: result.uncaused_pauses.length,
       total: result.manual_pauses,
       since: formatISODateTime(result.booking_quality_since),
+    }),
+    t('productionKpi.bookingQuality.summary.presence', {
+      shift: (result.outside_shift ?? []).length,
+      absent: (result.absent_day_bookings ?? []).length,
     }),
   ]
 })

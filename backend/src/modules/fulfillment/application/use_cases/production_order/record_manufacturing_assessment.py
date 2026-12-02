@@ -101,6 +101,7 @@ class RecordManufacturingAssessment:
                 operator_id=operator_id,
                 actual_minutes_per_piece=cmd.actual_minutes_per_piece,
                 actual_setup_minutes=cmd.actual_setup_minutes,
+                actual_unattended_share=cmd.actual_unattended_share,
                 complexity=cmd.complexity,
                 note=cmd.note,
                 created=now,

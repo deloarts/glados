@@ -37,6 +37,7 @@ class _FabricationMethodWriteRequest(LabeledCatalogueWriteRequest):
 
     _null_defaults: ClassVar[dict[str, Any]] = {
         **LABEL_FIELD_DEFAULTS,
+        "persons_required": 1,
         "requires_machine": True,
         "required_external": False,
         "default_for_assemblies": False,
@@ -47,6 +48,7 @@ class _FabricationMethodWriteRequest(LabeledCatalogueWriteRequest):
     default_supplier_id: int | None = None
     lead_time_days: int | None = Field(default=None, ge=0)
     wait_after_minutes: int | None = Field(default=None, ge=0)
+    persons_required: int | None = Field(default=1, ge=1)
     default_for_assemblies: bool | None = False
 
 
@@ -90,12 +92,14 @@ class FabricationMethodResponse(_FabricationMethodFields[ResolvedLabel]):
 class FabricationMethodWebResponse(_FabricationMethodFields[dict[str, str]]):
     """The web shape: `name` and `description` as language maps, plus
     lead_time_days, which feeds the scheduler's external lead-time forecast,
-    and wait_after_minutes, the wait the scheduler adds after a step of the
-    method. Neither has a pat use (the SolidWorks add-in never reads or sets
+    wait_after_minutes, the wait the scheduler adds after a step of the
+    method, and persons_required, the people a step needs at once for the
+    crew load. None has a pat use (the SolidWorks add-in never reads or sets
     them)."""
 
     lead_time_days: int | None = None
     wait_after_minutes: int | None = None
+    persons_required: int = 1
 
 
 # ── Filter params ─────────────────────────────────────────────────────

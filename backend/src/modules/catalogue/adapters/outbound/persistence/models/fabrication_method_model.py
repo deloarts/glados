@@ -79,6 +79,10 @@ class FabricationMethodOrmModel(ChangedByColumns, Base):
     # Clock minutes the pieces wait after the step, such as curing; None
     # waits nothing.
     wait_after_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # How many people a step of this method needs at once.
+    persons_required: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     default_for_assemblies: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )

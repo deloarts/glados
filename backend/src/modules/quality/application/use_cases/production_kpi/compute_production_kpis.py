@@ -30,7 +30,10 @@ from src.modules.fulfillment.application.facade.scheduling import holiday_dates
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.policies.scheduling import EarliestStartExplanation
+from src.modules.fulfillment.ports.outbound.fulfillment_queries import ICrewQueries
 from src.modules.fulfillment.ports.outbound.fulfillment_queries import IMachineDowntimeQueries
+from src.modules.fulfillment.ports.outbound.fulfillment_queries import IPersonPresenceQueries
+from src.modules.fulfillment.ports.outbound.fulfillment_queries import IShiftQueries
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.quality.application.dto.production_kpi_dto import KpiFilter
 from src.modules.quality.application.dto.production_kpi_dto import LateLotResult
@@ -50,7 +53,11 @@ from src.modules.quality.application.dto.production_kpi_dto import ProductionKpi
 from src.modules.quality.application.dto.production_kpi_dto import ProductionKpiWeeklyResult
 from src.modules.quality.application.mappers import production_kpi_mapper as mapper
 from src.modules.quality.domain.services import kpi_rules
+from src.modules.quality.domain.services.booking_quality import BookingQualityOrder
+from src.modules.quality.domain.services.booking_quality import OperatorPresence
+from src.modules.quality.domain.services.booking_quality import PresenceFindings
 from src.modules.quality.domain.services.booking_quality import compute_booking_quality
+from src.modules.quality.domain.services.booking_quality import compute_presence_findings
 from src.modules.quality.ports.outbound.repositories.production_kpi_repository import (
     CompletedLotRow,
 )
@@ -90,7 +97,13 @@ class ComputeProductionKpis:
         calendar_repo: IMachineCalendarRepository,
         settings_repo: IFulfillmentSettingsRepository,
         downtime_repo: IMachineDowntimeQueries,
+        crews: ICrewQueries | None = None,
+        shifts: IShiftQueries | None = None,
+        presence: IPersonPresenceQueries | None = None,
     ) -> None:
+        self._crews = crews
+        self._shifts = shifts
+        self._presence = presence
         self._kpi_repo = kpi_repo
         self._repos = scheduling_repos
         self._machines = machine_repo
@@ -333,15 +346,87 @@ class ComputeProductionKpis:
             )
 
         period_start, period_end = _period_bounds(period)
+        now = now_utc()
         quality = compute_booking_quality(
             orders,
             pauses,
             period_start=period_start,
             period_end=period_end,
-            now=now_utc(),
+            now=now,
             windows_for=windows_for,
         )
-        return mapper.to_booking_quality_result(quality, since=since)
+        presence, names = await self._presence_findings(
+            orders, period, period_start, period_end, now
+        )
+        return mapper.to_booking_quality_result(
+            quality, since=since, presence=presence, names=names
+        )
+
+    async def _presence_findings(
+        self,
+        orders: list[BookingQualityOrder],
+        period: KpiPeriod,
+        period_start: datetime,
+        period_end: datetime,
+        now: datetime,
+    ) -> tuple[PresenceFindings | None, dict[int, str]]:
+        """The capacity checks against the operators' default shifts and
+        absences, skipped while no crew exists."""
+        if self._crews is None or self._shifts is None or self._presence is None:
+            return None, {}
+        crews = await self._crews.get_all()
+        names = {m.user_id: m.full_name for crew in crews for m in crew.members}
+        if not names:
+            return None, {}
+        user_ids = sorted(names)
+        plannings = await self._presence.get_people_by_user_ids(user_ids)
+        shift_ids = sorted({p.default_shift_id for p in plannings if p.default_shift_id})
+        holidays = await holiday_dates(self._calendars)
+        shift_calendars = {
+            shift.id: build_machine_calendar(
+                shift.weekly_hours, None, {}, zone=period.zone, holidays=holidays
+            )
+            for shift in await self._shifts.get_by_ids(shift_ids)
+        }
+        calendar_of = {
+            p.user_id: shift_calendars[p.default_shift_id]
+            for p in plannings
+            if p.default_shift_id in shift_calendars
+        }
+        absences = await self._presence.get_absences(
+            user_ids, period.date_from - timedelta(days=1), period.date_to
+        )
+        absent_days: dict[int, set[date]] = {}
+        for absence in absences:
+            if absence.is_full_day:
+                absent_days.setdefault(absence.user_id, set()).add(absence.absence_date)
+
+        def shift_windows_for(
+            operator_id: int, start: datetime, end: datetime
+        ) -> list[tuple[datetime, datetime]] | None:
+            calendar = calendar_of.get(operator_id)
+            if calendar is None:
+                return None
+            first = start.astimezone(period.zone).date() - timedelta(days=1)
+            days = (end.astimezone(period.zone).date() - first).days + 1
+            return sorted(
+                window
+                for offset in range(days)
+                for window in calendar.windows_on(first + timedelta(days=offset))
+            )
+
+        findings = compute_presence_findings(
+            orders,
+            period_start=period_start,
+            period_end=period_end,
+            now=now,
+            presence=OperatorPresence(
+                shift_windows_for=shift_windows_for,
+                absent_days={k: frozenset(v) for k, v in absent_days.items()},
+                zone=period.zone,
+            ),
+        )
+        return findings, names
 
     async def waiting_time(self, kpi_filter: KpiFilter) -> ProductionKpiWaitingTimeResult:
         period = await self._period(kpi_filter)

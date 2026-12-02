@@ -25,6 +25,7 @@ import printersEnGB from './printers/printers.en-GB'
 import printLabelsEnGB from './printLabels/printLabels.en-GB'
 import printDocketsEnGB from './printDockets/printDockets.en-GB'
 import productionMachinePoolsEnGB from './productionMachinePools/productionMachinePools.en-GB'
+import crewsEnGB from './crews/crews.en-GB'
 import productionQaEnGB from './productionQa/productionQa.en-GB'
 import productionWipEnGB from './productionWip/productionWip.en-GB'
 import productionExceptionsEnGB from './productionExceptions/productionExceptions.en-GB'
@@ -88,6 +89,7 @@ export default {
   printLabels: printLabelsEnGB,
   printDockets: printDocketsEnGB,
   productionMachinePools: productionMachinePoolsEnGB,
+  crews: crewsEnGB,
   productionQa: productionQaEnGB,
   productionWip: productionWipEnGB,
   productionExceptions: productionExceptionsEnGB,

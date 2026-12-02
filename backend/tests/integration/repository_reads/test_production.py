@@ -14,6 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository import (
+    SqlAlchemyCrewRepository,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository import (
+    SqlAlchemyShiftRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.machine_calendar_repository import (
     SqlAlchemyMachineCalendarRepository,
 )
@@ -25,6 +31,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.machine_
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.manufacturing_assessment_repository import (
     SqlAlchemyManufacturingAssessmentRepository,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.person_planning_repository import (
+    SqlAlchemyPersonPlanningRepository,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository.lot import (
     SqlAlchemyProductionLotRepository,
@@ -47,18 +56,24 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_status_repository import (
     SqlAlchemyPromiseStatusRepository,
 )
+from src.modules.fulfillment.domain.entities.crew import Crew
+from src.modules.fulfillment.domain.entities.crew import CrewMember
 from src.modules.fulfillment.domain.entities.machine_calendar_exception import (
     MachineCalendarException,
 )
 from src.modules.fulfillment.domain.entities.machine_downtime import MachineDowntime
+from src.modules.fulfillment.domain.entities.machine_planning import MachinePlanning
 from src.modules.fulfillment.domain.entities.machine_working_hours import MachineWorkingHours
 from src.modules.fulfillment.domain.entities.manufacturing_assessment import ManufacturingAssessment
+from src.modules.fulfillment.domain.entities.person_planning import PersonAbsence
+from src.modules.fulfillment.domain.entities.person_planning import PersonPlanning
 from src.modules.fulfillment.domain.entities.production_order_file import ProductionOrderFile
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanEntry
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanLot
 from src.modules.fulfillment.domain.entities.promise_status import LotPromiseStatus
 from src.modules.fulfillment.domain.entities.promise_status import ProjectPromiseStatus
+from src.modules.fulfillment.domain.entities.shift import Shift
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.machine_downtime_reason import (
     MachineDowntimeReason,
@@ -72,6 +87,8 @@ from src.modules.fulfillment.domain.value_objects.production_order_file_category
 from src.modules.fulfillment.domain.value_objects.production_status import ComplexityClass
 from src.modules.fulfillment.domain.value_objects.promise_status import PromiseReason
 from src.modules.fulfillment.domain.value_objects.promise_status import PromiseStatus
+from src.modules.fulfillment.ports.outbound.repositories.crew_repository import CrewFilterDto
+from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ShiftFilterDto
 from src.modules.fulfillment.ports.outbound.repositories.machine_downtime_repository import (
     MachineDowntimeFilterDto,
 )
@@ -386,3 +403,67 @@ async def _production_order_files(g: Graph, r: Any) -> None:
 @SCENARIOS.parametrize
 async def test_read_methods_map_without_lazy_loads(repo_cls: type, db: AsyncSession) -> None:
     await SCENARIOS.run(repo_cls, db)
+
+
+_WEEK = {day: () for day in range(7)}
+
+
+async def _shift(g: Graph) -> Shift:
+    saved = await SqlAlchemyShiftRepository(g.db).save(
+        make(Shift, name="Early", weekly_hours=_WEEK, changes=[], creator_id=g.uid)
+    )
+    await g.db.commit()
+    return saved
+
+
+@SCENARIOS.register(SqlAlchemyCrewRepository)
+async def _crews(g: Graph, r: Any) -> None:
+    fabrication = await g.fabrication_method()
+    inspection = await g.inspection_method()
+    crew = await SqlAlchemyCrewRepository(g.db).save(
+        make(
+            Crew,
+            name="Milling",
+            changes=[],
+            members=[CrewMember(user_id=g.uid, is_lead=True)],
+            fabrication_method_ids=[fabrication.id],
+            inspection_method_ids=[inspection.id],
+            creator_id=g.uid,
+        )
+    )
+    await g.db.commit()
+    await r.get_by_id(crew.id)
+    await r.get_multi(CrewFilterDto())
+    await r.get_all()
+    await r.get_list_order()
+    await r.next_sort_order()
+
+
+@SCENARIOS.register(SqlAlchemyShiftRepository)
+async def _shifts(g: Graph, r: Any) -> None:
+    shift = await _shift(g)
+    await r.get_by_id(shift.id)
+    await r.get_by_ids([shift.id])
+    await r.get_multi(ShiftFilterDto())
+    await r.get_list_order()
+    await r.next_sort_order()
+
+
+@SCENARIOS.register(SqlAlchemyPersonPlanningRepository)
+async def _person_planning(g: Graph, r: Any) -> None:
+    shift = await _shift(g)
+    machine = await g.machine()
+    repo = SqlAlchemyPersonPlanningRepository(g.db)
+    await repo.save_person(PersonPlanning(id=0, user_id=g.uid, default_shift_id=shift.id))
+    absence = await repo.save_absence(
+        PersonAbsence(
+            id=0, user_id=g.uid, absence_date=TODAY, minutes=None, entered_by_id=g.uid, created=NOW
+        )
+    )
+    await repo.save_machine(MachinePlanning(id=0, machine_id=machine.id))
+    await g.db.commit()
+    await r.get_people_by_user_ids([g.uid])
+    await r.get_absences([g.uid], TODAY, TODAY)
+    await r.get_absence_by_id(absence.id)
+    await r.get_absence_on(g.uid, TODAY)
+    await r.get_machines_by_machine_ids([machine.id])

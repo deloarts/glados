@@ -74,6 +74,7 @@ class LotStepMapper:
             position_id=entity.position_id,
             source_process_id=entity.source_process_id,
             time_budget_per_piece=entity.time_budget_per_piece,
+            unattended_share=entity.unattended_share,
         )
 
 
@@ -180,6 +181,7 @@ def _to_summary_step(
         estimated_setup_minutes=step.estimated_setup_minutes,
         estimated_minutes_per_piece=step.estimated_minutes_per_piece,
         time_budget_per_piece=step.time_budget_per_piece,
+        unattended_share=step.unattended_share,
         sequence=step.sequence,
         creator_id=step.creator_id,
         role=step.role,

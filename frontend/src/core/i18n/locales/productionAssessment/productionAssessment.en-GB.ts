@@ -5,6 +5,8 @@ export default {
   fields: {
     actualMinutesPerPiece: 'Actual Minutes per Piece',
     actualSetupMinutes: 'Actual Setup Minutes',
+    actualUnattendedShare: 'Ran Without People (%)',
+    actualUnattendedShareHint: 'The part of processing that ran without anybody at the machine, as you saw it. Optional.',
     complexity: 'Complexity',
     note: 'Note',
   },

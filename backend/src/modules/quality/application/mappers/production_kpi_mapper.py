@@ -3,11 +3,14 @@ Converts src.modules.quality.domain.services.kpi_rules result dataclasses into t
 Pydantic result DTOs the production KPI endpoints return.
 """
 
+from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import datetime
 
+from src.modules.quality.application.dto.production_kpi_dto import AbsentDayBookingRowResult
 from src.modules.quality.application.dto.production_kpi_dto import EstimateAccuracyRowResult
 from src.modules.quality.application.dto.production_kpi_dto import MissingAssessmentRowResult
+from src.modules.quality.application.dto.production_kpi_dto import OutsideShiftRowResult
 from src.modules.quality.application.dto.production_kpi_dto import OutsideWorkingTimeRowResult
 from src.modules.quality.application.dto.production_kpi_dto import ProductionKpiBookingQualityResult
 from src.modules.quality.application.dto.production_kpi_dto import QualityByItemRowResult
@@ -21,6 +24,7 @@ from src.modules.quality.application.dto.production_kpi_dto import WaitingTimeRo
 from src.modules.quality.application.dto.production_kpi_dto import WeeklyKpiPointResult
 from src.modules.quality.domain.services import kpi_rules
 from src.modules.quality.domain.services.booking_quality import BookingQuality
+from src.modules.quality.domain.services.booking_quality import PresenceFindings
 
 
 def to_ratio_result(ratio: kpi_rules.Ratio) -> RatioResult:
@@ -106,8 +110,14 @@ def to_utilization_row_result(
 
 
 def to_booking_quality_result(
-    quality: BookingQuality, *, since: datetime
+    quality: BookingQuality,
+    *,
+    since: datetime,
+    presence: PresenceFindings | None = None,
+    names: Mapping[int, str] | None = None,
 ) -> ProductionKpiBookingQualityResult:
+    names = names or {}
+    presence = presence or PresenceFindings(outside_shift=(), absent_day_bookings=())
     return ProductionKpiBookingQualityResult(
         booking_quality_since=since,
         orders_with_bookings=quality.orders_with_bookings,
@@ -120,4 +130,12 @@ def to_booking_quality_result(
         ],
         manual_pauses=quality.manual_pauses,
         uncaused_pauses=[UncausedPauseRowResult(**asdict(row)) for row in quality.uncaused_pauses],
+        outside_shift=[
+            OutsideShiftRowResult(**asdict(row), operator_name=names.get(row.operator_id, ""))
+            for row in presence.outside_shift
+        ],
+        absent_day_bookings=[
+            AbsentDayBookingRowResult(**asdict(row), operator_name=names.get(row.operator_id, ""))
+            for row in presence.absent_day_bookings
+        ],
     )

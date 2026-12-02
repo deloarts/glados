@@ -260,6 +260,7 @@ describe('InspectionMethodFormDialog', () => {
 
     const [, payload] = postMock.mock.calls[0]!
     expect(payload.wait_after_minutes).toBe(240)
+    expect(payload.persons_required).toBe(1)
 
     wrapper.unmount()
   })

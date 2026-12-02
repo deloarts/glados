@@ -4,17 +4,21 @@ protocols over its repositories, which the repositories satisfy as they are, and
 they take. Writes go through Planning & fulfillment' use cases.
 """
 
+from datetime import date
 from datetime import datetime
 from typing import Protocol
 from typing import runtime_checkable
 from uuid import UUID
 
+from src.modules.fulfillment.domain.entities.crew import Crew
 from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.machine_downtime import MachineDowntime
 from src.modules.fulfillment.domain.entities.machine_pool import MachinePool
 from src.modules.fulfillment.domain.entities.order import Order
 from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.order_item_delivery import OrderItemDelivery
+from src.modules.fulfillment.domain.entities.person_planning import PersonAbsence
+from src.modules.fulfillment.domain.entities.person_planning import PersonPlanning
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
@@ -24,6 +28,7 @@ from src.modules.fulfillment.domain.entities.production_order_completion import 
 from src.modules.fulfillment.domain.entities.production_order_interruption import (
     ProductionOrderInterruption,
 )
+from src.modules.fulfillment.domain.entities.shift import Shift
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import OrderFilterDto
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     LotFilterDto,
@@ -137,3 +142,24 @@ class IProductionOrderQueries(Protocol):
     async def get_completion_by_id(
         self, completion_id: int
     ) -> ProductionOrderCompletion | None: ...
+
+
+@runtime_checkable
+class ICrewQueries(Protocol):
+    async def get_all(self) -> list[Crew]:
+        """Every crew that is not archived."""
+        ...
+
+
+@runtime_checkable
+class IShiftQueries(Protocol):
+    async def get_by_ids(self, ids: list[int]) -> list[Shift]: ...
+
+
+@runtime_checkable
+class IPersonPresenceQueries(Protocol):
+    async def get_people_by_user_ids(self, user_ids: list[int]) -> list[PersonPlanning]: ...
+
+    async def get_absences(
+        self, user_ids: list[int] | None, date_from: date, date_to: date
+    ) -> list[PersonAbsence]: ...

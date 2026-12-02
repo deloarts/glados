@@ -134,6 +134,7 @@ export default {
       sourceItems: 'Katalog (Rohblöcke)',
       productionOrders: 'Fertigungsaufträge',
       machines: 'Fertigungsmaschinen',
+      crews: 'Teams und Schichten',
       calculations: 'Berechnungen',
       checklists: 'Prüflisten',
       sequences: 'Abläufe',
@@ -208,6 +209,11 @@ export default {
         'Fertigung planen: eine Benachrichtigung bekommen, wenn die Terminzusage eines Loses oder Projekts die Farbe wechselt, und die Morgenübersicht der Terminzusagen.',
       write_inspections: 'Rückmeldungen auf Prüfpositionen erfassen und ihre Nachweisdateien verwalten.',
       read_machines: 'Fertigungsmaschinen anzeigen.',
+      read_crews: 'Teams, Schichten, Personen, Abwesenheiten und die Teamauslastung anzeigen.',
+      write_crews:
+        'Teams, ihre Leitungen und Verfahren sowie Schichten anlegen und ändern, und von jeder Person die Standardschicht, das Tageshöchstmaß, den planbaren Anteil und die Abwesenheiten.',
+      write_crew_capacity:
+        'Als Leitung eines Teams seine Mitglieder hinzufügen und entfernen und ihre Standardschichten und Abwesenheiten pflegen.',
       write_machines:
         'Fertigungsmaschinen und Maschinenpools erstellen, bearbeiten, archivieren und wiederherstellen sowie Feiertage anlegen, ändern und löschen.',
       read_calculations: 'Berechnungen von Projekten und Produkten sowie deine eigenen anzeigen.',

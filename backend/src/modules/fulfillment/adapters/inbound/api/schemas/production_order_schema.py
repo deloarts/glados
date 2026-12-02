@@ -202,6 +202,7 @@ class RecordManufacturingAssessmentRequest(BaseModel):
     # Decimal minutes with at most two places.
     actual_minutes_per_piece: float = Field(..., ge=0, allow_inf_nan=False)
     actual_setup_minutes: int | None = Field(default=None, ge=0)
+    actual_unattended_share: float | None = Field(default=None, ge=0, le=100)
     complexity: ComplexityClass
     note: str | None = None
 
@@ -280,6 +281,7 @@ class ManufacturingAssessmentResponse(EntityResponse):
     operator: PublicUserResponse | None
     actual_minutes_per_piece: float
     actual_setup_minutes: int | None
+    actual_unattended_share: float | None = None
     complexity: ComplexityClass
     note: str | None
     created: datetime

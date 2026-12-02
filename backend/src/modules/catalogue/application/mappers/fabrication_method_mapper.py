@@ -31,6 +31,7 @@ class FabricationMethodMapper:
             default_supplier_id=entity.default_supplier_id,
             lead_time_days=entity.lead_time_days,
             wait_after_minutes=entity.wait_after_minutes,
+            persons_required=entity.persons_required,
             default_for_assemblies=entity.default_for_assemblies,
             archived=entity.archived,
         )

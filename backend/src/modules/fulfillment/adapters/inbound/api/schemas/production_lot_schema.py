@@ -246,6 +246,7 @@ class AddLotStepRequest(BaseModel):
     note: str | None = None
     estimated_setup_minutes: int | None = Field(default=None, ge=0)
     estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
     def validate_role_shape(self) -> "AddLotStepRequest":
@@ -260,6 +261,7 @@ class UpdateLotStepRequest(BaseModel):
     note: str | None = None
     estimated_setup_minutes: int | None = Field(default=None, ge=0)
     estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
     def validate_role_shape(self) -> "UpdateLotStepRequest":
@@ -282,6 +284,7 @@ class AppendLotPositionStepRequest(BaseModel):
     note: str | None = None
     estimated_setup_minutes: int | None = Field(default=None, ge=0)
     estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
     def validate_role_shape(self) -> "AppendLotPositionStepRequest":
@@ -301,6 +304,7 @@ class ReplaceLotStructureStepRequest(BaseModel):
     note: str | None = None
     estimated_setup_minutes: int | None = Field(default=None, ge=0)
     estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
     def validate_role_shape(self) -> "ReplaceLotStructureStepRequest":
@@ -396,6 +400,7 @@ class LotStepResponse(EntityResponse):
     position_id: int
     source_process_id: int | None
     time_budget_per_piece: float | None
+    unattended_share: float | None = None
 
 
 class LotPositionOrderLineResponse(ResponseModel):
@@ -532,6 +537,7 @@ class LotSummaryStepResponse(EntityResponse):
     estimated_setup_minutes: int | None
     estimated_minutes_per_piece: float | None
     time_budget_per_piece: float | None
+    unattended_share: float | None = None
     sequence: int
     creator_id: int
     role: StepRole

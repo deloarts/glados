@@ -135,6 +135,7 @@ export default {
       sourceItems: 'Source Items Catalogue',
       productionOrders: 'Production Orders',
       machines: 'Production Machines',
+      crews: 'Crews and Shifts',
       calculations: 'Calculations',
       checklists: 'Checklists',
       sequences: 'Flow Sequences',
@@ -206,6 +207,11 @@ export default {
         'Plan production: receive a notification when a lot or project promise changes colour, and the morning digest of the promises.',
       write_inspections: 'Record completions on inspection positions and manage their evidence files.',
       read_machines: 'View production machines.',
+      read_crews: 'View crews, shifts, people, absences and the crew load.',
+      write_crews:
+        'Create and change crews, their leads and methods, shifts, and every person\'s default shift, daily maximum, plannable share and absences.',
+      write_crew_capacity:
+        'As a lead of a crew, add and remove its members and keep their default shifts and absences up to date.',
       write_machines:
         'Create, update, archive and restore production machines and machine pools, and add, change and delete holidays.',
       read_calculations: 'View the calculations of projects and products, and your own.',

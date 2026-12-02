@@ -10,7 +10,17 @@ export type ScheduleBoardMachineResponse = Schemas['ScheduleBoardMachineResponse
 // pool orders, so this is committed plus provisional load.
 export type ScheduleBoardPoolResult = Schemas['ScheduleBoardPoolResponse']
 
-export type ScheduleBoardResponse = Schemas['ScheduleBoardResponse']
+// The crew load is optional here, though the backend always sends it, so
+// board fixtures written before it existed stay valid.
+export type ScheduleBoardResponse = Omit<Schemas['ScheduleBoardResponse'], 'crew_load'> & {
+  crew_load?: Schemas['CrewLoadResponse'] | null
+}
+
+// People's minutes against the work that needs them, per crew, shift and
+// week; null while no crew exists.
+export type CrewLoadResponse = Schemas['CrewLoadResponse']
+
+export type CrewLoadWeekResponse = Schemas['CrewLoadWeekResponse']
 
 // 'machines' resolves pool orders to a member machine. 'pools' never writes
 // machine_id; the shop floor picks the machine when starting. See

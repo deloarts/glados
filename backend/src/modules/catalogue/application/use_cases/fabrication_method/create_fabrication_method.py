@@ -85,6 +85,7 @@ class CreateFabricationMethod:
             default_supplier_id=cmd.default_supplier_id,
             lead_time_days=cmd.lead_time_days,
             wait_after_minutes=cmd.wait_after_minutes,
+            persons_required=cmd.persons_required,
             default_for_assemblies=cmd.default_for_assemblies,
             sort_order=await self._fabrication_methods.next_sort_order(),
         )

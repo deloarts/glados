@@ -63,11 +63,18 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.bought_item_al
 from src.modules.fulfillment.adapters.outbound.persistence.models.bought_item_demand_item_model import (
     BoughtItemDemandItemOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.crew_model import (
+    CrewMemberOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.crew_model import CrewOrmModel
 from src.modules.fulfillment.adapters.outbound.persistence.models.lot_position_model import (
     LotPositionOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.lot_step_model import (
     LotStepOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.machine_planning_model import (
+    MachinePlanningOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.machine_pool_model import (
     MachinePoolOrmModel,
@@ -82,6 +89,12 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.order_item_mod
     OrderItemOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.order_model import OrderOrmModel
+from src.modules.fulfillment.adapters.outbound.persistence.models.person_planning_model import (
+    PersonAbsenceOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.person_planning_model import (
+    PersonPlanningOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
 )
@@ -106,6 +119,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.quote_request_
 from src.modules.fulfillment.adapters.outbound.persistence.models.quote_request_model import (
     QuoteRequestSupplierOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.shift_model import ShiftOrmModel
 from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_allocation_model import (
     SourceItemAllocationOrmModel,
 )
@@ -384,6 +398,8 @@ def register_all() -> None:
             ProductionLotOrmModel: LiveResource.PRODUCTION_LOTS,
             ProductionMachineOrmModel: LiveResource.PRODUCTION_MACHINES,
             MachinePoolOrmModel: LiveResource.MACHINE_POOLS,
+            CrewOrmModel: LiveResource.CREWS,
+            ShiftOrmModel: LiveResource.SHIFTS,
             ProductionOrderOrmModel: LiveResource.PRODUCTION_ORDERS,
             UserOrmModel: LiveResource.USERS,
             PrinterOrmModel: LiveResource.PRINTERS,
@@ -468,6 +484,17 @@ def register_all() -> None:
             ),
             ProductionMachineOrmModel: (LiveTopic(LiveResource.PRODUCTION_MACHINES, "id"),),
             MachinePoolOrmModel: (LiveTopic(LiveResource.MACHINE_POOLS, "id"),),
+            MachinePlanningOrmModel: (
+                LiveTopic(LiveResource.PRODUCTION_MACHINES, "machine_id", child=True),
+            ),
+            CrewOrmModel: (LiveTopic(LiveResource.CREWS, "id"),),
+            CrewMemberOrmModel: (
+                LiveTopic(LiveResource.CREWS, "crew_id", child=True),
+                LiveTopic(LiveResource.CREW_PEOPLE, "user_id", child=True),
+            ),
+            ShiftOrmModel: (LiveTopic(LiveResource.SHIFTS, "id"),),
+            PersonPlanningOrmModel: (LiveTopic(LiveResource.CREW_PEOPLE, "user_id", child=True),),
+            PersonAbsenceOrmModel: (LiveTopic(LiveResource.CREW_PEOPLE, "user_id", child=True),),
             PrinterOrmModel: (LiveTopic(LiveResource.PRINTERS, "id"),),
             AdminBannerSettingsOrmModel: (LiveTopic(LiveResource.ANNOUNCEMENTS, "id"),),
             AcknowledgementOrmModel: (LiveTopic(LiveResource.ANNOUNCEMENTS, "id"),),

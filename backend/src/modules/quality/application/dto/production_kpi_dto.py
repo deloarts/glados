@@ -182,6 +182,30 @@ class UncausedPauseRowResult(ResultModel):
     operator_id: int | None
 
 
+class OutsideShiftRowResult(ResultModel):
+    order_id: int
+    production_order_number: str
+    lot_id: int
+    lot_number: str
+    machine_id: int | None
+    operator_id: int
+    operator_name: str
+    booked_minutes: int
+    outside_minutes: int
+
+
+class AbsentDayBookingRowResult(ResultModel):
+    order_id: int
+    production_order_number: str
+    lot_id: int
+    lot_number: str
+    machine_id: int | None
+    operator_id: int
+    operator_name: str
+    day: date
+    booked_minutes: int
+
+
 class ProductionKpiBookingQualityResult(ResultModel):
     # Bookings count from this moment on (the planning settings).
     booking_quality_since: datetime
@@ -191,3 +215,8 @@ class ProductionKpiBookingQualityResult(ResultModel):
     missing_assessments: list[MissingAssessmentRowResult] = Field(default_factory=list)
     manual_pauses: int
     uncaused_pauses: list[UncausedPauseRowResult] = Field(default_factory=list)
+    # The capacity checks: booked outside the operator's default shift, and
+    # booked on a day the operator is entered as absent. Operators without a
+    # default shift are not checked.
+    outside_shift: list[OutsideShiftRowResult] = Field(default_factory=list)
+    absent_day_bookings: list[AbsentDayBookingRowResult] = Field(default_factory=list)

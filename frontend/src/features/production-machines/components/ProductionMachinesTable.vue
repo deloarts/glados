@@ -33,6 +33,7 @@ import LabelTag from '@/shared/components/labels/LabelTag.vue'
 const emit = defineEmits<{
   edit: [machine: ProductionMachineResponse]
   manageCalendar: [machine: ProductionMachineResponse]
+  managePlanning: [machine: ProductionMachineResponse]
   addDowntime: [machine: ProductionMachineResponse]
 }>()
 
@@ -174,6 +175,11 @@ const {
       label: t('productionMachines.calendar.manage'),
       icon: 'mdi mdi-calendar-clock',
       command: () => onManageCalendar(machine),
+    },
+    {
+      label: t('productionMachines.planning.manage'),
+      icon: 'mdi mdi-account-hard-hat-outline',
+      command: () => emit('managePlanning', machine),
     },
     {
       label: t('productionMachines.downtime.addDowntime'),
