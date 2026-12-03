@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { formatISODateTime, formatPlanned } from '@/core/utils/dates'
@@ -17,13 +18,18 @@ import {
 import LotRecordMeta from './lot-detail/LotRecordMeta.vue'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useMadeItemLabel } from '@/features/made-items'
+import { useSequencedFetch } from '@/core/composables/useSequencedFetch'
+import LearnedEstimateValue from '../../learning/components/LearnedEstimateValue.vue'
+import { getOrderLearnedEstimate } from '../../learning/api/getOrderLearnedEstimate'
+
+import type { LearnedEstimate } from '../../learning/types/learnedEstimates'
 
 import type {
   ManufacturingAssessmentResponse,
   ProductionOrderResponse,
 } from '../../types/productionOrdersResponse'
 
-defineProps<{
+const props = defineProps<{
   order: ProductionOrderResponse | null
   startedBy: string | null
   endedBy: string | null
@@ -35,6 +41,21 @@ const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
 const { format: madeItemLabel } = useMadeItemLabel()
+
+// The learned estimate, fetched when the dialog opens; null while learning
+// is off or the fetch failed, since it is only a hint.
+const learned = ref<LearnedEstimate | null>(null)
+const { run: fetchLearned } = useSequencedFetch(getOrderLearnedEstimate)
+watch(
+  () => [visible.value, props.order?.id] as const,
+  async ([open, orderId]) => {
+    learned.value = null
+    if (!open || !orderId) return
+    const result = await fetchLearned(orderId)
+    learned.value = result && result.mode !== 'off' ? (result.estimate ?? null) : null
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -150,6 +171,10 @@ const { format: madeItemLabel } = useMadeItemLabel()
           <span class="field-value">{{
             formatMinutesDuration(order.estimated_duration_minutes)
           }}</span>
+        </div>
+        <div v-if="learned" class="field">
+          <span class="field-label">{{ t('production.learning.label') }}</span>
+          <span class="field-value"><LearnedEstimateValue :estimate="learned" /></span>
         </div>
         <div class="field">
           <span class="field-label">{{

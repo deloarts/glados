@@ -103,6 +103,7 @@ class CreateProject:
             deleted=False,
             creator_id=actor.id,
             production_time_budget=cmd.production_time_budget,
+            qa_time_budget=cmd.qa_time_budget,
             required_delivery_date_made=cmd.required_delivery_date_made,
             required_delivery_date_bought=cmd.required_delivery_date_bought,
         )

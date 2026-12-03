@@ -34,6 +34,7 @@ class ProjectMapper:
             if entity.changed_by
             else None,
             production_time_budget=entity.production_time_budget,
+            qa_time_budget=entity.qa_time_budget,
             required_delivery_date_made=entity.required_delivery_date_made,
             required_delivery_date_bought=entity.required_delivery_date_bought,
             edit_version=entity.edit_version,

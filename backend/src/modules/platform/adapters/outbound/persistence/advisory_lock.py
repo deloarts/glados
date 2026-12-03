@@ -55,6 +55,8 @@ class AdvisoryLockKey(IntEnum):
     # Held while one worker sends the morning digest of the lot promises;
     # the others skip.
     PROMISE_DIGEST = 0x0107BC
+    # Held while one worker syncs the learning samples; the others skip.
+    LEARNING_SAMPLES = 0x0107BD
     INIT_DB_SEED = 7874131
     QUEUE_SEQUENCE_NAMESPACE = 1901054801
     TIME_BUDGET_NAMESPACE = 1901054802

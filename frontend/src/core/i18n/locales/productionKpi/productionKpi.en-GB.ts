@@ -57,6 +57,7 @@ export default {
     scrapRatio: 'Scrap ratio (ISO 22400): scrapped quantity as a share of the total quantity completed.',
     reworkRatio: 'Rework ratio (ISO 22400): quantity sent to rework as a share of the total quantity completed.',
     oee: 'Overall equipment effectiveness (ISO 22400): availability × performance × quality, shown only once all three factors are computable.',
+    learnedEstimates: 'Actual minutes of every completed order against each estimate it had, over all samples regardless of the filters. A correction above 1 means the estimates were too low.',
     estimateAccuracy: 'Ratio of actual net work time to the estimated duration, median per fabrication method. Above 100% means the job ran longer than estimated.',
     bookingQuality: 'Where the bookings miss what planning will read from them: orders booked as running for at least 30 minutes outside working time, final completions without an assessment, and manual pauses without a cause. Lot holds are never counted.',
     waitingTime: 'Median days between a predecessor position becoming ready and the next order actually starting, grouped by position kind.',
@@ -104,6 +105,30 @@ export default {
       pausedAt: 'Paused {date}',
       outsideShift: '{name}: {minutes} of {booked} booked minutes outside the default shift',
       absentDay: '{name}: {booked} minutes booked on {date}, entered as absent',
+    },
+  },
+  learnedEstimates: {
+    title: 'Learned Estimates',
+    empty: 'No completed orders sampled yet.',
+    noFabrication: 'No fabrication orders sampled yet.',
+    columns: {
+      source: 'Estimate Source',
+      samples: 'Orders',
+      factor: 'Correction',
+      medianRatio: 'Median Ratio',
+      spread: 'Spread',
+    },
+    complexity: {
+      title: 'Expected Against Assessed Complexity',
+      empty: 'No order has both an expected and an assessed complexity yet.',
+      agreement: '{share} of {count} orders agree',
+      pair: 'Expected {expected}, assessed {assessed}: {count}',
+    },
+    inspection: {
+      title: 'Inspection Minutes',
+      empty: 'No inspection orders sampled yet.',
+      row: '{method}: {perPiece} min per piece, setup {setup} min ({count})',
+      rowWithoutSetup: '{method}: {perPiece} min per piece ({count})',
     },
   },
   estimateAccuracy: {

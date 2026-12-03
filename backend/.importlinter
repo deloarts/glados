@@ -122,7 +122,7 @@ containers =
 layers =
     use_cases.dashboard | use_cases.todo | use_cases.external_work
     use_cases.quote_request | use_cases.source_item_allocation
-    use_cases.order | use_cases.bought_item_demand | use_cases.made_item_demand | use_cases.source_item_demand | use_cases.bought_item_demand_bucket | use_cases.made_item_demand_bucket | use_cases.source_item_demand_bucket | use_cases.production_order | use_cases.production_plan | use_cases.production_promise | use_cases.crew | use_cases.production_machine | use_cases.machine_pool | use_cases.admin_settings
+    use_cases.order | use_cases.bought_item_demand | use_cases.made_item_demand | use_cases.source_item_demand | use_cases.bought_item_demand_bucket | use_cases.made_item_demand_bucket | use_cases.source_item_demand_bucket | use_cases.production_order | use_cases.production_plan | use_cases.production_promise | use_cases.crew | use_cases.learning | use_cases.production_machine | use_cases.machine_pool | use_cases.admin_settings
     use_cases.production_lot
     use_cases.production_schedule | use_cases._demand_family
     services
@@ -525,6 +525,7 @@ protected_modules =
     src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_status_repository
     src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository
     src.modules.fulfillment.adapters.outbound.persistence.repositories.person_planning_repository
+    src.modules.fulfillment.adapters.outbound.persistence.repositories.learned_estimate_sample_repository
     src.modules.fulfillment.adapters.outbound.persistence.repositories.project_work_repository
     src.modules.fulfillment.adapters.outbound.persistence.repositories.quote_request_file_repository
     src.modules.fulfillment.adapters.outbound.persistence.repositories.quote_request_repository

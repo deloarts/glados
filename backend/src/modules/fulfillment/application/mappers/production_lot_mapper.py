@@ -95,6 +95,7 @@ class LotPositionMapper:
             quantity_completed=entity.quantity_completed,
             quantity_remaining=lot_position_remaining(entity),
             note=entity.note,
+            expected_complexity=entity.expected_complexity,
             creator_id=entity.creator_id,
             changed_by_id=entity.changed_by_id,
             changed_by=UserMapper.to_public_result(entity.changed_by)

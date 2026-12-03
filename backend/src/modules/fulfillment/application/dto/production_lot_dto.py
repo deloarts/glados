@@ -258,6 +258,7 @@ class LotPositionResult(ResultBase):
     quantity_completed: float
     quantity_remaining: float
     note: str | None
+    expected_complexity: str | None = None
     creator_id: int
     changed_by_id: int | None
     changed_by: PublicUserResult | None

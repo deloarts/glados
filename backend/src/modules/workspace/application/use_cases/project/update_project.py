@@ -222,6 +222,7 @@ class UpdateProject:
             "designated_user_id": project.designated_user_id,
             "status": project.status,
             "production_time_budget": project.production_time_budget,
+            "qa_time_budget": project.qa_time_budget,
             "required_delivery_date_made": project.required_delivery_date_made,
             "required_delivery_date_bought": project.required_delivery_date_bought,
         }
@@ -239,6 +240,7 @@ class UpdateProject:
         if cmd.status is not None:
             project.status = cmd.status
         project.production_time_budget = cmd.production_time_budget
+        project.qa_time_budget = cmd.qa_time_budget
         # Full PUT: null clears a date.
         project.required_delivery_date_made = cmd.required_delivery_date_made
         project.required_delivery_date_bought = cmd.required_delivery_date_bought
@@ -251,6 +253,7 @@ class UpdateProject:
             "designated_user_id": project.designated_user_id,
             "status": project.status,
             "production_time_budget": project.production_time_budget,
+            "qa_time_budget": project.qa_time_budget,
             "required_delivery_date_made": project.required_delivery_date_made,
             "required_delivery_date_bought": project.required_delivery_date_bought,
         }

@@ -22,4 +22,9 @@ class PlanningSettingsMapper:
             default_material_lead_days=e.default_material_lead_days,
             digest_mail_enabled=e.digest_mail_enabled,
             digest_time=e.digest_time,
+            learning_mode=e.learning_mode,
+            learning_anchor_weight=e.learning_anchor_weight,
+            learning_half_life_days=e.learning_half_life_days,
+            learning_revision_threshold=e.learning_revision_threshold,
+            learning_min_samples=e.learning_min_samples,
         )

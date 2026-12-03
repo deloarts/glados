@@ -56,6 +56,9 @@ from src.modules.fulfillment.adapters.inbound.api.deps.lots import (
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.lots import get_resume_lot_use_case
 from src.modules.fulfillment.adapters.inbound.api.deps.lots import (
+    get_set_lot_position_complexity_use_case,
+)
+from src.modules.fulfillment.adapters.inbound.api.deps.lots import (
     get_switch_lot_material_source_use_case,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.lots import (
@@ -157,6 +160,9 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_lot_schema 
     ScrapPiecesResponse,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_lot_schema import (
+    SetLotPositionComplexityRequest,
+)
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_lot_schema import (
     SwitchLotMaterialSourceRequest,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_lot_schema import (
@@ -246,6 +252,9 @@ from src.modules.fulfillment.application.use_cases.production_lot.lot_steps impo
 from src.modules.fulfillment.application.use_cases.production_lot.lot_steps import DeleteLotStep
 from src.modules.fulfillment.application.use_cases.production_lot.lot_steps import ReorderLotSteps
 from src.modules.fulfillment.application.use_cases.production_lot.lot_steps import UpdateLotStep
+from src.modules.fulfillment.application.use_cases.production_lot.position_complexity import (
+    SetLotPositionComplexity,
+)
 from src.modules.fulfillment.application.use_cases.production_lot.record_lot_position_provision import (
     GetLotPositionProvisions,
 )
@@ -539,6 +548,24 @@ async def append_lot_position(
 ) -> LotPositionResult:
     cmd = AppendLotPositionCommand(**body.model_dump())
     result = await use_case.execute(actor=actor, lot_id=lot_id, cmd=cmd)
+    await actions.positions([result], actor)
+    return result
+
+
+@router.put(
+    "/{lot_id}/positions/{position_id}/expected-complexity", response_model=LotPositionResponse
+)
+async def set_lot_position_complexity(
+    lot_id: int,
+    position_id: int,
+    body: SetLotPositionComplexityRequest,
+    actor: User = Depends(get_current_active_user),
+    use_case: SetLotPositionComplexity = Depends(get_set_lot_position_complexity_use_case),
+    actions: LifecycleActions = Depends(get_lifecycle_actions),
+) -> LotPositionResult:
+    result = await use_case.execute(
+        actor=actor, lot_id=lot_id, position_id=position_id, complexity=body.expected_complexity
+    )
     await actions.positions([result], actor)
     return result
 

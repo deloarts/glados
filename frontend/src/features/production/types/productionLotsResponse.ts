@@ -91,12 +91,15 @@ export type LotSummaryStepResponse =
   | (InspectionLotStep & LotSummaryStepExtra)
 
 // steps uses the role union and production_orders the summary pick.
+// expected_complexity is optional although the schema marks it required, so
+// positions built on the client need not name it; readers fall back to null.
 export type LotPositionResponse = Omit<
   Schemas['LotPositionResponse'],
-  'steps' | 'production_orders'
+  'steps' | 'production_orders' | 'expected_complexity'
 > & {
   steps: LotStepResponse[]
   production_orders: LotPositionProductionOrderSummary[]
+  expected_complexity?: Schemas['ComplexityClass'] | null
 }
 
 export type LotOriginDisposition = Schemas['LotOriginDisposition']

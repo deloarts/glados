@@ -32,6 +32,7 @@ from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionK
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.order_status import OrderItemStatus
+from src.modules.fulfillment.domain.value_objects.production_status import ComplexityClass
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
@@ -320,6 +321,11 @@ class ReplaceLotStructureRequest(BaseModel):
     positions: list[ReplaceLotStructurePositionRequest] = Field(..., min_length=1)
 
 
+class SetLotPositionComplexityRequest(BaseModel):
+    # None clears the expectation.
+    expected_complexity: ComplexityClass | None = None
+
+
 class AssignExternalPositionRequest(BaseModel):
     order_id: int = Field(..., gt=0)
     unit: str = Field(..., min_length=1)
@@ -430,6 +436,8 @@ class LotPositionResponse(EntityResponse):
     quantity_completed: float
     quantity_remaining: float
     note: str | None
+    # The planner's expected complexity, None while not judged.
+    expected_complexity: ComplexityClass | None = None
     creator_id: int
     changed_by_id: int | None
     changed_by: PublicUserResponse | None

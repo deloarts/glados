@@ -2,7 +2,7 @@
 // Production KPI dashboard. Every number is computed by the backend for the
 // active filter; this view only shapes the response into tiles, charts and
 // tables.
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 
@@ -17,6 +17,9 @@ import KpiWeeklyChart from '../components/KpiWeeklyChart.vue'
 import KpiUtilizationChart from '../components/KpiUtilizationChart.vue'
 import KpiBookingQualityPanel from '../components/KpiBookingQualityPanel.vue'
 import KpiEstimateAccuracyPanel from '../components/KpiEstimateAccuracyPanel.vue'
+import KpiLearnedEstimatesPanel from '../components/KpiLearnedEstimatesPanel.vue'
+import { getLearningReport } from '../../learning/api/getLearningReport'
+import type { LearningReportResponse } from '../../learning/types/learnedEstimates'
 import KpiWaitingTimePanel from '../components/KpiWaitingTimePanel.vue'
 import KpiLateLotsTable from '../components/KpiLateLotsTable.vue'
 import KpiQualityByItemTable from '../components/KpiQualityByItemTable.vue'
@@ -49,6 +52,15 @@ const {
 } = storeToRefs(store)
 
 watchLoadingBar(loading)
+
+// The learning report covers every sample, so it loads once and not with
+// the filters; it is a hint, so a failed load only hides the panel.
+const learningReport = ref<LearningReportResponse | null>(null)
+onMounted(() => {
+  getLearningReport()
+    .then((report) => (learningReport.value = report))
+    .catch(() => (learningReport.value = null))
+})
 
 function formatDays(value: number): string {
   return `${formatDayCount(value)} ${t('productionKpi.tiles.daysUnit')}`
@@ -282,6 +294,7 @@ watch(
           <KpiEstimateAccuracyPanel :rows="estimateAccuracy?.rows ?? []" />
           <KpiWaitingTimePanel :rows="waitingTime?.rows ?? []" />
           <KpiBookingQualityPanel :result="bookingQuality" />
+          <KpiLearnedEstimatesPanel :report="learningReport" />
         </section>
 
         <section class="kpi-tables">

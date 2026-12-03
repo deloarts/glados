@@ -230,6 +230,9 @@ export default {
       status: 'Status',
       productionTimeBudget: 'Production Time Budget',
       productionTimeBudgetHint: 'Total manufacturing minutes budgeted for this project.',
+      qaTimeBudget: 'QA Time Budget',
+      qaTimeBudgetHint:
+        'Total inspection minutes sold for this project. Only compared with the booked inspection time, never planned with.',
       requiredDeliveryDateMade: 'Required Delivery Date (Made Items)',
       requiredDeliveryDateMadeHint:
         'Default delivery date for new made-item demands of this project.',
@@ -309,6 +312,14 @@ export default {
         totalDelivered: 'Total delivered',
         minutes: '{count} min',
         withFindings: '{count} with findings',
+        timeAgainstSold: {
+          production: 'Production booked',
+          qa: 'QA booked',
+          hours: '{value} h',
+          ofSold: 'of {sold} sold',
+          noBudget: 'No budget',
+          note: 'Counts completed orders only ({count}).',
+        },
       },
       bom: {
         subTabs: {

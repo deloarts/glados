@@ -630,6 +630,7 @@ export function lotDetail(id: number): Schemas['LotResponse'] | undefined {
         earlier_order_lines: [],
         actions: [],
         note: null,
+        expected_complexity: null,
         created: NOW,
         changed: null,
         creator_id: 1,

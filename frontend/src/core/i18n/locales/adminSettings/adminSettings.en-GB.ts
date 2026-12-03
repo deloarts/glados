@@ -775,6 +775,22 @@ export default {
     digestTimeHint: 'When the daily digest of the promises reaches the planners in the app.',
     digestMailEnabled: 'Mail the Morning Digest',
     digestMailHint: 'Also sends the digest by mail, as long as mail is enabled.',
+    learningMode: 'Learned Estimates',
+    learningModeHint:
+      'Show only puts the learned value next to each estimate; nothing is planned with it. Samples are recorded either way.',
+    learningModeOff: 'Off',
+    learningModeShowOnly: 'Show Only',
+    learningAnchorWeight: 'Anchor Weight (orders)',
+    learningAnchorWeightHint:
+      "For a repeat item, the calibrated estimate counts like this many of the item's own orders.",
+    learningHalfLifeDays: 'Half-Life of a Sample (days)',
+    learningHalfLifeHint: 'A sample loses half its weight after this many days.',
+    learningRevisionThreshold: 'Revision Threshold',
+    learningRevisionThresholdHint:
+      'When the PDM estimate of a new revision differs by more than this, the older history counts less.',
+    learningMinSamples: 'Minimum Samples',
+    learningMinSamplesHint:
+      'A method or a method sequence needs this many samples before its own value is used instead of a coarser one.',
   },
   retention: {
     logRetentionDays: 'Log Retention (days)',

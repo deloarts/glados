@@ -13,6 +13,9 @@ import { getCalculations } from '@/features/tools'
 import { PromiseStatusTag } from '@/shared/promise'
 import type { ProjectPromiseResponse } from '@/shared/promise'
 import { getProjectPromise } from '../api/getProjectPromise'
+import { getProjectTimeAgainstSold } from '../api/getProjectTimeAgainstSold'
+import type { ProjectTimeAgainstSoldResponse } from '../api/getProjectTimeAgainstSold'
+import { formatDuration } from '@/shared/utils/formatDuration'
 import OverviewRelatedRow from '@/shared/components/resource-view/OverviewRelatedRow.vue'
 import OverviewSection from '@/shared/components/resource-view/OverviewSection.vue'
 import UserAvatarPreview from '@/shared/components/user/UserAvatarPreview.vue'
@@ -77,6 +80,58 @@ watch(
   },
   { immediate: true },
 )
+
+// The booked time of the project's completed orders against what was sold,
+// fabrication and inspection apart. Without production planning the rows
+// stay hidden. Saving new budgets keeps the project id, so the budgets are
+// watched as well, and the rows stay up while they are read again.
+const timeAgainstSold = ref<ProjectTimeAgainstSoldResponse | null>(null)
+
+watch(
+  () => [props.project.id, props.project.production_time_budget, props.project.qa_time_budget] as const,
+  async ([id], previous) => {
+    if (previous?.[0] !== id) timeAgainstSold.value = null
+    if (!hostStore.productionPlanningEnabled) return
+    try {
+      const result = await getProjectTimeAgainstSold(id)
+      if (props.project.id === id) timeAgainstSold.value = result
+    } catch {
+      timeAgainstSold.value = null
+    }
+  },
+  { immediate: true },
+)
+
+interface SoldRow {
+  key: 'production' | 'qa'
+  booked: string
+  sold: string | null
+  share: number | null
+}
+
+function hours(minutes: number): string {
+  return t('resources.projects.detail.overview.timeAgainstSold.hours', {
+    value: formatDuration(Math.round(minutes) * 60),
+  })
+}
+
+const showsTimeAgainstSold = computed(
+  () => hostStore.productionPlanningEnabled && timeAgainstSold.value !== null,
+)
+
+const soldRows = computed<SoldRow[]>(() => {
+  const value = timeAgainstSold.value
+  if (!value) return []
+  return [
+    { key: 'production', booked: value.production_minutes, budget: value.production_budget_minutes },
+    { key: 'qa', booked: value.qa_minutes, budget: value.qa_budget_minutes },
+  ].map(({ key, booked, budget }) => ({
+    key: key as SoldRow['key'],
+    booked: hours(booked),
+    sold: budget === null ? null : hours(budget),
+    share: budget ? Math.round((booked / budget) * 100) : null,
+  }))
+})
 
 async function total(request: Promise<{ total: number }>): Promise<number | null> {
   try {
@@ -190,6 +245,35 @@ function shownCount(value: number | null | undefined): string {
           <dd :class="{ empty: !project.required_delivery_date_made }">
             {{ project.required_delivery_date_made ? formatISODate(project.required_delivery_date_made) : getEmptyPlaceholder() }}
           </dd>
+          <template v-if="showsTimeAgainstSold && timeAgainstSold">
+            <template v-for="row in soldRows" :key="row.key">
+              <dt>{{ t(`resources.projects.detail.overview.timeAgainstSold.${row.key}`) }}</dt>
+              <dd class="tag-list" :data-testid="`project-time-against-sold-${row.key}`">
+                <span>{{ row.booked }}</span>
+                <template v-if="row.sold">
+                  <span class="promise-note">{{
+                    t('resources.projects.detail.overview.timeAgainstSold.ofSold', { sold: row.sold })
+                  }}</span>
+                  <Tag
+                    v-if="row.share !== null"
+                    :value="`${row.share} %`"
+                    :severity="row.share > 100 ? 'warn' : 'secondary'"
+                  />
+                </template>
+                <span v-else class="promise-note">{{
+                  t('resources.projects.detail.overview.timeAgainstSold.noBudget')
+                }}</span>
+              </dd>
+            </template>
+            <dt />
+            <dd class="promise-note" data-testid="project-time-against-sold-note">
+              {{
+                t('resources.projects.detail.overview.timeAgainstSold.note', {
+                  count: timeAgainstSold.completed_orders,
+                })
+              }}
+            </dd>
+          </template>
           <template v-if="hostStore.productionPlanningEnabled">
             <dt>{{ t('production.promise.projectHeading') }}</dt>
             <dd :class="{ empty: !promise }" class="tag-list" data-testid="project-promise">
@@ -205,8 +289,9 @@ function shownCount(value: number | null | undefined): string {
               <template v-else>{{ getEmptyPlaceholder() }}</template>
             </dd>
           </template>
-          <dt>{{ t('resources.projects.fields.productionTimeBudget') }}</dt>
-          <dd :class="{ empty: project.production_time_budget === null }">
+          <!-- The booked lines above already name the budget; without them it stands alone. -->
+          <dt v-if="!showsTimeAgainstSold">{{ t('resources.projects.fields.productionTimeBudget') }}</dt>
+          <dd v-if="!showsTimeAgainstSold" :class="{ empty: project.production_time_budget === null }">
             {{
               project.production_time_budget === null
                 ? getEmptyPlaceholder()

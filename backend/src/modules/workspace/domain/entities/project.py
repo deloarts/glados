@@ -46,6 +46,10 @@ class Project(Entity):
     # scheduler something better than a bare 0 before real per-step
     # estimates exist.
     production_time_budget: int | None = None
+    # Minutes of inspection sold to the customer, entered by hand. It is only
+    # compared with the booked inspection time and never apportioned to
+    # steps, so the scheduler keeps dating inspection without an estimate at 0.
+    qa_time_budget: int | None = None
 
     # Project-level default delivery dates used to prefill new demand items
     # of the matching kind (see create_demand_item use cases) and, on

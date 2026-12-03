@@ -40,6 +40,7 @@ from src.modules.fulfillment.domain.value_objects.lot_origin_disposition import 
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
+from src.modules.fulfillment.domain.value_objects.production_status import ComplexityClass
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.fulfillment.domain.value_objects.source_approval_status import SourceApprovalStatus
 from src.modules.platform.adapters.outbound.persistence.mapping_common import changed_by_kwargs
@@ -176,6 +177,9 @@ def position_orm_to_entity(orm: LotPositionOrmModel) -> LotPosition:
         quantity=orm.quantity,
         quantity_completed=orm.quantity_completed,
         note=orm.note,
+        expected_complexity=ComplexityClass(orm.expected_complexity)
+        if orm.expected_complexity
+        else None,
         **creator_kwargs(orm.creator_id, orm.creator),
         **changed_by_kwargs(orm.changed_by_id, orm.changed_by),
         lot_id=orm.lot_id,
@@ -198,6 +202,9 @@ def position_entity_to_dict(position: LotPosition) -> dict[str, Any]:
         "quantity": position.quantity,
         "quantity_completed": position.quantity_completed,
         "note": position.note,
+        "expected_complexity": (
+            position.expected_complexity.value if position.expected_complexity else None
+        ),
         "creator_id": position.creator_id,
         "lot_id": position.lot_id,
         "planned_pickup_date": position.planned_pickup_date,

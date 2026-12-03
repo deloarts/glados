@@ -27,6 +27,7 @@ import {
 } from '../../../utils/lotStatus'
 import ProductionOrderDetailDialog from '../ProductionOrderDetailDialog.vue'
 import LotPositionStepsTable from './LotPositionStepsTable.vue'
+import LotPositionLearning from './LotPositionLearning.vue'
 import LotPositionExternalOrder from './LotPositionExternalOrder.vue'
 import LotProductionOrderRecord from './LotProductionOrderRecord.vue'
 import ReverseCompletionDialog from './ReverseCompletionDialog.vue'
@@ -43,6 +44,7 @@ import type {
   ProductionOrderResponse,
 } from '../../../types/productionOrdersResponse'
 import type { OrderItemResponse, OrderResponse } from '@/features/orders'
+import type { LearnedEstimate } from '../../../learning/types/learnedEstimates'
 import { sortedBySequence } from '../../../utils/sequence'
 
 const props = defineProps<{
@@ -54,6 +56,15 @@ const props = defineProps<{
   events: LotEventResponse[]
   assessmentForOrder: (orderId: number) => ManufacturingAssessmentResponse | null
   filesForOrder: (orderId: number) => ProductionOrderFile[]
+  // The learned estimate of the position and why its expected complexity
+  // cannot be changed, from the execution list that fetches them per lot.
+  learnedEstimate?: LearnedEstimate | null
+  learningOn?: boolean
+  complexityBlocked?: string
+}>()
+
+const emit = defineEmits<{
+  complexityChanged: []
 }>()
 
 const { t, te } = useI18n()
@@ -256,6 +267,15 @@ const productionOrderDetailAssessment = computed(() =>
 
     <div class="position-card-body">
       <LotPositionStepsTable :steps="sortedSteps" :quantity="position.quantity" />
+
+      <LotPositionLearning
+        v-if="isInternal && sortedSteps.length > 0"
+        :position="position"
+        :estimate="learnedEstimate ?? null"
+        :learning-on="learningOn ?? false"
+        :blocked-reason="complexityBlocked ?? ''"
+        @changed="emit('complexityChanged')"
+      />
 
       <LotPositionExternalOrder
         v-if="isExternal"

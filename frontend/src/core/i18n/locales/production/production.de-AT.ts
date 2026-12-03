@@ -1271,6 +1271,35 @@ export default {
       frozen: 'So festgehalten, wie es beim Abschluss des Loses stand.',
     },
   },
+  // Learned estimates and the planner's expected complexity of a position.
+  learning: {
+    label: 'Gelernt',
+    notEnough: 'Noch zu wenige Proben',
+    perPiece: '{minutes} min je Stück',
+    perPieceHeading: 'Gelernt je Stück',
+    samples: '{count} Auftrag | {count} Aufträge',
+    sources: {
+      pdm: 'PDM',
+      glados: 'Glados-Schätzung',
+      budget: 'Budgetanteil',
+      planner: 'Dauer der Planung',
+      none: 'Ist-Minuten',
+    },
+    levels: {
+      item: 'dieses Teil',
+      key: 'gleiche Verfahren und Komplexität',
+      methods: 'gleiche Verfahren',
+      method: 'ein gemeinsames Verfahren',
+      shop: 'ganze Fertigung',
+      anchor: 'noch nichts gelernt',
+    },
+    complexity: {
+      label: 'Erwartete Komplexität',
+      placeholder: 'Nicht eingeschätzt',
+      locked: 'Das Los lässt keine Änderungen an seiner Struktur mehr zu.',
+      saveFailed: 'Die erwartete Komplexität konnte nicht gespeichert werden',
+    },
+  },
   // Messages for the error codes the production routes answer with.
   errors: {
     lotOnHold: 'Das Los ist pausiert. Setz es zuerst fort.',

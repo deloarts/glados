@@ -10,6 +10,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.admin_settings
     AdminPlanningSettingsOrmModel,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import AdminPlanningSettings
+from src.modules.fulfillment.domain.value_objects.learning import LearningMode
 
 
 def to_entity(o: AdminPlanningSettingsOrmModel) -> AdminPlanningSettings:
@@ -24,6 +25,11 @@ def to_entity(o: AdminPlanningSettingsOrmModel) -> AdminPlanningSettings:
         default_material_lead_days=o.default_material_lead_days,
         digest_mail_enabled=o.digest_mail_enabled,
         digest_time=o.digest_time,
+        learning_mode=LearningMode(o.learning_mode),
+        learning_anchor_weight=o.learning_anchor_weight,
+        learning_half_life_days=o.learning_half_life_days,
+        learning_revision_threshold=o.learning_revision_threshold,
+        learning_min_samples=o.learning_min_samples,
     )
 
 
@@ -37,4 +43,9 @@ def to_dict(s: AdminPlanningSettings) -> dict[str, Any]:
         "default_material_lead_days": s.default_material_lead_days,
         "digest_mail_enabled": s.digest_mail_enabled,
         "digest_time": s.digest_time,
+        "learning_mode": s.learning_mode.value,
+        "learning_anchor_weight": s.learning_anchor_weight,
+        "learning_half_life_days": s.learning_half_life_days,
+        "learning_revision_threshold": s.learning_revision_threshold,
+        "learning_min_samples": s.learning_min_samples,
     }

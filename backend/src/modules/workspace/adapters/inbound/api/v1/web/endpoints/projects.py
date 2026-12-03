@@ -73,6 +73,8 @@ class ProjectWebResponse(ProjectResponse):
     the PAT surface also returns, to avoid widening that frozen contract."""
 
     edit_version: int
+    # Minutes of inspection sold, compared with the booked inspection time.
+    qa_time_budget: int | None = None
     actions: list[LifecycleAction] = Field(default_factory=list)
     live_work: ProjectLiveWorkResponse | None = None
 

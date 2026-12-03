@@ -20,6 +20,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_rep
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository import (
     SqlAlchemyShiftRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.learned_estimate_sample_repository import (
+    SqlAlchemyLearnedEstimateSampleRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.machine_calendar_repository import (
     SqlAlchemyMachineCalendarRepository,
 )
@@ -58,6 +61,8 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_
 )
 from src.modules.fulfillment.domain.entities.crew import Crew
 from src.modules.fulfillment.domain.entities.crew import CrewMember
+from src.modules.fulfillment.domain.entities.learned_estimate_sample import LearnedEstimateSample
+from src.modules.fulfillment.domain.entities.learned_estimate_sample import SampleEstimates
 from src.modules.fulfillment.domain.entities.machine_calendar_exception import (
     MachineCalendarException,
 )
@@ -74,6 +79,7 @@ from src.modules.fulfillment.domain.entities.production_plan import ProductionPl
 from src.modules.fulfillment.domain.entities.promise_status import LotPromiseStatus
 from src.modules.fulfillment.domain.entities.promise_status import ProjectPromiseStatus
 from src.modules.fulfillment.domain.entities.shift import Shift
+from src.modules.fulfillment.domain.value_objects.learning import SampleSource
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.machine_downtime_reason import (
     MachineDowntimeReason,
@@ -447,6 +453,47 @@ async def _shifts(g: Graph, r: Any) -> None:
     await r.get_multi(ShiftFilterDto())
     await r.get_list_order()
     await r.next_sort_order()
+
+
+@SCENARIOS.register(SqlAlchemyLearnedEstimateSampleRepository)
+async def _learned_estimate_samples(g: Graph, r: Any) -> None:
+    order = await g.production_order()
+    project = await g.project()
+    item = await g.made_item()
+    repo = SqlAlchemyLearnedEstimateSampleRepository(g.db)
+    await repo.add(
+        LearnedEstimateSample(
+            id=0,
+            production_order_id=order.id,
+            production_order_number=order.production_order_number,
+            project_id=project.id,
+            made_item_id=item.id,
+            part_number=item.part_number,
+            revision=item.revision,
+            method_keys=("f1",),
+            is_inspection=False,
+            expected_complexity=ComplexityClass.NORMAL,
+            assessed_complexity=None,
+            source=SampleSource.INTERVALS,
+            actual_setup_minutes=None,
+            actual_attended_minutes=None,
+            actual_unattended_minutes=None,
+            actual_total_minutes=60.0,
+            pieces=10.0,
+            quantity=10.0,
+            estimates=SampleEstimates(pdm_minutes_per_piece=2.0),
+            completed_at=NOW,
+            created=NOW,
+        )
+    )
+    await g.db.commit()
+    await r.get_active()
+    await r.get_active_by_project_ids([project.id])
+    await r.get_active_by_order_ids([order.id])
+    await r.get_completed_order_ids_without_sample(10)
+    await r.get_sample_ids_of_reopened_orders()
+    await r.get_order_ids_with_newer_assessment()
+    await r.get_manual_order_ids_worked_between(NOW - timedelta(days=1), NOW)
 
 
 @SCENARIOS.register(SqlAlchemyPersonPlanningRepository)

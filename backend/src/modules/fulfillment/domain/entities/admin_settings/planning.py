@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from datetime import time
 
+from src.modules.fulfillment.domain.value_objects.learning import LearningMode
 from src.shared_kernel.domain.entities.base import Entity
 
 # The committed horizon in working days. A week is the default; more than a
@@ -36,6 +37,20 @@ MAX_MATERIAL_LEAD_DAYS = 365
 # When the morning digest of the promises goes out, local to the tenant.
 DEFAULT_DIGEST_TIME = time(6, 0)
 
+# Learned estimates. The anchor weight counts the calibrated estimate of a
+# repeat item like this many orders of its own history; a sample loses half
+# its weight every half-life; another revision's history counts less once
+# its PDM estimate moved by more than the threshold, in percent; and a level
+# of the fallback stands on its own from the minimum number of samples.
+DEFAULT_LEARNING_ANCHOR_WEIGHT = 2
+MAX_LEARNING_ANCHOR_WEIGHT = 50
+DEFAULT_LEARNING_HALF_LIFE_DAYS = 182
+MIN_LEARNING_HALF_LIFE_DAYS = 7
+MAX_LEARNING_HALF_LIFE_DAYS = 3650
+DEFAULT_LEARNING_REVISION_THRESHOLD = 25.0
+DEFAULT_LEARNING_MIN_SAMPLES = 3
+MAX_LEARNING_MIN_SAMPLES = 100
+
 
 @dataclass
 class AdminPlanningSettings(Entity):
@@ -58,3 +73,9 @@ class AdminPlanningSettings(Entity):
     # mailed, while mail is enabled globally.
     digest_mail_enabled: bool = False
     digest_time: time = DEFAULT_DIGEST_TIME
+    # Whether learned estimates are shown; samples are recorded either way.
+    learning_mode: LearningMode = LearningMode.SHOW_ONLY
+    learning_anchor_weight: int = DEFAULT_LEARNING_ANCHOR_WEIGHT
+    learning_half_life_days: int = DEFAULT_LEARNING_HALF_LIFE_DAYS
+    learning_revision_threshold: float = DEFAULT_LEARNING_REVISION_THRESHOLD
+    learning_min_samples: int = DEFAULT_LEARNING_MIN_SAMPLES

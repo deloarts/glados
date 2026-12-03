@@ -101,6 +101,9 @@ from src.modules.fulfillment.application.use_cases.production_lot.lot_steps impo
 from src.modules.fulfillment.application.use_cases.production_lot.lot_steps import DeleteLotStep
 from src.modules.fulfillment.application.use_cases.production_lot.lot_steps import ReorderLotSteps
 from src.modules.fulfillment.application.use_cases.production_lot.lot_steps import UpdateLotStep
+from src.modules.fulfillment.application.use_cases.production_lot.position_complexity import (
+    SetLotPositionComplexity,
+)
 from src.modules.fulfillment.application.use_cases.production_lot.record_lot_position_provision import (
     GetLotPositionProvisions,
 )
@@ -464,6 +467,13 @@ def get_append_lot_position_use_case(
         uow=uow,
         reconciler=reconciler,
     )
+
+
+def get_set_lot_position_complexity_use_case(
+    lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
+) -> SetLotPositionComplexity:
+    return SetLotPositionComplexity(lot_repo, uow=uow)
 
 
 def get_assign_external_position_use_case(

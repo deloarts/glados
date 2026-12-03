@@ -14,12 +14,23 @@ from src.modules.fulfillment.domain.entities.admin_settings.planning import (
 from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     MAX_COMMIT_HORIZON_WORKING_DAYS,
 )
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    MAX_LEARNING_ANCHOR_WEIGHT,
+)
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    MAX_LEARNING_HALF_LIFE_DAYS,
+)
+from src.modules.fulfillment.domain.entities.admin_settings.planning import MAX_LEARNING_MIN_SAMPLES
 from src.modules.fulfillment.domain.entities.admin_settings.planning import MAX_MATERIAL_LEAD_DAYS
 from src.modules.fulfillment.domain.entities.admin_settings.planning import MAX_PLAN_RETENTION_DAYS
 from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     MAX_PROMISE_HYSTERESIS_MINUTES,
 )
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    MIN_LEARNING_HALF_LIFE_DAYS,
+)
 from src.modules.fulfillment.domain.entities.admin_settings.planning import MIN_PLAN_RETENTION_DAYS
+from src.modules.fulfillment.domain.value_objects.learning import LearningMode
 from src.modules.platform.adapters.inbound.api.schemas.base import EntityResponse
 
 
@@ -39,6 +50,13 @@ class UpdatePlanningSettingsRequest(BaseModel):
     default_material_lead_days: int | None = Field(default=None, ge=0, le=MAX_MATERIAL_LEAD_DAYS)
     digest_mail_enabled: bool | None = None
     digest_time: time | None = None
+    learning_mode: LearningMode | None = None
+    learning_anchor_weight: int | None = Field(default=None, ge=0, le=MAX_LEARNING_ANCHOR_WEIGHT)
+    learning_half_life_days: int | None = Field(
+        default=None, ge=MIN_LEARNING_HALF_LIFE_DAYS, le=MAX_LEARNING_HALF_LIFE_DAYS
+    )
+    learning_revision_threshold: float | None = Field(default=None, ge=0, le=100)
+    learning_min_samples: int | None = Field(default=None, ge=1, le=MAX_LEARNING_MIN_SAMPLES)
 
 
 class AdminPlanningSettingsResponse(EntityResponse):
@@ -50,3 +68,8 @@ class AdminPlanningSettingsResponse(EntityResponse):
     default_material_lead_days: int
     digest_mail_enabled: bool
     digest_time: time
+    learning_mode: LearningMode
+    learning_anchor_weight: int
+    learning_half_life_days: int
+    learning_revision_threshold: float
+    learning_min_samples: int

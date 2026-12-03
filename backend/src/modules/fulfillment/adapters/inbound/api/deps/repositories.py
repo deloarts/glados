@@ -23,6 +23,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_rep
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.fulfillment_settings_repository import (
     SqlAlchemyFulfillmentSettingsRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.learned_estimate_sample_repository import (
+    SqlAlchemyLearnedEstimateSampleRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.machine_calendar_repository import (
     SqlAlchemyMachineCalendarRepository,
 )
@@ -109,6 +112,9 @@ from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repo
 )
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import IShiftRepository
+from src.modules.fulfillment.ports.outbound.repositories.learned_estimate_sample_repository import (
+    ILearnedEstimateSampleRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_repository import (
     IMachineCalendarRepository,
 )
@@ -268,4 +274,7 @@ get_crew_repo: Callable[[AsyncSession], ICrewRepository] = repo_factory(SqlAlche
 get_shift_repo: Callable[[AsyncSession], IShiftRepository] = repo_factory(SqlAlchemyShiftRepository)
 get_person_planning_repo: Callable[[AsyncSession], IPersonPlanningRepository] = repo_factory(
     SqlAlchemyPersonPlanningRepository
+)
+get_learned_estimate_sample_repo: Callable[[AsyncSession], ILearnedEstimateSampleRepository] = (
+    repo_factory(SqlAlchemyLearnedEstimateSampleRepository)
 )

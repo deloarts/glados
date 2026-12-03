@@ -31,7 +31,7 @@ import CatalogueItemUsageCard from '../components/CatalogueItemUsageCard.vue'
 import { useCatalogueItemFiles } from '../composables/useCatalogueItemFiles'
 import { useCatalogueItemPrint } from '../composables/useCatalogueItemPrint'
 import { OrderDetailDialog } from '@/features/orders'
-import { MadeItemDemandDetailDialog } from '@/features/production'
+import { MadeItemDemandDetailDialog, MadeItemLearnedEstimates } from '@/features/production'
 import { useLotDetail } from '@/shared/composables/useLotDetail'
 
 import { useShownPicture } from '@/shared/pictures'
@@ -466,6 +466,7 @@ const printMenuItems = computed<MenuItem[]>(() => {
               show-times
               hide-hint
             />
+            <MadeItemLearnedEstimates :item-id="item.id" :processes="item.processes ?? []" />
           </div>
         </Panel>
       </template>

@@ -25,11 +25,12 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - [15 terminals](#15-terminals)
 - [16 contacts](#16-contacts)
 - [17 meetings](#17-meetings)
-- [18 crews and shifts](#18-crews-and-shifts)
   - [17.1 cards, revisions and mentions](#171-cards-revisions-and-mentions)
   - [17.2 todos, follow-ups and notifications](#172-todos-follow-ups-and-notifications)
   - [17.3 files and retention](#173-files-and-retention)
   - [17.4 printing, sending and snapshots](#174-printing-sending-and-snapshots)
+- [18 crews and shifts](#18-crews-and-shifts)
+- [19 learned estimates](#19-learned-estimates)
 
 ## 1 items and part numbers
 
@@ -287,3 +288,11 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A shift's hours follow the rules of a machine calendar, and a plant holiday closes it. Archiving a shift keeps it as the default shift of whoever has it.
 - A day holds one absence per person, the whole day or some minutes.
 - Shares (plannable share, tending load, unattended share) are percentages from 0 to 100.
+
+## 19 learned estimates
+
+- A sample is one completed production order with its key, its actual time and every estimate it had at completion. An order has at most one active sample.
+- An estimate source is where an estimate came from: PDM (the made item's process), Glados (a lot step changed away from PDM), the budget share (the project's sold production time spread over its steps), the planner's typed duration, or none.
+- A calibration is the learned ratio of actual to estimated minutes for one source and key. The anchor weight says how many orders of its own a repeat item needs before its own history counts as much as the calibration.
+- The expected complexity is the planner's judgement of a lot position before production; the assessed complexity is the operator's after it.
+- The QA time budget is the inspection time sold for a project. It is compared with the booked inspection time and never planned with.
