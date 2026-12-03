@@ -82,8 +82,9 @@ __screenshots__/
 # Docker bind-mount data (dev)
 .volumes/
 
-# Vitest blob reports of the sharded coverage run (npm run test:coverage:shard).
-.vitest-reports/
+# Vitest's working folder, which holds the blob reports of the sharded coverage
+# run (npm run test:coverage:shard) in .vitest/blob.
+.vitest/
 
 # Playwright screenshot test output (npm run test:visual); the baselines are committed.
 frontend/test-results/

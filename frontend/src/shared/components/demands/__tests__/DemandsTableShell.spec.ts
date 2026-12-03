@@ -182,7 +182,7 @@ describe('DemandsTableShell', () => {
 
     await wrapper.find('tbody tr').trigger('click')
 
-    const events = wrapper.emitted('row-click') as [{ data: Row }][]
+    const events = wrapper.emitted('row-click')!
     expect(events).toHaveLength(1)
     expect(events[0]![0].data).toEqual(row)
     wrapper.unmount()
