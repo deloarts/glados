@@ -153,8 +153,6 @@ class ProjectNumberPatternError(InvalidInputError):
 class ProjectProductRequiredError(InvalidInputError):
     """A project was saved without a product while headless projects are disabled."""
 
-    pass
-
 
 # ── Attached files ────────────────────────────────────────────────────
 

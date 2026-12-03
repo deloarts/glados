@@ -2,12 +2,6 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Start DB services",
-      "type": "shell",
-      "command": "docker compose -f ${workspaceFolder}/../docker-compose.dev.yml up postgres redis -d",
-      "problemMatcher": []
-    },
-    {
       "label": "release: start",
       "type": "shell",
       "command": "bash ${workspaceFolder}/../scripts/release_start.sh ${input:releaseVersion}",

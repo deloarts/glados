@@ -6,10 +6,7 @@
             "type": "npm",
             "script": "dev",
             "isBackground": true,
-            "problemMatcher": [],
-            "runOptions": {
-                "runOn": "folderOpen"
-            }
+            "problemMatcher": []
         }
     ]
 }

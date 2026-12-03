@@ -84,8 +84,6 @@ class DemandItemHasAllocationsError(ConflictError):
     """A demand that still holds allocations cannot be deleted; it is
     canceled instead, which releases them."""
 
-    pass
-
 
 class DemandItemInvalidStatusTransitionError(InvalidInputError):
     pass
@@ -241,8 +239,6 @@ class OrderItemLineTypeMismatchError(InvalidInputError):
     virtual_name on anything but a VIRTUAL line, or a bought-item
     substitution on a line whose identity comes from another catalogue."""
 
-    pass
-
 
 class InvalidDeliveryQuantityError(InvalidInputError):
     pass
@@ -258,8 +254,6 @@ class DeliveryRejectionInvalidError(InvalidInputError):
     """Raised when a delivery rejects pieces without a reason and outcome,
     or when the accepted-plus-rejected total for the call would exceed
     what the line still has remaining."""
-
-    pass
 
 
 class OrderItemQuantityBelowDeliveredError(InvalidInputError):
@@ -388,15 +382,11 @@ class LotDemandMadeItemMismatchError(ConflictError):
     """A lot was to cover a demand for another made item than the one it
     builds."""
 
-    pass
-
 
 class LotAlterationSourceConflictError(InvalidInputError):
     """A lot's source_made_item_id is a single scalar: raised when its
     demand_allocations mix alteration and non-alteration demands, or
     alteration demands that name different made items to rework."""
-
-    pass
 
 
 class LotPositionAlreadyAssignedError(ConflictError):
@@ -408,8 +398,6 @@ class LotPositionInUseError(ConflictError):
     normally reject this earlier; this turns any gap into a 409 instead of
     an IntegrityError."""
 
-    pass
-
 
 class LotPositionNotAssignableError(ConflictError):
     pass
@@ -418,8 +406,6 @@ class LotPositionNotAssignableError(ConflictError):
 class LotPositionQuantityExceedsRemainingError(InvalidInputError):
     """An assign call requests more than the position's uncommitted
     remainder."""
-
-    pass
 
 
 class LotPositionProvisionOverflowError(InvalidInputError):
@@ -441,8 +427,6 @@ class LotHasPlacedDemandError(ConflictError):
     demanded from the new source. Allowed, but the caller must confirm
     first."""
 
-    pass
-
 
 class LotHasNoMaterialSourceError(InvalidInputError):
     pass
@@ -452,42 +436,30 @@ class LotOnHoldError(ConflictError):
     """Work on a lot that is on hold: a completion, a scrap or the reversal
     of a completion waits until the lot is resumed."""
 
-    pass
-
 
 class LotNotScrappableError(ConflictError):
     """Scrap targets a terminal lot, or a position without internal work;
     an EXTERNAL position's pieces belong to the supplier."""
-
-    pass
 
 
 class ScrapQuantityExceedsAvailableError(InvalidInputError):
     """Raised when a scrap quantity exceeds lot_rules.scrap_capacity for
     the targeted position."""
 
-    pass
-
 
 class ProductionOrderSelectionRequiredError(InvalidInputError):
     """The position has zero or several open production orders and the
     caller did not name one."""
-
-    pass
 
 
 class SourceApprovalNotPendingError(ConflictError):
     """There is no source approval to decide. Approve also accepts a
     rejected lot, so an approver can override a rejection."""
 
-    pass
-
 
 class SourceItemApprovalRequiredError(ConflictError):
     """A source item demand was requested while the lot's source approval
     is pending or rejected."""
-
-    pass
 
 
 # ── Production orders and operators ───────────────────────────────────
@@ -555,8 +527,6 @@ class ProductionOrderReorderInvalidError(InvalidInputError):
     """A queue-reorder request is malformed (e.g. duplicate ids in the
     ordered list, which would assign a queue_sequence non-uniquely)."""
 
-    pass
-
 
 class OperatorSelectionRequiredError(InvalidInputError):
     pass
@@ -604,8 +574,6 @@ class NoWorkingTimeError(InvalidScheduleCalendarError):
     """A calendar has no working time left to place work in, such as a week
     of zero hours or a downtime over the whole search bound. The forward
     walk leaves that machine's queue undated instead of failing."""
-
-    pass
 
 
 class MachineDowntimeNotFoundError(NotFoundError):

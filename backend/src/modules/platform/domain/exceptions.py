@@ -182,8 +182,6 @@ class TOTPChallengeInvalidError(AuthenticationError):
     must start over from the credentials form. InvalidTOTPCodeError instead
     means the challenge is still live and only needs a retry."""
 
-    pass
-
 
 # ── Login methods and directory authentication ────────────────────────
 
@@ -532,8 +530,6 @@ class ConcurrentModificationError(ConflictError):
 class NumberingConflictError(ConflictError):
     """A concurrent creation took the derived lot or production order
     number first. Benign and retryable (see retry_on_conflict.py)."""
-
-    pass
 
 
 # ── Idempotency keys ──────────────────────────────────────────────────

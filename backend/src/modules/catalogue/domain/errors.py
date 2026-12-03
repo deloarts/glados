@@ -106,8 +106,6 @@ class FabricationMethodAssemblyDefaultConflictError(ConflictError):
     same moment. The use cases move the flag before saving, so this only
     turns a concurrent write into a 409 instead of an IntegrityError."""
 
-    pass
-
 
 # ── Inspection methods ────────────────────────────────────────────────
 

@@ -26,14 +26,14 @@ The AD forest is named after the public domain (`corp.example`), as Microsoft re
 
 The directory is large and multi-site: dozens of domain controllers across many sites, named per site (`<site>-dc-NN`). Every controller advertises LDAP (389), LDAPS (636), Kerberos (88) and global-catalog (3268) service records.
 
-Glados binds against one configured domain controller over LDAPS (636) with a direct simple bind, without a service account and without searching the directory for the user (see the [LDAP notes](/docs/OPERATIONS.md#55-ldap-certificate-verification)). Because the controller is configured rather than located through DNS, pick one that is reachable from, and close to, the deployment's site. The `ldap_timeout_seconds` setting bounds the bind, so an unreachable controller fails quickly instead of holding one of the worker's offload threads on every login (ldap3 is blocking and runs off the event loop).
+Glados binds against one configured domain controller over LDAPS (636) with a direct simple bind, without a service account and without searching the directory for the user (see the [LDAP notes](OPERATIONS.md#55-ldap-certificate-verification)). Because the controller is configured rather than located through DNS, pick one that is reachable from, and close to, the deployment's site. The `ldap_timeout_seconds` setting bounds the bind, so an unreachable controller fails quickly instead of holding one of the worker's offload threads on every login (ldap3 is blocking and runs off the event loop).
 
 ## 3 mail
 
 Outbound mail for the domain runs through Microsoft 365 (Exchange Online): the public MX record points at `*.mail.protection.outlook.com`, autodiscover points at Outlook, and SPF authorises the Microsoft 365 include alongside the corporate egress addresses. The application's SMTP relay is therefore one of two options.
 
 - **Microsoft 365 directly** needs an authenticated submission mailbox or an approved connector with the sending address allow-listed at the tenant. It presents a publicly trusted certificate, so `verify_certificate` stays on.
-- **An internal relay** may present a certificate from the internal CA ([section 4](#4-certificates)). The application's trust store must then include the internal root, or `verify_certificate` must be turned off as the documented opt-out ([OPERATIONS.md §5.4](/docs/OPERATIONS.md#54-smtp-certificate-verification)).
+- **An internal relay** may present a certificate from the internal CA ([section 4](#4-certificates)). The application's trust store must then include the internal root, or `verify_certificate` must be turned off as the documented opt-out ([OPERATIONS.md §5.4](OPERATIONS.md#54-smtp-certificate-verification)).
 
 Confirm the chosen relay with *Admin Settings → Mail → Test connection* before enabling it for live mail.
 
@@ -44,13 +44,13 @@ IT issues certificates centrally from two distinct trust domains.
 - The **internal CA** is an enterprise certificate authority. Domain-joined machines trust its certificates automatically, while non-domain hosts and external browsers do not unless the internal root is added to their trust store. It suits internal-only names such as LDAPS endpoints and an internal SMTP relay.
 - A **publicly trusted certificate** is required for any internet-facing name, such as the application's own HTTPS hostname, which external browsers must trust without the internal root.
 
-When IT provides a certificate, confirm which trust domain issued it and which names it covers, then install it at the reverse proxy as described in [INSTALLATION.md §6](/docs/INSTALLATION.md#6-ssl-termination). The application itself does not terminate TLS.
+When IT provides a certificate, confirm which trust domain issued it and which names it covers, then install it at the reverse proxy as described in [INSTALLATION.md §6](INSTALLATION.md#6-ssl-termination). The application itself does not terminate TLS.
 
 ## 5 network egress and exposure
 
 Outbound internet traffic leaves through a central corporate firewall with a small set of static public addresses, the same ones SPF authorises for mail. Every outbound request of the application (webhook deliveries, Microsoft 365 submission) comes from that address set, which matters where a destination allow-lists by source IP.
 
-By default there is no inbound path from the internet to a host on the network. Exposing Glados externally is a separate, deliberate step, such as a reverse proxy in a DMZ, a firewall exception or a Cloudflare Tunnel ([INSTALLATION.md §6.8](/docs/INSTALLATION.md#68-alternative-cloudflare-tunnel)), and is independent of the internal DNS and directory reachability above.
+By default there is no inbound path from the internet to a host on the network. Exposing Glados externally is a separate, deliberate step, such as a reverse proxy in a DMZ, a firewall exception or a Cloudflare Tunnel ([INSTALLATION.md §6.8](INSTALLATION.md#68-alternative-cloudflare-tunnel)), and is independent of the internal DNS and directory reachability above.
 
 ## 6 deployment constraints
 
