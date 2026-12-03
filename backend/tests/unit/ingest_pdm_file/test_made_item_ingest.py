@@ -143,7 +143,7 @@ class TestMadeCreate:
         def _raise(*_args, **_kwargs):
             raise RuntimeError("snapshot upsert exploded")
 
-        monkeypatch.setattr(rig.snapshot_repo, "upsert_many", _raise)
+        monkeypatch.setattr(type(rig.snapshot_repo), "upsert_many", _raise)
 
         with pytest.raises(RuntimeError, match="snapshot upsert exploded"):
             await rig.use_case.execute(payload)
@@ -220,7 +220,7 @@ class TestMadeRevise:
         def _raise(*_args, **_kwargs):
             raise RuntimeError("snapshot upsert exploded")
 
-        monkeypatch.setattr(rig.snapshot_repo, "upsert_many", _raise)
+        monkeypatch.setattr(type(rig.snapshot_repo), "upsert_many", _raise)
 
         with pytest.raises(RuntimeError, match="snapshot upsert exploded"):
             await rig.use_case.execute(payload)
