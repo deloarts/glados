@@ -296,3 +296,11 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A calibration is the learned ratio of actual to estimated minutes for one source and key. The anchor weight says how many orders of its own a repeat item needs before its own history counts as much as the calibration.
 - The expected complexity is the planner's judgement of a lot position before production; the assessed complexity is the operator's after it.
 - The QA time budget is the inspection time sold for a project. It is compared with the booked inspection time and never planned with.
+
+## 20 the constructive engine
+
+- The constructive engine is the second scheduler. It dates a snapshot of the walk's inputs in one pass with the walk's own rules and dates nothing in the shop yet.
+- A snapshot is one run's input: the queues, calendars and pool members the walk reads, and the moment treated as now.
+- A shadow run dates one snapshot with both schedulers and records how they compare. It never writes to the orders.
+- The scheduler mode says which scheduler dates the orders: current, or current with the shadow comparison. The experimental mode, where the engine dates them, is not offered yet.
+

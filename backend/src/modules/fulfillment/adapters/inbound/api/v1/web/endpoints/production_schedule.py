@@ -5,15 +5,26 @@ auto-planner trigger, and its live-progress SSE sibling.
 import asyncio
 import dataclasses
 import json
+from collections.abc import Callable
 
 import redis
 from fastapi import Depends
 from fastapi.routing import APIRouter
+from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_auto_plan_use_case
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    build_record_shadow_comparison,
+)
 from src.modules.fulfillment.adapters.inbound.api.deps.production import get_auto_plan_use_case
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    get_record_shadow_comparison_use_case,
+)
 from src.modules.fulfillment.adapters.inbound.api.deps.production import get_schedule_board_use_case
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    get_shadow_comparison_use_case,
+)
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
     AutoPlanRequest,
 )
@@ -32,10 +43,20 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_sc
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
     ScheduleBoardResponse,
 )
+from src.modules.fulfillment.adapters.inbound.api.schemas.shadow_comparison_schema import (
+    ShadowComparisonResponse,
+)
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanCommand
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgress
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import ScheduleBoardResult
+from src.modules.fulfillment.application.dto.shadow_comparison_dto import ShadowComparisonResult
+from src.modules.fulfillment.application.use_cases.production_plan.get_shadow_comparison import (
+    GetShadowComparison,
+)
+from src.modules.fulfillment.application.use_cases.production_plan.record_shadow_comparison import (
+    RecordShadowComparison,
+)
 from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan import AutoPlan
 from src.modules.fulfillment.application.use_cases.production_schedule.get_schedule_board import (
     GetScheduleBoard,
@@ -89,12 +110,46 @@ async def auto_plan(
     body: AutoPlanRequest,
     actor: User = Depends(get_current_active_user),
     use_case: AutoPlan = Depends(get_auto_plan_use_case),
+    shadow: RecordShadowComparison = Depends(get_record_shadow_comparison_use_case),
 ) -> AutoPlanResult:
     """Proposes (and applies) a priority/EDD-driven placement for every
     eligible unpinned QUEUED order; pinned/IN_PROGRESS orders are never
     touched. Returns a before/after diff."""
     cmd = AutoPlanCommand(**body.model_dump())
-    return await use_case.execute(actor=actor, cmd=cmd)
+    result = await use_case.execute(actor=actor, cmd=cmd)
+    await _shadow_after_auto_plan(shadow)
+    return result
+
+
+async def _shadow_after_auto_plan(shadow: RecordShadowComparison) -> None:
+    """The shadow run after an Auto-Plan run, while the scheduler mode is
+    shadow. The Auto-Plan run has committed already, so a failure here is
+    logged and never fails it."""
+    try:
+        await shadow.execute("auto_plan")
+    except Exception:
+        log.exception("The shadow run after Auto-Plan failed.")
+
+
+async def _auto_plan_then_shadow(
+    db: AsyncSession,
+    actor: User,
+    cmd: AutoPlanCommand,
+    progress: Callable[[AutoPlanProgress], None],
+) -> AutoPlanResult:
+    result = await build_auto_plan_use_case(db).execute(actor=actor, cmd=cmd, progress=progress)
+    await _shadow_after_auto_plan(build_record_shadow_comparison(db))
+    return result
+
+
+@router.get("/shadow-comparison", response_model=ShadowComparisonResponse)
+async def read_shadow_comparison(
+    _: User = Depends(get_current_active_user),
+    use_case: GetShadowComparison = Depends(get_shadow_comparison_use_case),
+) -> ShadowComparisonResult:
+    """The latest shadow run of the constructive engine beside the walk, and
+    the scheduler mode."""
+    return await use_case.execute()
 
 
 # Strong references to every in-flight stream run. The event loop only
@@ -124,9 +179,7 @@ async def auto_plan_stream(
 
     run: StreamedRun[AutoPlanProgress] = StreamedRun(
         label="Auto-plan",
-        execute=lambda db, progress: build_auto_plan_use_case(db).execute(
-            actor=actor, cmd=cmd, progress=progress
-        ),
+        execute=lambda db, progress: _auto_plan_then_shadow(db, actor, cmd, progress),
         # The same shape as the plain /auto-plan response.
         response_model=AutoPlanResponse,
         snapshot=lambda handle, event: update_snapshot(

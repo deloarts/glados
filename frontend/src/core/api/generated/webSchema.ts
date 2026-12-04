@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-01T11:21:59.101Z
+ * Generated: 2026-12-03T14:55:06.807Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -8965,6 +8965,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/production-schedule/shadow-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Shadow Comparison
+         * @description The latest shadow run of the constructive engine beside the walk, and
+         *     the scheduler mode.
+         */
+        get: operations["read_shadow_comparison_api_v1_web_production_schedule_shadow_comparison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/production-wip/": {
         parameters: {
             query?: never;
@@ -12971,6 +12992,8 @@ export interface components {
              * Format: time
              */
             digest_time: string;
+            /** Engine Time Budget Seconds */
+            engine_time_budget_seconds: number;
             /** Id */
             id: number;
             /** Learning Anchor Weight */
@@ -12991,6 +13014,7 @@ export interface components {
              * Format: uuid
              */
             public_id: string;
+            scheduler_mode: components["schemas"]["SchedulerMode"];
         };
         /** AdminProductionSettingsResponse */
         AdminProductionSettingsResponse: {
@@ -28423,6 +28447,16 @@ export interface components {
          * @enum {string}
          */
         ScheduleConflictReason: "no_machine_assigned" | "capability_mismatch" | "uncategorized_step" | "position_not_fully_queued" | "waiting_on_predecessor" | "waiting_on_material" | "estimate_from_time_budget" | "missing_time_estimate" | "past_target_date" | "external_date_before_predecessor" | "machine_down" | "no_working_time" | "window_overlap" | "window_before_predecessor" | "chain_cycle";
+        /**
+         * SchedulerMode
+         * @description Which scheduler dates the orders, and which one dated a recorded plan.
+         *     CURRENT is the forward walk with Auto-Plan. SHADOW keeps the walk and
+         *     also runs the constructive engine beside it, nightly and after each
+         *     Auto-Plan run, without writing its dates. EXPERIMENTAL lets the engine
+         *     date the orders; it is not offered yet.
+         * @enum {string}
+         */
+        SchedulerMode: "current" | "shadow" | "experimental";
         /** ScrapByReasonRowResult */
         ScrapByReasonRowResult: {
             /** Quantity */
@@ -29045,6 +29079,96 @@ export interface components {
         /** SetLotPositionComplexityRequest */
         SetLotPositionComplexityRequest: {
             expected_complexity?: components["schemas"]["ComplexityClass"] | null;
+        };
+        /** ShadowComparisonResponse */
+        ShadowComparisonResponse: {
+            latest: components["schemas"]["ShadowRunResponse"] | null;
+            mode: components["schemas"]["SchedulerMode"];
+        };
+        /** ShadowDifferenceResponse */
+        ShadowDifferenceResponse: {
+            /** Dated Only In Candidate */
+            dated_only_in_candidate: number;
+            /** Dated Only In Reference */
+            dated_only_in_reference: number;
+            /** Largest Shift Minutes */
+            largest_shift_minutes: number;
+            /** Lots Finishing Earlier */
+            lots_finishing_earlier: number;
+            /** Lots Finishing Later */
+            lots_finishing_later: number;
+            /** Mean Shift Minutes */
+            mean_shift_minutes: number;
+            /** Moved */
+            moved: number;
+            /** Orders */
+            orders: number;
+            /** Started Earlier */
+            started_earlier: number;
+            /** Started Later */
+            started_later: number;
+        };
+        /** ShadowFailureResponse */
+        ShadowFailureResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deadlock" | "time_budget" | "error";
+            /** Order Ids */
+            order_ids: number[];
+        };
+        /** ShadowRunResponse */
+        ShadowRunResponse: {
+            comparison: components["schemas"]["ShadowDifferenceResponse"] | null;
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            engine: components["schemas"]["ShadowScoreResponse"] | null;
+            /** Engine Version */
+            engine_version: string;
+            failure: components["schemas"]["ShadowFailureResponse"] | null;
+            /** Orders */
+            orders: number;
+            /** Run Time Ms */
+            run_time_ms: number;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "nightly" | "auto_plan";
+            /** Violations */
+            violations: components["schemas"]["ShadowViolationResponse"][];
+            walk: components["schemas"]["ShadowScoreResponse"];
+        };
+        /** ShadowScoreResponse */
+        ShadowScoreResponse: {
+            /** Late Lot Days */
+            late_lot_days: number;
+            /** Late Orders */
+            late_orders: number;
+            /** Overlaps */
+            overlaps: number;
+            /** Undated Orders */
+            undated_orders: number;
+            /** Violations */
+            violations: number;
+        };
+        /** ShadowViolationResponse */
+        ShadowViolationResponse: {
+            /** Order Id */
+            order_id: number;
+            /** Other Order Id */
+            other_order_id: number | null;
+            /** Rule */
+            rule: string;
+            /**
+             * Scheduler
+             * @enum {string}
+             */
+            scheduler: "walk" | "engine";
         };
         /** ShiftResponse */
         ShiftResponse: {
@@ -31701,6 +31825,8 @@ export interface components {
             digest_mail_enabled?: boolean | null;
             /** Digest Time */
             digest_time?: string | null;
+            /** Engine Time Budget Seconds */
+            engine_time_budget_seconds?: number | null;
             /** Learning Anchor Weight */
             learning_anchor_weight?: number | null;
             /** Learning Half Life Days */
@@ -31714,6 +31840,8 @@ export interface components {
             plan_retention_days?: number | null;
             /** Promise Hysteresis Minutes */
             promise_hysteresis_minutes?: number | null;
+            /** Scheduler Mode */
+            scheduler_mode?: ("current" | "shadow") | null;
         };
         /** UpdateProductionOrderRequest */
         UpdateProductionOrderRequest: {
@@ -51414,6 +51542,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_shadow_comparison_api_v1_web_production_schedule_shadow_comparison_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShadowComparisonResponse"];
                 };
             };
         };

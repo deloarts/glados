@@ -235,6 +235,7 @@ async def _plans(g: Graph, r: Any) -> None:
     await g.db.commit()
     await r.get_by_day(PlanKind.BASELINE, TODAY)
     await r.exists_for(PlanKind.BASELINE, TODAY)
+    await r.get_latest(PlanKind.BASELINE)
 
 
 @SCENARIOS.register(SqlAlchemyProductionMachineRepository)

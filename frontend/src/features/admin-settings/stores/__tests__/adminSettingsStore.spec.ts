@@ -552,6 +552,8 @@ function makePlanningSettings(overrides: Partial<AdminPlanningSettings> = {}): A
     learning_half_life_days: 182,
     learning_revision_threshold: 25,
     learning_min_samples: 3,
+    scheduler_mode: 'current',
+    engine_time_budget_seconds: 10,
     ...overrides,
   }
 }

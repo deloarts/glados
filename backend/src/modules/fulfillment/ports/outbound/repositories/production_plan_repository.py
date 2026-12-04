@@ -25,6 +25,11 @@ class IProductionPlanRepository(Protocol):
 
     async def exists_for(self, kind: PlanKind, plan_day: date) -> bool: ...
 
+    async def get_latest(self, kind: PlanKind) -> ProductionPlan | None:
+        """The latest plan of `kind` without its rows and without its stored
+        snapshot, or None."""
+        ...
+
     async def delete_before(self, plan_day: date) -> int:
         """Deletes every plan of a day before `plan_day` with its rows and
         returns how many plans it deleted."""

@@ -806,6 +806,14 @@ export default {
     learningMinSamples: 'Mindestanzahl Stichproben',
     learningMinSamplesHint:
       'Eine Methode oder Methodenfolge braucht so viele Stichproben, bevor ihr eigener Wert statt eines gröberen verwendet wird.',
+    schedulerMode: 'Planer',
+    schedulerModeHint:
+      'Schattenvergleich behält den aktuellen Planer und plant dieselben Aufträge zusätzlich mit der neuen Engine, jede Nacht und nach jedem Auto-Plan-Lauf. Die Termine der Engine werden nie gespeichert; die Produktions-KPIs vergleichen beide.',
+    schedulerModeCurrent: 'Aktuell',
+    schedulerModeShadow: 'Schattenvergleich',
+    engineTimeBudgetSeconds: 'Zeitbudget der Engine',
+    engineTimeBudgetHint:
+      'Wie lange ein Lauf der neuen Engine dauern darf. Ein längerer Lauf wird als fehlgeschlagen erfasst, und die aktuellen Termine bleiben.',
   },
   retention: {
     logRetentionDays: 'Protokoll-Aufbewahrung (Tage)',

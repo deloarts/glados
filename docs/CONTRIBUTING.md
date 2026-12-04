@@ -395,4 +395,6 @@ People are planned as minutes, not as a minute-by-minute roster. Crews are teams
 
 Learning shows how far the estimates are off and never plans with what it learns. Every completed order becomes a sample with its actual time, from the operator's assessment or else from the booked work, and with every estimate it had: the PDM estimate, a planner's change to the step, the share of the sold time budget and a typed duration. For each of these sources learning computes a correction by the order's methods and expected complexity, falling back to coarser groups while samples are few, and a repeat part fades towards its own history. The lot, the order and the made item show the learned value with the source it came from, the KPI tab shows how accurate each source has been, and a project sets its booked time against the production and QA time that was sold.
 
+A second scheduler, the constructive engine, dates the same inputs as the walk in one pass and is held to the walk's results by tests. It dates nothing yet: in the shadow mode of the Planning settings it runs beside the walk every night and after each Auto-Plan run, and the KPI tab compares the two without either result reaching the orders.
+
 Full rules: [reference/scheduling.md](reference/scheduling.md).

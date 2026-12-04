@@ -87,6 +87,9 @@ from src.modules.fulfillment.adapters.inbound.api.deps.learning import (
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_purge_expired_plans
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_record_plan_baseline
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    build_record_shadow_comparison,
+)
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_schedule_walk
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_send_promise_digest
 from src.modules.fulfillment.adapters.outbound.external.schedules.schedule_tick import TICK_SECONDS
@@ -449,17 +452,29 @@ async def _walk_schedule() -> None:
 
 async def _record_plan_baseline() -> None:
     """The plan baseline job: one worker records the day's baseline once and
-    purges the expired plans; the others find the lock held and skip. A
-    failure is logged and the next run tries again."""
+    purges the expired plans; the others find the lock held and skip. The
+    run that records the baseline also records the night's shadow run while
+    the scheduler mode is shadow, and a failure of that run is logged on its
+    own. A failure is logged and the next run tries again."""
     try:
         async with advisory_lock(engine, AdvisoryLockKey.PLAN_BASELINE) as locked:
             if not locked:
                 return
             async with SessionLocal() as db:
-                await build_record_plan_baseline(db).execute()
+                baseline = await build_record_plan_baseline(db).execute()
                 await build_purge_expired_plans(db).execute()
+            if baseline is not None:
+                await _record_nightly_shadow_run()
     except Exception:
         log.exception("Plan baseline job failed.")
+
+
+async def _record_nightly_shadow_run() -> None:
+    try:
+        async with SessionLocal() as db:
+            await build_record_shadow_comparison(db).execute("nightly")
+    except Exception:
+        log.exception("The nightly shadow run failed.")
 
 
 async def _send_promise_digest() -> None:

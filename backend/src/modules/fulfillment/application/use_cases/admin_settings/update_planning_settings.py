@@ -16,6 +16,10 @@ from src.modules.fulfillment.application.dto.admin_settings_dto.planning import 
 from src.modules.fulfillment.application.mappers.admin_settings_mapper.planning import (
     PlanningSettingsMapper,
 )
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    SELECTABLE_SCHEDULER_MODES,
+)
+from src.modules.fulfillment.domain.errors import SchedulerModeNotOfferedError
 from src.modules.fulfillment.ports.outbound.fulfillment_settings_repository import (
     IFulfillmentSettingsRepository,
 )
@@ -36,6 +40,10 @@ class UpdatePlanningSettings:
     ) -> AdminPlanningSettingsResult:
         SettingsRules.assert_can_write(actor)
 
+        if cmd.scheduler_mode is not None and cmd.scheduler_mode not in SELECTABLE_SCHEDULER_MODES:
+            raise SchedulerModeNotOfferedError(
+                f"The scheduler mode {cmd.scheduler_mode.value} cannot be chosen yet."
+            )
         current = await self._repo.get_planning()
         changes = cmd.model_dump(exclude_none=True)
         settings = replace(current, **changes)

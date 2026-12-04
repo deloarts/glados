@@ -40,6 +40,8 @@ function makePlanningSettings(
     learning_half_life_days: 182,
     learning_revision_threshold: 25,
     learning_min_samples: 3,
+    scheduler_mode: 'current',
+    engine_time_budget_seconds: 10,
     ...overrides,
   }
 }
@@ -112,6 +114,8 @@ describe('AdminSettingsTabPlanning', () => {
       learning_half_life_days: 182,
       learning_revision_threshold: 25,
       learning_min_samples: 3,
+      scheduler_mode: 'current',
+      engine_time_budget_seconds: 10,
     })
 
     wrapper.unmount()
@@ -142,6 +146,36 @@ describe('AdminSettingsTabPlanning', () => {
         learning_anchor_weight: 4,
         learning_min_samples: 5,
       }),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('offers the current scheduler and the shadow comparison, and sends both settings', async () => {
+    putMock.mockResolvedValue({ data: makePlanningSettings() })
+    const wrapper = await mountTab(['write:settings'], makePlanningSettings())
+    const label = i18n.global.t('adminSettings.planning.schedulerMode') as string
+    const mode = wrapper
+      .findAll('.field-row')
+      .find((r) => r.find('label').exists() && r.find('label').text().startsWith(label))!
+      .findComponent({ name: 'Select' })
+
+    expect(mode.props('modelValue')).toBe('current')
+    expect(mode.props('options').map((o: { value: string }) => o.value)).toEqual([
+      'current',
+      'shadow',
+    ])
+    await mode.vm.$emit('update:modelValue', 'shadow')
+    await input(wrapper, 'adminSettings.planning.engineTimeBudgetSeconds').vm.$emit(
+      'update:modelValue',
+      30,
+    )
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(putMock).toHaveBeenCalledWith(
+      '/admin/settings/planning',
+      expect.objectContaining({ scheduler_mode: 'shadow', engine_time_budget_seconds: 30 }),
     )
 
     wrapper.unmount()

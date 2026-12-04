@@ -791,6 +791,14 @@ export default {
     learningMinSamples: 'Minimum Samples',
     learningMinSamplesHint:
       'A method or a method sequence needs this many samples before its own value is used instead of a coarser one.',
+    schedulerMode: 'Scheduler',
+    schedulerModeHint:
+      'Shadow comparison keeps the current scheduler and also dates the same orders with the new engine, every night and after each Auto-Plan run. Its dates are never saved; the Production KPIs compare the two.',
+    schedulerModeCurrent: 'Current',
+    schedulerModeShadow: 'Shadow Comparison',
+    engineTimeBudgetSeconds: 'Engine Time Budget',
+    engineTimeBudgetHint:
+      'How long one run of the new engine may take. A run that takes longer is recorded as failed, and the current dates stand.',
   },
   retention: {
     logRetentionDays: 'Log Retention (days)',
