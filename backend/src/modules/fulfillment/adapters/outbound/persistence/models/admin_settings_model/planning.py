@@ -22,6 +22,9 @@ from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     DEFAULT_COMMIT_HORIZON_WORKING_DAYS,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    DEFAULT_ENGINE_TIME_BUDGET_SECONDS,
+)
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     DEFAULT_LEARNING_ANCHOR_WEIGHT,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import (
@@ -89,4 +92,9 @@ class AdminPlanningSettingsOrmModel(Base):
     )
     learning_min_samples: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=str(DEFAULT_LEARNING_MIN_SAMPLES)
+    )
+    # SchedulerMode
+    scheduler_mode: Mapped[str] = mapped_column(String, nullable=False, server_default="current")
+    engine_time_budget_seconds: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=str(DEFAULT_ENGINE_TIME_BUDGET_SECONDS)
     )

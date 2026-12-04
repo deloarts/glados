@@ -662,3 +662,8 @@ class InvalidCrewMemberError(InvalidInputError):
 
 class InvalidPlanningValueError(InvalidInputError):
     """A share outside 0 to 100 percent, or minutes outside a day."""
+
+
+class SchedulerModeNotOfferedError(InvalidInputError):
+    """The scheduler mode cannot be chosen yet: the experimental engine dates
+    nothing on its own until its plan mode and its commitments exist."""

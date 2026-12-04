@@ -220,11 +220,17 @@ from src.modules.fulfillment.application.use_cases.production_order.update_produ
 from src.modules.fulfillment.application.use_cases.production_order.upload_production_order_file import (
     UploadProductionOrderFile,
 )
+from src.modules.fulfillment.application.use_cases.production_plan.get_shadow_comparison import (
+    GetShadowComparison,
+)
 from src.modules.fulfillment.application.use_cases.production_plan.purge_expired_plans import (
     PurgeExpiredPlans,
 )
 from src.modules.fulfillment.application.use_cases.production_plan.record_plan_baseline import (
     RecordPlanBaseline,
+)
+from src.modules.fulfillment.application.use_cases.production_plan.record_shadow_comparison import (
+    RecordShadowComparison,
 )
 from src.modules.fulfillment.application.use_cases.production_promise.get_project_promise import (
     GetProjectPromise,
@@ -1403,6 +1409,33 @@ def build_record_plan_baseline(db: AsyncSession) -> RecordPlanBaseline:
         get_machine_calendar_repo(db),
         SqlAlchemyPromiseStatusRepository(db),
         uow=get_unit_of_work(db),
+    )
+
+
+def build_record_shadow_comparison(db: AsyncSession) -> RecordShadowComparison:
+    """A shadow run on one session, for the nightly job and the run after
+    Auto-Plan."""
+    return RecordShadowComparison(
+        SqlAlchemyProductionPlanRepository(db),
+        _scheduling_repos(db),
+        get_production_machine_repo(db),
+        get_machine_calendar_repo(db),
+        get_machine_pool_repo(db),
+        get_machine_downtime_repo(db),
+        uow=get_unit_of_work(db),
+    )
+
+
+def get_record_shadow_comparison_use_case(
+    db: AsyncSession = Depends(get_db, scope="function"),
+) -> RecordShadowComparison:
+    """The shadow run after a plain Auto-Plan request, on its session."""
+    return build_record_shadow_comparison(db)
+
+
+def get_shadow_comparison_use_case(db: AsyncSession = Depends(get_db)) -> GetShadowComparison:
+    return GetShadowComparison(
+        SqlAlchemyProductionPlanRepository(db), get_fulfillment_settings_repo(db)
     )
 
 

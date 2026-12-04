@@ -54,7 +54,7 @@ The walk lives in `src/modules/fulfillment/domain/services/scheduling/` and plac
 
 - Running orders come first on their machine, wherever they sit in the queue, since the machine is busy with them now.
 - A running order anchors at its latest start or resume, which may lie in the past: the end of its latest closed interruption, or else `actual_start`, because `actual_start` keeps the first start for the net work time.
-- A running order ends at the later of its original end and what its progress forecasts (`_running_window`). The original end is the start plus the estimate, or after a resume with pieces processed by then (the completions recorded before the resume), the resume plus the pieces left at the resume. With pieces processed (accepted and rejected, a reversal netted out) the forecast is now plus the pieces left at the minutes per piece of `resolve_effective_per_piece_minutes`, without setup; without any, or without minutes per piece, it is now. Both are placed on the machine calendar, so an overrun outside working time ends when work resumes, and the orders after it follow the stretched end.
+- A running order ends at the later of its original end and what its progress forecasts (`running_window` in `walk_rules.py`). The original end is the start plus the estimate, or after a resume with pieces processed by then (the completions recorded before the resume), the resume plus the pieces left at the resume. With pieces processed (accepted and rejected, a reversal netted out) the forecast is now plus the pieces left at the minutes per piece of `resolve_effective_per_piece_minutes`, without setup; without any, or without minutes per piece, it is now. Both are placed on the machine calendar, so an overrun outside working time ends when work resumes, and the orders after it follow the stretched end.
 - Pinned orders keep their window.
 - A queued order whose planned start lies within the production setting `frozen_window_hours` from now keeps its window too. Its context is `frozen` and its earliest start is explained as `frozen`, so a recompute does not shift the shop floor's next hours.
 - Auto-Plan and manual edits still move a frozen order, since a placement, a reassign or a reorder drops the moved order's window for the walk to place it again.
@@ -294,3 +294,34 @@ Learning shows how far the estimates are off and what a step is likely to take. 
 
 - `GET /learned-estimates/projects/{project_id}` sets the actual minutes of the project's sampled orders against what was sold: fabrication against `production_time_budget`, inspection against `qa_time_budget`. It counts completed orders only and does not depend on the learning mode.
 - `qa_time_budget` is entered by hand on the project and is only compared. It is never apportioned to steps, so the walk and Auto-Plan keep dating an inspection step without an estimate at 0 minutes. It is on the web response only; the project response in the `pat` snapshot is unchanged.
+
+## 12 the constructive engine and the shadow comparison
+
+The constructive engine (`domain/services/scheduling/engine/`) is a second scheduler beside the walk. It is not used to date anything yet: the Planning settings run it in the shadow only, and the walk and Auto-Plan stay what dates the orders.
+
+### 12.1 the shared rules
+
+- The rules the walk places one order with live in `walk_rules.py`: `place_on_queue` with the running window, the kept window and the earliest start, the conflict helpers, the queue walks and the pool merge. `forward_walk.py` imports them and keeps re-exporting `place_on_queue`, `QueuePlacement`, `is_unplannable_for_missing_material` and `schedule_unassigned_orders`, so the walk's behaviour and its callers are unchanged, which the walk tests prove by passing unchanged.
+- The engine places every order through the same rules, so both schedulers date an order alike from the same readiness.
+
+### 12.2 repair mode
+
+- The engine's input is an `EngineSnapshot`: exactly the queues, calendars, pool members and orders without a machine the walk reads (`ScheduleWalkInputs`), and the moment the run treats as now. It serialises to a canonical JSON form whose SHA-256 names a run's input, and reads back into equal contexts and calendars.
+- `repair_schedule` keeps every machine's sequence and dates the snapshot in one pass in dependency order: an order waits for the order before it on its machine and, unless it is paused, running or keeps its window, for every order of its lot's earlier open positions. With those placed, `refresh_predecessor_readiness` gives it the readiness the walk only settles after repeated passes, so for queues without pools the engine's result equals the walk's settled result, flags, reasons, cursors and external forecasts included. Property tests over generated instances hold it to that.
+- A paused, running or kept order has the same dates whatever its machine's cursor, so its position settles from those dates before anything is placed; it gets its flags from the final readiness at the end.
+- Wait cycles are found with `chain_cycles.py` first and their orders come back undated and flagged `chain_cycle`, as in the walk.
+- Pool orders go behind every dedicated order of their members and merge by earliest finish, as in the walk; a pool's next order enters the merge once its own chain is placed. Where the walk settles a pool only by repeating passes, the two may sequence the pool differently, and a wait no order can break, such as a dedicated order on a pool member waiting for that pool's order, ends the run with `EngineDeadlockError`.
+- A run stops with `EngineTimeBudgetError` once it takes longer than `engine_time_budget_seconds` (Planning settings, default 10). A failed run never dates anything; the walk's dates stand.
+
+### 12.3 validator and score
+
+- `validate_schedule` checks any result against the hard rules, for either scheduler: every order once on its own queue, whole windows, no window for a paused order, no overlap on a machine without the walk's overlap flag, and for an order the scheduler moves no start in the past, before its not-before day or its predecessors' readiness, and a window that is exactly the working time its duration takes from its start.
+- `score_schedule` counts the orders past their target date, the days by which lots finish late, the undated orders and the overlapping windows; lower is better. The terms are fixed until planners pick presets. `compare_schedules` lines two results up by order: how many orders moved, how far their starts shifted and how many lots finish earlier or later.
+
+### 12.4 the shadow comparison
+
+- `scheduler_mode` in the Planning settings is `current` (default) or `shadow`; `experimental`, the engine dating the orders, is stored as a value but refused as a choice (`SchedulerModeNotOfferedError`) until its plan mode and commitments exist.
+- In the shadow mode a shadow run (`RecordShadowComparison`) follows the nightly baseline, in the job that records it, and every Auto-Plan run, after Auto-Plan has committed. It builds the inputs exactly as the recompute does and dates that one snapshot with both schedulers in a worker thread, so a difference is always the schedulers' own. Nothing is written to the orders.
+- The run is stored as a plan of kind `shadow` with the engine's dates inside the committed horizon, the compressed snapshot and its hash, the engine's run time, and its findings in `score`: both scores, the comparison, the validator's first findings and a failure. A failure is recorded like any run, so it is as visible as a difference.
+- `GET /production-schedule/shadow-comparison` gives the latest run and the mode to the KPI tab, which shows it marked as experimental. Reading needs a signed-in user. The plan retention purges shadow runs like baselines.
+

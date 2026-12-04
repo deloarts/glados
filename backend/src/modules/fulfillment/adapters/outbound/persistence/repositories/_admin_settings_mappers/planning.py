@@ -11,6 +11,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.admin_settings
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import AdminPlanningSettings
 from src.modules.fulfillment.domain.value_objects.learning import LearningMode
+from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 
 
 def to_entity(o: AdminPlanningSettingsOrmModel) -> AdminPlanningSettings:
@@ -30,6 +31,8 @@ def to_entity(o: AdminPlanningSettingsOrmModel) -> AdminPlanningSettings:
         learning_half_life_days=o.learning_half_life_days,
         learning_revision_threshold=o.learning_revision_threshold,
         learning_min_samples=o.learning_min_samples,
+        scheduler_mode=SchedulerMode(o.scheduler_mode),
+        engine_time_budget_seconds=o.engine_time_budget_seconds,
     )
 
 
@@ -48,4 +51,6 @@ def to_dict(s: AdminPlanningSettings) -> dict[str, Any]:
         "learning_half_life_days": s.learning_half_life_days,
         "learning_revision_threshold": s.learning_revision_threshold,
         "learning_min_samples": s.learning_min_samples,
+        "scheduler_mode": s.scheduler_mode.value,
+        "engine_time_budget_seconds": s.engine_time_budget_seconds,
     }

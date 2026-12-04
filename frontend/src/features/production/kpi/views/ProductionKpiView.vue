@@ -18,6 +18,9 @@ import KpiUtilizationChart from '../components/KpiUtilizationChart.vue'
 import KpiBookingQualityPanel from '../components/KpiBookingQualityPanel.vue'
 import KpiEstimateAccuracyPanel from '../components/KpiEstimateAccuracyPanel.vue'
 import KpiLearnedEstimatesPanel from '../components/KpiLearnedEstimatesPanel.vue'
+import KpiShadowComparisonPanel from '../components/KpiShadowComparisonPanel.vue'
+import { getShadowComparison } from '../api/getShadowComparison'
+import type { ShadowComparisonResponse } from '../types/shadowComparison'
 import { getLearningReport } from '../../learning/api/getLearningReport'
 import type { LearningReportResponse } from '../../learning/types/learnedEstimates'
 import KpiWaitingTimePanel from '../components/KpiWaitingTimePanel.vue'
@@ -56,10 +59,15 @@ watchLoadingBar(loading)
 // The learning report covers every sample, so it loads once and not with
 // the filters; it is a hint, so a failed load only hides the panel.
 const learningReport = ref<LearningReportResponse | null>(null)
+// The latest shadow run, likewise independent of the filters.
+const shadowComparison = ref<ShadowComparisonResponse | null>(null)
 onMounted(() => {
   getLearningReport()
     .then((report) => (learningReport.value = report))
     .catch(() => (learningReport.value = null))
+  getShadowComparison()
+    .then((comparison) => (shadowComparison.value = comparison))
+    .catch(() => (shadowComparison.value = null))
 })
 
 function formatDays(value: number): string {
@@ -300,6 +308,7 @@ watch(
         <section class="kpi-tables">
           <KpiLateLotsTable :rows="lateLots?.rows ?? []" />
           <KpiQualityByItemTable :rows="qualityByItem?.rows ?? []" />
+          <KpiShadowComparisonPanel :comparison="shadowComparison" />
         </section>
 
         <section class="kpi-scrap">

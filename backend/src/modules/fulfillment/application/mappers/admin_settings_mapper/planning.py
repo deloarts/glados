@@ -27,4 +27,6 @@ class PlanningSettingsMapper:
             learning_half_life_days=e.learning_half_life_days,
             learning_revision_threshold=e.learning_revision_threshold,
             learning_min_samples=e.learning_min_samples,
+            scheduler_mode=e.scheduler_mode,
+            engine_time_budget_seconds=e.engine_time_budget_seconds,
         )

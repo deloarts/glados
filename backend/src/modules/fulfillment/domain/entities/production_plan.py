@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from dataclasses import field
 from datetime import date
 from datetime import datetime
+from typing import Any
 
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanStatus
@@ -69,3 +70,11 @@ class ProductionPlan(Entity):
     status: PlanStatus
     entries: list[ProductionPlanEntry] = field(default_factory=list)
     lots: list[ProductionPlanLot] = field(default_factory=list)
+    # A shadow run's input: the SHA-256 of its snapshot's canonical JSON and
+    # that JSON compressed, read only when the snapshot itself is asked for.
+    input_hash: str | None = None
+    snapshot: bytes | None = None
+    # How long the engine took, and what the run found: both schedulers'
+    # scores, their comparison, the validator's findings and a failure.
+    run_time_ms: int | None = None
+    score: dict[str, Any] | None = None

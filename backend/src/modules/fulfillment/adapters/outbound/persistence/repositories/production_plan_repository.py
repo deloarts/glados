@@ -45,6 +45,9 @@ def _plan_to_entity(
         status=PlanStatus(orm.status),
         entries=[_entry_to_entity(e) for e in entries],
         lots=[_lot_to_entity(lot) for lot in lots],
+        input_hash=orm.input_hash,
+        run_time_ms=orm.run_time_ms,
+        score=orm.score,
     )
 
 
@@ -91,6 +94,10 @@ class SqlAlchemyProductionPlanRepository:
             engine_version=plan.engine_version,
             plan_day=plan.plan_day,
             status=plan.status.value,
+            input_hash=plan.input_hash,
+            snapshot=plan.snapshot,
+            run_time_ms=plan.run_time_ms,
+            score=plan.score,
         )
         self._db.add(orm)
         await self._db.flush()
@@ -153,6 +160,15 @@ class SqlAlchemyProductionPlanRepository:
             )
         ).all()
         return _plan_to_entity(orm, list(entries), list(lots))
+
+    async def get_latest(self, kind: PlanKind) -> ProductionPlan | None:
+        orm = await self._db.scalar(
+            select(ProductionPlanOrmModel)
+            .where(ProductionPlanOrmModel.kind == kind.value)
+            .order_by(ProductionPlanOrmModel.created.desc(), ProductionPlanOrmModel.id.desc())
+            .limit(1)
+        )
+        return _plan_to_entity(orm, [], []) if orm is not None else None
 
     async def exists_for(self, kind: PlanKind, plan_day: date) -> bool:
         count = await self._db.scalar(

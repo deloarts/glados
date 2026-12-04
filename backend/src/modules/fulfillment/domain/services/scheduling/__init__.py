@@ -119,6 +119,7 @@ from src.modules.fulfillment.domain.services.scheduling.machine_selection import
 from src.modules.fulfillment.domain.services.scheduling.machine_selection import (
     resolve_pool_for_candidate,
 )
+from src.modules.fulfillment.domain.services.scheduling.placement_reason import PlacementReason
 from src.modules.fulfillment.domain.services.scheduling.walk_context import ExternalForecast
 from src.modules.fulfillment.domain.services.scheduling.walk_context import LeadDaysSource
 from src.modules.fulfillment.domain.services.scheduling.walk_context import OrderSchedulingContext
@@ -151,6 +152,8 @@ from src.modules.fulfillment.domain.services.scheduling.walk_context import (
 from src.modules.fulfillment.domain.services.scheduling.walk_context import (
     stored_predecessor_readiness,
 )
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import QueuePlacement
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import place_on_queue
 from src.modules.fulfillment.domain.value_objects.work_interval import DayHours
 from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
 from src.shared_kernel.domain.services.clock import as_utc
@@ -165,7 +168,9 @@ __all__ = [
     "MachineCalendar",
     "OrderSchedulingContext",
     "OrderingStrategy",
+    "PlacementReason",
     "PredecessorPosition",
+    "QueuePlacement",
     "ScheduleWalkResult",
     "ScheduledOrder",
     "SelectionStrategy",
@@ -185,6 +190,7 @@ __all__ = [
     "latest_ready_moment",
     "machine_covers_fabrication_methods",
     "place",
+    "place_on_queue",
     "placed_ends_by_position",
     "position_lead_days",
     "position_ready_at_in_run",

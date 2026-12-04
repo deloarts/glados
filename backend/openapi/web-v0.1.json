@@ -1711,6 +1711,10 @@
             "title": "Digest Time",
             "type": "string"
           },
+          "engine_time_budget_seconds": {
+            "title": "Engine Time Budget Seconds",
+            "type": "integer"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -1746,6 +1750,9 @@
             "format": "uuid",
             "title": "Public Id",
             "type": "string"
+          },
+          "scheduler_mode": {
+            "$ref": "#/components/schemas/SchedulerMode"
           }
         },
         "required": [
@@ -1763,7 +1770,9 @@
           "learning_anchor_weight",
           "learning_half_life_days",
           "learning_revision_threshold",
-          "learning_min_samples"
+          "learning_min_samples",
+          "scheduler_mode",
+          "engine_time_budget_seconds"
         ],
         "title": "AdminPlanningSettingsResponse",
         "type": "object"
@@ -50830,6 +50839,16 @@
         "title": "ScheduleConflictReason",
         "type": "string"
       },
+      "SchedulerMode": {
+        "description": "Which scheduler dates the orders, and which one dated a recorded plan.\nCURRENT is the forward walk with Auto-Plan. SHADOW keeps the walk and\nalso runs the constructive engine beside it, nightly and after each\nAuto-Plan run, without writing its dates. EXPERIMENTAL lets the engine\ndate the orders; it is not offered yet.",
+        "enum": [
+          "current",
+          "shadow",
+          "experimental"
+        ],
+        "title": "SchedulerMode",
+        "type": "string"
+      },
       "ScrapByReasonRowResult": {
         "properties": {
           "quantity": {
@@ -53041,6 +53060,268 @@
           }
         },
         "title": "SetLotPositionComplexityRequest",
+        "type": "object"
+      },
+      "ShadowComparisonResponse": {
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowRunResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "$ref": "#/components/schemas/SchedulerMode"
+          }
+        },
+        "required": [
+          "mode",
+          "latest"
+        ],
+        "title": "ShadowComparisonResponse",
+        "type": "object"
+      },
+      "ShadowDifferenceResponse": {
+        "properties": {
+          "dated_only_in_candidate": {
+            "title": "Dated Only In Candidate",
+            "type": "integer"
+          },
+          "dated_only_in_reference": {
+            "title": "Dated Only In Reference",
+            "type": "integer"
+          },
+          "largest_shift_minutes": {
+            "title": "Largest Shift Minutes",
+            "type": "integer"
+          },
+          "lots_finishing_earlier": {
+            "title": "Lots Finishing Earlier",
+            "type": "integer"
+          },
+          "lots_finishing_later": {
+            "title": "Lots Finishing Later",
+            "type": "integer"
+          },
+          "mean_shift_minutes": {
+            "title": "Mean Shift Minutes",
+            "type": "number"
+          },
+          "moved": {
+            "title": "Moved",
+            "type": "integer"
+          },
+          "orders": {
+            "title": "Orders",
+            "type": "integer"
+          },
+          "started_earlier": {
+            "title": "Started Earlier",
+            "type": "integer"
+          },
+          "started_later": {
+            "title": "Started Later",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orders",
+          "moved",
+          "dated_only_in_reference",
+          "dated_only_in_candidate",
+          "started_earlier",
+          "started_later",
+          "largest_shift_minutes",
+          "mean_shift_minutes",
+          "lots_finishing_earlier",
+          "lots_finishing_later"
+        ],
+        "title": "ShadowDifferenceResponse",
+        "type": "object"
+      },
+      "ShadowFailureResponse": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "deadlock",
+              "time_budget",
+              "error"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "order_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Order Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "order_ids"
+        ],
+        "title": "ShadowFailureResponse",
+        "type": "object"
+      },
+      "ShadowRunResponse": {
+        "properties": {
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowDifferenceResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowScoreResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowFailureResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orders": {
+            "title": "Orders",
+            "type": "integer"
+          },
+          "run_time_ms": {
+            "title": "Run Time Ms",
+            "type": "integer"
+          },
+          "trigger": {
+            "enum": [
+              "nightly",
+              "auto_plan"
+            ],
+            "title": "Trigger",
+            "type": "string"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ShadowViolationResponse"
+            },
+            "title": "Violations",
+            "type": "array"
+          },
+          "walk": {
+            "$ref": "#/components/schemas/ShadowScoreResponse"
+          }
+        },
+        "required": [
+          "created",
+          "trigger",
+          "engine_version",
+          "orders",
+          "run_time_ms",
+          "walk",
+          "engine",
+          "comparison",
+          "violations",
+          "failure"
+        ],
+        "title": "ShadowRunResponse",
+        "type": "object"
+      },
+      "ShadowScoreResponse": {
+        "properties": {
+          "late_lot_days": {
+            "title": "Late Lot Days",
+            "type": "integer"
+          },
+          "late_orders": {
+            "title": "Late Orders",
+            "type": "integer"
+          },
+          "overlaps": {
+            "title": "Overlaps",
+            "type": "integer"
+          },
+          "undated_orders": {
+            "title": "Undated Orders",
+            "type": "integer"
+          },
+          "violations": {
+            "title": "Violations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "late_orders",
+          "late_lot_days",
+          "undated_orders",
+          "overlaps",
+          "violations"
+        ],
+        "title": "ShadowScoreResponse",
+        "type": "object"
+      },
+      "ShadowViolationResponse": {
+        "properties": {
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer"
+          },
+          "other_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Order Id"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "scheduler": {
+            "enum": [
+              "walk",
+              "engine"
+            ],
+            "title": "Scheduler",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheduler",
+          "order_id",
+          "rule",
+          "other_order_id"
+        ],
+        "title": "ShadowViolationResponse",
         "type": "object"
       },
       "ShiftResponse": {
@@ -61745,6 +62026,19 @@
             ],
             "title": "Digest Time"
           },
+          "engine_time_budget_seconds": {
+            "anyOf": [
+              {
+                "maximum": 120.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Time Budget Seconds"
+          },
           "learning_anchor_weight": {
             "anyOf": [
               {
@@ -61832,6 +62126,21 @@
               }
             ],
             "title": "Promise Hysteresis Minutes"
+          },
+          "scheduler_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "current",
+                  "shadow"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduler Mode"
           }
         },
         "title": "UpdatePlanningSettingsRequest",
@@ -102492,6 +102801,33 @@
           }
         ],
         "summary": "Auto Plan Stream",
+        "tags": [
+          "web/production-schedule"
+        ]
+      }
+    },
+    "/api/v1/web/production-schedule/shadow-comparison": {
+      "get": {
+        "description": "The latest shadow run of the constructive engine beside the walk, and\nthe scheduler mode.",
+        "operationId": "read_shadow_comparison_api_v1_web_production_schedule_shadow_comparison_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShadowComparisonResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Shadow Comparison",
         "tags": [
           "web/production-schedule"
         ]

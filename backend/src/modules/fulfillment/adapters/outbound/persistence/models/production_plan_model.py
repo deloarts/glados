@@ -7,12 +7,15 @@ deleted, and the copied numbers keep the rows readable.
 
 from datetime import date
 from datetime import datetime
+from typing import Any
 
+from sqlalchemy import JSON
 from sqlalchemy import Date
 from sqlalchemy import DateTime
 from sqlalchemy import ForeignKey
 from sqlalchemy import Index
 from sqlalchemy import Integer
+from sqlalchemy import LargeBinary
 from sqlalchemy import String
 from sqlalchemy import text
 from sqlalchemy.orm import Mapped
@@ -28,6 +31,7 @@ class ProductionPlanOrmModel(Base):
     # record the day twice.
     __table_args__ = (
         Index("ix_production_plan_table_plan_day", "plan_day"),
+        Index("ix_production_plan_table_kind_created", "kind", "created"),
         Index(
             "uq_production_plan_baseline_day",
             "plan_day",
@@ -48,6 +52,12 @@ class ProductionPlanOrmModel(Base):
     plan_day: Mapped[date] = mapped_column(Date, nullable=False)
     # PlanStatus
     status: Mapped[str] = mapped_column(String, nullable=False)
+    # A shadow run's input hash, its compressed snapshot, the engine's run
+    # time and the run's findings (ProductionPlan); empty for a baseline.
+    input_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    snapshot: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    run_time_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    score: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
 
 class ProductionPlanEntryOrmModel(Base):
