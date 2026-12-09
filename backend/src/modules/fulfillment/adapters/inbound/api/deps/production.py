@@ -1422,6 +1422,9 @@ def build_record_shadow_comparison(db: AsyncSession) -> RecordShadowComparison:
         get_machine_calendar_repo(db),
         get_machine_pool_repo(db),
         get_machine_downtime_repo(db),
+        crew_load=CrewLoadReader(
+            get_crew_repo(db), get_shift_repo(db), get_person_planning_repo(db)
+        ),
         uow=get_unit_of_work(db),
     )
 

@@ -6,6 +6,7 @@ computes the load (crew_capacity.py). It reads the same dates the machine
 rows show, so the two never disagree.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
@@ -99,11 +100,14 @@ class CrewLoadReader:
             plannings=plannings,
             shifts={s.id: s for s in await self._shifts.get_by_ids(shift_ids)},
             absences=await self._planning.get_absences(user_ids, first, last),
-            machines={
-                m.machine_id: m
-                for m in await self._planning.get_machines_by_machine_ids(machine_ids)
-            },
+            machines=await self.load_machines(machine_ids),
         )
+
+    async def load_machines(self, machine_ids: list[int]) -> dict[int, MachinePlanning]:
+        """The machines' planning rows, also while no crew exists."""
+        return {
+            m.machine_id: m for m in await self._planning.get_machines_by_machine_ids(machine_ids)
+        }
 
 
 def compute_board_crew_load(
@@ -114,20 +118,10 @@ def compute_board_crew_load(
     date_to: date,
 ) -> CrewLoadResult:
     zone = walk.manual_calendar.zone
-    shift_calendars = {
-        shift.id: build_machine_calendar(
-            shift.weekly_hours, None, {}, zone=zone, holidays=walk.manual_calendar.holidays
-        )
-        for shift in sources.shifts.values()
-    }
-    people = [
-        _person(user_id, sources.plannings.get(user_id), shift_calendars)
-        for user_id in sorted({m.user_id for crew in sources.crews for m in crew.members})
-    ]
     load = compute_crew_load(
         CrewLoadInput(
-            crews=[_crew_definition(c) for c in sources.crews],
-            people=people,
+            crews=[crew_definition(c) for c in sources.crews],
+            people=people_capacities(sources, walk.manual_calendar),
             absences={(a.user_id, a.absence_date): a.minutes for a in sources.absences},
             orders=[
                 demand
@@ -141,6 +135,21 @@ def compute_board_crew_load(
         )
     )
     return _result(load, sources)
+
+
+def people_capacities(sources: CrewLoadSources, plant: MachineCalendar) -> list[PersonCapacity]:
+    """Every crew member's capacity, by user id. Their shifts are calendars
+    in the plant's zone with the plant's holidays."""
+    shift_calendars = {
+        shift.id: build_machine_calendar(
+            shift.weekly_hours, None, {}, zone=plant.zone, holidays=plant.holidays
+        )
+        for shift in sources.shifts.values()
+    }
+    return [
+        _person(user_id, sources.plannings.get(user_id), shift_calendars)
+        for user_id in sorted({m.user_id for crew in sources.crews for m in crew.members})
+    ]
 
 
 def _person(
@@ -159,7 +168,7 @@ def _person(
     )
 
 
-def _crew_definition(crew: Crew) -> CrewDefinition:
+def crew_definition(crew: Crew) -> CrewDefinition:
     return CrewDefinition(
         crew_id=crew.id,
         member_ids=frozenset(crew.member_ids),
@@ -203,7 +212,14 @@ def _windows_between(
 
 
 def _steps(order: ProductionOrder, walk: WalkView) -> list[LotStep]:
-    lot = walk.lots_by_id.get(order.lot_id)
+    return order_steps(order, walk.lots_by_id)
+
+
+def order_steps(
+    order: ProductionOrder, lots_by_id: Mapping[int, ProductionLot | None]
+) -> list[LotStep]:
+    """The steps of the order's lot position, none while its lot is unknown."""
+    lot = lots_by_id.get(order.lot_id)
     if lot is None:
         return []
     for position in lot.positions:
