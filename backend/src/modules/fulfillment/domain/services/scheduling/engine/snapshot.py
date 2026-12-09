@@ -1,12 +1,17 @@
 """The constructive engine's input and its stored form.
 
-A snapshot holds exactly what one forward walk reads: the machine, pool and
-manual queues of order contexts, the calendars, the pool members, the orders
-without a machine, and the moment the run treats as now. It is immutable, so
-the same snapshot dated twice gives the same result, and it serialises to a
-canonical JSON form whose hash names the input of a stored run. Dates,
-moments and time zones are tagged in that form, so it reads back into equal
-contexts and calendars.
+A snapshot holds what one forward walk reads: the machine, pool and manual
+queues of order contexts, the calendars, the pool members, the orders without
+a machine, and the moment the run treats as now. Beside them it holds the
+engine's own planning inputs (planning.py), which the walk never reads. It is
+immutable, so the same snapshot dated twice gives the same result, and it
+serialises to a canonical JSON form whose hash names the input of a stored
+run. Dates, moments and time zones are tagged in that form, so it reads back
+into equal contexts and calendars.
+
+The form carries a format number. Format 1 held the walk's inputs only and
+had no number; a stored format 1 document reads back with no planning
+inputs, so every stored run stays replayable.
 """
 
 import hashlib
@@ -22,10 +27,19 @@ from datetime import tzinfo
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from src.modules.fulfillment.domain.services.crew_capacity import CrewDefinition
+from src.modules.fulfillment.domain.services.crew_capacity import PersonCapacity
+from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
+from src.modules.fulfillment.domain.services.scheduling.engine.planning import MachinePlanningRow
+from src.modules.fulfillment.domain.services.scheduling.engine.planning import OrderPlanning
+from src.modules.fulfillment.domain.services.scheduling.engine.planning import StepTimes
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling.walk_context import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling.walk_context import PredecessorPosition
 from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
+
+# The format a snapshot is written in; a document without one is format 1.
+SNAPSHOT_FORMAT = 2
 
 
 @dataclass(frozen=True)
@@ -42,6 +56,7 @@ class EngineSnapshot:
     manual_calendar: MachineCalendar
     unassigned: Sequence[OrderSchedulingContext]
     now: datetime
+    planning: EnginePlanning | None = None
 
     def contexts(self) -> list[OrderSchedulingContext]:
         """Every order of the snapshot, machine queues first, then pools,
@@ -76,6 +91,8 @@ def snapshot_to_json(snapshot: EngineSnapshot) -> bytes:
         "manual_calendar": _calendar(snapshot.manual_calendar),
         "unassigned": [_context(ctx) for ctx in snapshot.unassigned],
         "now": _value(snapshot.now),
+        "format": SNAPSHOT_FORMAT,
+        "planning": _planning(snapshot.planning) if snapshot.planning is not None else None,
     }
     return json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
 
@@ -86,8 +103,13 @@ def snapshot_hash(document: bytes) -> str:
 
 
 def snapshot_from_json(document: bytes) -> EngineSnapshot:
-    """Reads a snapshot back from its canonical JSON form."""
+    """Reads a snapshot back from its canonical JSON form, in any format
+    written so far."""
     data = json.loads(document, object_hook=_tagged)
+    version = data.get("format", 1)
+    if version not in (1, SNAPSHOT_FORMAT):
+        raise ValueError(f"snapshot format {version} is not known")
+    planning = data.get("planning")
     return EngineSnapshot(
         machine_queues={
             int(key): [_read_context(c) for c in queue]
@@ -105,6 +127,7 @@ def snapshot_from_json(document: bytes) -> EngineSnapshot:
         manual_calendar=_read_calendar(data["manual_calendar"]),
         unassigned=[_read_context(c) for c in data["unassigned"]],
         now=data["now"],
+        planning=_read_planning(planning) if planning is not None else None,
     )
 
 
@@ -184,4 +207,101 @@ def _read_calendar(data: dict[str, Any]) -> MachineCalendar:
         zone=data["zone"],
         holidays=frozenset(date.fromisoformat(day) for day in data["holidays"]),
         blocked=tuple((start, end) for start, end in data["blocked"]),
+    )
+
+
+def _planning(planning: EnginePlanning) -> dict[str, Any]:
+    return {
+        "orders": {
+            str(order_id): {
+                "priority_rank": order.priority_rank,
+                "steps": [
+                    {f.name: getattr(step, f.name) for f in fields(step)} for step in order.steps
+                ],
+            }
+            for order_id, order in planning.orders.items()
+        },
+        "machines": {
+            str(machine_id): {
+                "tending_load": row.tending_load,
+                "default_unattended_share": row.default_unattended_share,
+                "plannable_share": row.plannable_share,
+                "unattended_weekly_hours": {
+                    str(day): _intervals(hours)
+                    for day, hours in row.unattended_weekly_hours.items()
+                },
+            }
+            for machine_id, row in planning.machines.items()
+        },
+        "crews": [
+            {
+                "crew_id": crew.crew_id,
+                "member_ids": sorted(crew.member_ids),
+                "fabrication_method_ids": sorted(crew.fabrication_method_ids),
+                "inspection_method_ids": sorted(crew.inspection_method_ids),
+            }
+            for crew in sorted(planning.crews, key=lambda c: c.crew_id)
+        ],
+        "people": [
+            {
+                "user_id": person.user_id,
+                "shift_id": person.shift_id,
+                "shift_calendar": _calendar(person.shift_calendar)
+                if person.shift_calendar is not None
+                else None,
+                "max_daily_minutes": person.max_daily_minutes,
+                "plannable_share": person.plannable_share,
+            }
+            for person in sorted(planning.people, key=lambda p: p.user_id)
+        ],
+        "absences": [
+            [user_id, _value(day), minutes]
+            for (user_id, day), minutes in sorted(planning.absences.items())
+        ],
+    }
+
+
+def _read_planning(data: dict[str, Any]) -> EnginePlanning:
+    return EnginePlanning(
+        orders={
+            int(order_id): OrderPlanning(
+                priority_rank=order["priority_rank"],
+                steps=tuple(StepTimes(**step) for step in order["steps"]),
+            )
+            for order_id, order in data["orders"].items()
+        },
+        machines={
+            int(machine_id): MachinePlanningRow(
+                tending_load=row["tending_load"],
+                default_unattended_share=row["default_unattended_share"],
+                plannable_share=row["plannable_share"],
+                unattended_weekly_hours={
+                    int(day): _read_intervals(hours)
+                    for day, hours in row["unattended_weekly_hours"].items()
+                },
+            )
+            for machine_id, row in data["machines"].items()
+        },
+        crews=tuple(
+            CrewDefinition(
+                crew_id=crew["crew_id"],
+                member_ids=frozenset(crew["member_ids"]),
+                fabrication_method_ids=frozenset(crew["fabrication_method_ids"]),
+                inspection_method_ids=frozenset(crew["inspection_method_ids"]),
+            )
+            for crew in data["crews"]
+        ),
+        people=tuple(
+            PersonCapacity(
+                user_id=person["user_id"],
+                shift_id=person["shift_id"],
+                shift_calendar=_read_calendar(person["shift_calendar"])
+                if person["shift_calendar"] is not None
+                else None,
+                max_daily_minutes=person["max_daily_minutes"],
+                plannable_share=person["plannable_share"],
+            )
+            for person in data["people"]
+        ),
+        absences={(user_id, day): minutes for user_id, day, minutes in data["absences"]},
     )

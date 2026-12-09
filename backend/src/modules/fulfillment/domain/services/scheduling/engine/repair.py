@@ -13,24 +13,39 @@ come back undated, as in the walk.
 
 A paused, running or kept order is dated from its machine alone, before its
 chain is known, and gets its flags from the final readiness once every
-order is placed. Pool orders go behind every dedicated order of their
-members and merge by earliest finish as in the walk; a pool's next order
-enters the merge once its own chain is placed. A wait the walk settles only
-by repeating passes, such as a dedicated order on a pool member that waits
-for that pool's order, leaves nothing ready to place: the engine then raises
-EngineDeadlockError and the caller keeps the walk's result.
+order is placed.
+
+The orders whose waits are placed form one ready queue across every machine
+and the manual work: each machine's next order and every ready manual
+order. It hands out kept windows first, then the earliest start, then the
+lot's priority, the target date and the order id. Without people the order
+of the queue changes no date, since each machine keeps its sequence and its
+own cursor, but it is the order in which people's minutes are drawn.
+
+Pool orders go to the members only while no machine's next order and no
+manual order is ready, so a member's dedicated orders keep going first
+wherever they can, and the pools merge by earliest finish as in the walk.
+A pool hands over its first ready order in its sequence. That way no wait
+blocks the run: where a dedicated order waits, through its chain, on a pool
+order, the pool order is placed first against the members' current cursors
+and the dedicated order follows, where the walk would have to repeat passes
+and may move the pool order to another member or never settle.
 """
 
+import heapq
 from collections.abc import Callable
 from collections.abc import Mapping
 from collections.abc import Sequence
 from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import replace
+from datetime import UTC
 from datetime import date
 from datetime import datetime
 
 from src.modules.fulfillment.domain.services.scheduling.chain_cycles import cycle_blocked_order_ids
+from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
+from src.modules.fulfillment.domain.services.scheduling.engine.planning import priority_rank
 from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import EngineSnapshot
 from src.modules.fulfillment.domain.services.scheduling.forward_walk import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling.forward_walk import (
@@ -63,7 +78,10 @@ from src.modules.fulfillment.domain.value_objects.schedule_conflict import Sched
 
 # The engine's name and version on a stored plan, next to the forward walk's.
 CONSTRUCTIVE_ENGINE = "constructive"
-CONSTRUCTIVE_ENGINE_VERSION = "1"
+CONSTRUCTIVE_ENGINE_VERSION = "2"
+
+# An order the queue cannot date sorts behind every dated one.
+_LATEST = datetime.max.replace(tzinfo=UTC)
 
 
 class EngineError(Exception):
@@ -72,8 +90,9 @@ class EngineError(Exception):
 
 
 class EngineDeadlockError(EngineError):
-    """Every order left waits on another order left, which only the walk's
-    repeated passes settle."""
+    """Every order left waits on another order left. The ready queue and the
+    pool rule leave no such wait once the wait cycles are taken out, so this
+    marks a broken invariant rather than a shop the engine cannot date."""
 
     def __init__(self, order_ids: Sequence[int]) -> None:
         self.order_ids = tuple(order_ids)
@@ -133,6 +152,7 @@ def repair_schedule(
         ],
         now=snapshot.now,
         should_stop=should_stop,
+        planning=snapshot.planning,
     )
     result = run.result()
     return _with_cycle_orders(result, blocked, snapshot) if blocked else result
@@ -167,9 +187,11 @@ class _Repair:
         unassigned: list[OrderSchedulingContext],
         now: datetime,
         should_stop: Callable[[], bool] | None,
+        planning: EnginePlanning | None = None,
     ) -> None:
         self._now = now
         self._should_stop = should_stop
+        self._planning = planning
         self._calendars = machine_calendars
         self._manual_calendar = manual_calendar
         self._queues = {
@@ -195,7 +217,6 @@ class _Repair:
             for pool_id, queue in pool_queues.items()
             if self._member_calendars[pool_id]
         }
-        self._pool_heads = dict.fromkeys(self._pool_orders, 0)
         self._pool_placed: dict[int, list[int]] = {pool_id: [] for pool_id in pool_queues}
         self._manual = sorted(manual_queue, key=lambda o: o.order_id)
         self._unassigned = unassigned
@@ -220,6 +241,19 @@ class _Repair:
         self._ready_moment: dict[int, datetime | None] = {}
         self._placed: dict[int, ScheduledOrder] = {}
         self._slots: dict[int, _Slot] = {}
+
+        self._machine_of = {
+            ctx.order_id: machine_id for machine_id, queue in self._queues.items() for ctx in queue
+        }
+        self._manual_ids = {ctx.order_id for ctx in self._manual}
+        # The machine and manual orders that wait on each position, offered to
+        # the ready queue once it settles.
+        self._dependents: dict[int, list[OrderSchedulingContext]] = {}
+        for ctx in [*(c for q in self._queues.values() for c in q), *self._manual]:
+            for predecessor in ctx.predecessor_positions:
+                self._dependents.setdefault(predecessor.position_id, []).append(ctx)
+        self._heap: list[tuple[tuple[int, datetime, int, date, int], int | None]] = []
+        self._queued: set[int] = set()
         for position_id, left in self._left.items():
             if left == 0:
                 self._settle_position(position_id)
@@ -265,10 +299,15 @@ class _Repair:
                 for ctx in queue:
                     slot = _Slot("unassigned", pool_id)
                     self._commit(ctx, ScheduledOrder(ctx.order_id, None, None, []), slot)
+        for machine_id in sorted(self._queues):
+            self._offer_head(machine_id)
+        for ctx in self._manual:
+            self._offer(ctx)
         while len(self._placed) < len(self._by_id):
             if self._should_stop is not None and self._should_stop():
                 raise EngineTimeBudgetError("the engine ran out of its time budget")
-            if self._advance_machines() | self._advance_manual():
+            if self._heap:
+                self._place_next()
                 continue
             if self._merge_pool_round():
                 continue
@@ -289,27 +328,61 @@ class _Repair:
         positions, which are all placed once _ready says so."""
         return refresh_predecessor_readiness(ctx, self._ready_day, self._ready_moment)
 
-    def _advance_machines(self) -> bool:
-        progressed = False
-        for machine_id in sorted(self._queues):
-            queue = self._queues[machine_id]
-            while self._next[machine_id] < len(queue):
-                ctx = queue[self._next[machine_id]]
-                if not self._ready(ctx):
-                    break
-                self._place_on_machine(machine_id, ctx)
-                self._next[machine_id] += 1
-                progressed = True
-        return progressed
+    # ── the ready queue ─────────────────────────────────────────────────
 
-    def _advance_manual(self) -> bool:
-        progressed = False
-        for ctx in self._manual:
-            if ctx.order_id in self._placed or not self._ready(ctx):
-                continue
+    def _offer(self, ctx: OrderSchedulingContext) -> None:
+        """Puts a machine's next order or a manual order on the ready queue
+        once every order it waits on is placed."""
+        order_id = ctx.order_id
+        if order_id in self._queued or order_id in self._placed or not self._ready(ctx):
+            return
+        if order_id in self._manual_ids:
+            self._push(ctx, None, self._manual_calendar, None)
+            return
+        machine_id = self._machine_of.get(order_id)
+        if machine_id is None:
+            return
+        queue = self._queues[machine_id]
+        head = self._next[machine_id]
+        if head < len(queue) and queue[head].order_id == order_id:
+            self._push(ctx, machine_id, self._calendars[machine_id], self._cursors[machine_id])
+
+    def _offer_head(self, machine_id: int) -> None:
+        queue = self._queues[machine_id]
+        if self._next[machine_id] < len(queue):
+            self._offer(queue[self._next[machine_id]])
+
+    def _push(
+        self,
+        ctx: OrderSchedulingContext,
+        machine_id: int | None,
+        calendar: MachineCalendar,
+        cursor: datetime | None,
+    ) -> None:
+        """Queues the order under its key. The trial start stays right until
+        the order is placed: only the order itself moves its machine's cursor,
+        since pools merge only while the queue is empty."""
+        trial = place_on_queue(self._readiness(ctx), cursor, calendar, self._now)
+        key = (
+            0 if keeps_its_dates(ctx) else 1,
+            trial.planned_start or _LATEST,
+            priority_rank(self._planning, ctx.order_id),
+            ctx.target_date or date.max,
+            ctx.order_id,
+        )
+        heapq.heappush(self._heap, (key, machine_id))
+        self._queued.add(ctx.order_id)
+
+    def _place_next(self) -> None:
+        key, machine_id = heapq.heappop(self._heap)
+        ctx = self._by_id[key[-1]]
+        self._queued.discard(ctx.order_id)
+        if machine_id is None:
             self._commit(ctx, self._manual_order(self._readiness(ctx)), _Slot("manual"))
-            progressed = True
-        return progressed
+            return
+        self._place_on_machine(machine_id, ctx)
+        self._next[machine_id] += 1
+        self._offer_head(machine_id)
 
     def _place_on_machine(self, machine_id: int, ctx: OrderSchedulingContext) -> None:
         cursor = self._cursors[machine_id]
@@ -321,17 +394,16 @@ class _Repair:
         self._commit(ctx, scheduled, slot)
 
     def _merge_pool_round(self) -> bool:
-        """One round of the walk's earliest-finish merge over the pools whose
-        next order is ready: every undated head is committed at once,
-        otherwise the single earliest finish, ties broken by pool id and
-        member id."""
+        """One round of the walk's earliest-finish merge over the pools with
+        a ready order, each pool offering its first ready order in sequence:
+        every undated one is committed at once, otherwise the single earliest
+        finish, ties broken by pool id and member id."""
         trials: dict[int, tuple[OrderSchedulingContext, int, QueuePlacement]] = {}
         for pool_id, orders in self._pool_orders.items():
-            head = self._pool_heads[pool_id]
-            if head >= len(orders) or not self._members_done(pool_id):
-                continue
-            ctx = orders[head]
-            if not self._ready(ctx):
+            ctx = next(
+                (o for o in orders if o.order_id not in self._placed and self._ready(o)), None
+            )
+            if ctx is None:
                 continue
             member_id, placement = best_member_placement(
                 self._readiness(ctx), self._member_calendars[pool_id], self._cursors, self._now
@@ -349,13 +421,6 @@ class _Repair:
             ctx, member_id, placement = trials[pool_id]
             self._commit_pool_order(pool_id, ctx, member_id, placement)
         return True
-
-    def _members_done(self, pool_id: int) -> bool:
-        """Pool orders go behind every dedicated order of the pool's members."""
-        return all(
-            self._next.get(member, 0) >= len(self._queues.get(member, []))
-            for member in self._member_calendars[pool_id]
-        )
 
     def _commit_pool_order(
         self,
@@ -376,7 +441,6 @@ class _Repair:
             if placement.next_cursor != self._cursors.get(member_id):
                 self._cursor_ids[member_id] = ctx.order_id
             self._cursors[member_id] = placement.next_cursor
-        self._pool_heads[pool_id] += 1
         self._pool_placed[pool_id].append(ctx.order_id)
         self._commit(ctx, scheduled, slot)
 
@@ -407,6 +471,8 @@ class _Repair:
         self._ready_moment[position_id] = placed_end_moments_by_position(contexts, placed)[
             position_id
         ]
+        for ctx in self._dependents.get(position_id, []):
+            self._offer(ctx)
 
     # ── one order, as the walk's loops place it ─────────────────────────
 

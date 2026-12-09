@@ -3,7 +3,9 @@ The shadow run against the real repositories on SQLite: nothing is recorded
 in the current mode; in the shadow mode one run dates the walk's inputs with
 both schedulers, writes nothing to the orders, stores the engine's dates with
 the scores, the comparison and the compressed snapshot under its hash, and
-the KPI route reads it back. The experimental mode cannot be chosen yet.
+the KPI route reads it back. The stored snapshot carries the engine's
+planning inputs: every order's priority and every machine's planning row.
+The experimental mode cannot be chosen yet.
 """
 
 import zlib
@@ -11,6 +13,7 @@ from datetime import UTC
 from datetime import datetime
 
 from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
@@ -108,6 +111,51 @@ async def test_the_shadow_run_records_both_schedulers_and_writes_no_order(
     assert read["latest"]["orders"] == 2
     assert read["latest"]["comparison"]["moved"] == 0
     assert read["latest"]["failure"] is None
+
+
+async def test_the_stored_snapshot_carries_the_engines_planning_inputs(
+    auth_client, db: AsyncSession
+) -> None:
+    admin = await auth_client(
+        permissions=[Permission.READ_SETTINGS, Permission.WRITE_SETTINGS, Permission.WRITE_MACHINES]
+    )
+    machine = await admin.post(
+        f"{API}/production-machines/",
+        json={"internal_name": "Lathe", "vendor": "DMG", "model": "CTX"},
+    )
+    assert machine.status_code == 201, machine.text
+    machine_id = machine.json()["id"]
+    first, second = await _seed_chain(db, machine_id)
+    await db.execute(
+        update(ProductionOrderOrmModel)
+        .where(ProductionOrderOrmModel.id == second)
+        .values(priority="critical")
+    )
+    await db.commit()
+    response = await admin.put(f"{API}/admin/settings/planning", json={"scheduler_mode": "shadow"})
+    assert response.status_code == 200, response.text
+
+    plan = await build_record_shadow_comparison(db).execute("nightly", now=NOW)
+
+    assert plan is not None and plan.engine_version == "2"
+    snapshot_bytes = await db.scalar(
+        select(ProductionPlanOrmModel.snapshot).where(ProductionPlanOrmModel.id == plan.id)
+    )
+    assert snapshot_bytes is not None
+    planning = snapshot_from_json(zlib.decompress(snapshot_bytes)).planning
+    assert planning is not None
+    assert {order_id: o.priority_rank for order_id, o in planning.orders.items()} == {
+        first: 2,
+        second: 0,
+    }
+    row = planning.machines[machine_id]
+    assert (row.tending_load, row.default_unattended_share, row.plannable_share) == (
+        100.0,
+        0.0,
+        90.0,
+    )
+    assert (planning.crews, planning.people, dict(planning.absences)) == ((), (), {})
+    assert plan.score is not None and plan.score["comparison"]["moved"] == 0
 
 
 async def test_the_experimental_mode_cannot_be_chosen_yet(auth_client) -> None:

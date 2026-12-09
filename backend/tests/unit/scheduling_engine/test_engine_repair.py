@@ -4,9 +4,10 @@ on generated instances without pools it dates every order exactly as the
 forward walk settles it, flags, reasons, cursors and forecasts included;
 with pools the differences fall into the classes the engine names; the
 validator passes both schedulers' results and catches a broken one; a wait
-cycle comes back undated as in the walk; a wait the walk settles only by
-repeating passes, and a used-up time budget, fail the run; and a snapshot
-reads back from its stored form unchanged.
+cycle comes back undated as in the walk; a dedicated order that waits for
+its own pool's order follows it, where the walk needs repeated passes; a
+used-up time budget fails the run; and a snapshot reads back from its stored
+form unchanged.
 """
 
 from dataclasses import replace
@@ -20,7 +21,6 @@ from hypothesis import given
 from src.modules.fulfillment.domain.services.scheduling import PredecessorPosition
 from src.modules.fulfillment.domain.services.scheduling import ScheduledOrder
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.services.scheduling.engine import EngineDeadlockError
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineSnapshot
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineTimeBudgetError
 from src.modules.fulfillment.domain.services.scheduling.engine import compare_schedules
@@ -56,35 +56,46 @@ def test_the_validator_passes_both_schedulers(snapshot) -> None:
 
 
 @given(instances(pools=True))
-def test_with_pools_the_engine_differs_only_where_the_walk_needs_passes(snapshot) -> None:
-    """A pool order goes behind its members' dedicated orders in both. The
-    engine only lets a pool order into the merge once its own chain is
-    placed, so where the walk merges an order whose predecessor is still to
-    come, the two may sequence the pool differently, or the engine finds
-    nothing ready at all. Either way the engine's own result is valid."""
+def test_with_pools_the_engine_differs_only_where_an_order_waits_on_a_pool_order(
+    snapshot,
+) -> None:
+    """A pool order goes behind its members' dedicated orders in both, as
+    long as those are ready. Where a machine's or a pool's order waits,
+    through its chain, on a pool order, the engine places that pool order
+    first against the members' current cursors, while the walk repeats
+    passes and may sequence the pool differently or never settle. The
+    engine always dates the whole snapshot, and its result is valid."""
     expected = walk(snapshot)
-    try:
-        actual = repair_schedule(snapshot)
-    except EngineDeadlockError:
-        return
+    actual = repair_schedule(snapshot)
     assert validate_schedule(snapshot, actual) == []
-    if expected.unsettled_order_ids or _pool_order_waits_on_a_pool_order(snapshot):
+    if expected.unsettled_order_ids or _an_order_waits_on_a_pool_order(snapshot):
         return
     assert placements(actual) == placements(expected)
 
 
-def _pool_order_waits_on_a_pool_order(snapshot: EngineSnapshot) -> bool:
+def _an_order_waits_on_a_pool_order(snapshot: EngineSnapshot) -> bool:
+    """Whether an order of a machine queue or a pool waits, directly or
+    through earlier positions of any kind, on a position with a pool order."""
     pooled = {ctx.lot_position_id for q in snapshot.pool_queues.values() for ctx in q}
+    earlier: dict[int | None, set[int]] = {}
+    for ctx in snapshot.contexts():
+        earlier.setdefault(ctx.lot_position_id, set()).update(
+            p.position_id for p in ctx.predecessor_positions
+        )
+
+    def reaches_a_pool(position_ids: set[int], seen: set[int]) -> bool:
+        for position_id in position_ids - seen:
+            seen.add(position_id)
+            if position_id in pooled or reaches_a_pool(earlier.get(position_id, set()), seen):
+                return True
+        return False
+
+    waiting = [
+        *(ctx for q in snapshot.machine_queues.values() for ctx in q),
+        *(ctx for q in snapshot.pool_queues.values() for ctx in q),
+    ]
     return any(
-        p.position_id in pooled
-        for q in snapshot.pool_queues.values()
-        for ctx in q
-        for p in ctx.predecessor_positions
-    ) or any(
-        p.position_id in pooled
-        for q in snapshot.machine_queues.values()
-        for ctx in q
-        for p in ctx.predecessor_positions
+        reaches_a_pool({p.position_id for p in ctx.predecessor_positions}, set()) for ctx in waiting
     )
 
 
@@ -154,9 +165,11 @@ def test_a_step_queued_ahead_of_its_own_predecessor_comes_back_undated() -> None
     assert placements(result) == placements(walk(snapshot))
 
 
-def test_a_dedicated_order_on_a_member_waiting_for_its_pool_fails_the_run() -> None:
-    """The pool order goes behind machine 1's own orders, and machine 1's
-    own order waits for the pool order: only the walk's passes settle it."""
+def test_a_dedicated_order_on_a_member_waiting_for_its_pool_follows_the_pool_order() -> None:
+    """Machine 1's own order waits for the pool order, so nothing dedicated
+    is ready and the pool order goes first, onto member 1 by the tie on
+    member id; machine 1's own order follows it there. The walk settles this
+    only by repeating passes."""
     snapshot = _chain(first_machine=1, second_machine=1)
     pooled = replace(snapshot.machine_queues[1][0], machine_pool_id=7)
     snapshot = replace(
@@ -166,10 +179,21 @@ def test_a_dedicated_order_on_a_member_waiting_for_its_pool_fails_the_run() -> N
         pool_members={7: [1, 2]},
     )
 
-    with pytest.raises(EngineDeadlockError) as failure:
-        repair_schedule(snapshot)
+    result = repair_schedule(snapshot)
 
-    assert failure.value.order_ids == (1, 2)
+    (pool_order,) = result.by_pool[7]
+    (dedicated,) = result.by_machine[1]
+    assert (pool_order.order_id, pool_order.trial_machine_id) == (1, 1)
+    assert (pool_order.planned_start, pool_order.planned_end) == (
+        datetime(2026, 7, 27, 10, 0, tzinfo=UTC),
+        datetime(2026, 7, 27, 11, 0, tzinfo=UTC),
+    )
+    assert (dedicated.order_id, dedicated.planned_start, dedicated.planned_end) == (
+        2,
+        datetime(2026, 7, 27, 11, 0, tzinfo=UTC),
+        datetime(2026, 7, 27, 12, 0, tzinfo=UTC),
+    )
+    assert validate_schedule(snapshot, result) == []
 
 
 def test_a_used_up_time_budget_ends_the_run() -> None:

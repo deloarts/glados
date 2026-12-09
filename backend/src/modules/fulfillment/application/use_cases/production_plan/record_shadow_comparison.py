@@ -4,7 +4,9 @@ engine dates the same inputs the forward walk reads, and the run stores the
 engine's dates for the committed horizon beside what it found, so planners
 see how the two schedulers compare before the engine dates anything itself.
 
-The inputs are built exactly as the recompute builds them, and both
+The inputs are built exactly as the recompute builds them, together with the
+engine's own planning inputs (the priorities, the steps' times, the
+machines' planning rows and the people the crew load reads), and both
 schedulers date that one snapshot in a worker thread, so a difference is the
 schedulers' own and never a difference in what they read. Nothing is written
 to the orders. The validator checks both results, both are scored, and the
@@ -27,6 +29,8 @@ from typing import Literal
 
 from anyio import to_thread
 
+from src.modules.fulfillment.application.services.crew_load_service import CrewLoadReader
+from src.modules.fulfillment.application.services.engine_planning import load_engine_planning
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.services.scheduling_context import holiday_dates
 from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import (
@@ -54,6 +58,7 @@ from src.modules.fulfillment.domain.services.scheduling.engine import score_sche
 from src.modules.fulfillment.domain.services.scheduling.engine import snapshot_hash
 from src.modules.fulfillment.domain.services.scheduling.engine import snapshot_to_json
 from src.modules.fulfillment.domain.services.scheduling.engine import validate_schedule
+from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import (
     build_machine_calendar,
 )
@@ -106,6 +111,7 @@ class RecordShadowComparison:
         pool_repo: IMachinePoolRepository | None,
         downtime_repo: IMachineDowntimeRepository | None,
         *,
+        crew_load: CrewLoadReader,
         uow: IUnitOfWork,
     ) -> None:
         self._plans = plan_repo
@@ -114,6 +120,7 @@ class RecordShadowComparison:
         self._calendars = calendar_repo
         self._pools = pool_repo
         self._downtimes = downtime_repo
+        self._crew_load = crew_load
         self._uow = uow
 
     async def execute(
@@ -150,11 +157,25 @@ class RecordShadowComparison:
             holidays=await holiday_dates(self._calendars),
         )
         horizon_end = commit_horizon_end(today, planning.commit_horizon_working_days, calendar)
+        engine_planning = await load_engine_planning(
+            self._crew_load,
+            contexts=_snapshot(inputs, now, None).contexts(),
+            orders_by_id=inputs.orders_by_id,
+            lots_by_id=inputs.prefetch.lots_by_id,
+            plant=inputs.manual_calendar,
+            machine_ids=sorted(inputs.machine_calendars),
+            today=today,
+        )
         # The reads are done; the CPU phase runs outside their transaction.
         await self._uow.commit()
 
         outcome = await to_thread.run_sync(
-            partial(_run, _snapshot(inputs, now), trigger, planning.engine_time_budget_seconds)
+            partial(
+                _run,
+                _snapshot(inputs, now, engine_planning),
+                trigger,
+                planning.engine_time_budget_seconds,
+            )
         )
         plan = await self._plans.add(
             ProductionPlan(
@@ -189,7 +210,9 @@ class RecordShadowComparison:
         return plan
 
 
-def _snapshot(inputs: ScheduleWalkInputs, now: datetime) -> EngineSnapshot:
+def _snapshot(
+    inputs: ScheduleWalkInputs, now: datetime, planning: EnginePlanning | None
+) -> EngineSnapshot:
     return EngineSnapshot(
         machine_queues=inputs.machine_queues,
         machine_calendars=inputs.machine_calendars,
@@ -199,6 +222,7 @@ def _snapshot(inputs: ScheduleWalkInputs, now: datetime) -> EngineSnapshot:
         manual_calendar=inputs.manual_calendar,
         unassigned=inputs.unassigned,
         now=now,
+        planning=planning,
     )
 
 
