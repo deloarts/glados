@@ -1,11 +1,13 @@
 """
 The shadow run against the real repositories on SQLite: nothing is recorded
 in the current mode; in the shadow mode one run dates the walk's inputs with
-both schedulers, writes nothing to the orders, stores the engine's dates with
-the scores, the comparison and the compressed snapshot under its hash, and
-the KPI route reads it back. The stored snapshot carries the engine's
-planning inputs: every order's priority and every machine's planning row.
-The experimental mode cannot be chosen yet.
+the walk and the engine, writes nothing to the orders, stores the engine's
+dates with the scores, the comparison and the compressed snapshot under its
+hash, and the KPI route reads it back. The stored snapshot carries the
+engine's planning inputs: every order's priority and every machine's
+planning row. Once a crew exists the run with people is a third column, and
+every column counts the people terms. The experimental mode cannot be
+chosen yet.
 """
 
 import zlib
@@ -137,7 +139,7 @@ async def test_the_stored_snapshot_carries_the_engines_planning_inputs(
 
     plan = await build_record_shadow_comparison(db).execute("nightly", now=NOW)
 
-    assert plan is not None and plan.engine_version == "2"
+    assert plan is not None and plan.engine_version == "3"
     snapshot_bytes = await db.scalar(
         select(ProductionPlanOrmModel.snapshot).where(ProductionPlanOrmModel.id == plan.id)
     )
@@ -156,6 +158,85 @@ async def test_the_stored_snapshot_carries_the_engines_planning_inputs(
     )
     assert (planning.crews, planning.people, dict(planning.absences)) == ((), (), {})
     assert plan.score is not None and plan.score["comparison"]["moved"] == 0
+
+
+async def test_with_a_crew_every_column_counts_the_people_terms(
+    auth_client, create_user, db: AsyncSession
+) -> None:
+    admin = await auth_client(
+        permissions=[
+            Permission.READ_SETTINGS,
+            Permission.WRITE_SETTINGS,
+            Permission.WRITE_MACHINES,
+            Permission.WRITE_CREWS,
+            Permission.WRITE_FABRICATION_METHODS,
+        ]
+    )
+    machine = await admin.post(
+        f"{API}/production-machines/",
+        json={"internal_name": "Mill", "vendor": "DMG", "model": "DMU"},
+    )
+    assert machine.status_code == 201, machine.text
+    method = await admin.post(f"{API}/fabrication-methods/", json={"name": {"enGB": "Milling"}})
+    assert method.status_code == 201, method.text
+    worker = await create_user(username="worker", email="worker@example.com")
+    crew = await admin.post(
+        f"{API}/crews/",
+        json={
+            "name": "Milling",
+            "members": [{"user_id": worker.id, "is_lead": False}],
+            "fabrication_method_ids": [method.json()["id"]],
+        },
+    )
+    assert crew.status_code == 201, crew.text
+    await _seed_chain(db, machine.json()["id"])
+    response = await admin.put(f"{API}/admin/settings/planning", json={"scheduler_mode": "shadow"})
+    assert response.status_code == 200, response.text
+
+    plan = await build_record_shadow_comparison(db).execute("nightly", now=NOW)
+
+    assert plan is not None and plan.score is not None
+    assert plan.score["failure_with_people"] is None
+    people_terms = {
+        "people_overload_minutes": 0,
+        "people_overloaded_orders": 0,
+        "people_waiting_orders": 0,
+        "no_crew_hours_orders": 0,
+    }
+    for column in ("walk", "engine", "engine_with_people"):
+        assert {key: plan.score[column][key] for key in people_terms} == people_terms
+    read = (await admin.get(f"{API}/production-schedule/shadow-comparison")).json()["latest"]
+    assert read["engine_with_people"]["people_overload_minutes"] == 0
+    assert read["comparison_with_people"]["orders"] == 2
+    assert read["failure_with_people"] is None
+
+
+async def test_a_run_before_people_reads_without_the_third_column(
+    auth_client, db: AsyncSession
+) -> None:
+    admin = await auth_client(permissions=[Permission.READ_SETTINGS, Permission.WRITE_SETTINGS])
+    response = await admin.put(f"{API}/admin/settings/planning", json={"scheduler_mode": "shadow"})
+    assert response.status_code == 200, response.text
+    plan = await build_record_shadow_comparison(db).execute("nightly", now=NOW)
+    assert plan is not None and plan.score is not None
+    score = {
+        key: value
+        for key, value in plan.score.items()
+        if key not in ("engine_with_people", "comparison_with_people", "failure_with_people")
+    }
+    await db.execute(
+        update(ProductionPlanOrmModel)
+        .where(ProductionPlanOrmModel.id == plan.id)
+        .values(score=score, engine_version="2")
+    )
+    await db.commit()
+
+    read = (await admin.get(f"{API}/production-schedule/shadow-comparison")).json()["latest"]
+
+    assert read["engine_version"] == "2"
+    assert read["engine_with_people"] is None
+    assert read["comparison_with_people"] is None
+    assert read["walk"].get("people_overload_minutes") is None
 
 
 async def test_the_experimental_mode_cannot_be_chosen_yet(auth_client) -> None:

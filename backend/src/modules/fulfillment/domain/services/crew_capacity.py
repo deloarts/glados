@@ -1,9 +1,11 @@
 """
 People's minutes against the work that needs them, the crew load. No I/O.
 
-A person's bucket on a day is their default shift's minutes that day times
-their plannable share, capped by their daily maximum, less a part-day
-absence; a full-day absence, a holiday or no default shift leaves nothing.
+A person's bucket on a day is their shift's minutes that day times their
+plannable share, capped by their daily maximum, less a part-day absence; a
+full-day absence, a holiday or no shift that day leaves nothing. The shift
+of a day is the default shift unless a shift exception of the person changes
+it, which their calendar carries as a per-date exception.
 
 A step needs people for its setup in full and for its attended processing
 times the tending load of its machine; unattended processing needs nobody.
@@ -22,6 +24,7 @@ from collections.abc import Iterable
 from collections.abc import Mapping
 from dataclasses import dataclass
 from dataclasses import field
+from dataclasses import replace
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
@@ -41,7 +44,10 @@ FOUR_WEEKS = 28
 class PersonCapacity:
     user_id: int
     shift_id: int | None
-    # The default shift's calendar, the plant holidays included.
+    # The default shift's calendar, the plant holidays included, with the
+    # person's shift exceptions as per-date exceptions. A person without a
+    # default shift who has exception days gets a calendar without weekly
+    # hours that holds only those days.
     shift_calendar: MachineCalendar | None
     max_daily_minutes: int | None
     # Percent.
@@ -182,6 +188,14 @@ class CrewLoadInput:
     # The days the weekly rows cover, both included.
     range_first: date
     range_last: date
+    # The plain calendar of each shift the rows split the demand by, the
+    # default shifts and the shifts the exceptions name, without anybody's
+    # exceptions. None takes them from the people's calendars, which is
+    # right only while nobody has a shift exception.
+    shift_calendars: Mapping[int, MachineCalendar] | None = None
+    # The shift a person works on a day a shift exception names, by user id
+    # and day. Every other day the person works their default shift.
+    shift_days: Mapping[tuple[int, date], int] = field(default_factory=dict)
 
 
 def compute_crew_load(data: CrewLoadInput) -> CrewLoad:
@@ -215,18 +229,20 @@ def _add_available(load: CrewLoad, data: CrewLoadInput, horizon_last: date) -> N
         in_range, in_horizon = _counts(day, data, horizon_last)
         if in_range or in_horizon:
             minutes = {p.user_id: bucket_minutes(p, day, data.absences) for p in data.people}
-            _add_day_available(load, data, minutes, week_of(day), in_range, in_horizon)
+            _add_day_available(load, data, minutes, day, in_range, in_horizon)
 
 
 def _add_day_available(
     load: CrewLoad,
     data: CrewLoadInput,
     minutes: dict[int, float],
-    week: date,
+    day: date,
     in_range: bool,
     in_horizon: bool,
 ) -> None:
-    shift_of = {p.user_id: p.shift_id for p in data.people}
+    # A person's minutes count in the row of the shift they work that day.
+    shift_of = {p.user_id: data.shift_days.get((p.user_id, day), p.shift_id) for p in data.people}
+    week = week_of(day)
     if in_range:
         load.shop[week].available += sum(minutes.values())
     if in_horizon:
@@ -241,8 +257,47 @@ def _add_day_available(
                 rows.four_weeks.available += minutes[user_id]
 
 
+class _WorkedShifts:
+    """The windows of the shifts worked on a day, which split the demand into
+    rows: every default shift, and the shifts the exceptions name for that
+    day. A named shift opens a plant holiday for the people who work it, so
+    on its days it counts without the holidays."""
+
+    def __init__(self, data: CrewLoadInput, calendars: Mapping[int, MachineCalendar]) -> None:
+        self._calendars = calendars
+        self._defaults = {p.shift_id for p in data.people if p.shift_id is not None}
+        self._named: dict[date, set[int]] = {}
+        for (_user_id, day), shift_id in data.shift_days.items():
+            self._named.setdefault(day, set()).add(shift_id)
+        self._opened: dict[int, MachineCalendar] = {}
+
+    def windows_on(self, day: date) -> dict[int, tuple[Window, ...]]:
+        named = self._named.get(day, set())
+        windows: dict[int, tuple[Window, ...]] = {}
+        for shift_id, calendar in self._calendars.items():
+            if shift_id in named:
+                windows[shift_id] = self._open(shift_id, calendar).windows_on(day)
+            elif shift_id in self._defaults:
+                windows[shift_id] = calendar.windows_on(day)
+        return windows
+
+    def _open(self, shift_id: int, calendar: MachineCalendar) -> MachineCalendar:
+        if shift_id not in self._opened:
+            self._opened[shift_id] = replace(calendar, holidays=frozenset())
+        return self._opened[shift_id]
+
+
 def _add_demand(load: CrewLoad, data: CrewLoadInput, horizon_last: date) -> None:
-    shift_calendars = {p.shift_id: p.shift_calendar for p in data.people if p.shift_calendar}
+    shift_calendars: Mapping[int, MachineCalendar] = (
+        data.shift_calendars
+        if data.shift_calendars is not None
+        else {
+            p.shift_id: p.shift_calendar
+            for p in data.people
+            if p.shift_id is not None and p.shift_calendar is not None
+        }
+    )
+    worked = _WorkedShifts(data, shift_calendars)
     for order in data.orders:
         span = sum(_minutes(w) for w in order.windows)
         if span <= 0:
@@ -252,11 +307,7 @@ def _add_demand(load: CrewLoad, data: CrewLoadInput, horizon_last: date) -> None
             in_range, in_horizon = _counts(day, data, horizon_last)
             if not (in_range or in_horizon):
                 continue
-            shift_windows = {
-                shift_id: calendar.windows_on(day)
-                for shift_id, calendar in shift_calendars.items()
-                if shift_id is not None
-            }
+            shift_windows = worked.windows_on(day)
             for shift_id, minutes in _shift_pieces(window, shift_windows):
                 _book(
                     load, data, order, shift_id, week_of(day), minutes / span, in_range, in_horizon

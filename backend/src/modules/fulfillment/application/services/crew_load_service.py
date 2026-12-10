@@ -1,13 +1,14 @@
 """
 The crew load of the schedule board: loads the crews, the people, their
-shifts and absences and the machines' planning rows before the walk, and
-after it turns the walk's dates into each order's people minutes and
-computes the load (crew_capacity.py). It reads the same dates the machine
+shifts, absences and shift exceptions and the machines' planning rows before
+the walk, and after it turns the walk's dates into each order's people
+minutes and computes the load (crew_capacity.py). It reads the same dates the machine
 rows show, so the two never disagree.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from dataclasses import field
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
@@ -21,6 +22,7 @@ from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.machine_planning import MachinePlanning
 from src.modules.fulfillment.domain.entities.person_planning import PersonAbsence
 from src.modules.fulfillment.domain.entities.person_planning import PersonPlanning
+from src.modules.fulfillment.domain.entities.person_planning import PersonShiftException
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.entities.shift import Shift
@@ -41,6 +43,9 @@ from src.modules.fulfillment.domain.services.scheduling.machine_calendar import 
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import (
     build_machine_calendar,
 )
+from src.modules.fulfillment.domain.value_objects.work_interval import MINUTES_PER_DAY
+from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
+from src.modules.fulfillment.domain.value_objects.work_interval import day_intervals
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import IShiftRepository
 from src.modules.fulfillment.ports.outbound.repositories.person_planning_repository import (
@@ -56,9 +61,11 @@ class CrewLoadSources:
 
     crews: list[Crew]
     plannings: dict[int, PersonPlanning]
+    # The default shifts and the shifts the exceptions name.
     shifts: dict[int, Shift]
     absences: list[PersonAbsence]
     machines: dict[int, MachinePlanning]
+    shift_exceptions: list[PersonShiftException] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -92,15 +99,20 @@ class CrewLoadReader:
             return None
         user_ids = sorted({m.user_id for crew in crews for m in crew.members})
         plannings = {p.user_id: p for p in await self._planning.get_people_by_user_ids(user_ids)}
-        shift_ids = sorted({p.default_shift_id for p in plannings.values() if p.default_shift_id})
         first = min(date_from, today)
         last = max(date_to, today + timedelta(days=FOUR_WEEKS - 1))
+        exceptions = await self._planning.get_shift_exceptions(user_ids, first, last)
+        shift_ids = sorted(
+            {p.default_shift_id for p in plannings.values() if p.default_shift_id}
+            | {e.shift_id for e in exceptions if e.shift_id}
+        )
         return CrewLoadSources(
             crews=crews,
             plannings=plannings,
             shifts={s.id: s for s in await self._shifts.get_by_ids(shift_ids)},
             absences=await self._planning.get_absences(user_ids, first, last),
             machines=await self.load_machines(machine_ids),
+            shift_exceptions=exceptions,
         )
 
     async def load_machines(self, machine_ids: list[int]) -> dict[int, MachinePlanning]:
@@ -118,10 +130,12 @@ def compute_board_crew_load(
     date_to: date,
 ) -> CrewLoadResult:
     zone = walk.manual_calendar.zone
+    people = people_capacities(sources, walk.manual_calendar)
+    calendars = shift_calendars(sources, walk.manual_calendar)
     load = compute_crew_load(
         CrewLoadInput(
             crews=[crew_definition(c) for c in sources.crews],
-            people=people_capacities(sources, walk.manual_calendar),
+            people=people,
             absences={(a.user_id, a.absence_date): a.minutes for a in sources.absences},
             orders=[
                 demand
@@ -132,22 +146,46 @@ def compute_board_crew_load(
             zone_today=now.astimezone(zone).date(),
             range_first=date_from,
             range_last=date_to,
+            # The demand is split by the shifts people work, their default
+            # shifts and on an exception's day the shift it names; a
+            # person's minutes count in the row of the shift worked that day.
+            shift_calendars=calendars,
+            shift_days={
+                (e.user_id, e.exception_date): e.shift_id
+                for e in sources.shift_exceptions
+                if e.shift_id is not None and e.shift_id in calendars
+            },
         )
     )
     return _result(load, sources)
 
 
-def people_capacities(sources: CrewLoadSources, plant: MachineCalendar) -> list[PersonCapacity]:
-    """Every crew member's capacity, by user id. Their shifts are calendars
-    in the plant's zone with the plant's holidays."""
-    shift_calendars = {
+def shift_calendars(sources: CrewLoadSources, plant: MachineCalendar) -> dict[int, MachineCalendar]:
+    """Each loaded shift's plain calendar, in the plant's zone with the
+    plant's holidays and without anybody's exceptions."""
+    return {
         shift.id: build_machine_calendar(
             shift.weekly_hours, None, {}, zone=plant.zone, holidays=plant.holidays
         )
         for shift in sources.shifts.values()
     }
+
+
+def people_capacities(sources: CrewLoadSources, plant: MachineCalendar) -> list[PersonCapacity]:
+    """Every crew member's capacity, by user id. Their calendar is their
+    default shift's with their shift exceptions on top."""
+    calendars = shift_calendars(sources, plant)
+    exceptions: dict[int, list[PersonShiftException]] = {}
+    for exception in sources.shift_exceptions:
+        exceptions.setdefault(exception.user_id, []).append(exception)
     return [
-        _person(user_id, sources.plannings.get(user_id), shift_calendars)
+        _person(
+            user_id,
+            sources.plannings.get(user_id),
+            calendars,
+            exceptions.get(user_id, []),
+            plant,
+        )
         for user_id in sorted({m.user_id for crew in sources.crews for m in crew.members})
     ]
 
@@ -155,17 +193,67 @@ def people_capacities(sources: CrewLoadSources, plant: MachineCalendar) -> list[
 def _person(
     user_id: int,
     planning: PersonPlanning | None,
-    shift_calendars: dict[int, MachineCalendar],
+    calendars: dict[int, MachineCalendar],
+    exceptions: list[PersonShiftException],
+    plant: MachineCalendar,
 ) -> PersonCapacity:
     planning = planning or PersonPlanning.default_for(user_id)
     shift_id = planning.default_shift_id
+    default = calendars.get(shift_id) if shift_id is not None else None
     return PersonCapacity(
         user_id=user_id,
         shift_id=shift_id,
-        shift_calendar=shift_calendars.get(shift_id) if shift_id is not None else None,
+        shift_calendar=_with_exceptions(default, exceptions, calendars, plant),
         max_daily_minutes=planning.max_daily_minutes,
         plannable_share=planning.plannable_share,
     )
+
+
+def _with_exceptions(
+    default: MachineCalendar | None,
+    exceptions: list[PersonShiftException],
+    calendars: dict[int, MachineCalendar],
+    plant: MachineCalendar,
+) -> MachineCalendar | None:
+    """The default shift's calendar with the exception days on top. Without
+    a default shift the exception days stand alone on a calendar without
+    weekly hours, and without either the person has no calendar."""
+    if not exceptions:
+        return default
+    base = default or MachineCalendar(
+        weekly={}, exceptions={}, zone=plant.zone, holidays=plant.holidays
+    )
+    days = {
+        e.exception_date: _exception_day(e, base, calendars, plant.holidays) for e in exceptions
+    }
+    return MachineCalendar(
+        weekly=base.weekly, exceptions=days, zone=base.zone, holidays=base.holidays
+    )
+
+
+def _exception_day(
+    exception: PersonShiftException,
+    base: MachineCalendar,
+    calendars: dict[int, MachineCalendar],
+    holidays: frozenset[date],
+) -> tuple[WorkInterval, ...]:
+    """The intervals of the exception's day: the named shift's hours on its
+    weekday, or else the default shift's, with the extra minutes added to
+    the interval that ends last. A named shift opens a plant holiday for the
+    person, as a machine's calendar exception opens it for the machine;
+    extra minutes alone do not, so a holiday still closes such a day."""
+    day = exception.exception_date
+    named = calendars.get(exception.shift_id) if exception.shift_id is not None else None
+    if named is None and day in holidays:
+        return ()
+    intervals = list((named or base).weekly.get(day.weekday(), ()))
+    if intervals and exception.extra_minutes:
+        last = max(
+            range(len(intervals)), key=lambda i: intervals[i].start_minute + intervals[i].minutes
+        )
+        longer = min(intervals[last].minutes + exception.extra_minutes, MINUTES_PER_DAY)
+        intervals[last] = WorkInterval(intervals[last].start_minute, longer)
+    return day_intervals(intervals)
 
 
 def crew_definition(crew: Crew) -> CrewDefinition:

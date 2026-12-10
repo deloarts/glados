@@ -38711,6 +38711,135 @@
         "title": "PersonResponse",
         "type": "object"
       },
+      "PersonShiftExceptionRequest": {
+        "properties": {
+          "exception_date": {
+            "format": "date",
+            "title": "Exception Date",
+            "type": "string"
+          },
+          "extra_minutes": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1440.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Minutes"
+          },
+          "shift_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Id"
+          }
+        },
+        "required": [
+          "exception_date"
+        ],
+        "title": "PersonShiftExceptionRequest",
+        "type": "object"
+      },
+      "PersonShiftExceptionResponse": {
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "entered_by_full_name": {
+            "title": "Entered By Full Name",
+            "type": "string"
+          },
+          "entered_by_id": {
+            "title": "Entered By Id",
+            "type": "integer"
+          },
+          "exception_date": {
+            "format": "date",
+            "title": "Exception Date",
+            "type": "string"
+          },
+          "extra_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Minutes"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          },
+          "shift_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Id"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "public_id",
+          "user_id",
+          "exception_date",
+          "shift_id",
+          "extra_minutes",
+          "entered_by_id",
+          "entered_by_full_name",
+          "created"
+        ],
+        "title": "PersonShiftExceptionResponse",
+        "type": "object"
+      },
+      "PersonShiftWeekRequest": {
+        "properties": {
+          "shift_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "week_date": {
+            "format": "date",
+            "title": "Week Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_date",
+          "shift_id"
+        ],
+        "title": "PersonShiftWeekRequest",
+        "type": "object"
+      },
       "PersonSuggestionResponse": {
         "properties": {
           "id": {
@@ -53181,6 +53310,16 @@
               }
             ]
           },
+          "comparison_with_people": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowDifferenceResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -53200,7 +53339,27 @@
             "title": "Engine Version",
             "type": "string"
           },
+          "engine_with_people": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowScoreResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowFailureResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failure_with_people": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ShadowFailureResponse"
@@ -53246,8 +53405,11 @@
           "walk",
           "engine",
           "comparison",
+          "engine_with_people",
+          "comparison_with_people",
           "violations",
-          "failure"
+          "failure",
+          "failure_with_people"
         ],
         "title": "ShadowRunResponse",
         "type": "object"
@@ -53262,9 +53424,53 @@
             "title": "Late Orders",
             "type": "integer"
           },
+          "no_crew_hours_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Crew Hours Orders"
+          },
           "overlaps": {
             "title": "Overlaps",
             "type": "integer"
+          },
+          "people_overload_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People Overload Minutes"
+          },
+          "people_overloaded_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People Overloaded Orders"
+          },
+          "people_waiting_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People Waiting Orders"
           },
           "undated_orders": {
             "title": "Undated Orders",
@@ -53280,7 +53486,11 @@
           "late_lot_days",
           "undated_orders",
           "overlaps",
-          "violations"
+          "violations",
+          "people_overload_minutes",
+          "people_overloaded_orders",
+          "people_waiting_orders",
+          "no_crew_hours_orders"
         ],
         "title": "ShadowScoreResponse",
         "type": "object"
@@ -53309,7 +53519,8 @@
           "scheduler": {
             "enum": [
               "walk",
-              "engine"
+              "engine",
+              "engine_with_people"
             ],
             "title": "Scheduler",
             "type": "string"
@@ -77919,6 +78130,125 @@
         ]
       }
     },
+    "/api/v1/web/crew-people/shift-exceptions": {
+      "get": {
+        "description": "The shift exceptions from `date_from` to `date_to`, both included.",
+        "operationId": "read_shift_exceptions_api_v1_web_crew_people_shift_exceptions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PersonShiftExceptionResponse"
+                  },
+                  "title": "Response Read Shift Exceptions Api V1 Web Crew People Shift Exceptions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Shift Exceptions",
+        "tags": [
+          "web/crew-people"
+        ]
+      }
+    },
+    "/api/v1/web/crew-people/shift-exceptions/{exception_id}": {
+      "delete": {
+        "operationId": "delete_shift_exception_api_v1_web_crew_people_shift_exceptions__exception_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exception_id",
+            "required": true,
+            "schema": {
+              "title": "Exception Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Shift Exception",
+        "tags": [
+          "web/crew-people"
+        ]
+      }
+    },
     "/api/v1/web/crew-people/{user_id}": {
       "put": {
         "description": "The default shift needs write:crews or a lead of the person's crew;\nthe daily maximum and the plannable share need write:crews.",
@@ -78030,6 +78360,126 @@
           }
         ],
         "summary": "Save Absence",
+        "tags": [
+          "web/crew-people"
+        ]
+      }
+    },
+    "/api/v1/web/crew-people/{user_id}/shift-exceptions": {
+      "put": {
+        "description": "Enters the shift exception on its day, or changes the one already\nthere. Extra minutes alone need a day on which the person has a shift.",
+        "operationId": "save_shift_exception_api_v1_web_crew_people__user_id__shift_exceptions_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonShiftExceptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonShiftExceptionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Save Shift Exception",
+        "tags": [
+          "web/crew-people"
+        ]
+      }
+    },
+    "/api/v1/web/crew-people/{user_id}/shift-exceptions/week": {
+      "put": {
+        "description": "Sets the shift on every day of the week on which it has hours and\nkeeps the extra minutes there; answers the week's exceptions.",
+        "operationId": "set_shift_week_api_v1_web_crew_people__user_id__shift_exceptions_week_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonShiftWeekRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PersonShiftExceptionResponse"
+                  },
+                  "title": "Response Set Shift Week Api V1 Web Crew People  User Id  Shift Exceptions Week Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Shift Week",
         "tags": [
           "web/crew-people"
         ]

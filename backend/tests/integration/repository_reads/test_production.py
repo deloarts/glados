@@ -72,6 +72,7 @@ from src.modules.fulfillment.domain.entities.machine_working_hours import Machin
 from src.modules.fulfillment.domain.entities.manufacturing_assessment import ManufacturingAssessment
 from src.modules.fulfillment.domain.entities.person_planning import PersonAbsence
 from src.modules.fulfillment.domain.entities.person_planning import PersonPlanning
+from src.modules.fulfillment.domain.entities.person_planning import PersonShiftException
 from src.modules.fulfillment.domain.entities.production_order_file import ProductionOrderFile
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanEntry
@@ -508,10 +509,24 @@ async def _person_planning(g: Graph, r: Any) -> None:
             id=0, user_id=g.uid, absence_date=TODAY, minutes=None, entered_by_id=g.uid, created=NOW
         )
     )
+    exception = await repo.save_shift_exception(
+        PersonShiftException(
+            id=0,
+            user_id=g.uid,
+            exception_date=TODAY,
+            shift_id=shift.id,
+            extra_minutes=30,
+            entered_by_id=g.uid,
+            created=NOW,
+        )
+    )
     await repo.save_machine(MachinePlanning(id=0, machine_id=machine.id))
     await g.db.commit()
     await r.get_people_by_user_ids([g.uid])
     await r.get_absences([g.uid], TODAY, TODAY)
     await r.get_absence_by_id(absence.id)
     await r.get_absence_on(g.uid, TODAY)
+    await r.get_shift_exceptions([g.uid], TODAY, TODAY)
+    await r.get_shift_exception_by_id(exception.id)
+    await r.get_shift_exception_on(g.uid, TODAY)
     await r.get_machines_by_machine_ids([machine.id])

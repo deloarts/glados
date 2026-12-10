@@ -145,6 +145,36 @@ class AbsenceFilterParams(BaseModel):
     user_id: int | None = Query(default=None)
 
 
+class PersonShiftExceptionRequest(BaseModel):
+    exception_date: date
+    # The shift worked that day; none keeps the default shift.
+    shift_id: int | None = Field(default=None, gt=0)
+    # Minutes on top of the day's shift, added at its end; none adds nothing.
+    extra_minutes: int | None = Field(default=None, gt=0, le=MINUTES_PER_DAY)
+
+
+class PersonShiftWeekRequest(BaseModel):
+    # Any day of the ISO week the shift is set for.
+    week_date: date
+    shift_id: int = Field(..., gt=0)
+
+
+class PersonShiftExceptionResponse(EntityResponse):
+    user_id: int
+    exception_date: date
+    shift_id: int | None
+    extra_minutes: int | None
+    entered_by_id: int
+    entered_by_full_name: str
+    created: datetime
+
+
+class ShiftExceptionFilterParams(BaseModel):
+    date_from: date = Query(...)
+    date_to: date = Query(...)
+    user_id: int | None = Query(default=None)
+
+
 # ── Machines ──────────────────────────────────────────────────────────
 
 

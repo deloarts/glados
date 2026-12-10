@@ -95,6 +95,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.person_plannin
 from src.modules.fulfillment.adapters.outbound.persistence.models.person_planning_model import (
     PersonPlanningOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.person_planning_model import (
+    PersonShiftExceptionOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
 )
@@ -495,6 +498,9 @@ def register_all() -> None:
             ShiftOrmModel: (LiveTopic(LiveResource.SHIFTS, "id"),),
             PersonPlanningOrmModel: (LiveTopic(LiveResource.CREW_PEOPLE, "user_id", child=True),),
             PersonAbsenceOrmModel: (LiveTopic(LiveResource.CREW_PEOPLE, "user_id", child=True),),
+            PersonShiftExceptionOrmModel: (
+                LiveTopic(LiveResource.CREW_PEOPLE, "user_id", child=True),
+            ),
             PrinterOrmModel: (LiveTopic(LiveResource.PRINTERS, "id"),),
             AdminBannerSettingsOrmModel: (LiveTopic(LiveResource.ANNOUNCEMENTS, "id"),),
             AcknowledgementOrmModel: (LiveTopic(LiveResource.ANNOUNCEMENTS, "id"),),

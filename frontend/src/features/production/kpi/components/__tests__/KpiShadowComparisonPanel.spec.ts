@@ -11,6 +11,10 @@ const score = {
   undated_orders: 1,
   overlaps: 0,
   violations: 0,
+  people_overload_minutes: null,
+  people_overloaded_orders: null,
+  people_waiting_orders: null,
+  no_crew_hours_orders: null,
 }
 
 function makeRun(overrides: Partial<ShadowRunResponse> = {}): ShadowRunResponse {
@@ -34,8 +38,11 @@ function makeRun(overrides: Partial<ShadowRunResponse> = {}): ShadowRunResponse 
       lots_finishing_earlier: 0,
       lots_finishing_later: 0,
     },
+    engine_with_people: null,
+    comparison_with_people: null,
     violations: [],
     failure: null,
+    failure_with_people: null,
     ...overrides,
   }
 }
@@ -88,6 +95,59 @@ describe('KpiShadowComparisonPanel', () => {
       '1 start earlier and 2 later, by up to 2.5 h; 0 lots finish earlier and 1 later.',
     )
     expect(wrapper.text()).toContain('after Auto-Plan')
+  })
+
+  it('adds the run with people as a third column, with the people rows once a crew exists', () => {
+    const people = {
+      people_overload_minutes: 90,
+      people_overloaded_orders: 2,
+      people_waiting_orders: 0,
+      no_crew_hours_orders: 0,
+    }
+    const run = makeRun({
+      engine_version: '3',
+      walk: { ...score, ...people },
+      engine: { ...score, ...people },
+      engine_with_people: {
+        ...score,
+        people_overload_minutes: 0,
+        people_overloaded_orders: 0,
+        people_waiting_orders: 4,
+        no_crew_hours_orders: 1,
+      },
+    })
+    run.comparison_with_people = { ...run.comparison!, moved: 5, started_later: 5 }
+    const wrapper = mountPanel({ mode: 'shadow', latest: run })
+
+    expect(wrapper.find('[data-testid="shadow-moved-people"]').text()).toBe(
+      'With people: 5 of 40 orders scheduled differently.',
+    )
+    expect(wrapper.text()).toContain('With People')
+    expect(wrapper.text()).toContain('People hours short (h)')
+    expect(wrapper.text()).toContain('1.5')
+    expect(wrapper.text()).toContain('Orders waiting for people')
+  })
+
+  it('shows neither the third column nor the people rows for a run before people', () => {
+    const wrapper = mountPanel({ mode: 'shadow', latest: makeRun() })
+
+    expect(wrapper.text()).not.toContain('With People')
+    expect(wrapper.text()).not.toContain('People hours short')
+    expect(wrapper.find('[data-testid="shadow-moved-people"]').exists()).toBe(false)
+  })
+
+  it('names a failed run with people beside the run without them', () => {
+    const run = makeRun({
+      engine_with_people: null,
+      comparison_with_people: null,
+      failure_with_people: { kind: 'time_budget', order_ids: [] },
+    })
+    const wrapper = mountPanel({ mode: 'shadow', latest: run })
+
+    expect(wrapper.find('[data-testid="shadow-failure-people"]').text()).toBe(
+      'With people: The engine ran out of its time budget; the current dates stand.',
+    )
+    expect(wrapper.find('[data-testid="shadow-moved"]').exists()).toBe(true)
   })
 
   it('names a failed run and keeps the last run visible once the comparison is off', () => {

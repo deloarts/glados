@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-03T14:55:06.807Z
+ * Generated: 2026-12-09T18:38:01.096Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -3472,6 +3472,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/crew-people/shift-exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Shift Exceptions
+         * @description The shift exceptions from `date_from` to `date_to`, both included.
+         */
+        get: operations["read_shift_exceptions_api_v1_web_crew_people_shift_exceptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crew-people/shift-exceptions/{exception_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Shift Exception */
+        delete: operations["delete_shift_exception_api_v1_web_crew_people_shift_exceptions__exception_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/crew-people/{user_id}": {
         parameters: {
             query?: never;
@@ -3506,6 +3543,48 @@ export interface paths {
          * @description Enters the absence on its day, or changes the one already there.
          */
         put: operations["save_absence_api_v1_web_crew_people__user_id__absences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crew-people/{user_id}/shift-exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Shift Exception
+         * @description Enters the shift exception on its day, or changes the one already
+         *     there. Extra minutes alone need a day on which the person has a shift.
+         */
+        put: operations["save_shift_exception_api_v1_web_crew_people__user_id__shift_exceptions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/crew-people/{user_id}/shift-exceptions/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Shift Week
+         * @description Sets the shift on every day of the week on which it has hours and
+         *     keeps the extra minutes there; answers the week's exceptions.
+         */
+        put: operations["set_shift_week_api_v1_web_crew_people__user_id__shift_exceptions_week_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -24657,6 +24736,58 @@ export interface components {
             /** User Id */
             user_id: number;
         };
+        /** PersonShiftExceptionRequest */
+        PersonShiftExceptionRequest: {
+            /**
+             * Exception Date
+             * Format: date
+             */
+            exception_date: string;
+            /** Extra Minutes */
+            extra_minutes?: number | null;
+            /** Shift Id */
+            shift_id?: number | null;
+        };
+        /** PersonShiftExceptionResponse */
+        PersonShiftExceptionResponse: {
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Entered By Full Name */
+            entered_by_full_name: string;
+            /** Entered By Id */
+            entered_by_id: number;
+            /**
+             * Exception Date
+             * Format: date
+             */
+            exception_date: string;
+            /** Extra Minutes */
+            extra_minutes: number | null;
+            /** Id */
+            id: number;
+            /**
+             * Public Id
+             * Format: uuid
+             */
+            public_id: string;
+            /** Shift Id */
+            shift_id: number | null;
+            /** User Id */
+            user_id: number;
+        };
+        /** PersonShiftWeekRequest */
+        PersonShiftWeekRequest: {
+            /** Shift Id */
+            shift_id: number;
+            /**
+             * Week Date
+             * Format: date
+             */
+            week_date: string;
+        };
         /** PersonSuggestionResponse */
         PersonSuggestionResponse: {
             /** Id */
@@ -29121,6 +29252,7 @@ export interface components {
         /** ShadowRunResponse */
         ShadowRunResponse: {
             comparison: components["schemas"]["ShadowDifferenceResponse"] | null;
+            comparison_with_people: components["schemas"]["ShadowDifferenceResponse"] | null;
             /**
              * Created
              * Format: date-time
@@ -29129,7 +29261,9 @@ export interface components {
             engine: components["schemas"]["ShadowScoreResponse"] | null;
             /** Engine Version */
             engine_version: string;
+            engine_with_people: components["schemas"]["ShadowScoreResponse"] | null;
             failure: components["schemas"]["ShadowFailureResponse"] | null;
+            failure_with_people: components["schemas"]["ShadowFailureResponse"] | null;
             /** Orders */
             orders: number;
             /** Run Time Ms */
@@ -29149,8 +29283,16 @@ export interface components {
             late_lot_days: number;
             /** Late Orders */
             late_orders: number;
+            /** No Crew Hours Orders */
+            no_crew_hours_orders: number | null;
             /** Overlaps */
             overlaps: number;
+            /** People Overload Minutes */
+            people_overload_minutes: number | null;
+            /** People Overloaded Orders */
+            people_overloaded_orders: number | null;
+            /** People Waiting Orders */
+            people_waiting_orders: number | null;
             /** Undated Orders */
             undated_orders: number;
             /** Violations */
@@ -29168,7 +29310,7 @@ export interface components {
              * Scheduler
              * @enum {string}
              */
-            scheduler: "walk" | "engine";
+            scheduler: "walk" | "engine" | "engine_with_people";
         };
         /** ShiftResponse */
         ShiftResponse: {
@@ -39620,6 +39762,68 @@ export interface operations {
             };
         };
     };
+    read_shift_exceptions_api_v1_web_crew_people_shift_exceptions_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                user_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonShiftExceptionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_shift_exception_api_v1_web_crew_people_shift_exceptions__exception_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exception_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_person_api_v1_web_crew_people__user_id__put: {
         parameters: {
             query?: never;
@@ -39677,6 +39881,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonAbsenceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_shift_exception_api_v1_web_crew_people__user_id__shift_exceptions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonShiftExceptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonShiftExceptionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_shift_week_api_v1_web_crew_people__user_id__shift_exceptions_week_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonShiftWeekRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonShiftExceptionResponse"][];
                 };
             };
             /** @description Validation Error */

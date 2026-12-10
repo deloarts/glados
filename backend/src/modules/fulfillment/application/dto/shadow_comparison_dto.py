@@ -1,7 +1,8 @@
 """
 The latest shadow run as the KPI tab reads it: the scheduler mode, and the
-run's scores of both schedulers, their comparison, the validator's findings
-and an engine failure.
+run's scores of the walk and of the engine without and with people, each
+engine run's comparison with the walk, the validator's findings and an
+engine failure per run.
 """
 
 from datetime import datetime
@@ -19,6 +20,11 @@ class ShadowScoreResult(BaseModel):
     undated_orders: int
     overlaps: int
     violations: int
+    # The people terms, once a crew exists; absent in runs before people.
+    people_overload_minutes: int | None = None
+    people_overloaded_orders: int | None = None
+    people_waiting_orders: int | None = None
+    no_crew_hours_orders: int | None = None
 
 
 class ShadowDifferenceResult(BaseModel):
@@ -35,7 +41,7 @@ class ShadowDifferenceResult(BaseModel):
 
 
 class ShadowViolationResult(BaseModel):
-    scheduler: Literal["walk", "engine"]
+    scheduler: Literal["walk", "engine", "engine_with_people"]
     order_id: int
     rule: str
     other_order_id: int | None = None
@@ -55,8 +61,12 @@ class ShadowRunResult(BaseModel):
     walk: ShadowScoreResult
     engine: ShadowScoreResult | None = None
     comparison: ShadowDifferenceResult | None = None
+    # The engine's run with people; absent in runs before people.
+    engine_with_people: ShadowScoreResult | None = None
+    comparison_with_people: ShadowDifferenceResult | None = None
     violations: list[ShadowViolationResult] = Field(default_factory=list)
     failure: ShadowFailureResult | None = None
+    failure_with_people: ShadowFailureResult | None = None
 
 
 class ShadowComparisonResult(BaseModel):

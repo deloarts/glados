@@ -1,9 +1,10 @@
 """
 What planning knows about a person: the default shift, a daily maximum and
-the share of the shift that can be planned, and the days the person is
-absent. A person without a planning row reads as no default shift, no
-daily maximum and the default share; a person without a default shift
-has no minutes to plan.
+the share of the shift that can be planned, the days the person is absent
+and the days they work another shift or longer. A person without a planning
+row reads as no default shift, no daily maximum and the default share; a
+person without a default shift has no minutes to plan except on the days of
+their shift exceptions.
 """
 
 from dataclasses import dataclass
@@ -14,7 +15,7 @@ from src.shared_kernel.domain.entities.base import Entity
 
 # The share of a person's shift that planning counts with, in percent: the
 # rest covers the small things nobody books.
-DEFAULT_PERSON_PLANNABLE_SHARE = 85.0
+DEFAULT_PERSON_PLANNABLE_SHARE = 70.0
 
 
 @dataclass
@@ -45,3 +46,19 @@ class PersonAbsence(Entity):
     @property
     def is_full_day(self) -> bool:
         return self.minutes is None
+
+
+@dataclass
+class PersonShiftException(Entity):
+    """One day on which a person works a named shift instead of their
+    default shift, extra minutes at the end of the day's shift, or both."""
+
+    user_id: int
+    exception_date: date
+    # The shift worked that day; None keeps the default shift.
+    shift_id: int | None
+    # Minutes on top of the day's shift, added to its interval that ends last.
+    extra_minutes: int | None
+    entered_by_id: int
+    created: datetime
+    entered_by_full_name: str = ""
