@@ -4,11 +4,13 @@ from src.modules.fulfillment.application.dto.crew_dto import CrewMemberResult
 from src.modules.fulfillment.application.dto.crew_dto import CrewResult
 from src.modules.fulfillment.application.dto.crew_dto import MachinePlanningResult
 from src.modules.fulfillment.application.dto.crew_dto import PersonAbsenceResult
+from src.modules.fulfillment.application.dto.crew_dto import PersonShiftExceptionResult
 from src.modules.fulfillment.application.dto.crew_dto import ShiftResult
 from src.modules.fulfillment.application.mappers.machine_calendar_mapper import weekly_hours_to_dto
 from src.modules.fulfillment.domain.entities.crew import Crew
 from src.modules.fulfillment.domain.entities.machine_planning import MachinePlanning
 from src.modules.fulfillment.domain.entities.person_planning import PersonAbsence
+from src.modules.fulfillment.domain.entities.person_planning import PersonShiftException
 from src.modules.fulfillment.domain.entities.shift import Shift
 from src.modules.fulfillment.domain.value_objects.work_interval import day_intervals
 
@@ -67,6 +69,20 @@ def absence_result(absence: PersonAbsence) -> PersonAbsenceResult:
         entered_by_id=absence.entered_by_id,
         entered_by_full_name=absence.entered_by_full_name,
         created=absence.created,
+    )
+
+
+def shift_exception_result(exception: PersonShiftException) -> PersonShiftExceptionResult:
+    return PersonShiftExceptionResult(
+        id=exception.id,
+        public_id=exception.public_id,
+        user_id=exception.user_id,
+        exception_date=exception.exception_date,
+        shift_id=exception.shift_id,
+        extra_minutes=exception.extra_minutes,
+        entered_by_id=exception.entered_by_id,
+        entered_by_full_name=exception.entered_by_full_name,
+        created=exception.created,
     )
 
 

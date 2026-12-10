@@ -15,6 +15,11 @@ class ShadowScoreResponse(ResponseModel):
     undated_orders: int
     overlaps: int
     violations: int
+    # The people terms, once a crew exists; absent in runs before people.
+    people_overload_minutes: int | None = None
+    people_overloaded_orders: int | None = None
+    people_waiting_orders: int | None = None
+    no_crew_hours_orders: int | None = None
 
 
 class ShadowDifferenceResponse(ResponseModel):
@@ -31,7 +36,7 @@ class ShadowDifferenceResponse(ResponseModel):
 
 
 class ShadowViolationResponse(ResponseModel):
-    scheduler: Literal["walk", "engine"]
+    scheduler: Literal["walk", "engine", "engine_with_people"]
     order_id: int
     rule: str
     other_order_id: int | None = None
@@ -51,8 +56,12 @@ class ShadowRunResponse(ResponseModel):
     walk: ShadowScoreResponse
     engine: ShadowScoreResponse | None = None
     comparison: ShadowDifferenceResponse | None = None
+    # The engine's run with people; absent in runs before people.
+    engine_with_people: ShadowScoreResponse | None = None
+    comparison_with_people: ShadowDifferenceResponse | None = None
     violations: list[ShadowViolationResponse] = Field(default_factory=list)
     failure: ShadowFailureResponse | None = None
+    failure_with_people: ShadowFailureResponse | None = None
 
 
 class ShadowComparisonResponse(ResponseModel):

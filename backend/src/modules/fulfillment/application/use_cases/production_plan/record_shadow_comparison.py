@@ -8,11 +8,16 @@ The inputs are built exactly as the recompute builds them, together with the
 engine's own planning inputs (the priorities, the steps' times, the
 machines' planning rows and the people the crew load reads), and both
 schedulers date that one snapshot in a worker thread, so a difference is the
-schedulers' own and never a difference in what they read. Nothing is written
-to the orders. The validator checks both results, both are scored, and the
-engine's result is compared with the walk's. When the engine fails, or runs
-out of its time budget, the run is still recorded with the failure, so a
-failure is as visible as a difference. The snapshot is stored compressed with
+schedulers' own and never a difference in what they read. The engine dates
+the snapshot twice: without people and every plannable share at 100
+percent, which must give the walk's dates and so checks the engine on real
+data, and with people, the machines' plannable shares and their unattended
+hours. Nothing is written to the orders. The validator checks all three
+results, all three are scored, and each engine result is compared with the
+walk's. The people terms of the score are counted for all three alike once
+a crew exists. When an engine run fails, or runs out of its time budget,
+the run is still recorded with the failure, so a failure is as visible as a
+difference. The stored entries are the dates of the run with people. The snapshot is stored compressed with
 its hash, so a run can be replayed later.
 
 The run follows the nightly baseline and every Auto-Plan run.
@@ -20,6 +25,7 @@ The run follows the nightly baseline and every Auto-Plan run.
 
 import time
 import zlib
+from collections.abc import Callable
 from dataclasses import asdict
 from dataclasses import dataclass
 from datetime import datetime
@@ -49,11 +55,17 @@ from src.modules.fulfillment.domain.services.scheduling.engine import CONSTRUCTI
 from src.modules.fulfillment.domain.services.scheduling.engine import CONSTRUCTIVE_ENGINE_VERSION
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineDeadlockError
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineError
+from src.modules.fulfillment.domain.services.scheduling.engine import EngineRun
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineSnapshot
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineTimeBudgetError
+from src.modules.fulfillment.domain.services.scheduling.engine import PeopleRecord
 from src.modules.fulfillment.domain.services.scheduling.engine import PlanViolation
+from src.modules.fulfillment.domain.services.scheduling.engine import account_schedule
 from src.modules.fulfillment.domain.services.scheduling.engine import compare_schedules
+from src.modules.fulfillment.domain.services.scheduling.engine import has_people
 from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule
+from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule_with_people
+from src.modules.fulfillment.domain.services.scheduling.engine import score_people
 from src.modules.fulfillment.domain.services.scheduling.engine import score_schedule
 from src.modules.fulfillment.domain.services.scheduling.engine import snapshot_hash
 from src.modules.fulfillment.domain.services.scheduling.engine import snapshot_to_json
@@ -201,11 +213,14 @@ class RecordShadowComparison:
         log.info(
             f"Recorded a shadow run ({trigger}) over {len(orders)} order(s) in "
             f"{outcome.run_time_ms} ms: "
-            + (
-                f"the engine failed ({failure['kind']})."
-                if failure
-                else f"{outcome.summary['comparison']['moved']} order(s) dated differently."
+            + _moved_text(failure, outcome.summary["comparison"], "without people")
+            + ", "
+            + _moved_text(
+                outcome.summary["failure_with_people"],
+                outcome.summary["comparison_with_people"],
+                "with people",
             )
+            + "."
         )
         return plan
 
@@ -226,9 +241,19 @@ def _snapshot(
     )
 
 
+def _moved_text(
+    failure: dict[str, Any] | None, comparison: dict[str, Any] | None, label: str
+) -> str:
+    if failure:
+        return f"the engine {label} failed ({failure['kind']})"
+    moved = comparison["moved"] if comparison else 0
+    return f"{moved} order(s) dated differently {label}"
+
+
 def _run(snapshot: EngineSnapshot, trigger: ShadowTrigger, budget_seconds: int) -> _Outcome:
-    """Dates the snapshot with both schedulers, in the worker thread. The
-    engine's run time is measured on its own, without the walk's."""
+    """Dates the snapshot with the walk and twice with the engine, in the
+    worker thread. The run time is the engine's run with people, measured on
+    its own; each engine run has the whole time budget."""
     document = snapshot_to_json(snapshot)
     walk, _passes = schedule_all_propagated(
         {key: list(queue) for key, queue in snapshot.machine_queues.items()},
@@ -240,45 +265,98 @@ def _run(snapshot: EngineSnapshot, trigger: ShadowTrigger, budget_seconds: int) 
         list(snapshot.unassigned),
         snapshot.now,
     )
+    engine, failure, _ms = _timed(
+        lambda stop: EngineRun(
+            repair_schedule(snapshot, should_stop=stop), PeopleRecord({}, frozenset())
+        ),
+        budget_seconds,
+    )
+    people_run, people_failure, run_time_ms = _timed(
+        lambda stop: repair_schedule_with_people(snapshot, should_stop=stop), budget_seconds
+    )
+    with_people = people_run.result if people_run is not None else None
+    without_people = engine.result if engine is not None else None
+
+    walk_violations = validate_schedule(snapshot, walk)
+    engine_violations = (
+        validate_schedule(snapshot, without_people) if without_people is not None else []
+    )
+    people_violations = (
+        validate_schedule(snapshot, people_run.result, people_run.people)
+        if people_run is not None
+        else []
+    )
+    counts_people = has_people(snapshot)
+    summary: dict[str, Any] = {
+        "trigger": trigger,
+        "orders": len(snapshot.contexts()),
+        "walk": _score(snapshot, walk, walk_violations, counts_people),
+        "engine": _score(snapshot, without_people, engine_violations, counts_people)
+        if without_people is not None
+        else None,
+        "comparison": asdict(compare_schedules(snapshot, walk, without_people))
+        if without_people is not None
+        else None,
+        "engine_with_people": _score(
+            snapshot,
+            people_run.result,
+            people_violations,
+            counts_people,
+            people_run.people,
+        )
+        if people_run is not None
+        else None,
+        "comparison_with_people": asdict(compare_schedules(snapshot, walk, people_run.result))
+        if people_run is not None
+        else None,
+        "violations": [
+            *_listed(walk_violations, "walk"),
+            *_listed(engine_violations, "engine"),
+            *_listed(people_violations, "engine_with_people"),
+        ][:_KEPT_VIOLATIONS],
+        "failure": failure,
+        "failure_with_people": people_failure,
+    }
+    return _Outcome(document, with_people, run_time_ms, summary)
+
+
+def _timed(
+    run: Callable[[Callable[[], bool]], EngineRun], budget_seconds: int
+) -> tuple[EngineRun | None, dict[str, Any] | None, int]:
+    """One engine run within the time budget: its result or its failure,
+    and how long it took."""
     started = time.perf_counter()
     deadline = time.monotonic() + budget_seconds
-    engine: ScheduleWalkResult | None = None
+    result: EngineRun | None = None
     failure: dict[str, Any] | None = None
     try:
-        engine = repair_schedule(snapshot, should_stop=lambda: time.monotonic() > deadline)
+        result = run(lambda: time.monotonic() > deadline)
     except EngineDeadlockError as error:
         failure = {"kind": "deadlock", "order_ids": list(error.order_ids[:_KEPT_VIOLATIONS])}
     except EngineTimeBudgetError:
         failure = {"kind": "time_budget", "order_ids": []}
     except EngineError as error:
         failure = {"kind": "error", "order_ids": [], "detail": str(error)}
-    run_time_ms = round((time.perf_counter() - started) * 1000)
+    return result, failure, round((time.perf_counter() - started) * 1000)
 
-    walk_violations = validate_schedule(snapshot, walk)
-    engine_violations = validate_schedule(snapshot, engine) if engine is not None else []
-    summary: dict[str, Any] = {
-        "trigger": trigger,
-        "orders": len(snapshot.contexts()),
-        "walk": {
-            **asdict(score_schedule(snapshot, walk)),
-            "violations": len(walk_violations),
-        },
-        "engine": {
-            **asdict(score_schedule(snapshot, engine)),
-            "violations": len(engine_violations),
-        }
-        if engine is not None
-        else None,
-        "comparison": asdict(compare_schedules(snapshot, walk, engine))
-        if engine is not None
-        else None,
-        "violations": [
-            *_listed(walk_violations, "walk"),
-            *_listed(engine_violations, "engine"),
-        ][:_KEPT_VIOLATIONS],
-        "failure": failure,
+
+def _score(
+    snapshot: EngineSnapshot,
+    result: ScheduleWalkResult,
+    violations: list[PlanViolation],
+    counts_people: bool,
+    people: PeopleRecord | None = None,
+) -> dict[str, Any]:
+    """A schedule's score and its count of violations, with the people
+    terms once a crew exists. A schedule that drew nobody is accounted."""
+    score: dict[str, Any] = {
+        **asdict(score_schedule(snapshot, result)),
+        "violations": len(violations),
     }
-    return _Outcome(document, engine, run_time_ms, summary)
+    if counts_people:
+        record = people if people is not None else account_schedule(snapshot, result)
+        score.update(asdict(score_people(record)))
+    return score
 
 
 def _listed(violations: list[PlanViolation], scheduler: str) -> list[dict[str, Any]]:

@@ -3,6 +3,8 @@ import { flushPromises } from '@vue/test-utils'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
 
+const getShiftExceptionsMock = vi.hoisted(() => vi.fn<() => Promise<unknown[]>>())
+
 vi.mock('../api/people', async () => {
   const { person } = await import('./fixtures')
   return {
@@ -11,6 +13,10 @@ vi.mock('../api/people', async () => {
     getAbsences: async () => [],
     saveAbsence: vi.fn<() => Promise<unknown>>(),
     deleteAbsence: vi.fn<() => Promise<unknown>>(),
+    getShiftExceptions: () => getShiftExceptionsMock(),
+    saveShiftException: vi.fn<() => Promise<unknown>>(),
+    saveShiftWeek: vi.fn<() => Promise<unknown>>(),
+    deleteShiftException: vi.fn<() => Promise<unknown>>(),
   }
 })
 vi.mock('../api/crews', async () => {
@@ -35,6 +41,21 @@ describe('PeopleTable', () => {
     expect(text).toContain('Early')
     expect(text).toContain('No limit')
     expect(text).toContain('85 %')
+    wrapper.unmount()
+  })
+
+  it('opens the shift exceptions of a person from the row', async () => {
+    getShiftExceptionsMock.mockResolvedValue([])
+    const wrapper = mountWithApp(PeopleTable, { attachTo: document.body })
+    await flushPromises()
+
+    const action = wrapper.find('button[aria-label="Shift Exceptions"]')
+    expect(action.exists()).toBe(true)
+    await action.trigger('click')
+    await flushPromises()
+
+    expect(getShiftExceptionsMock).toHaveBeenCalled()
+    expect(document.body.textContent).toContain('Shift Exceptions of Max Member')
     wrapper.unmount()
   })
 })

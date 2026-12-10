@@ -41,8 +41,11 @@ class GetShadowComparison:
                         "walk",
                         "engine",
                         "comparison",
+                        "engine_with_people",
+                        "comparison_with_people",
                         "violations",
                         "failure",
+                        "failure_with_people",
                     )
                 },
             ),

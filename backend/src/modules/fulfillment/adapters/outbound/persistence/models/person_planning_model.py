@@ -1,7 +1,8 @@
 """
 ORM models of what planning knows about a person: the planning row (default
-shift, daily maximum, plannable share) and the absences per day. Both
-belong to a user and go with it. No config imports.
+shift, daily maximum, plannable share), the absences per day and the shift
+exceptions per day. All of them belong to a user and go with it. No config
+imports.
 """
 
 from datetime import date
@@ -72,6 +73,56 @@ class PersonAbsenceOrmModel(Base):
     entered_by_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("user_table.id", name="fk_person_absence_entered_by_id"),
+        nullable=False,
+        index=True,
+    )
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    entered_by: Mapped["UserOrmModel"] = relationship(
+        "src.modules.platform.adapters.outbound.persistence.models.user_model.UserOrmModel",
+        foreign_keys=[entered_by_id],
+        lazy="raise_on_sql",
+    )
+
+
+class PersonShiftExceptionOrmModel(Base):
+    __tablename__ = "person_shift_exception_table"
+    __table_args__ = (
+        sa.UniqueConstraint(
+            "user_id", "exception_date", name="uq_person_shift_exception_user_date"
+        ),
+        sa.CheckConstraint(
+            "shift_id IS NOT NULL OR extra_minutes IS NOT NULL",
+            name="ck_person_shift_exception_shift_or_minutes",
+        ),
+        sa.CheckConstraint(
+            "extra_minutes IS NULL OR extra_minutes > 0",
+            name="ck_person_shift_exception_extra_minutes_positive",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, nullable=False)
+    user_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("user_table.id", name="fk_person_shift_exception_user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    exception_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    # The shift worked that day; NULL keeps the default shift.
+    shift_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey(
+            "shift_table.id", name="fk_person_shift_exception_shift_id", ondelete="RESTRICT"
+        ),
+        nullable=True,
+        index=True,
+    )
+    # Minutes on top of the day's shift; NULL adds none.
+    extra_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    entered_by_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("user_table.id", name="fk_person_shift_exception_entered_by_id"),
         nullable=False,
         index=True,
     )

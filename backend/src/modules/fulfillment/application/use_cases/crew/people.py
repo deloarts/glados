@@ -1,27 +1,40 @@
 """
 What planning knows about the people of the crews: the list of every
 member of a crew with their default shift, daily maximum and plannable
-share, the change of those, and the absences per day. The default shift
-and the absences of a person are open to the leads of the person's crews;
-the daily maximum and the plannable share need write:crews.
+share, the change of those, the absences per day and the shift exceptions
+per day. The default shift, the absences and the shift exceptions of a
+person are open to the leads of the person's crews; the daily maximum and
+the plannable share need write:crews.
 """
 
 from datetime import date
+from datetime import timedelta
 
 from src.modules.fulfillment.application.dto.crew_dto import PersonAbsenceResult
 from src.modules.fulfillment.application.dto.crew_dto import PersonResult
+from src.modules.fulfillment.application.dto.crew_dto import PersonShiftExceptionResult
 from src.modules.fulfillment.application.dto.crew_dto import SavePersonAbsenceCommand
+from src.modules.fulfillment.application.dto.crew_dto import SavePersonShiftExceptionCommand
+from src.modules.fulfillment.application.dto.crew_dto import SavePersonShiftWeekCommand
 from src.modules.fulfillment.application.dto.crew_dto import UpdatePersonPlanningCommand
 from src.modules.fulfillment.application.mappers.crew_mapper import absence_result
+from src.modules.fulfillment.application.mappers.crew_mapper import shift_exception_result
+from src.modules.fulfillment.application.services.scheduling_context import holiday_dates
 from src.modules.fulfillment.domain.entities.crew import Crew
 from src.modules.fulfillment.domain.entities.person_planning import PersonAbsence
 from src.modules.fulfillment.domain.entities.person_planning import PersonPlanning
+from src.modules.fulfillment.domain.entities.person_planning import PersonShiftException
+from src.modules.fulfillment.domain.entities.shift import Shift
 from src.modules.fulfillment.domain.errors import InvalidCrewMemberError
 from src.modules.fulfillment.domain.errors import PersonAbsenceNotFoundError
+from src.modules.fulfillment.domain.errors import PersonShiftExceptionNotFoundError
 from src.modules.fulfillment.domain.errors import ShiftNotFoundError
 from src.modules.fulfillment.domain.services.crew_rules import CrewRules
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import IShiftRepository
+from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_repository import (
+    IMachineCalendarRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.person_planning_repository import (
     IPersonPlanningRepository,
 )
@@ -185,4 +198,135 @@ class DeletePersonAbsence(_PersonWrite):
             actor, await self._crews_of(absence.user_id), absence.user_id
         )
         await self._people.delete_absence(absence)
+        await self._uow.commit()
+
+
+class GetShiftExceptions:
+    def __init__(self, people: IPersonPlanningRepository) -> None:
+        self._people = people
+
+    async def execute(
+        self, date_from: date, date_to: date, user_id: int | None
+    ) -> list[PersonShiftExceptionResult]:
+        user_ids = None if user_id is None else [user_id]
+        return [
+            shift_exception_result(e)
+            for e in await self._people.get_shift_exceptions(user_ids, date_from, date_to)
+        ]
+
+
+class _ShiftExceptionWrite(_PersonWrite):
+    def __init__(
+        self,
+        crews: ICrewRepository,
+        people: IPersonPlanningRepository,
+        shifts: IShiftRepository,
+        calendars: IMachineCalendarRepository,
+        *,
+        uow: IUnitOfWork,
+    ) -> None:
+        super().__init__(crews, people, uow=uow)
+        self._shifts = shifts
+        self._calendars = calendars
+
+    async def _shift(self, shift_id: int) -> Shift:
+        return found_or_raise(
+            await self._shifts.get_by_id(shift_id),
+            ShiftNotFoundError,
+            f"Shift #{shift_id} not found.",
+        )
+
+    async def _default_shift(self, user_id: int) -> Shift | None:
+        plannings = await self._people.get_people_by_user_ids([user_id])
+        shift_id = plannings[0].default_shift_id if plannings else None
+        return await self._shifts.get_by_id(shift_id) if shift_id is not None else None
+
+
+class SavePersonShiftException(_ShiftExceptionWrite):
+    """Enters a person's shift exception on a day, or changes the one
+    already there, so a day holds one exception at most."""
+
+    async def execute(
+        self, actor: User, user_id: int, cmd: SavePersonShiftExceptionCommand
+    ) -> PersonShiftExceptionResult:
+        CrewRules.assert_can_change_presence(actor, await self._crews_of(user_id), user_id)
+        CrewRules.assert_valid_day_minutes(cmd.extra_minutes, "extra minutes")
+        stored = await self._people.get_shift_exception_on(user_id, cmd.exception_date)
+        named = await self._shift(cmd.shift_id) if cmd.shift_id is not None else None
+        if named is not None:
+            CrewRules.assert_shift_usable(named, stored.shift_id if stored else None)
+        CrewRules.assert_valid_shift_exception(
+            cmd.exception_date,
+            cmd.extra_minutes,
+            named,
+            await self._default_shift(user_id) if named is None else None,
+            await holiday_dates(self._calendars),
+        )
+        exception = stored or PersonShiftException(
+            id=0,
+            user_id=user_id,
+            exception_date=cmd.exception_date,
+            shift_id=cmd.shift_id,
+            extra_minutes=cmd.extra_minutes,
+            entered_by_id=actor.id,
+            created=now_utc(),
+        )
+        exception.shift_id = cmd.shift_id
+        exception.extra_minutes = cmd.extra_minutes
+        saved = await self._people.save_shift_exception(exception)
+        await self._uow.commit()
+        return shift_exception_result(saved)
+
+
+class SetPersonShiftWeek(_ShiftExceptionWrite):
+    """Sets one shift on every day of an ISO week on which that shift has
+    hours and the plant is open, keeping the extra minutes already stored on
+    those days. The other days of the week stay as they are, so a holiday is
+    opened only by an exception entered for that day. Answers the person's
+    exceptions of that week."""
+
+    async def execute(
+        self, actor: User, user_id: int, cmd: SavePersonShiftWeekCommand
+    ) -> list[PersonShiftExceptionResult]:
+        CrewRules.assert_can_change_presence(actor, await self._crews_of(user_id), user_id)
+        shift = await self._shift(cmd.shift_id)
+        CrewRules.assert_shift_usable(shift, None)
+        holidays = await holiday_dates(self._calendars)
+        monday = cmd.week_date - timedelta(days=cmd.week_date.weekday())
+        sunday = monday + timedelta(days=6)
+        week = {
+            e.exception_date: e
+            for e in await self._people.get_shift_exceptions([user_id], monday, sunday)
+        }
+        created = now_utc()
+        for day in (monday + timedelta(days=offset) for offset in range(7)):
+            if not shift.has_hours_on(day) or day in holidays:
+                continue
+            exception = week.get(day) or PersonShiftException(
+                id=0,
+                user_id=user_id,
+                exception_date=day,
+                shift_id=shift.id,
+                extra_minutes=None,
+                entered_by_id=actor.id,
+                created=created,
+            )
+            exception.shift_id = shift.id
+            week[day] = await self._people.save_shift_exception(exception)
+        await self._uow.commit()
+        log.info(f"Set shift ID={shift.id} on the week of {monday} for user ID={user_id}.")
+        return [shift_exception_result(week[day]) for day in sorted(week)]
+
+
+class DeletePersonShiftException(_PersonWrite):
+    async def execute(self, actor: User, exception_id: int) -> None:
+        exception = found_or_raise(
+            await self._people.get_shift_exception_by_id(exception_id),
+            PersonShiftExceptionNotFoundError,
+            f"Shift exception #{exception_id} not found.",
+        )
+        CrewRules.assert_can_change_presence(
+            actor, await self._crews_of(exception.user_id), exception.user_id
+        )
+        await self._people.delete_shift_exception(exception)
         await self._uow.commit()

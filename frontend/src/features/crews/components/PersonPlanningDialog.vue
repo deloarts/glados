@@ -35,7 +35,7 @@ const currentUser = useCurrentUserStore()
 const form = reactive({
   default_shift_id: null as number | null,
   max_daily_minutes: null as number | null,
-  plannable_share: 85,
+  plannable_share: 70,
 })
 const saving = ref(false)
 const errorMessage = ref<string | null>(null)

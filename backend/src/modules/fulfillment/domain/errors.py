@@ -655,6 +655,20 @@ class PersonAbsenceNotFoundError(NotFoundError):
     pass
 
 
+class PersonShiftExceptionNotFoundError(NotFoundError):
+    pass
+
+
+class ShiftExceptionWithoutShiftError(InvalidInputError):
+    """A shift exception on a day without shift hours: a named shift without
+    hours on that weekday, or extra minutes alone on a plant holiday or on a
+    day the default shift has no hours."""
+
+
+class ShiftArchivedError(ConflictError):
+    """An archived shift named in a new shift exception."""
+
+
 class InvalidCrewMemberError(InvalidInputError):
     """A crew member must be an active personal account: not the system
     user, not a service account and not a shared account."""

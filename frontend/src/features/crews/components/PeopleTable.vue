@@ -19,6 +19,7 @@ import { getShifts } from '../api/shifts'
 import { canChangePresence } from '../utils/crewRights'
 import PersonAbsencesDialog from './PersonAbsencesDialog.vue'
 import PersonPlanningDialog from './PersonPlanningDialog.vue'
+import PersonShiftExceptionsDialog from './PersonShiftExceptionsDialog.vue'
 
 import type { CrewResponse, PersonResponse, ShiftResponse } from '../types/crewTypes'
 
@@ -75,6 +76,7 @@ function mayChangePresence(person: PersonResponse): boolean {
 const selected = ref<PersonResponse | null>(null)
 const showPlanning = ref(false)
 const showAbsences = ref(false)
+const showShiftExceptions = ref(false)
 
 function openPlanning(person: PersonResponse): void {
   selected.value = person
@@ -84,6 +86,11 @@ function openPlanning(person: PersonResponse): void {
 function openAbsences(person: PersonResponse): void {
   selected.value = person
   showAbsences.value = true
+}
+
+function openShiftExceptions(person: PersonResponse): void {
+  selected.value = person
+  showShiftExceptions.value = true
 }
 
 function onSaved(saved: PersonResponse): void {
@@ -122,6 +129,15 @@ function onSaved(saved: PersonResponse): void {
             v-tooltip.top.focus="t('crews.people.absences')"
             :aria-label="t('crews.people.absences')"
             @click="openAbsences(data as PersonResponse)"
+          />
+          <Button
+            icon="mdi mdi-calendar-clock-outline"
+            size="small"
+            severity="secondary"
+            text
+            v-tooltip.top.focus="t('crews.people.shiftExceptions')"
+            :aria-label="t('crews.people.shiftExceptions')"
+            @click="openShiftExceptions(data as PersonResponse)"
           />
         </div>
       </template>
@@ -171,6 +187,12 @@ function onSaved(saved: PersonResponse): void {
   <PersonAbsencesDialog
     v-model:visible="showAbsences"
     :person="selected"
+    :can-edit="!!selected && mayChangePresence(selected)"
+  />
+  <PersonShiftExceptionsDialog
+    v-model:visible="showShiftExceptions"
+    :person="selected"
+    :shifts="shifts"
     :can-edit="!!selected && mayChangePresence(selected)"
   />
 </template>

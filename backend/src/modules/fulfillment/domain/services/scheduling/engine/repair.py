@@ -30,6 +30,13 @@ blocks the run: where a dedicated order waits, through its chain, on a pool
 order, the pool order is placed first against the members' current cursors
 and the dedicated order follows, where the walk would have to repeat passes
 and may move the pool order to another member or never settle.
+
+With people (repair_schedule_with_people), each queued order is placed by
+its phases against its machine and the minutes of the people qualified for
+its steps (people.py, people_run.py), in the order the ready queue hands the
+orders out, and every kept window draws its people's minutes before
+anything else. The ready queue's key stays the same: the earliest start the
+machine and the chain allow, before people.
 """
 
 import heapq
@@ -44,6 +51,11 @@ from datetime import date
 from datetime import datetime
 
 from src.modules.fulfillment.domain.services.scheduling.chain_cycles import cycle_blocked_order_ids
+from src.modules.fulfillment.domain.services.scheduling.engine.people import CREW_OVERLOAD
+from src.modules.fulfillment.domain.services.scheduling.engine.people import NO_CREW_HOURS
+from src.modules.fulfillment.domain.services.scheduling.engine.people import PeopleRecord
+from src.modules.fulfillment.domain.services.scheduling.engine.people_run import PeopleRun
+from src.modules.fulfillment.domain.services.scheduling.engine.people_run import PhasedResult
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import priority_rank
 from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import EngineSnapshot
@@ -78,7 +90,7 @@ from src.modules.fulfillment.domain.value_objects.schedule_conflict import Sched
 
 # The engine's name and version on a stored plan, next to the forward walk's.
 CONSTRUCTIVE_ENGINE = "constructive"
-CONSTRUCTIVE_ENGINE_VERSION = "2"
+CONSTRUCTIVE_ENGINE_VERSION = "3"
 
 # An order the queue cannot date sorts behind every dated one.
 _LATEST = datetime.max.replace(tzinfo=UTC)
@@ -117,13 +129,39 @@ def keeps_its_dates(ctx: OrderSchedulingContext) -> bool:
     )
 
 
+@dataclass(frozen=True)
+class EngineRun:
+    """A run with people: the dates in the walk's shape, and the record of
+    every order's phases and draws."""
+
+    result: ScheduleWalkResult
+    people: PeopleRecord
+
+
 def repair_schedule(
     snapshot: EngineSnapshot, *, should_stop: Callable[[], bool] | None = None
 ) -> ScheduleWalkResult:
-    """Dates every order of the snapshot and keeps every machine's sequence.
-    The result has the walk's shape, so its readers take either. `should_stop`
-    is asked between placements and ends the run with EngineTimeBudgetError
-    once it answers True."""
+    """Dates every order of the snapshot and keeps every machine's sequence,
+    without people. The result has the walk's shape, so its readers take
+    either. `should_stop` is asked between placements and ends the run with
+    EngineTimeBudgetError once it answers True."""
+    return _repair(snapshot, should_stop, people=False).result
+
+
+def repair_schedule_with_people(
+    snapshot: EngineSnapshot, *, should_stop: Callable[[], bool] | None = None
+) -> EngineRun:
+    """Dates every order as repair_schedule does, with each queued order's
+    phases drawing the minutes of its people, each machine's plannable share
+    stretching its orders, and unattended processing running in the
+    machine's unattended hours too. A snapshot without planning inputs is
+    dated without people."""
+    return _repair(snapshot, should_stop, people=True)
+
+
+def _repair(
+    snapshot: EngineSnapshot, should_stop: Callable[[], bool] | None, *, people: bool
+) -> EngineRun:
     for machine_id in snapshot.machine_queues:
         if machine_id not in snapshot.machine_calendars:
             raise ValueError(f"machine {machine_id} has orders queued but no calendar")
@@ -153,9 +191,15 @@ def repair_schedule(
         now=snapshot.now,
         should_stop=should_stop,
         planning=snapshot.planning,
+        people=PeopleRun(
+            snapshot.planning, snapshot.machine_calendars, snapshot.manual_calendar, snapshot.now
+        )
+        if people and snapshot.planning is not None
+        else None,
     )
     result = run.result()
-    return _with_cycle_orders(result, blocked, snapshot) if blocked else result
+    record = run.people_record()
+    return EngineRun(_with_cycle_orders(result, blocked, snapshot) if blocked else result, record)
 
 
 @dataclass
@@ -188,10 +232,14 @@ class _Repair:
         now: datetime,
         should_stop: Callable[[], bool] | None,
         planning: EnginePlanning | None = None,
+        people: PeopleRun | None = None,
     ) -> None:
         self._now = now
         self._should_stop = should_stop
         self._planning = planning
+        self._people = people
+        # A pool order's trial with people, kept until its pool commits it.
+        self._pool_trials: dict[int, PhasedResult] = {}
         self._calendars = machine_calendars
         self._manual_calendar = manual_calendar
         self._queues = {
@@ -267,27 +315,53 @@ class _Repair:
         known: dict[int, ScheduledOrder] = {
             ctx.order_id: ScheduledOrder(ctx.order_id, None, None, []) for ctx in self._unassigned
         }
+        kept: list[tuple[OrderSchedulingContext, int | None, QueuePlacement]] = []
         for machine_id, queue in self._queues.items():
             for ctx in queue:
                 if keeps_its_dates(ctx):
                     placement = place_on_queue(ctx, None, self._calendars[machine_id], self._now)
                     known[ctx.order_id] = _dates(ctx, placement)
+                    kept.append((ctx, machine_id, placement))
         for ctx in self._manual:
             if keeps_its_dates(ctx):
                 placement = place_on_queue(ctx, None, self._manual_calendar, self._now)
                 known[ctx.order_id] = _dates(ctx, placement)
+                kept.append((ctx, None, placement))
         for pool_id, queue in self._pool_queues.items():
             members = self._member_calendars[pool_id]
             for ctx in queue:
                 if not members:
                     known[ctx.order_id] = ScheduledOrder(ctx.order_id, None, None, [])
                 elif keeps_its_dates(ctx):
-                    _member, trial = best_member_placement(
+                    member_id, trial = best_member_placement(
                         ctx, members, dict.fromkeys(members), self._now
                     )
                     assert trial is not None
                     known[ctx.order_id] = _dates(ctx, trial)
+                    kept.append((ctx, member_id, trial))
+        if self._people is not None:
+            for ctx, kept_on, placement in sorted(
+                kept, key=lambda k: (k[2].planned_start or _LATEST, k[0].order_id)
+            ):
+                self._people.account(ctx, kept_on, placement.planned_start, placement.planned_end)
         return known
+
+    def people_record(self) -> PeopleRecord:
+        if self._people is None:
+            return PeopleRecord({}, frozenset())
+        return self._people.record()
+
+    def _people_flags(self, order_id: int) -> list[str]:
+        """The engine's own flags of an order: a kept window short of
+        people, or a phase that found none."""
+        if self._people is None:
+            return []
+        record = self._people.record_of(order_id)
+        if self._people.lacks_crew_hours(order_id):
+            return [NO_CREW_HOURS]
+        if record is not None and record.kept and record.overload_minutes > 0:
+            return [CREW_OVERLOAD]
+        return []
 
     # ── the pass ────────────────────────────────────────────────────────
 
@@ -399,17 +473,26 @@ class _Repair:
         every undated one is committed at once, otherwise the single earliest
         finish, ties broken by pool id and member id."""
         trials: dict[int, tuple[OrderSchedulingContext, int, QueuePlacement]] = {}
+        self._pool_trials.clear()
         for pool_id, orders in self._pool_orders.items():
             ctx = next(
                 (o for o in orders if o.order_id not in self._placed and self._ready(o)), None
             )
             if ctx is None:
                 continue
-            member_id, placement = best_member_placement(
-                self._readiness(ctx), self._member_calendars[pool_id], self._cursors, self._now
+            ready = self._readiness(ctx)
+            if self._people is not None and not keeps_its_dates(ctx):
+                member_id, phased = self._people.best_member(
+                    ready, self._member_calendars[pool_id], self._cursors
+                )
+                self._pool_trials[ctx.order_id] = phased
+                trials[pool_id] = (ctx, member_id, phased.placement)
+                continue
+            found_id, placement = best_member_placement(
+                ready, self._member_calendars[pool_id], self._cursors, self._now
             )
-            assert member_id is not None and placement is not None
-            trials[pool_id] = (ctx, member_id, placement)
+            assert found_id is not None and placement is not None
+            trials[pool_id] = (ctx, found_id, placement)
         if not trials:
             return False
         dateless = [
@@ -436,6 +519,9 @@ class _Repair:
             member_cursors={member: self._cursors[member] for member in members},
             member_previous_ids={member: self._cursor_ids.get(member) for member in members},
         )
+        phased = self._pool_trials.pop(ctx.order_id, None)
+        if self._people is not None and phased is not None:
+            self._people.keep(ctx, phased)
         scheduled = self._pool_order(self._readiness(ctx), member_id, placement, slot)
         if placement.planned_end is not None:
             if placement.next_cursor != self._cursors.get(member_id):
@@ -480,25 +566,31 @@ class _Repair:
         self, ctx: OrderSchedulingContext, slot: _Slot
     ) -> tuple[ScheduledOrder, QueuePlacement]:
         assert slot.key is not None
-        placement = place_on_queue(ctx, slot.cursor, self._calendars[slot.key], self._now)
+        if self._people is not None and not keeps_its_dates(ctx):
+            placement = self._people.place(ctx, slot.key, slot.cursor).placement
+        else:
+            placement = place_on_queue(ctx, slot.cursor, self._calendars[slot.key], self._now)
         reason = placement.reason
         if reason is not None and reason.kind == "queue":
             reason = replace(reason, previous_order_id=slot.previous_order_id)
         conflicts = with_waiting_and_target_flags(
             static_order_conflicts(ctx), ctx, placement.planned_end, self._now
         )
-        conflicts += placement_conflicts(placement)
+        conflicts += placement_conflicts(placement) + self._people_flags(ctx.order_id)
         scheduled = ScheduledOrder(
             ctx.order_id, placement.planned_start, placement.planned_end, conflicts, reason=reason
         )
         return scheduled, placement
 
     def _manual_order(self, ctx: OrderSchedulingContext) -> ScheduledOrder:
-        placement = place_on_queue(ctx, None, self._manual_calendar, self._now)
+        if self._people is not None and not keeps_its_dates(ctx):
+            placement = self._people.place(ctx, None, None).placement
+        else:
+            placement = place_on_queue(ctx, None, self._manual_calendar, self._now)
         conflicts = with_waiting_and_target_flags(
             static_order_conflicts(ctx), ctx, placement.planned_end, self._now
         )
-        conflicts += placement_conflicts(placement)
+        conflicts += placement_conflicts(placement) + self._people_flags(ctx.order_id)
         return ScheduledOrder(
             ctx.order_id,
             placement.planned_start,
@@ -518,12 +610,12 @@ class _Repair:
             conflicts = with_waiting_and_target_flags(
                 static_order_conflicts(ctx), ctx, None, self._now
             )
-            conflicts += placement_conflicts(placement)
+            conflicts += placement_conflicts(placement) + self._people_flags(ctx.order_id)
             return ScheduledOrder(ctx.order_id, None, None, conflicts, None)
         conflicts = with_waiting_and_target_flags(
             static_order_conflicts(ctx), ctx, placement.planned_end, self._now
         )
-        conflicts += placement_conflicts(placement)
+        conflicts += placement_conflicts(placement) + self._people_flags(ctx.order_id)
         reason = placement.reason
         if reason is not None and reason.kind == "queue":
             reason = replace(reason, previous_order_id=slot.member_previous_ids.get(member_id))

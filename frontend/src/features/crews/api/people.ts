@@ -6,6 +6,10 @@ import type {
   PersonAbsenceResponse,
   PersonPlanningRequest,
   PersonResponse,
+  PersonShiftExceptionRequest,
+  PersonShiftExceptionResponse,
+  PersonShiftWeekRequest,
+  ShiftExceptionFilterParams,
   UserGroupResponse,
 } from '../types/crewTypes'
 
@@ -38,6 +42,43 @@ export async function saveAbsence(
 
 export async function deleteAbsence(absenceId: number): Promise<void> {
   await webApi.delete('/crew-people/absences/{absence_id}', { path: { absence_id: absenceId } })
+}
+
+export async function getShiftExceptions(
+  params: ShiftExceptionFilterParams,
+): Promise<PersonShiftExceptionResponse[]> {
+  return webApi.get('/crew-people/shift-exceptions', { query: params })
+}
+
+/** Enters the shift exception on its day, or changes the one already there. */
+export async function saveShiftException(
+  userId: number,
+  payload: PersonShiftExceptionRequest,
+): Promise<PersonShiftExceptionResponse> {
+  return webApi.put('/crew-people/{user_id}/shift-exceptions', {
+    path: { user_id: userId },
+    body: payload,
+  })
+}
+
+/**
+ * Sets one shift on every day of a week on which it has hours, keeping the
+ * extra minutes stored on those days. Answers the exceptions of that week.
+ */
+export async function saveShiftWeek(
+  userId: number,
+  payload: PersonShiftWeekRequest,
+): Promise<PersonShiftExceptionResponse[]> {
+  return webApi.put('/crew-people/{user_id}/shift-exceptions/week', {
+    path: { user_id: userId },
+    body: payload,
+  })
+}
+
+export async function deleteShiftException(exceptionId: number): Promise<void> {
+  await webApi.delete('/crew-people/shift-exceptions/{exception_id}', {
+    path: { exception_id: exceptionId },
+  })
 }
 
 /** Every user group with its members, readable by every signed-in user. */

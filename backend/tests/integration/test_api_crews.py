@@ -113,7 +113,7 @@ async def test_a_lead_changes_members_and_presence_but_nothing_else(client, crea
 
     shifted = await client.put(
         f"{API}/crew-people/{worker.id}",
-        json={"default_shift_id": shift_id, "plannable_share": 85},
+        json={"default_shift_id": shift_id, "plannable_share": 70},
     )
     assert shifted.status_code == 200, shifted.text
     assert shifted.json()["default_shift_id"] == shift_id

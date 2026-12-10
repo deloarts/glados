@@ -13,7 +13,9 @@ it, and reports every rule an order breaks:
 - an order the scheduler moves is never placed in the past, before its
   not-before day, or before its predecessors' pieces are ready;
 - such an order's window is the working time its duration takes on its
-  calendar from its start.
+  calendar from its start, unless a run with people placed it by its
+  phases, which people_rules.py checks phase by phase together with the
+  draws.
 """
 
 from collections.abc import Iterable
@@ -22,6 +24,10 @@ from datetime import datetime
 from typing import Literal
 
 from src.modules.fulfillment.domain.services.scheduling._shared import day_start
+from src.modules.fulfillment.domain.services.scheduling.engine.people import PeopleRecord
+from src.modules.fulfillment.domain.services.scheduling.engine.people_rules import PeopleRule
+from src.modules.fulfillment.domain.services.scheduling.engine.people_rules import phased_order_ids
+from src.modules.fulfillment.domain.services.scheduling.engine.people_rules import validate_people
 from src.modules.fulfillment.domain.services.scheduling.engine.repair import keeps_its_dates
 from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import EngineSnapshot
 from src.modules.fulfillment.domain.services.scheduling.forward_walk import ScheduleWalkResult
@@ -41,19 +47,22 @@ from src.modules.fulfillment.domain.value_objects.production_status import Produ
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 from src.shared_kernel.domain.services.clock import as_utc
 
-ViolationRule = Literal[
-    "missing",
-    "duplicate",
-    "wrong_queue",
-    "half_window",
-    "ends_before_start",
-    "paused_dated",
-    "unflagged_overlap",
-    "in_the_past",
-    "before_not_before",
-    "before_predecessor",
-    "outside_working_time",
-]
+ViolationRule = (
+    Literal[
+        "missing",
+        "duplicate",
+        "wrong_queue",
+        "half_window",
+        "ends_before_start",
+        "paused_dated",
+        "unflagged_overlap",
+        "in_the_past",
+        "before_not_before",
+        "before_predecessor",
+        "outside_working_time",
+    ]
+    | PeopleRule
+)
 
 
 @dataclass(frozen=True)
@@ -64,9 +73,13 @@ class PlanViolation:
     other_order_id: int | None = None
 
 
-def validate_schedule(snapshot: EngineSnapshot, result: ScheduleWalkResult) -> list[PlanViolation]:
-    """Every hard rule the result breaks, sorted by order id and rule."""
+def validate_schedule(
+    snapshot: EngineSnapshot, result: ScheduleWalkResult, people: PeopleRecord | None = None
+) -> list[PlanViolation]:
+    """Every hard rule the result breaks, sorted by order id and rule. With
+    the record of a run with people, its phases and draws are checked too."""
     violations: list[PlanViolation] = []
+    phased = phased_order_ids(people) if people is not None else frozenset()
     placed = _placed_once(snapshot, result, violations)
     contexts = {ctx.order_id: ctx for ctx in snapshot.contexts()}
     final = _final_readiness(snapshot, result)
@@ -84,8 +97,20 @@ def validate_schedule(snapshot: EngineSnapshot, result: ScheduleWalkResult) -> l
                 else calendar
             )
             violations.extend(
-                _moved_order_rules(ctx, scheduled, calendar_used, snapshot.now, queue_key)
+                _moved_order_rules(
+                    ctx,
+                    scheduled,
+                    calendar_used,
+                    snapshot.now,
+                    queue_key,
+                    phased=scheduled.order_id in phased,
+                )
             )
+    if people is not None:
+        violations.extend(
+            PlanViolation(order_id, rule)
+            for order_id, rule in validate_people(snapshot, result, people)
+        )
     return sorted(violations, key=lambda v: (v.order_id, v.rule, v.other_order_id or 0))
 
 
@@ -219,6 +244,8 @@ def _moved_order_rules(
     calendar: MachineCalendar,
     now: datetime,
     queue_key: str,
+    *,
+    phased: bool = False,
 ) -> list[PlanViolation]:
     """The rules for an order the scheduler placed from its readiness, which
     only a queued order without a kept window is."""
@@ -235,6 +262,8 @@ def _moved_order_rules(
     ready = predecessor_ready_floor(ctx)
     if ready is not None and start < ready:
         found.append(PlanViolation(ctx.order_id, "before_predecessor"))
+    if phased:
+        return found
     placed_start, placed_end = place(start, ctx.estimated_duration_minutes, calendar)
     if (as_utc(placed_start), as_utc(placed_end)) != (start, end):
         found.append(PlanViolation(ctx.order_id, "outside_working_time"))

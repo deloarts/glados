@@ -7,6 +7,7 @@ from src.modules.catalogue.adapters.inbound.api.deps.repositories import get_ins
 from src.modules.catalogue.ports.outbound.catalogue_queries import IFabricationMethodQueries
 from src.modules.catalogue.ports.outbound.catalogue_queries import IInspectionMethodQueries
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_crew_repo
+from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_machine_calendar_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_person_planning_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_production_machine_repo,
@@ -20,9 +21,13 @@ from src.modules.fulfillment.application.use_cases.crew.crews import SetCrewArch
 from src.modules.fulfillment.application.use_cases.crew.machine_planning import GetMachinePlanning
 from src.modules.fulfillment.application.use_cases.crew.machine_planning import SetMachinePlanning
 from src.modules.fulfillment.application.use_cases.crew.people import DeletePersonAbsence
+from src.modules.fulfillment.application.use_cases.crew.people import DeletePersonShiftException
 from src.modules.fulfillment.application.use_cases.crew.people import GetAbsences
 from src.modules.fulfillment.application.use_cases.crew.people import GetPeople
+from src.modules.fulfillment.application.use_cases.crew.people import GetShiftExceptions
 from src.modules.fulfillment.application.use_cases.crew.people import SavePersonAbsence
+from src.modules.fulfillment.application.use_cases.crew.people import SavePersonShiftException
+from src.modules.fulfillment.application.use_cases.crew.people import SetPersonShiftWeek
 from src.modules.fulfillment.application.use_cases.crew.people import UpdatePersonPlanning
 from src.modules.fulfillment.application.use_cases.crew.shifts import GetShift
 from src.modules.fulfillment.application.use_cases.crew.shifts import GetShifts
@@ -31,6 +36,9 @@ from src.modules.fulfillment.application.use_cases.crew.shifts import SaveShift
 from src.modules.fulfillment.application.use_cases.crew.shifts import SetShiftArchived
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import IShiftRepository
+from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_repository import (
+    IMachineCalendarRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.person_planning_repository import (
     IPersonPlanningRepository,
 )
@@ -140,6 +148,40 @@ def get_delete_absence_use_case(
     uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> DeletePersonAbsence:
     return DeletePersonAbsence(crews, people, uow=uow)
+
+
+def get_shift_exceptions_use_case(
+    people: IPersonPlanningRepository = Depends(get_person_planning_repo),
+) -> GetShiftExceptions:
+    return GetShiftExceptions(people)
+
+
+def get_save_shift_exception_use_case(
+    crews: ICrewRepository = Depends(get_crew_repo),
+    people: IPersonPlanningRepository = Depends(get_person_planning_repo),
+    shifts: IShiftRepository = Depends(get_shift_repo),
+    calendars: IMachineCalendarRepository = Depends(get_machine_calendar_repo),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
+) -> SavePersonShiftException:
+    return SavePersonShiftException(crews, people, shifts, calendars, uow=uow)
+
+
+def get_set_shift_week_use_case(
+    crews: ICrewRepository = Depends(get_crew_repo),
+    people: IPersonPlanningRepository = Depends(get_person_planning_repo),
+    shifts: IShiftRepository = Depends(get_shift_repo),
+    calendars: IMachineCalendarRepository = Depends(get_machine_calendar_repo),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
+) -> SetPersonShiftWeek:
+    return SetPersonShiftWeek(crews, people, shifts, calendars, uow=uow)
+
+
+def get_delete_shift_exception_use_case(
+    crews: ICrewRepository = Depends(get_crew_repo),
+    people: IPersonPlanningRepository = Depends(get_person_planning_repo),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
+) -> DeletePersonShiftException:
+    return DeletePersonShiftException(crews, people, uow=uow)
 
 
 def get_machine_planning_use_case(
