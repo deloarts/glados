@@ -18,7 +18,7 @@ import { SourceItemDetailDialog } from '@/features/source-items'
 import { usePrint } from '@/shared/print'
 
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
-import { getLot } from '../../api/getLot'
+import { getLotsBulk } from '../../api/getLotsBulk'
 import { formatDurationBetween, stepMethodLabel } from '../../utils/lotStepDisplay'
 import { productionOrderStatusSeverity } from '../../utils/productionOrderStatus'
 import {
@@ -55,8 +55,10 @@ const currentUserStore = useCurrentUserStore()
 const canWrite = computed(() => hasPermission(Permission.WRITE_PRODUCTION_ORDERS))
 const canManage = computed(() => hasPermission(Permission.MANAGE_PRODUCTION_ORDERS))
 
-// Gates only the first-load skeleton; a live refresh patches in place.
-const ready = ref(false)
+// Gates only the first-load skeleton; a live refresh patches in place. A
+// page shown again starts from the last visit's data and re-reads it in the
+// background.
+const ready = ref(store.loaded)
 
 onMounted(async () => {
   await withErrorToast(() => store.fetchAll(), {
@@ -149,13 +151,12 @@ watch(
       (id) => !lotsById.value.has(id),
     )
     if (missingIds.length === 0) return
-    // Fail soft per lot so one 404 does not reject the batch; affected cards
-    // fall back to denormalized fields until the next live signal.
-    const fetched = await Promise.all(missingIds.map((id) => getLot(id).catch(() => null)))
+    // One bulk read, which leaves out a lot that no longer exists. A failed
+    // read fails soft: the cards fall back to denormalized fields until the
+    // next live signal.
+    const fetched = await getLotsBulk(missingIds).catch(() => [])
     const next = new Map(lotsById.value)
-    for (const lot of fetched) {
-      if (lot) next.set(lot.id, lot)
-    }
+    for (const lot of fetched) next.set(lot.id, lot)
     lotsById.value = next
   },
   { immediate: true },

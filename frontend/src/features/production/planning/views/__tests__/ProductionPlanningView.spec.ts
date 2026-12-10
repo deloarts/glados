@@ -66,8 +66,9 @@ describe('ProductionPlanningView', () => {
     expect(getMock).toHaveBeenCalledWith('/production-orders/', {
       params: { skip: 0, limit: 500, statuses: ['queued', 'in_progress', 'paused'] },
     })
-    expect(getMock).toHaveBeenCalledWith('/production-orders/', {
-      params: expect.objectContaining({ skip: 0, limit: 500, statuses: ['completed', 'canceled'] }),
+    // The gantt plans open work only, so no finished order is read.
+    expect(getMock).not.toHaveBeenCalledWith('/production-orders/', {
+      params: expect.objectContaining({ statuses: ['completed', 'canceled'] }),
     })
     expect(getMock).toHaveBeenCalledWith('/production-operators/', undefined)
 
@@ -188,8 +189,12 @@ describe('ProductionPlanningView', () => {
     const wrapper = mountView()
     await flushPromises()
 
-    expect(useLiveRefreshMock).toHaveBeenCalledTimes(1)
-    const [resources, refetch] = useLiveRefreshMock.mock.calls[0]!
+    // The view's own call; the shared lot schedule registers one of its own.
+    const viewCall = useLiveRefreshMock.mock.calls.find(([resources]) =>
+      resources.includes(LiveResource.PRODUCTION_MACHINES),
+    )
+    expect(viewCall).toBeDefined()
+    const [resources, refetch] = viewCall!
     expect(resources).toEqual([
       LiveResource.PRODUCTION_MACHINES,
       LiveResource.PRODUCTION_ORDERS,

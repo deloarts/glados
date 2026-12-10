@@ -43,7 +43,9 @@ const {
   loading: scheduleLoading,
   complete: scheduleComplete,
 } = useProductionSchedule()
-watchLoadingBar(() => store.loading || store.refreshing || scheduleLoading.value)
+watchLoadingBar(
+  () => store.loading || store.refreshing || store.finishedLoading || scheduleLoading.value,
+)
 
 const { boardColumns, positionFor, processMethodLabel, orderColumnKeyFor } =
   useQueueBoardColumns(lotsById)
@@ -139,10 +141,9 @@ function onMidnightCheck(): void {
 // board in place instead of unmounting it.
 const ready = ref(false)
 
-// The orders arrive before their lots, which are fetched one by one, and a
-// card without its lot sits in the wrong column with no method until they
-// land. So the first load waits for the lots too, or for their fetch to end
-// when one of them fails.
+// The orders arrive before their lots, and a card without its lot sits in
+// the wrong column with no method until they land. So the first load waits
+// for the lots too, or for their read to end when it fails.
 const boardShown = ref(false)
 watch(
   () => ready.value && (scheduleComplete.value || !scheduleLoading.value),
@@ -152,14 +153,28 @@ watch(
 )
 
 onMounted(async () => {
+  // A board shown again starts from the last visit's data and re-reads it
+  // in the background.
+  if (store.loaded) {
+    rebuildLocalOrders()
+    ready.value = true
+  }
   await withErrorToast(() => store.fetchAll(), { summary: t('productionQueue.board.loadError') })
   rebuildLocalOrders()
   ready.value = true
   midnightCheckInterval = setInterval(onMidnightCheck, MIDNIGHT_CHECK_INTERVAL_MS)
 })
 
+// Finished orders are read only while Show completed is on.
+watch(showCompleted, (on) => {
+  void withErrorToast(() => store.setIncludeFinished(on), {
+    summary: t('productionQueue.board.loadError'),
+  })
+})
+
 onUnmounted(() => {
   if (midnightCheckInterval) clearInterval(midnightCheckInterval)
+  void store.setIncludeFinished(false)
 })
 
 // Split by resource so an order signal does not refetch machines too. A

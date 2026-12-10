@@ -84,7 +84,7 @@ const getMock = vi.fn<(url: string) => Promise<unknown>>().mockImplementation((u
       data: { items: [draftOrder], total: 1, limit: 200, skip: 0 },
     })
   }
-  if (url === '/source-items') {
+  if (url === '/source-items/') {
     return Promise.resolve({
       data: { items: [substituteSourceItem], total: 1, limit: 20, skip: 0 },
     })

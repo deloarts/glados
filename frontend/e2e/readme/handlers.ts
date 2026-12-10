@@ -51,6 +51,10 @@ export function readmeHandlers(dark: boolean): MockHandler[] {
     { path: '/web/production-wip/', body: wipLots },
     { path: '/web/production-lots/', body: page(lots) },
     { path: /^\/web\/production-lots\/\d+$/, body: (url: URL) => lotDetail(Number(url.pathname.split('/').pop())) },
+    {
+      path: '/web/production-lots/bulk',
+      body: (url: URL) => url.searchParams.getAll('ids').flatMap((id) => lotDetail(Number(id)) ?? []),
+    },
     { path: '/web/quote-requests/open-links', body: { bought_demands: {}, source_demands: {}, lot_positions: {} } },
     { method: 'POST', path: '/web/agent-calls/created-records', body: [] },
     { path: '/web/production-schedule/', body: scheduleBoard },

@@ -14,11 +14,11 @@ import type { SourceItemResponse } from '../types/sourceItemsResponse'
  */
 export const sourceItemsApi = {
   async list(params?: SourceItemFilterParams): Promise<PageResponse<SourceItemResponse>> {
-    return webApi.get('/source-items', { query: params })
+    return webApi.get('/source-items/', { query: params })
   },
 
   async create(body: SourceItemCreateRequest): Promise<SourceItemResponse> {
-    return webApi.post('/source-items', { body })
+    return webApi.post('/source-items/', { body })
   },
 
   async update(id: number, body: SourceItemUpdateRequest): Promise<SourceItemResponse> {

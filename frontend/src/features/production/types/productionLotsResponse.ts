@@ -29,6 +29,11 @@ export type LotPositionProductionOrderSummary = Pick<
   | 'conflicts'
   // Sent back with a planned-date edit of the order from the lot.
   | 'edit_version'
+  // The lots timeline places each step from these.
+  | 'planned_start'
+  | 'planned_end'
+  | 'actual_start'
+  | 'actual_end'
 >
 
 // Flattened for the lots list, with planned_by reduced to a name.

@@ -500,6 +500,10 @@ describe('LotDetailContent', () => {
         machine_pool_id: 9,
         machine_pool_name: 'Mill Pool',
         conflicts: [],
+        planned_start: null,
+        planned_end: null,
+        actual_start: null,
+        actual_end: null,
       },
     ]
 
