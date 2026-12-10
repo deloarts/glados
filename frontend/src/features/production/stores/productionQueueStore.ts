@@ -52,6 +52,14 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
   // on their first-load skeleton.
   const refreshing = ref(false)
   const mutating = ref(false)
+  // Whether a full load has finished once, so a view shown again keeps the
+  // last data on screen while it re-reads it in the background.
+  const loaded = ref(false)
+  // The finished orders are read only while a view shows them, the board
+  // with Show completed on. No other view needs them, and the shop finishes
+  // thousands of orders a week.
+  const includeFinished = ref(false)
+  const finishedLoading = ref(false)
 
   const ordersByMachine = computed(() => {
     const grouped = new Map<number | null, ProductionOrderResponse[]>()
@@ -109,9 +117,10 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
   let ordersRequestId = 0
 
   /**
-   * Every open order, page by page, plus the finished ones changed inside the
-   * board's window. Open work is never cut off however many orders the shop
-   * has made, and older finished work, which no view shows, is not loaded.
+   * Every open order, page by page, plus, while `includeFinished` is on, the
+   * finished ones changed inside the board's window. Open work is never cut
+   * off however many orders the shop has made, and finished work is read
+   * only for a view that shows it.
    */
   async function fetchOrders(): Promise<void> {
     const requestId = ++ordersRequestId
@@ -120,13 +129,15 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
       fetchAllPages((page) =>
         getProductionOrders({ ...page, statuses: OPEN_PRODUCTION_ORDER_STATUSES }),
       ),
-      fetchAllPages((page) =>
-        getProductionOrders({
-          ...page,
-          statuses: FINISHED_PRODUCTION_ORDER_STATUSES,
-          changed_from: changedFrom,
-        }),
-      ),
+      includeFinished.value
+        ? fetchAllPages((page) =>
+            getProductionOrders({
+              ...page,
+              statuses: FINISHED_PRODUCTION_ORDER_STATUSES,
+              changed_from: changedFrom,
+            }),
+          )
+        : Promise.resolve([]),
     ])
     if (requestId !== ordersRequestId) return
     // An order that finished between the two requests is in both answers;
@@ -140,12 +151,45 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
     operators.value = await getOperators()
   }
 
+  // Views on one page each load the queue when they mount, as the
+  // dashboard's summary and its todo list do. A call made while a load runs
+  // shares it instead of reading every list a second time.
+  let fetchAllInFlight: Promise<void> | null = null
+
   async function fetchAll(): Promise<void> {
-    loading.value = true
+    fetchAllInFlight ??= (async () => {
+      // After the first load a view already shows the last data, so a later
+      // load is a background re-sync, not a first-load skeleton.
+      const flag = loaded.value ? refreshing : loading
+      flag.value = true
+      try {
+        await Promise.all([fetchMachines(), fetchMachinePools(), fetchOrders(), fetchOperators()])
+        loaded.value = true
+      } finally {
+        flag.value = false
+        fetchAllInFlight = null
+      }
+    })()
+    return fetchAllInFlight
+  }
+
+  /**
+   * Turns the finished orders on or off for the view that shows them. On
+   * reads them right away; off drops them, so later re-syncs stay small.
+   */
+  async function setIncludeFinished(on: boolean): Promise<void> {
+    if (includeFinished.value === on) return
+    includeFinished.value = on
+    if (!on) {
+      const open = new Set(OPEN_PRODUCTION_ORDER_STATUSES)
+      orders.value = orders.value.filter((order) => open.has(order.status))
+      return
+    }
+    finishedLoading.value = true
     try {
-      await Promise.all([fetchMachines(), fetchMachinePools(), fetchOrders(), fetchOperators()])
+      await fetchOrders()
     } finally {
-      loading.value = false
+      finishedLoading.value = false
     }
   }
 
@@ -339,6 +383,9 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
     loading,
     refreshing,
     mutating,
+    loaded,
+    includeFinished,
+    finishedLoading,
     ordersByMachine,
     ordersByPool,
     fetchMachines,
@@ -346,6 +393,7 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
     fetchOrders,
     fetchOperators,
     fetchAll,
+    setIncludeFinished,
     refreshLive,
     update,
     togglePinned,

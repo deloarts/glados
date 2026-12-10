@@ -15,7 +15,7 @@ import type { MadeItemResponse } from '@/features/made-items'
 import type { SourceItemResponse } from '@/features/source-items'
 
 // MachineDetailContent's own composition (useProductionQueueStore's
-// fetchMachines/fetchMachinePools/fetchOrders/fetchOperators, getLot,
+// fetchMachines/fetchMachinePools/fetchOrders/fetchOperators, getLotsBulk,
 // getMadeItems) all end up calling the same underlying axios instance,
 // mocked at that one boundary rather than per api-module, same pattern as
 // ProductionQueueBoard.spec.ts and LotDetailContent.spec.ts.
@@ -240,19 +240,22 @@ function setupApiMock(): void {
         data: { items: [], next_revision: null, next_revision_error: null, can_create: false, reason: null },
       })
     }
-    if (url === '/source-items') {
-      const id = config?.params?.id as number | undefined
-      const item = sourceItemsFixture.find((i) => i.id === id) ?? null
+    if (url === '/source-items/') {
+      const ids = (config?.params?.ids as number[] | undefined) ?? []
+      const items = sourceItemsFixture.filter((i) => ids.includes(i.id))
       return Promise.resolve({
-        data: { items: item ? [item] : [], total: item ? 1 : 0, limit: 1, skip: 0 },
+        data: { items, total: items.length, limit: ids.length, skip: 0 },
       })
     }
-    const lotMatch = url.match(/^\/production-lots\/(\d+)$/)
-    if (lotMatch) {
-      const id = Number(lotMatch[1])
-      if (failingLotIds.has(id)) return Promise.reject(new Error(`lot ${id} failed`))
-      const lot = lotsFixture.get(id)
-      return lot ? Promise.resolve({ data: lot }) : Promise.reject(new Error(`lot ${id} not found`))
+    if (url === '/production-lots/bulk') {
+      // One read for every lot; a failing id fails the whole read, and a
+      // lot that does not exist is left out, as the endpoint does.
+      const ids = (config?.params?.ids as number[] | undefined) ?? []
+      const failing = ids.find((id) => failingLotIds.has(id))
+      if (failing !== undefined) return Promise.reject(new Error(`lot ${failing} failed`))
+      return Promise.resolve({
+        data: ids.flatMap((id) => lotsFixture.get(id) ?? []),
+      })
     }
     return Promise.resolve({ data: {} })
   })
@@ -281,7 +284,7 @@ async function mountContent(
 
   // The mount chains several rounds of awaited work: store.fetchAll() (4
   // parallel fetches) flips `ready`, which lets the visibleOrders watcher's
-  // own Promise.all(getLot) and the current-order watcher's getMadeItems
+  // own getLotsBulk and the current-order watcher's getMadeItems
   // run; flushPromises (a macrotask boundary) drains the whole chain in
   // one call since nothing in it schedules a further macrotask, but this
   // mirrors the repeated-call idiom used by the other content-level specs
@@ -458,7 +461,7 @@ describe('MachineDetailContent', () => {
     expect(wrapper.text()).toContain('This machine does not exist.')
   })
 
-  it('fails soft when one lot fetch rejects: the other cards still render, with no unhandled rejection', async () => {
+  it('fails soft when the lot read rejects: the cards still render, with no unhandled rejection', async () => {
     const unhandled: unknown[] = []
     const onUnhandledRejection = (reason: unknown): void => {
       unhandled.push(reason)
@@ -475,14 +478,14 @@ describe('MachineDetailContent', () => {
       failingLotIds.add(501)
 
       const wrapper = await mountContent(1)
-      // Give the rejected getLot(501) promise (already caught internally,
-      // but scheduled on its own microtask chain) a further tick to settle.
+      // Give the rejected lot read (already caught internally, but
+      // scheduled on its own microtask chain) a further tick to settle.
       await flushPromises()
 
       expect(wrapper.text()).toContain('LOT-60')
-      // Order 61's own lot fetch failed, but the order itself (denormalized
-      // fields only, lot: null) still renders; one bad lot must not sink
-      // the whole page.
+      // The lot read failed, but each order (denormalized fields only,
+      // lot: null) still renders; a failed lot read must not sink the
+      // whole page.
       expect(wrapper.text()).toContain('LOT-61')
     } finally {
       process.off('unhandledRejection', onUnhandledRejection)

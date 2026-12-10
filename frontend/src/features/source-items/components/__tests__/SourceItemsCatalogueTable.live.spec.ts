@@ -84,7 +84,7 @@ import { useSourceItemsStore } from '../../stores/sourceItemsStore'
 type GetCall = [string, { params?: Record<string, unknown> }?]
 
 function listCalls(): GetCall[] {
-  return (vi.mocked(api.get).mock.calls as GetCall[]).filter(([url]) => url === '/source-items')
+  return (vi.mocked(api.get).mock.calls as GetCall[]).filter(([url]) => url === '/source-items/')
 }
 
 function signal(id: number, action: LiveSignal['action']): LiveSignal {

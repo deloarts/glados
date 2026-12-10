@@ -267,11 +267,11 @@ function setupApiMock(): void {
     if (/^\/made-items\/\d+\/files\/\d+$/.test(url)) {
       return Promise.resolve({ data: new Blob(['x'], { type: 'image/png' }) })
     }
-    if (url === '/source-items') {
-      const id = config?.params?.id as number | undefined
-      const item = sourceItemsFixture.find((i) => i.id === id) ?? null
+    if (url === '/source-items/') {
+      const ids = (config?.params?.ids as number[] | undefined) ?? []
+      const items = sourceItemsFixture.filter((i) => ids.includes(i.id))
       return Promise.resolve({
-        data: { items: item ? [item] : [], total: item ? 1 : 0, limit: 1, skip: 0 },
+        data: { items, total: items.length, limit: ids.length, skip: 0 },
       })
     }
     if (url === '/source-items-files') {

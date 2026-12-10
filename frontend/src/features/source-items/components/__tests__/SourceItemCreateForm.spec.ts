@@ -98,7 +98,7 @@ describe('SourceItemCreateForm', () => {
     getMock.mockReset()
     postMock.mockReset()
     getMock.mockImplementation((url: string) => {
-      if (url === '/source-items') {
+      if (url === '/source-items/') {
         return Promise.resolve({
           data: {
             items: existingItemsFixture,
@@ -151,7 +151,7 @@ describe('SourceItemCreateForm', () => {
     await flushPromises()
 
     expect(getMock).toHaveBeenCalledWith(
-      '/source-items',
+      '/source-items/',
       expect.objectContaining({ params: expect.objectContaining({ material: 'S235' }) }),
     )
     const table = wrapper.findComponent({ name: 'DataTable' })
@@ -174,7 +174,7 @@ describe('SourceItemCreateForm', () => {
     await flushPromises()
 
     expect(getMock).toHaveBeenCalledWith(
-      '/source-items',
+      '/source-items/',
       expect.objectContaining({
         params: expect.objectContaining({ type_id: 1, material: 'S235' }),
       }),
@@ -202,7 +202,7 @@ describe('SourceItemCreateForm', () => {
     await flushPromises()
 
     expect(getMock).toHaveBeenCalledWith(
-      '/source-items',
+      '/source-items/',
       expect.objectContaining({
         params: expect.objectContaining({ dimension: '100 × 200 × 20' }),
       }),

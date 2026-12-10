@@ -93,6 +93,10 @@ function makeOrder(
     machine_pool_id: null,
     machine_pool_name: '',
     conflicts: [],
+    planned_start: null,
+    planned_end: null,
+    actual_start: null,
+    actual_end: null,
     ...overrides,
   }
 }

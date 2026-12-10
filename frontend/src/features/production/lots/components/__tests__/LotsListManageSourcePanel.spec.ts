@@ -304,7 +304,7 @@ describe('LotsListManageSourcePanel', () => {
     await flushPromises()
 
     expect(postMock).toHaveBeenCalledWith(
-      '/source-items',
+      '/source-items/',
       expect.objectContaining({ type_id: 1, material: 'S235', dimension: '100 × 200 × 20' }),
     )
     // The item is created exactly once, not once per selected lot.

@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { dateToParam as toDateParam, toLocalDayStart } from '@/core/utils/dates'
 import { extractApiError } from '@/core/utils/errors'
 
-import { getLot } from '../../api/getLot'
+import { getLotsBulk } from '../../api/getLotsBulk'
 import { updateLot } from '../../api/updateLot'
 import { updateProductionOrder } from '../../api/updateProductionOrder'
 import { useProductionLotsStore } from '../../stores/productionLotsStore'
@@ -164,7 +164,7 @@ async function applyStepSchedule(items: LotSummaryResponse[]): Promise<number> {
   const position = stepPosition.value
   if (position === null || plannedStart.value === null) return 0
 
-  const details = await Promise.all(items.map((lot) => getLot(lot.id)))
+  const details = await getLotsBulk(items.map((lot) => lot.id))
   const targets = details
     .map((detail) => eligibleOrder(detail, position))
     .filter((order) => order !== null)

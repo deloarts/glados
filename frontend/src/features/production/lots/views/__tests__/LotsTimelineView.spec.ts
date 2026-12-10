@@ -62,8 +62,8 @@ function mockDefaultLotsList(): void {
     if (url === '/production-lots/') {
       return Promise.resolve({ data: { items: [{ id: 1 }], total: 1, limit: 50, skip: 0 } })
     }
-    if (url === '/production-lots/1') {
-      return Promise.resolve({ data: FULL_LOT })
+    if (url === '/production-lots/bulk') {
+      return Promise.resolve({ data: [FULL_LOT] })
     }
     return Promise.resolve({ data: { items: [], total: 0, limit: 25, skip: 0 } })
   })
@@ -88,13 +88,14 @@ describe('LotsTimelineView', () => {
     wrapper.unmount()
   })
 
-  it('fetches the lots timeline on mount with a 50-row limit, then the full detail per lot', async () => {
+  it('fetches the lots timeline on mount with a 50-row limit, then the full lots in one bulk read', async () => {
     const wrapper = mountView()
     await flushPromises()
     await flushPromises()
 
     expect(getMock).toHaveBeenCalledWith('/production-lots/', { params: { limit: 50 } })
-    expect(getMock).toHaveBeenCalledWith('/production-lots/1', undefined)
+    expect(getMock).toHaveBeenCalledWith('/production-lots/bulk', { params: { ids: [1] } })
+    expect(getMock).toHaveBeenCalledTimes(2)
 
     wrapper.unmount()
   })
@@ -152,7 +153,7 @@ describe('LotsTimelineView', () => {
   })
 
   it('excludes completed lots once hideCompleted is on, re-fetching the full detail set', async () => {
-    getMock.mockImplementation((url: string) => {
+    getMock.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
       if (url === '/production-lots/') {
         return Promise.resolve({
           data: {
@@ -163,11 +164,10 @@ describe('LotsTimelineView', () => {
           },
         })
       }
-      if (url === '/production-lots/1') return Promise.resolve({ data: FULL_LOT })
-      if (url === '/production-lots/2') {
-        return Promise.resolve({
-          data: { ...FULL_LOT, id: 2, lot_number: 'LOT-2', status: 'completed' },
-        })
+      if (url === '/production-lots/bulk') {
+        const ids = (config?.params?.ids as number[] | undefined) ?? []
+        const lots = [FULL_LOT, { ...FULL_LOT, id: 2, lot_number: 'LOT-2', status: 'completed' }]
+        return Promise.resolve({ data: lots.filter((lot) => ids.includes(lot.id)) })
       }
       return Promise.resolve({ data: { items: [], total: 0, limit: 25, skip: 0 } })
     })
@@ -181,9 +181,9 @@ describe('LotsTimelineView', () => {
     await flushPromises()
 
     // Both lots are unfiltered here (hideCompleted is off by default), so
-    // both full-detail fetches fire and both feed lot-summary + lot-step
+    // the bulk read asks for both and both feed lot-summary + lot-step
     // gantt rows.
-    expect(getMock).toHaveBeenCalledWith('/production-lots/2', undefined)
+    expect(getMock).toHaveBeenCalledWith('/production-lots/bulk', { params: { ids: [1, 2] } })
     expect(wrapper.findComponent({ name: 'AppGanttChart' }).props('tasks')).toHaveLength(4)
 
     getMock.mockClear()
@@ -193,8 +193,53 @@ describe('LotsTimelineView', () => {
 
     // Re-running the fetch entirely (not just re-filtering client side): lot
     // 2's full detail is never requested again once excluded up front.
-    expect(getMock).not.toHaveBeenCalledWith('/production-lots/2', undefined)
+    expect(getMock).toHaveBeenCalledWith('/production-lots/bulk', { params: { ids: [1] } })
+    expect(getMock).not.toHaveBeenCalledWith('/production-lots/bulk', { params: { ids: [1, 2] } })
     expect(wrapper.findComponent({ name: 'AppGanttChart' }).props('tasks')).toHaveLength(2)
+
+    wrapper.unmount()
+  })
+
+  it('places an in-house step from the production orders inside the lot, without fetching them', async () => {
+    getMock.mockImplementation((url: string) => {
+      if (url === '/production-lots/') {
+        return Promise.resolve({ data: { items: [{ id: 1 }], total: 1, limit: 50, skip: 0 } })
+      }
+      if (url === '/production-lots/bulk') {
+        return Promise.resolve({
+          data: [
+            {
+              ...FULL_LOT,
+              positions: [
+                {
+                  id: 100,
+                  kind: 'internal',
+                  production_orders: [
+                    {
+                      id: 7,
+                      planned_start: '2026-08-03T06:00:00',
+                      planned_end: '2026-08-04T14:00:00',
+                      actual_start: null,
+                      actual_end: null,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        })
+      }
+      return Promise.resolve({ data: { items: [], total: 0, limit: 25, skip: 0 } })
+    })
+
+    const wrapper = mountView()
+    await flushPromises()
+    await flushPromises()
+
+    // The lot summary row plus the step placed from order 7's planned dates.
+    expect(wrapper.findComponent({ name: 'AppGanttChart' }).props('tasks')).toHaveLength(2)
+    const urls = getMock.mock.calls.map(([url]) => url)
+    expect(urls.some((url) => url.startsWith('/production-orders/'))).toBe(false)
 
     wrapper.unmount()
   })

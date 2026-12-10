@@ -208,11 +208,11 @@ describe('ProductionQueueBoard', () => {
       if (url === '/production-operators/') {
         return Promise.resolve({ data: [] })
       }
-      if (url.startsWith('/production-lots/')) {
-        // useProductionSchedule fetches full lot detail for every lot
-        // referenced by an active order; empty positions means no lot
-        // dependency chain, orders still get a schedule from queue order alone.
-        return Promise.resolve({ data: { id: 1, positions: [], steps: [] } })
+      if (url === '/production-lots/bulk') {
+        // useProductionSchedule reads the full lots of the active orders in
+        // one bulk request; empty positions means no lot dependency chain,
+        // orders still get a schedule from queue order alone.
+        return Promise.resolve({ data: [{ id: 1, positions: [], steps: [] }] })
       }
       if (url.match(/^\/made-items\/\d+\/files$/)) {
         // ProductionOrderCard renders a MadeItemThumbnailCell per order.
@@ -283,34 +283,32 @@ describe('ProductionQueueBoard', () => {
           },
         })
       }
-      if (url === '/production-lots/1') {
+      if (url === '/production-lots/bulk') {
         return Promise.resolve({
-          data: {
-            id: 1,
-            positions: [
-              {
-                id: 10,
-                kind: 'internal',
-                steps: [{ role: 'inspection', fabrication_method_requires_machine: false }],
-              },
-            ],
-            steps: [],
-          },
-        })
-      }
-      if (url === '/production-lots/2') {
-        return Promise.resolve({
-          data: {
-            id: 2,
-            positions: [
-              {
-                id: 20,
-                kind: 'internal',
-                steps: [{ role: 'fabrication', fabrication_method_requires_machine: false }],
-              },
-            ],
-            steps: [],
-          },
+          data: [
+            {
+              id: 1,
+              positions: [
+                {
+                  id: 10,
+                  kind: 'internal',
+                  steps: [{ role: 'inspection', fabrication_method_requires_machine: false }],
+                },
+              ],
+              steps: [],
+            },
+            {
+              id: 2,
+              positions: [
+                {
+                  id: 20,
+                  kind: 'internal',
+                  steps: [{ role: 'fabrication', fabrication_method_requires_machine: false }],
+                },
+              ],
+              steps: [],
+            },
+          ],
         })
       }
       if (url === '/production-operators/') {
@@ -432,19 +430,21 @@ describe('ProductionQueueBoard', () => {
           },
         })
       }
-      if (url === '/production-lots/1') {
+      if (url === '/production-lots/bulk') {
         return Promise.resolve({
-          data: {
-            id: 1,
-            positions: [
-              {
-                id: 10,
-                kind: 'internal',
-                steps: [{ role: 'fabrication', fabrication_method_requires_machine: true }],
-              },
-            ],
-            steps: [],
-          },
+          data: [
+            {
+              id: 1,
+              positions: [
+                {
+                  id: 10,
+                  kind: 'internal',
+                  steps: [{ role: 'fabrication', fabrication_method_requires_machine: true }],
+                },
+              ],
+              steps: [],
+            },
+          ],
         })
       }
       if (url === '/production-operators/') return Promise.resolve({ data: [] })
@@ -676,19 +676,21 @@ describe('ProductionQueueBoard', () => {
           },
         })
       }
-      if (url === '/production-lots/1') {
+      if (url === '/production-lots/bulk') {
         return Promise.resolve({
-          data: {
-            id: 1,
-            positions: [
-              {
-                id: 10,
-                kind: 'internal',
-                steps: [{ role: 'fabrication', fabrication_method_requires_machine: true }],
-              },
-            ],
-            steps: [],
-          },
+          data: [
+            {
+              id: 1,
+              positions: [
+                {
+                  id: 10,
+                  kind: 'internal',
+                  steps: [{ role: 'fabrication', fabrication_method_requires_machine: true }],
+                },
+              ],
+              steps: [],
+            },
+          ],
         })
       }
       if (url === '/production-operators/') {
@@ -798,34 +800,32 @@ describe('ProductionQueueBoard', () => {
           },
         })
       }
-      if (url === '/production-lots/1') {
+      if (url === '/production-lots/bulk') {
         return Promise.resolve({
-          data: {
-            id: 1,
-            positions: [
-              {
-                id: 10,
-                kind: 'internal',
-                steps: [{ role: 'fabrication', fabrication_method_requires_machine: true }],
-              },
-            ],
-            steps: [],
-          },
-        })
-      }
-      if (url === '/production-lots/2') {
-        return Promise.resolve({
-          data: {
-            id: 2,
-            positions: [
-              {
-                id: 20,
-                kind: 'internal',
-                steps: [{ role: 'inspection', fabrication_method_requires_machine: false }],
-              },
-            ],
-            steps: [],
-          },
+          data: [
+            {
+              id: 1,
+              positions: [
+                {
+                  id: 10,
+                  kind: 'internal',
+                  steps: [{ role: 'fabrication', fabrication_method_requires_machine: true }],
+                },
+              ],
+              steps: [],
+            },
+            {
+              id: 2,
+              positions: [
+                {
+                  id: 20,
+                  kind: 'internal',
+                  steps: [{ role: 'inspection', fabrication_method_requires_machine: false }],
+                },
+              ],
+              steps: [],
+            },
+          ],
         })
       }
       if (url === '/production-operators/') {
@@ -893,8 +893,8 @@ describe('ProductionQueueBoard', () => {
         })
       }
       if (url === '/production-operators/') return Promise.resolve({ data: [] })
-      if (url.startsWith('/production-lots/')) {
-        return Promise.resolve({ data: { id: 1, positions: [], steps: [] } })
+      if (url === '/production-lots/bulk') {
+        return Promise.resolve({ data: [{ id: 1, positions: [], steps: [] }] })
       }
       if (url === '/production-machine-pools/') return poolsResponse()
       return Promise.resolve({ data: [] })

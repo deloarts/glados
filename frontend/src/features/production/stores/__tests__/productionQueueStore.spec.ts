@@ -104,6 +104,19 @@ vi.mock('../../api/recordManufacturingAssessment', () => ({
   ) => recordAssessmentMock(id, payload),
 }))
 
+// fetchAll's other lists, answered empty and counted.
+const getMachinesMock = vi.fn<() => Promise<PageResponse<unknown>>>()
+const getPoolsMock = vi.fn<() => Promise<PageResponse<unknown>>>()
+const getOperatorsMock = vi.fn<() => Promise<unknown[]>>()
+
+vi.mock('@/features/production-machines', () => ({
+  getProductionMachines: () => getMachinesMock(),
+  getMachinePools: () => getPoolsMock(),
+}))
+vi.mock('../../api/getOperators', () => ({
+  getOperators: () => getOperatorsMock(),
+}))
+
 import { useProductionQueueStore } from '../productionQueueStore'
 import { makeProductionOrderResponse } from '@/test-utils/factories'
 
@@ -457,6 +470,7 @@ describe('productionQueueStore.fetchOrders', () => {
   it('asks for finished orders only inside the board window', async () => {
     getProductionOrdersMock.mockResolvedValue(page())
     const store = useProductionQueueStore()
+    store.includeFinished = true
 
     await store.fetchOrders()
 
@@ -476,6 +490,7 @@ describe('productionQueueStore.fetchOrders', () => {
         : page([makeOrder({ id: 1, status: 'in_progress' }), makeOrder({ id: 2, status: 'queued' })]),
     )
     const store = useProductionQueueStore()
+    store.includeFinished = true
 
     await store.fetchOrders()
 
@@ -483,6 +498,39 @@ describe('productionQueueStore.fetchOrders', () => {
       [1, 'completed'],
       [2, 'queued'],
     ])
+  })
+
+  it('reads only the open orders while no view shows the finished ones', async () => {
+    getProductionOrdersMock.mockResolvedValue(page([makeOrder({ id: 1, status: 'queued' })]))
+    const store = useProductionQueueStore()
+
+    await store.fetchOrders()
+
+    expect(getProductionOrdersMock).toHaveBeenCalledTimes(1)
+    expect(getProductionOrdersMock.mock.calls[0]![0]?.statuses).toEqual(['queued', 'in_progress', 'paused'])
+  })
+
+  it('reads the finished orders when they are switched on and drops them when switched off', async () => {
+    getProductionOrdersMock.mockImplementation(async (params) =>
+      params?.statuses?.includes('completed')
+        ? page([makeOrder({ id: 2, status: 'completed' })])
+        : page([makeOrder({ id: 1, status: 'queued' })]),
+    )
+    const store = useProductionQueueStore()
+    await store.fetchOrders()
+    expect(store.orders.map((o) => o.id)).toEqual([1])
+
+    const switching = store.setIncludeFinished(true)
+    expect(store.finishedLoading).toBe(true)
+    await switching
+    expect(store.finishedLoading).toBe(false)
+    expect(store.orders.map((o) => o.id).sort()).toEqual([1, 2])
+
+    await store.setIncludeFinished(false)
+    expect(store.orders.map((o) => o.id)).toEqual([1])
+    getProductionOrdersMock.mockClear()
+    await store.fetchOrders()
+    expect(getProductionOrdersMock).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the newer answer when an older fetch resolves last', async () => {
@@ -547,5 +595,57 @@ describe('productionQueueStore one-click actions', () => {
     await Promise.all([store.cancel(1, 3), store.cancel(1, 3)])
 
     expect(cancelMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('productionQueueStore.fetchAll', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    getProductionOrdersMock.mockReset()
+    getProductionOrdersMock.mockResolvedValue(page())
+    getMachinesMock.mockReset()
+    getMachinesMock.mockResolvedValue({ items: [], total: 0, limit: null, skip: 0 })
+    getPoolsMock.mockReset()
+    getPoolsMock.mockResolvedValue({ items: [], total: 0, limit: null, skip: 0 })
+    getOperatorsMock.mockReset()
+    getOperatorsMock.mockResolvedValue([])
+  })
+
+  it('shares a load already running with a second caller, as two views on one page do', async () => {
+    const store = useProductionQueueStore()
+
+    await Promise.all([store.fetchAll(), store.fetchAll()])
+
+    expect(getMachinesMock).toHaveBeenCalledTimes(1)
+    expect(getPoolsMock).toHaveBeenCalledTimes(1)
+    expect(getOperatorsMock).toHaveBeenCalledTimes(1)
+    // One open request; no view asked for the finished orders.
+    expect(getProductionOrdersMock).toHaveBeenCalledTimes(1)
+    expect(store.loading).toBe(false)
+  })
+
+  it('re-syncs in the background once a first load has finished', async () => {
+    const store = useProductionQueueStore()
+    const first = store.fetchAll()
+    expect(store.loading).toBe(true)
+    await first
+    expect(store.loaded).toBe(true)
+
+    const second = store.fetchAll()
+    expect(store.loading).toBe(false)
+    expect(store.refreshing).toBe(true)
+    await second
+    expect(store.refreshing).toBe(false)
+  })
+
+  it('loads again once the previous load has ended, also after a failure', async () => {
+    const store = useProductionQueueStore()
+    getMachinesMock.mockRejectedValueOnce(new Error('offline'))
+
+    await expect(store.fetchAll()).rejects.toThrow('offline')
+    expect(store.loading).toBe(false)
+    await store.fetchAll()
+
+    expect(getMachinesMock).toHaveBeenCalledTimes(2)
   })
 })

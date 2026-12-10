@@ -96,8 +96,8 @@ describe('ProductionLotsListView, LotsTimelineView lazy loading', () => {
       if (url === '/production-lots/') {
         return Promise.resolve({ data: { items: [{ id: 1 }], total: 1, limit: 50, skip: 0 } })
       }
-      if (url === '/production-lots/1') {
-        return Promise.resolve({ data: FULL_LOT })
+      if (url === '/production-lots/bulk') {
+        return Promise.resolve({ data: [FULL_LOT] })
       }
       return Promise.resolve({ data: { items: [], total: 0, limit: 25, skip: 0 } })
     })

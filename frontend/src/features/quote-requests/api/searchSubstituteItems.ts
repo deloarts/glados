@@ -28,7 +28,7 @@ export async function searchSubstituteItems(
       code: [item.order_code_1, item.manufacturer_name].filter(Boolean).join(' · '),
     }))
   }
-  const page = await webApi.get('/source-items', { query: { limit: SEARCH_LIMIT, search } })
+  const page = await webApi.get('/source-items/', { query: { limit: SEARCH_LIMIT, search } })
   return page.items.map((item) => ({
     id: item.id,
     name: item.dimension || `#${item.id}`,
