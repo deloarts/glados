@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useErrorToast } from '@/core/composables/useErrorToast'
+import { HelpButton } from '@/shared/help'
 import LearnedEstimateValue from '../../../learning/components/LearnedEstimateValue.vue'
 import { useProductionLotDetailStore } from '../../stores/productionLotDetailStore'
 import { MANUFACTURING_COMPLEXITIES } from '../../../utils/productionOrderStatus'
@@ -74,6 +75,7 @@ async function onChange(value: ManufacturingComplexity | null): Promise<void> {
       <span class="field-label">{{ t('production.learning.label') }}</span>
       <LearnedEstimateValue :estimate="estimate" />
     </template>
+    <HelpButton slug="production/learned-estimates" size="small" rounded />
   </div>
 </template>
 

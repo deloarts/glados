@@ -21,6 +21,7 @@ export default {
       empty: 'Noch keine Teams.',
     },
     edit: 'Team bearbeiten',
+    editBlocked: 'Ein Team ändern kannst du mit Teams und Schichten schreiben, oder mit Eigene Teams pflegen als eine seiner Leitungen.',
     lead: 'Leitung',
     errors: {
       unknown: 'Etwas ist schiefgelaufen. Bitte versuch es noch einmal.',
@@ -107,6 +108,7 @@ export default {
       unknown: 'Etwas ist schiefgelaufen. Bitte versuch es noch einmal.',
     },
     planning: {
+      explain: 'Die Planungswerte erklären',
       title: 'Planung von {name}',
       fields: {
         shift: 'Standardschicht',
@@ -122,6 +124,8 @@ export default {
       },
     },
     absenceDialog: {
+      explain: 'Abwesenheiten erklären',
+      noRights: 'Abwesenheiten trägt eine Leitung eines Teams der Person ein oder wer Teams und Schichten schreiben darf.',
       title: 'Abwesenheiten von {name}',
       from: 'Von',
       to: 'Bis',
@@ -139,6 +143,7 @@ export default {
       },
     },
     shiftExceptionDialog: {
+      explain: 'Schichtausnahmen erklären',
       title: 'Schichtausnahmen von {name}',
       from: 'Von',
       to: 'Bis',

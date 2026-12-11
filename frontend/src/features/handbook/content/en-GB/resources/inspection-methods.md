@@ -8,7 +8,8 @@ sourceRefs:
   - backend/src/modules/catalogue/domain/services/label_name_rules.py
   - backend/src/modules/catalogue/application/services/catalogue_list_order.py
   - backend/src/modules/fulfillment/domain/policies/wait_after.py
-lastVerified: 2026-11-26
+  - frontend/src/features/inspection-method-management/components/InspectionMethodFormDialog.vue
+lastVerified: 2026-12-11
 ---
 
 An inspection method is a kind of quality check, such as a visual check, a thread gauge check or a measurement on the coordinate measuring machine. Every inspection step of a lot uses one. The method carries the defaults a new inspection step starts with and decides whether a completion needs a measurement report. The list lives under Resources, **Inspection Methods**.
@@ -32,6 +33,10 @@ Tick **Requires evidence** when a check must be documented. A completion for a s
 ## Waiting after the check {#wait-after}
 
 **Wait after the check [min]** is optional and empty for new methods. Enter the minutes the pieces have to wait after a check of this method before the next step may start, such as for a lab result. The wait runs on the clock, overnight and over weekends too, and the next step is planned for when it is over, also once the check itself is reported complete. When the check is the last step of a lot, the lot counts as late until the wait is over, and saving a change replans the schedule.
+
+## People required {#people-required}
+
+**People Required** says how many people a check of this method needs at the same time. It is 1 for new methods and cannot go below 1. A check that needs two people, such as a pressure test with one person at the pump and one watching the seals, counts its minutes twice in the [Crew Load](/handbook/production/crew-load), once for each person. The value changes no planned date. Which people are qualified for the check comes from the crews that list this method, see [Crews and Shifts](/handbook/resources/crews#methods).
 
 ## Managing the list
 

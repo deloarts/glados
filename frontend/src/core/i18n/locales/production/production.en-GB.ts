@@ -803,7 +803,7 @@ export default {
           reverseHint:
             'The pieces of this completion are booked back. Both entries stay on record with your reason.',
           reverseReason: 'Reason',
-          reverseNoPermission: 'Reversing a completion needs the permission Reverse Completions.',
+          reverseNoPermission: 'Reversing a completion needs the permission Manage Production Orders.',
           reversalOf: 'Reversal of #{id}',
           reversed: 'reversed',
           title: 'Execution',

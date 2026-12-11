@@ -8,7 +8,9 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/reverse_production_order_completion.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/split_production_order.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/merge_production_orders.py
-lastVerified: 2026-11-10
+  - frontend/src/features/production/lots/components/lot-detail/LotProductionOrderRecord.vue
+  - backend/src/modules/fulfillment/domain/services/manufacturing_assessment_rules.py
+lastVerified: 2026-12-11
 ---
 
 <script setup lang="ts">
@@ -27,7 +29,7 @@ A production order is one entry in a machine's queue, the in-house share of a lo
 
 ## Pauses {#pauses}
 
-**Paused** lasts exactly while an interruption is open, and there are two kinds. A pause you set on the order yourself ends when you resume the order. A pause that comes from putting the lot on hold ends only when the lot is resumed, see [Lot Lifecycle](/handbook/production/lot-lifecycle#hold). While the lot is held, its orders cannot be started or resumed, and they take no completion, scrap or reversal. Paused time does not count as work.
+**Paused** lasts exactly while an interruption is open, and there are two kinds. A pause you set on the order yourself ends when you resume the order. A pause that comes from putting the lot on hold ends only when the lot is resumed, see [Lot Lifecycle](/handbook/production/lot-lifecycle#hold). While the lot is held, its orders cannot be started or resumed, and they take no completion, scrap or reversal. Paused time does not count as work. A **Cause** picked when pausing shows next to that pause under **Interruptions** on the lot page, and a pause from a lot hold never has one.
 
 ## Starting and resuming {#start}
 
@@ -35,7 +37,7 @@ An order can start only while its lot is not on hold and not finished, and only 
 
 ## Correcting a completion {#reverse}
 
-A completion booked by mistake is taken back with **Reverse** on the lot page, which asks for a **Reason**. Both entries stay on record. This needs **Manage Production Orders**, and the button shows disabled with a tooltip without it. A completion can be reversed once, only when it rejected nothing, and only while the next position has not used its pieces. The lot must not be on hold or finished.
+A completion booked by mistake is taken back with **Reverse** on the lot page, which asks for a **Reason**. Both entries stay on record. This needs **Manage Production Orders**, and the button shows disabled with a tooltip without it. A completion can be reversed once, only when it rejected nothing, and only while the next position has not used its pieces. The lot must not be on hold or finished. When an assessed order is completed again after a reversal, the **Manufacturing Assessment** asks again, and the new one replaces the earlier one, see [Manufacturing Assessment](/handbook/production/manufacturing-assessment#reversal).
 
 ## Splitting and merging {#split}
 

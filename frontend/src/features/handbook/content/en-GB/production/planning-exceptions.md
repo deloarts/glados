@@ -6,10 +6,11 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/value_objects/planning_exception_kind.py
   - frontend/src/features/production/exceptions/components/PlanningExceptionsTable.vue
   - backend/src/modules/fulfillment/application/use_cases/production_lot/notifications.py
-lastVerified: 2026-11-10
+  - backend/src/modules/fulfillment/domain/services/promise.py
+lastVerified: 2026-12-11
 ---
 
-The **Exceptions** tab under Production lists what needs a planning decision: demands that are short again, lots that ended short, lots whose raw material is not secured and lots that are late. Each row names the problem and links to what caused it, but the list fixes nothing by itself. The bar **Planning Exceptions** above the list shows how many exceptions there are, with one tag per kind. Rows are sorted by kind in the order of the next section, and within a kind the earliest target date or the oldest cause comes first. The list refreshes on its own, and a row disappears as soon as its cause is resolved, for example when the open rest is allocated again or the demand is fulfilled or canceled.
+The **Exceptions** tab under Production lists what needs a planning decision: demands that are short again, lots that ended short, lots whose raw material is not secured, lots that are late and lots whose promise is red. Each row names the problem and links to what caused it, but the list fixes nothing by itself. The bar **Planning Exceptions** above the list shows how many exceptions there are, with one tag per kind. Rows are sorted by kind in the order of the next section, and within a kind the earliest target date or the oldest cause comes first. The list refreshes on its own, and a row disappears as soon as its cause is resolved, for example when the open rest is allocated again or the demand is fulfilled or canceled.
 
 ## What appears there {#kinds}
 
@@ -21,6 +22,8 @@ The **Exceptions** tab under Production lists what needs a planning decision: de
 
 **Late**: a lot in the same statuses whose target date has passed or whose production orders are planned to end after it.
 
+**Promise red**: a lot in the same statuses whose promise is late, because its forecast over every step, the estimated ones included, finishes after its target date. The row appears once the red colour has held for the hold time of the promise. It can stand without **Late**, and **Late** can stand without it. **Late** reads only the dates the scheduler planned and the lot's own or demand date, and it shows as soon as the target date has passed. The promise also estimates paused orders, steps without an order and raw material without a date, and falls back to the project's **Required Delivery Date (Made Items)**. See [Promise](/handbook/production/promise#late).
+
 ## Reading a row {#row}
 
 **Project** shows the project number, which opens the project, and the customer below it.
@@ -29,13 +32,15 @@ When pictures are stored, a picture of the item comes next. **Item** shows the p
 
 **Lot, Order Line, Demand** names where the problem arose. The lot number opens the lot, the order line opens its order, and the demand number tells you which demand is short.
 
-**Detail** says in one sentence what is open or how late the lot is, and **Since** says when the cause was recorded. Late lots show no date there, since their delay is in the detail.
+**Detail** says in one sentence what is open or how late the lot is, and **Since** says when the cause was recorded. Late lots show no date there, since their delay is in the detail. A **Promise red** row shows when the lot's promise turned red.
 
 ## Examples {#examples}
 
 A lot shows **Short of material** with the detail that 2 pcs of raw material are neither ordered nor taken from stock. Open the lot, then order the 2 pcs or take them from stock. The row goes away once it is covered.
 
 A lot shows **Late** with a target of 22 October and a planned end of 11 November. Open the lot and either move its target date or replan its production orders so they end in time.
+
+A lot shows **Promise red** with a target of 15 January and a forecast of 20 January, but no **Late**. Its second step has no production order yet, so the scheduler's dates end in time while the estimate for that step does not. Create the order and plan it, or move the target date.
 
 ## Limits {#limits}
 

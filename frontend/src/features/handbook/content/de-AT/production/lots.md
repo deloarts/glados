@@ -8,7 +8,10 @@ sourceRefs:
   - frontend/src/features/production/lots/views/LotDetailView.vue
   - frontend/src/features/production/lots/components/lot-detail/LotDetailRecordGrid.vue
   - backend/src/modules/fulfillment/application/use_cases/production_lot/create_lot.py
-lastVerified: 2026-11-10
+  - frontend/src/shared/promise/PromiseStatusTag.vue
+  - frontend/src/features/production/lots/components/LotStepList.vue
+  - frontend/src/features/production/lots/components/lot-detail/LotPositionLearning.vue
+lastVerified: 2026-12-11
 ---
 
 Ein Los fertigt ein Fertigungsteil in einer festen Menge für ein Projekt, entlang eines Arbeitsplans aus Positionen. Der Reiter **Lose** unter Produktion listet alle Lose. Ein Klick öffnet ein Los in einem Dialog, und **Los öffnen** in dessen Kopfzeile öffnet die eigene Seite des Loses.
@@ -32,6 +35,18 @@ In der Filterzeile durchsuchen die Spalten Artikel und Quelle ihre beiden Zeilen
 Die obere Leiste zeigt Losnummer, Status und Hinweise wie **Wartet auf Rohmaterial**, **Wartet auf Qualitätsprüfung** oder **Verspätet**. Die Reiter rechts sind **Ausführung** mit Positionen, Fertigungsaufträgen und Fertigmeldungen, **Material & Bedarf** mit dem Rohmaterial, seinem Bedarf und den Eingängen, **Stückbilanz** mit dem Verbleib jedes Stücks, **Projekt** und **Prüfprotokoll**.
 
 Die Schaltflächen darüber drucken Laufzettel, Etikett, Ausschuss-Etikett oder Prüfbericht und bieten **Verwalten**, **Pausieren**, **Fortsetzen**, **Teile verschrotten**, **Los abschließen** und **Los stornieren**, erklärt in [Lebenszyklus eines Loses](/handbook/production/lot-lifecycle). **Verwalten** braucht **Fertigungslose schreiben** und öffnet Materialquelle, Arbeitsschritte, Positionsgruppierung und die Positionsbereiche. Ein Los zu beenden braucht zusätzlich **Fertigungslose verwalten**, und **Teile verschrotten** braucht **Fertigungsaufträge schreiben**. Fehlt dir die Berechtigung, ist die Schaltfläche deaktiviert und ihr Tooltip nennt sie.
+
+## Die Terminzusage {#promise}
+
+Die Terminzusage ist ein farbiges Tag, das sagt, ob ein Los bis zu seinem Zieltermin fertig wird. Es steht in der Liste unter dem Datum in der Spalte **Gewünschte Lieferung**, auf der Seite eines Loses neben dem Status und im Losdialog in der Kopfzeile, und zeigt **Im Plan**, **Knapp**, **Verspätet**, **Unbekannt** oder **Kein Zieltermin**. Sein Tooltip sagt, was den Termin bestimmt und ob die Prognose auf Schätzungen oder auf einem angenommenen Materialtermin beruht. Halte sie von den Hinweisen des Loses wie **Im Plan** oder **Verspätet** auseinander, die nur die geplanten Termine lesen. Die Terminzusage schätzt auch Arbeit, die noch keinen geplanten Termin hat, daher können die beiden voneinander abweichen. Am Handy fehlt die Terminzusage in der Liste. Was jede Farbe bedeutet, steht unter [Terminzusage](/handbook/production/promise).
+
+## Anteil ohne Bedienung eines Schritts {#unattended}
+
+**Ohne Bedienung (%)** in der Schrittliste sagt, welcher Teil der Bearbeitung eines Schritts ohne Personen läuft, von 0 bis 100. Das Feld ist optional: Eine leere Zelle zeigt **Maschinenstandard** und übernimmt den **Standardanteil ohne Bedienung** der Maschine, und ein Schritt ohne Maschine gilt als durchgehend bedient. Du bearbeitest den Wert direkt in der Zeile, bei den Arbeitsschritten unter **Verwalten** auf der Seite des Loses oder in **Arbeitsschritte bearbeiten** aus dem Rechtsklickmenü der Losliste, wofür du **Fertigungslose schreiben** brauchst. Er wird nie aus dem Prozess des Fertigungsteils übernommen, jedes Los setzt also seinen eigenen. Er ändert nur die Personenminuten in der [Teamauslastung](/handbook/production/crew-load) und lässt Dauer und Termine des Schritts, wie sie sind. Im Reiter **Ausführung** steht der Wert schreibgeschützt unter **Ohne Bedienung**.
+
+## Erwartete Komplexität und gelernter Wert {#learning}
+
+Im Reiter **Ausführung** zeigt jede interne Position unter ihren Schritten die **Erwartete Komplexität** und, solange das Lernen eingeschaltet ist, auch **Gelernt** mit dem, was ähnliche Aufträge tatsächlich gebraucht haben. Der Dialog eines Fertigungsauftrags zeigt **Gelernt** ebenfalls, unter **Geschätzt**. **Erwartete Komplexität** ist optional, braucht **Fertigungslose schreiben** und bleibt änderbar, bis das Los abgeschlossen oder storniert ist. Fehlt dir die Berechtigung, ist das Feld deaktiviert und sein Tooltip nennt sie. Geplant wird mit dem gelernten Wert nicht, die Schritte behalten ihre Schätzung. [Gelernte Schätzungen](/handbook/production/learned-estimates) erklärt die Begründung und ihre Stufen.
 
 ## Am Handy {#phone}
 

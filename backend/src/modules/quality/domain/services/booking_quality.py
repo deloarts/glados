@@ -13,9 +13,10 @@ booking_quality_since are left out, since no cause could be picked then.
 Two more come from the bookings against what planning knows about the
 operators: minutes an operator booked outside their default shift, with
 the same tolerance, and work booked on a day the operator is entered as
-absent for the whole day. Operators without a default shift are not
-checked. The shift is the current default shift, since no history of it is
-kept, so a change of shift reads back over the past.
+absent for the whole day. Only crew members are checked, and the shift
+check skips those without a default shift. The shift is the current default
+shift, since no history of it is kept, so a change of shift reads back over
+the past.
 The findings tell the planners how far the bookings can be trusted, long
 before anything is learned from them.
 """

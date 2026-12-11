@@ -813,7 +813,7 @@ export default {
             'Die Stück dieser Fertigmeldung werden zurückgebucht. Beide Einträge bleiben mit deinem Grund erhalten.',
           reverseReason: 'Grund',
           reverseNoPermission:
-            'Zum Stornieren einer Fertigmeldung brauchst du die Berechtigung Fertigmeldungen stornieren.',
+            'Zum Stornieren einer Fertigmeldung brauchst du die Berechtigung Fertigungsaufträge verwalten.',
           reversalOf: 'Storno von #{id}',
           reversed: 'storniert',
           title: 'Ausführung',

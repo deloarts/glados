@@ -60,7 +60,7 @@ export default {
     shadow: 'Die neue Engine plant dieselben offenen Aufträge wie der aktuelle Planer, jede Nacht und nach jedem Auto-Plan-Lauf, und ihre Termine werden nie gespeichert. Die Engine plant sie einmal ohne Personen, was dem aktuellen Planer gleichen muss, und einmal mit den Personen der Teams, dem planbaren Anteil der Maschinen und ihren Zeiten ohne Bedienung. Die Zahlen vergleichen alle drei zum selben Zeitpunkt; weniger ist besser. Fehlende Personenstunden zählen die Arbeit, die die Personen in ihrer Schicht in den eingeplanten Zeitfenstern nicht schaffen.',
     learnedEstimates: 'Ist-Minuten jedes abgeschlossenen Auftrags gegenüber jeder seiner Schätzungen, über alle Proben unabhängig von den Filtern. Eine Korrektur über 1 heißt, die Schätzungen waren zu niedrig.',
     estimateAccuracy: 'Verhältnis von tatsächlicher Nettoarbeitszeit zur geschätzten Dauer, Median je Fertigungsverfahren. Über 100 % heißt, der Auftrag hat länger als geschätzt gedauert.',
-    bookingQuality: 'Wo die Buchungen noch nicht tragen, was die Planung aus ihnen liest: Aufträge, die mindestens 30 Minuten außerhalb der Arbeitszeit als laufend gebucht waren, Fertigmeldungen ohne Fertigungsbewertung und manuelle Pausen ohne Ursache. Pausen durch ein pausiertes Los zählen nie mit.',
+    bookingQuality: 'Wo die Buchungen noch nicht tragen, was die Planung aus ihnen liest: Aufträge, die mindestens 30 Minuten außerhalb der Arbeitszeit als laufend gebucht waren, Fertigmeldungen ohne Fertigungsbewertung, manuelle Pausen ohne Ursache, Buchungen mindestens 30 Minuten außerhalb der Standardschicht der bedienenden Person und Buchungen an einem Tag, an dem sie als abwesend eingetragen ist. Pausen durch ein pausiertes Los zählen nie mit.',
     waitingTime: 'Median der Tage zwischen der Bereitschaft einer Vorgängerposition und dem tatsächlichen Start des nächsten Auftrags, gruppiert nach Positionsart.',
     rejectedPerSupplier: 'Zurückgewiesene Menge als Anteil an allem, was im Zeitraum von einem Lieferanten geliefert wurde, sowie der Anteil davon, der endgültig verloren statt nachgeliefert wurde.',
   },
@@ -85,7 +85,7 @@ export default {
       missing: '{count} von {total} Fertigmeldungen haben keine Fertigungsbewertung',
       uncaused: '{count} von {total} manuellen Pausen haben keine Ursache (gezählt seit {since})',
       presence:
-        '{shift} Buchungen außerhalb der Standardschicht der bedienenden Person und {absent} an einem Tag der Abwesenheit. Geprüft werden nur Personen mit Standardschicht, gegen die Standardschicht, die sie heute haben.',
+        '{shift} Buchungen außerhalb der Standardschicht der bedienenden Person und {absent} an einem Tag der Abwesenheit. Geprüft werden nur Mitglieder von Teams; die Schichtprüfung braucht eine Standardschicht und vergleicht mit der, die sie heute haben, und nur ganztägige Abwesenheiten zählen.',
     },
     columns: {
       finding: 'Auffälligkeit',

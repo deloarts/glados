@@ -68,6 +68,7 @@ export default {
     },
   },
   planning: {
+    explain: 'Explain the planning values',
     manage: 'Manage Planning',
     title: 'Planning, {name}',
     tendingLoad: 'Tending Load',

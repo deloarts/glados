@@ -7,7 +7,10 @@ sourceRefs:
   - frontend/src/features/production/kpi/utils/periodPresets.ts
   - backend/src/modules/quality/application/use_cases/production_kpi/compute_production_kpis.py
   - backend/src/modules/quality/domain/services/kpi_rules.py
-lastVerified: 2026-11-10
+  - frontend/src/features/production/kpi/components/KpiBookingQualityPanel.vue
+  - backend/src/modules/quality/domain/services/booking_quality.py
+  - frontend/src/features/production/kpi/components/KpiLearnedEstimatesPanel.vue
+lastVerified: 2026-12-11
 ---
 
 Der Reiter **KPIs** unter Produktion misst, wie gut die Fertigung ihre Termine gehalten, ihre Maschinen genutzt und gute Teile gemacht hat. Jede Zahl entsteht aus den bereits erfassten Aufträgen, Fertigmeldungen und Lieferungen, eingeben musst du hier also nichts, und die Kacheln folgen den Definitionen der ISO 22400.
@@ -27,6 +30,14 @@ Die Veränderung neben dem Wert vergleicht ihn mit dem vorherigen Zeitraum gleic
 Das Wochendiagramm stellt Terminplantreue und Liefertreue je Kalenderwoche nebeneinander, und das Maschinendiagramm zeigt Auslastung und Verfügbarkeit je Maschine. **Schätzgenauigkeit je Fertigungsverfahren** vergleicht die echte Arbeitszeit mit der Schätzung, ein Verhältnis über 100 % heißt, die Arbeit hat länger gedauert. **Wartezeit zwischen Arbeitsschritten** zeigt, wie lange ein Auftrag wartet, nachdem der Schritt davor bereit ist. **Qualität je Artikel**, **Ausschuss nach Ursache** und **Zurückweisungen bei Wareneingang je Lieferant** zeigen, wo Teile verloren gingen.
 
 **Verspätete & gefährdete Lose** listet die offenen Lose, deren geplantes Ende nach ihrem Zieltermin liegt, die mit den meisten Tagen Verspätung zuerst, zusammen mit der **Ursache**, die sie aufhält. Der Zeitraum gilt hier nicht, weil die Tabelle den Plan zeigt, wie er heute steht.
+
+## Buchungsqualität {#booking-quality}
+
+**Buchungsqualität** zeigt, wie weit du den Buchungen des Zeitraums trauen kannst, mit einer Zeile je Auffälligkeit samt **Auftrag**, **Los** und **Details**. **Außerhalb der Arbeitszeit** heißt, ein Auftrag war mindestens 30 Minuten außerhalb der Arbeitszeit seiner Maschine als laufend gebucht, meist weil ihn am Schichtende niemand pausiert hat. **Keine Fertigungsbewertung** markiert eine letzte Fertigmeldung, deren [Fertigungsbewertung](/handbook/production/manufacturing-assessment) übersprungen wurde. **Pause ohne Ursache** markiert eine manuelle Pause ohne **Ursache**, gezählt ab **Buchungsqualität seit** in den [Planungseinstellungen](/handbook/production/planning-settings#booking-quality). Eine Pause durch ein pausiertes Los zählt nie. **Außerhalb der Schicht** markiert mindestens 30 Minuten, die eine Person außerhalb ihrer Standardschicht gebucht hat. Verglichen wird nur mit der Standardschicht, eine Schichtausnahme zählt also nicht. **Gebucht trotz Abwesenheit** markiert Arbeit an einem Tag, an dem die Person ganztägig als abwesend eingetragen ist. Beide Prüfungen zu Personen gelten nur für Mitglieder eines Teams, Außerhalb der Schicht nur für jene mit Standardschicht. Der Bereich folgt dem Zeitraum und den Filtern.
+
+## Gelernte Schätzungen {#learned-estimates}
+
+Der Bereich **Gelernte Schätzungen** zeigt, wie weit jede Art von Schätzung danebenlag, über alle abgeschlossenen Aufträge, aus denen Glados gelernt hat. Anders als **Schätzgenauigkeit je Fertigungsverfahren** gelten Zeitraum und Filter hier nicht, und solange das Lernen auf **Aus** steht, fehlt der Bereich. Die Tabelle nennt jede **Schätzquelle** der Fertigungsaufträge mit ihren **Aufträge**, ihrer **Korrektur**, dem **Median-Verhältnis** und der **Streuung**. Eine Korrektur von × 1.20 heißt, die Ist-Minuten lagen insgesamt ein Fünftel über dieser Schätzung, und eine hohe Streuung heißt, die Aufträge waren sehr unterschiedlich. **Erwartete und bewertete Komplexität** sagt, wie oft die **Erwartete Komplexität** der Losposition zur Bewertung des Bedieners gepasst hat, mit einer Zeile je Paar. **Prüfminuten** zeigt je Prüfmethode die mittleren Minuten je Stück und die mittlere Rüstzeit, mit der Zahl der Aufträge. [Gelernte Schätzungen](/handbook/production/learned-estimates) erklärt die Quellen.
 
 ## Beispiele {#examples}
 

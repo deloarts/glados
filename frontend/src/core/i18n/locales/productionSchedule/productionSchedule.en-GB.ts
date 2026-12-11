@@ -29,7 +29,7 @@ export default {
     uncovered: 'No Crew Qualified',
     notLevelled:
       'The rows per shift are not levelled: the current scheduler dates manual work at its earliest start without a shared line, so near weeks can look overloaded. The four weeks ahead judge whether a crew keeps up. A person in two crews counts in both, so a crew row is an upper bound; the whole shop row counts everybody once.',
-    peopleWithoutShift: 'Without a default shift, so not counted: {names}',
+    peopleWithoutShift: 'Without a default shift, so counted only on days with a shift exception: {names}',
   },
   columns: {
     machine: 'Machine',

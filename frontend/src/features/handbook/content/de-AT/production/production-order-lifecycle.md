@@ -8,7 +8,9 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/reverse_production_order_completion.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/split_production_order.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/merge_production_orders.py
-lastVerified: 2026-11-10
+  - frontend/src/features/production/lots/components/lot-detail/LotProductionOrderRecord.vue
+  - backend/src/modules/fulfillment/domain/services/manufacturing_assessment_rules.py
+lastVerified: 2026-12-11
 ---
 
 <script setup lang="ts">
@@ -27,7 +29,7 @@ Ein Fertigungsauftrag ist ein Eintrag in der Warteschlange einer Maschine, der h
 
 ## Pausen {#pauses}
 
-**Pausiert** gilt genau so lange, wie eine Unterbrechung offen ist, und davon gibt es zwei Arten. Eine Pause, die du selbst am Auftrag setzt, endet, wenn du den Auftrag fortsetzt. Eine Pause, die vom Pausieren des Loses kommt, endet erst, wenn das Los fortgesetzt wird, siehe [Lebenszyklus eines Loses](/handbook/production/lot-lifecycle#hold). Solange das Los pausiert ist, lassen sich seine Aufträge nicht starten oder fortsetzen, und sie nehmen keine Fertigmeldung, keinen Ausschuss und kein Storno an. Pausierte Zeit zählt nicht als Arbeitszeit.
+**Pausiert** gilt genau so lange, wie eine Unterbrechung offen ist, und davon gibt es zwei Arten. Eine Pause, die du selbst am Auftrag setzt, endet, wenn du den Auftrag fortsetzt. Eine Pause, die vom Pausieren des Loses kommt, endet erst, wenn das Los fortgesetzt wird, siehe [Lebenszyklus eines Loses](/handbook/production/lot-lifecycle#hold). Solange das Los pausiert ist, lassen sich seine Aufträge nicht starten oder fortsetzen, und sie nehmen keine Fertigmeldung, keinen Ausschuss und kein Storno an. Pausierte Zeit zählt nicht als Arbeitszeit. Eine beim Pausieren gewählte **Ursache** steht auf der Losseite unter **Unterbrechungen** neben dieser Pause, und eine Pause durch ein pausiertes Los hat nie eine.
 
 ## Starten und Fortsetzen {#start}
 
@@ -35,7 +37,7 @@ Ein Auftrag kann nur starten, solange sein Los nicht pausiert und nicht beendet 
 
 ## Eine Fertigmeldung korrigieren {#reverse}
 
-Eine irrtümlich gebuchte Fertigmeldung nimmst du auf der Losseite mit **Stornieren** zurück, das nach einem **Grund** fragt. Beide Einträge bleiben erhalten. Das braucht **Fertigungsaufträge verwalten**, und ohne diese Berechtigung ist der Button deaktiviert, mit einem Tooltip. Eine Fertigmeldung lässt sich einmal stornieren, nur wenn sie keinen Ausschuss hatte, und nur, solange die nächste Position ihre Stück nicht verbraucht hat. Das Los darf weder pausiert noch beendet sein.
+Eine irrtümlich gebuchte Fertigmeldung nimmst du auf der Losseite mit **Stornieren** zurück, das nach einem **Grund** fragt. Beide Einträge bleiben erhalten. Das braucht **Fertigungsaufträge verwalten**, und ohne diese Berechtigung ist der Button deaktiviert, mit einem Tooltip. Eine Fertigmeldung lässt sich einmal stornieren, nur wenn sie keinen Ausschuss hatte, und nur, solange die nächste Position ihre Stück nicht verbraucht hat. Das Los darf weder pausiert noch beendet sein. Wird ein bewerteter Auftrag nach einem Storno wieder abgeschlossen, fragt die **Fertigungsbewertung** erneut, und die neue ersetzt die frühere, siehe [Fertigungsbewertung](/handbook/production/manufacturing-assessment#reversal).
 
 ## Teilen und Zusammenführen {#split}
 

@@ -7,7 +7,8 @@ sourceRefs:
   - backend/src/modules/platform/application/use_cases/notification/handle_event_notifications.py
   - frontend/src/features/account/views/AccountPermissionsView.vue
   - frontend/src/shared/utils/permissionGroups.ts
-lastVerified: 2026-11-10
+  - backend/src/modules/fulfillment/application/use_cases/production_promise/notifications.py
+lastVerified: 2026-12-11
 ---
 
 Glados sagt dir Bescheid, wenn etwas passiert, das dich betrifft, etwa wenn eine Bestellung von dir storniert oder dir ein Projekt zugewiesen wird. Diese Benachrichtigungen erscheinen bei der Glocke oben auf jeder Seite und im Konto-Tab **Benachrichtigungen**. Der Konto-Tab **Berechtigungen** daneben zeigt, was du in Glados darfst.
@@ -20,7 +21,7 @@ Die Zahl an der Glocke zählt die Benachrichtigungen, die du noch nicht gelesen 
 
 ## Worüber du Bescheid bekommst {#kinds}
 
-Benachrichtigungen kommen aus der Arbeit, an der du beteiligt bist. Du erfährst, wenn eine Bestellung oder ein Bedarf von dir storniert wird, wenn gelieferte Teile zurückgewiesen werden, wenn ein Teil, auf das du wartest, geliefert ist, und wenn ein Los verkürzt endet oder Teile verschrottet werden. Du erfährst auch, wenn dir ein Projekt oder Produkt zugewiesen wird und wenn jemand ein Dokument übernimmt, das du bearbeitet hast, deine Bearbeitung beendet oder eine Revision als ungültig markiert. Erwähnt dich jemand in einer Besprechung oder macht dich für eine Aufgabe zuständig, wartet Glados fünf Minuten und fasst dann in einer Benachrichtigung zusammen, was dich in dieser Besprechung betrifft, etwa „Jonas hat dich in MTG-26-0021 zweimal erwähnt und dir 2 Aufgaben zugewiesen“. Ein Klick darauf öffnet die Besprechung. Auch Änderungen an deinem eigenen Konto erscheinen, etwa geänderte Berechtigungen oder eine Abmeldung durch eine Administration. Je nachdem, wie der Mailversand eingerichtet ist, kommen manche davon auch als Mail.
+Benachrichtigungen kommen aus der Arbeit, an der du beteiligt bist. Du erfährst, wenn eine Bestellung oder ein Bedarf von dir storniert wird, wenn gelieferte Teile zurückgewiesen werden, wenn ein Teil, auf das du wartest, geliefert ist, und wenn ein Los verkürzt endet oder Teile verschrottet werden. Du erfährst auch, wenn dir ein Projekt oder Produkt zugewiesen wird und wenn jemand ein Dokument übernimmt, das du bearbeitet hast, deine Bearbeitung beendet oder eine Revision als ungültig markiert. Erwähnt dich jemand in einer Besprechung oder macht dich für eine Aufgabe zuständig, wartet Glados fünf Minuten und fasst dann in einer Benachrichtigung zusammen, was dich in dieser Besprechung betrifft, etwa „Jonas hat dich in MTG-26-0021 zweimal erwähnt und dir 2 Aufgaben zugewiesen“. Ein Klick darauf öffnet die Besprechung. Auch Änderungen an deinem eigenen Konto erscheinen, etwa geänderte Berechtigungen oder eine Abmeldung durch eine Administration. Mit **Fertigung planen** erfährst du außerdem, wenn die Terminzusage eines Loses oder Projekts zwischen **Im Plan**, **Knapp** und **Verspätet** wechselt, und jeden Morgen listet eine Übersicht die verspäteten, knappen und unbekannten Lose, siehe [Terminzusage](/handbook/production/promise#signals). Die Farbwechsel bleiben in der App, die Morgenübersicht kann auch als Mail kommen. Je nachdem, wie der Mailversand eingerichtet ist, kommen manche davon auch als Mail.
 
 ## Deine Berechtigungen {#permissions}
 

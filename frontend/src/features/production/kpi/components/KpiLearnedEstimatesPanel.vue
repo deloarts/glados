@@ -12,6 +12,7 @@ import { formatDecimal } from '@/core/utils/numbers'
 import { useKpiFormat } from '../composables/useKpiFormat'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import SectionCard from '@/shared/components/resource-view/SectionCard.vue'
+import { HelpButton } from '@/shared/help'
 
 import type {
   InspectionMinutesResponse,
@@ -77,6 +78,7 @@ function factor(row: SourceAccuracyResponse): string {
         aria-hidden="true"
         v-tooltip.top="t('productionKpi.definitions.learnedEstimates')"
       />
+      <HelpButton slug="production/learned-estimates" size="small" rounded />
     </template>
     <EmptyState v-if="!report?.samples" :message="t('productionKpi.learnedEstimates.empty')" />
     <div v-else class="learned-panel">

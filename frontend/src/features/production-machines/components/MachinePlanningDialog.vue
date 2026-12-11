@@ -8,6 +8,7 @@ import { extractApiError } from '@/core/utils/errors'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import WeeklyHoursGrid from '@/shared/components/WeeklyHoursGrid.vue'
 import { copyWeeklyHours, type WeeklyHours } from '@/shared/utils/weeklyHours'
+import { HelpDrawer } from '@/shared/help'
 
 import { getMachinePlanning } from '../api/getMachinePlanning'
 import { setMachinePlanning } from '../api/setMachinePlanning'
@@ -22,6 +23,8 @@ const props = defineProps<Props>()
 const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
+// Opens the handbook page that explains this dialog.
+const explainVisible = ref(false)
 const toast = useAppToast()
 const { missing } = useMissingPermission()
 const blockedReason = computed(() => missing(Permission.WRITE_MACHINES))
@@ -82,9 +85,24 @@ async function onSave(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('productionMachines.planning.title', { name: machine?.internal_name ?? '' })"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="planning-header">
+        <span class="p-dialog-title">{{ t('productionMachines.planning.title', { name: machine?.internal_name ?? '' }) }}</span>
+        <Button
+          type="button"
+          class="planning-explain-button"
+          icon="mdi mdi-help"
+          :aria-label="t('productionMachines.planning.explain')"
+          severity="secondary"
+          rounded
+          text
+          v-tooltip.bottom="t('productionMachines.planning.explain')"
+          @click="explainVisible = true"
+        />
+      </div>
+    </template>
     <div v-if="!loading" class="planning-dialog">
       <div class="form-fields">
         <div class="field">
@@ -148,20 +166,35 @@ async function onSave(): Promise<void> {
         :disabled="saving"
         @click="visible = false"
       />
-      <Button
-        :label="t('common.save')"
-        icon="mdi mdi-content-save"
-        :loading="saving"
-        :disabled="!!blockedReason || loading"
-        v-tooltip.top="blockedReason || undefined"
-        data-testid="machine-planning-save"
-        @click="onSave"
-      />
+      <span v-tooltip.top="blockedReason || undefined">
+        <Button
+          :label="t('common.save')"
+          icon="mdi mdi-content-save"
+          :loading="saving"
+          :disabled="!!blockedReason || loading"
+          data-testid="machine-planning-save"
+          @click="onSave"
+        />
+      </span>
     </template>
   </Dialog>
+  <HelpDrawer v-model:visible="explainVisible" slug="resources/machines" anchor="planning" />
 </template>
 
 <style scoped lang="scss">
+.planning-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.planning-explain-button :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .planning-dialog {
   display: flex;
   flex-direction: column;

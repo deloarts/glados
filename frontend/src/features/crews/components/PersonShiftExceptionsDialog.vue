@@ -14,6 +14,7 @@ import {
 } from '@/core/utils/dates'
 import { extractApiError } from '@/core/utils/errors'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import { HelpDrawer } from '@/shared/help'
 
 import {
   deleteShiftException,
@@ -40,6 +41,8 @@ const props = defineProps<Props>()
 const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
+// Opens the handbook page that explains this dialog.
+const explainVisible = ref(false)
 const toast = useAppToast()
 const confirm = useConfirm()
 
@@ -197,9 +200,24 @@ function onDelete(exception: PersonShiftExceptionResponse): void {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('crews.people.shiftExceptionDialog.title', { name: person?.full_name ?? '' })"
     :style="{ width: 'var(--dialog-width-lg)' }"
   >
+    <template #header>
+      <div class="shift-exceptions-header">
+        <span class="p-dialog-title">{{ t('crews.people.shiftExceptionDialog.title', { name: person?.full_name ?? '' }) }}</span>
+        <Button
+          type="button"
+          class="shift-exceptions-explain-button"
+          icon="mdi mdi-help"
+          :aria-label="t('crews.people.shiftExceptionDialog.explain')"
+          severity="secondary"
+          rounded
+          text
+          v-tooltip.bottom="t('crews.people.shiftExceptionDialog.explain')"
+          @click="explainVisible = true"
+        />
+      </div>
+    </template>
     <div class="shift-exceptions">
       <div class="range">
         <label for="shift-exception-from">{{ t('crews.people.shiftExceptionDialog.from') }}</label>
@@ -349,9 +367,23 @@ function onDelete(exception: PersonShiftExceptionResponse): void {
       <Message v-if="errorMessage" severity="error">{{ errorMessage }}</Message>
     </div>
   </Dialog>
+  <HelpDrawer v-model:visible="explainVisible" slug="resources/crew-people" anchor="shift-exceptions" />
 </template>
 
 <style scoped lang="scss">
+.shift-exceptions-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.shift-exceptions-explain-button :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .shift-exceptions {
   display: flex;
   flex-direction: column;

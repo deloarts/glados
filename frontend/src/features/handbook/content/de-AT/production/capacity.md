@@ -7,7 +7,9 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/services/scheduling/machine_calendar.py
   - backend/src/modules/fulfillment/domain/services/scheduling/forward_walk.py
   - frontend/src/features/production/utils/capacityUtilization.ts
-lastVerified: 2026-11-26
+  - backend/src/modules/fulfillment/domain/services/crew_capacity.py
+  - frontend/src/features/production/planning/components/CrewLoadTable.vue
+lastVerified: 2026-12-11
 ---
 
 Der Tab Kapazität zeigt denselben Produktionszeitplan wie die Warteschlange, nur anders gelesen. Statt einer Karte je Auftrag zeigt er verplante und verfügbare Stunden je Tag, damit du auf einen Blick siehst, welche Maschinen und Pools noch Luft haben und welche knapp sind. Die Tage wählst du mit **Zeitraum**, und [Auto-Planen](/handbook/production/auto-plan) startest du mit dem Button **Auto-Planen** in derselben Leiste.
@@ -37,3 +39,7 @@ Nach einer Änderung, die Plantermine verschiebt, arbeitet Glados die neuen Term
 Ein freier Tag heißt nicht, wer zuerst kommt, mahlt zuerst. Die Warteschlange jeder Maschine wird in ihrer festen Reihenfolge geplant, und jeder Auftrag startet zum frühesten Zeitpunkt, den seine eigene Reihe erlaubt, ein späterer Auftrag springt also nie in eine Lücke, die ein früherer gelassen hat. Eine Lücke bleibt auch leer, wenn der nächste Auftrag auf seinen vorherigen Schritt, auf eine Lieferung plus die Reaktionszeit oder auf sein Rohmaterial wartet, oder wenn ein Auftrag im fixierten Zeitraum seinen Platz behält. Die Regeln stehen unter [Wann ein Auftrag starten kann](/handbook/production/auto-plan-timing).
 
 Ein Beispiel: Eine Drehmaschine zeigt den Mittwoch frei, obwohl ein Auftrag auf ihr wartet. Sein vorheriger Schritt, ein Härteschritt bei einem Lieferanten, wird am Mittwoch zurückerwartet, und mit einem Tag Reaktionszeit kann der Drehauftrag nicht vor Donnerstag starten.
+
+## Teamauslastung {#crew-load}
+
+Unter den zwei Tabellen schaut die **Teamauslastung** auf Personen statt auf Maschinen. Für jedes Team, jede Schicht und jede Woche zeigt sie die Personenstunden, die die eingeplante Arbeit braucht, gegen die Stunden, die die Mitglieder des Teams haben, und **Nächste 4 Wochen** rechnet die 28 Tage ab heute zusammen. Die Tabelle erscheint, sobald es mindestens ein Team gibt. Die Zeile **Ganzer Betrieb** zählt alle einmal und ist genau, eine Teamzeile dagegen ist eine Obergrenze, weil Personen und Arbeit in mehreren Teams zählen können. Nahe Wochen können überlastet wirken, weil Handarbeit auf ihren frühesten Start gesetzt wird. Wie die Minuten zustande kommen, steht unter [Teamauslastung](/handbook/production/crew-load).

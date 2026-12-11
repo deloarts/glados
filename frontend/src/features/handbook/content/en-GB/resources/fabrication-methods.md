@@ -8,7 +8,8 @@ sourceRefs:
   - backend/src/modules/catalogue/domain/services/label_name_rules.py
   - backend/src/modules/catalogue/application/services/catalogue_list_order.py
   - backend/src/modules/fulfillment/domain/policies/wait_after.py
-lastVerified: 2026-11-26
+  - frontend/src/features/fabrication-method-management/components/FabricationMethodFormDialog.vue
+lastVerified: 2026-12-11
 ---
 
 A fabrication method is a kind of work a made item goes through, such as laser cutting, turning, welding or assembly. The steps of an item's process each use one method, machines list the methods they can do, and the schedule uses them to decide which machine can take an order. The list lives under Resources, **Fabrication Methods**.
@@ -26,6 +27,10 @@ Each method has a **Name** and a **Description** in every language of the interf
 ## Waiting after the step {#wait-after}
 
 **Wait after the step [min]** is optional and empty for new methods. Enter the minutes the pieces have to wait after a step of this method before the next step may start, such as for curing or drying. The wait runs on the clock, overnight and over weekends too, and the next step is planned for when it is over, also once the step itself is reported complete. When the step is the last one of a lot, the lot counts as late until the wait is over. A step a supplier does waits nothing extra, since its lead time covers it.
+
+## People required {#people-required}
+
+**People Required** says how many people a step of this method needs at the same time. It is 1 for new methods and cannot go below 1. A step that needs two people, such as lifting a heavy weldment into a fixture, counts its minutes twice in the [Crew Load](/handbook/production/crew-load), once for each person, setup included. The value changes no planned date. Which people are qualified for the step comes from the crews that list this method, see [Crews and Shifts](/handbook/resources/crews#methods).
 
 ## Default for assemblies
 

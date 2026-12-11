@@ -8,7 +8,8 @@ sourceRefs:
   - frontend/src/features/catalogue/views/MadeItemDetailView.vue
   - backend/src/modules/catalogue/domain/policies/item_field_ownership.py
   - backend/src/modules/catalogue/domain/policies/pdm_ownership.py
-lastVerified: 2026-11-12
+  - frontend/src/features/production/learning/components/MadeItemLearnedEstimates.vue
+lastVerified: 2026-12-11
 ---
 
 The made items catalogue lists the parts your workshop makes itself. Every revision of a part is its own row, so a demand or a lot always names the exact revision it builds. The list is the **Made Items** tab of the catalogue and shows the newest revision of each part; **Show All Revisions** lists the older ones too. A click on a row opens the item's page, where a selector next to the part number switches between its revisions.
@@ -20,6 +21,10 @@ The made items catalogue lists the parts your workshop makes itself. Every revis
 ## The item page
 
 The page shows the item, its **Processes** with the routing, its **Material Source**, its **Demands**, **Orders** and **Lots**, its **Files**, where it is **Used in**, and its **Changelog**. From the top you can **Edit item**, **Create demand**, which needs **Write Demand Items**, and **Print** a label or a docket. **Add to order** stays disabled, because a made item is ordered from a lot's step list.
+
+## Learned per piece {#learned-per-piece}
+
+While learning is on, **Learned Per Piece** under **Processes** lists each process group with what one piece is likely to take, followed by the reason line explained in [Learned Estimates](/handbook/production/learned-estimates). The value includes the setup once. A group with 20 minutes setup and 3 minutes per piece is corrected from 23 minutes, not from 3, so read it as one piece made on its own. It learns from the item's PDM estimate and from earlier orders, never from a lot's expected complexity. A group without enough orders shows **Not enough samples yet**, and the estimate in PDM stays as it is.
 
 ## Fields from PDM and fields from the web
 

@@ -1,6 +1,7 @@
 // Messages for productionAssessment, merged into the en-GB locale.
 export default {
   title: 'Manufacturing Assessment',
+  explain: 'Explain the assessment',
   description: 'Help improve future time estimates by recording how this order actually went.',
   fields: {
     actualMinutesPerPiece: 'Actual Minutes per Piece',

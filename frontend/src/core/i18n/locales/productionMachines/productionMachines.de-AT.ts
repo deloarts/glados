@@ -68,6 +68,7 @@ export default {
     },
   },
   planning: {
+    explain: 'Die Planungswerte erklären',
     manage: 'Planung verwalten',
     title: 'Planung, {name}',
     tendingLoad: 'Bedienanteil',

@@ -29,7 +29,7 @@ export default {
     uncovered: 'Kein Team qualifiziert',
     notLevelled:
       'Die Zeilen je Schicht sind nicht ausgeglichen: Der aktuelle Planer setzt Handarbeit auf ihren frühesten Start, ohne gemeinsame Reihe, deshalb wirken nahe Wochen überlastet. Ob ein Team mitkommt, zeigen die nächsten vier Wochen. Eine Person in zwei Teams zählt in beiden, eine Teamzeile ist also eine Obergrenze; die Zeile ganzer Betrieb zählt alle einmal.',
-    peopleWithoutShift: 'Ohne Standardschicht, daher nicht gezählt: {names}',
+    peopleWithoutShift: 'Ohne Standardschicht, daher nur an Tagen mit Schichtausnahme gezählt: {names}',
   },
   columns: {
     machine: 'Maschine',

@@ -11,7 +11,10 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/services/production_machine_rules.py
   - backend/src/modules/fulfillment/domain/services/production_machine_status_rules.py
   - backend/src/modules/fulfillment/domain/services/machine_downtime_rules.py
-lastVerified: 2026-11-10
+  - backend/src/modules/fulfillment/application/use_cases/crew/machine_planning.py
+  - backend/src/modules/fulfillment/domain/entities/machine_planning.py
+  - frontend/src/features/production-machines/components/MachinePlanningDialog.vue
+lastVerified: 2026-12-11
 ---
 
 Die Liste **Fertigungsmaschinen** enthält jede Maschine, auf der die Planung Arbeit einplanen kann. Eine Maschine sagt, welche Fertigungsmethoden sie kann, wann sie arbeitet und wann sie steht, und die Planung legt einen Auftrag nur auf eine Maschine, die alle seine Schritte kann und Arbeitszeit hat.
@@ -33,6 +36,10 @@ Die Spalte **Status** setzt Glados selbst. Eine Maschine zeigt Steht, solange ei
 ## Stillstände {#downtimes}
 
 Ein Stillstand hält fest, dass eine Maschine nicht arbeiten kann. **Beginn** ist Pflicht, ein leeres **Ende** heißt, dass er noch läuft, und **Grund** ist Defekt, Wartung, Werkzeugwechsel, Kein Bediener, Kein Material oder Sonstiges, dazu eine optionale **Notiz**. Eine Maschine kann nur einen laufenden Stillstand haben, und beendete Stillstände einer Maschine dürfen sich nicht überschneiden. Die Planung lässt die Zeit aus, in der eine Maschine steht, und Auto-Plan überspringt sie. **Stillstände** in der Werkzeugleiste listet sie für alle Maschinen.
+
+## Planung mit Personen {#planning}
+
+**Planung verwalten** findest du im Menü, das ein Rechtsklick auf die Zeile einer Maschine öffnet. **Bedienanteil** sagt, wie viel einer Person die Maschine bindet, während sie bedient läuft, 100 Prozent, solange du nichts änderst. Wer zwei Maschinen gleichzeitig bedient, zählt also an jeder mit 50 Prozent. **Standardanteil ohne Bedienung** ist der Teil der Bearbeitung, der ohne Personen läuft, 0 Prozent, solange du nichts änderst, und gilt für jeden Losschritt, der keinen eigenen Wert hat. Diese beiden liest die [Teamauslastung](/handbook/production/crew-load) schon heute. **Planbarer Anteil**, 90 Prozent, solange du nichts änderst, und **Zeiten ohne Bedienung**, also wann die Maschine über ihren Kalender hinaus ohne anwesende Person laufen darf, liest nur der neue Planer in seinen Vergleichsläufen, sie verschieben also noch keinen geplanten Termin. Jeder Anteil liegt zwischen 0 und 100 Prozent, und die Zeiten ohne Bedienung sind anfangs an jedem Tag geschlossen. Zum Speichern brauchst du **Fertigungsmaschinen schreiben**; ohne sie sind die Felder gesperrt und **Speichern** ist deaktiviert, mit einem Tooltip.
 
 ## Die Liste verwalten
 
