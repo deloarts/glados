@@ -754,6 +754,7 @@ export default {
     invalidIp: '"{ip}" doesn\'t look like a valid IP address or CIDR range.',
   },
   planning: {
+    writeBlocked: 'Changing the planning settings needs the permission Write Settings.',
     commitHorizonWorkingDays: 'Committed Horizon (working days)',
     commitHorizonHint:
       'How many working days from today the nightly baseline records. Later it is also the horizon planners commit.',

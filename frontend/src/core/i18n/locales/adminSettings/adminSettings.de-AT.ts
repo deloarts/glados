@@ -768,6 +768,7 @@ export default {
       '"{ip}" sieht nicht wie eine gültige IP-Adresse oder ein gültiger CIDR-Bereich aus.',
   },
   planning: {
+    writeBlocked: 'Zum Ändern der Planungseinstellungen brauchst du die Berechtigung Einstellungen schreiben.',
     commitHorizonWorkingDays: 'Festgelegter Horizont (Arbeitstage)',
     commitHorizonHint:
       'So viele Arbeitstage ab heute hält die nächtliche Basislinie fest. Später ist es auch der Horizont, für den die Planung Aufträge festlegt.',

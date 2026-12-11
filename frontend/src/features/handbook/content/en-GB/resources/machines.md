@@ -11,7 +11,10 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/services/production_machine_rules.py
   - backend/src/modules/fulfillment/domain/services/production_machine_status_rules.py
   - backend/src/modules/fulfillment/domain/services/machine_downtime_rules.py
-lastVerified: 2026-11-10
+  - backend/src/modules/fulfillment/application/use_cases/crew/machine_planning.py
+  - backend/src/modules/fulfillment/domain/entities/machine_planning.py
+  - frontend/src/features/production-machines/components/MachinePlanningDialog.vue
+lastVerified: 2026-12-11
 ---
 
 The **Production Machines** list holds every machine the schedule can plan work on. A machine says which fabrication methods it can do, when it works and when it is down, and the schedule only places an order on a machine that can do all of its steps and has working time.
@@ -33,6 +36,10 @@ The **Status** column is set by Glados. A machine is Down while a downtime is op
 ## Downtimes {#downtimes}
 
 A downtime records that a machine cannot work. **Started At** is required, an empty **Ended At** means it is still ongoing, and **Reason** is one of Breakdown, Maintenance, Tooling Change, No Operator, No Material or Other, with an optional **Note**. A machine can have only one ongoing downtime, and finished downtimes of one machine may not overlap. The schedule leaves out the time a machine is down, and Auto-Plan skips it. **Downtimes** in the toolbar lists them for all machines.
+
+## Planning with people {#planning}
+
+**Manage Planning** is in the menu you open by right-clicking a machine's row. **Tending Load** says how much of a person the machine binds while it runs attended, 100 percent unless you change it, so an operator who tends two machines at once costs 50 percent on each. **Default Unattended Share** is the part of processing that runs without anybody, 0 percent unless you change it, for every lot step that does not set its own. The [Crew Load](/handbook/production/crew-load) reads these two today. **Plannable Share**, 90 percent unless you change it, and **Unattended Hours**, the times the machine may run with nobody present beyond its calendar, are read only by the new scheduler in its comparison runs, so they change no planned date yet. Every share runs from 0 to 100 percent, and the unattended hours start closed on every day. Saving needs **Write Production Machines**; without it the fields are locked and **Save** shows disabled with a tooltip.
 
 ## Managing the list
 

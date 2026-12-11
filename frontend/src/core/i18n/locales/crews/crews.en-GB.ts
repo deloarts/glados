@@ -21,6 +21,7 @@ export default {
       empty: 'No crews yet.',
     },
     edit: 'Edit Crew',
+    editBlocked: 'Changing a crew needs Write Crews and Shifts, or Keep Own Crews Up to Date as one of its leads.',
     lead: 'Lead',
     errors: {
       unknown: 'Something went wrong. Please try again.',
@@ -107,6 +108,7 @@ export default {
       unknown: 'Something went wrong. Please try again.',
     },
     planning: {
+      explain: 'Explain the planning figures',
       title: 'Planning of {name}',
       fields: {
         shift: 'Default Shift',
@@ -122,6 +124,8 @@ export default {
       },
     },
     absenceDialog: {
+      explain: 'Explain absences',
+      noRights: 'Absences are entered by a lead of one of the person\'s crews or with Write Crews and Shifts.',
       title: 'Absences of {name}',
       from: 'From',
       to: 'To',
@@ -139,6 +143,7 @@ export default {
       },
     },
     shiftExceptionDialog: {
+      explain: 'Explain shift exceptions',
       title: 'Shift Exceptions of {name}',
       from: 'From',
       to: 'To',

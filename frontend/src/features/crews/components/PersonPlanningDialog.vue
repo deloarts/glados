@@ -7,6 +7,7 @@ import { usePermissions } from '@/core/composables/usePermissions'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { extractApiError } from '@/core/utils/errors'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
+import { HelpDrawer } from '@/shared/help'
 
 import { updatePerson } from '../api/people'
 import { canChangePresence } from '../utils/crewRights'
@@ -28,6 +29,8 @@ const emit = defineEmits<{
 const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
+// Opens the handbook page that explains this dialog.
+const explainVisible = ref(false)
 const { hasPermission } = usePermissions()
 const { missing } = useMissingPermission()
 const currentUser = useCurrentUserStore()
@@ -92,9 +95,24 @@ async function onSave(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('crews.people.planning.title', { name: person?.full_name ?? '' })"
     :style="{ width: 'var(--dialog-width-sm)' }"
   >
+    <template #header>
+      <div class="planning-header">
+        <span class="p-dialog-title">{{ t('crews.people.planning.title', { name: person?.full_name ?? '' }) }}</span>
+        <Button
+          type="button"
+          class="planning-explain-button"
+          icon="mdi mdi-help"
+          :aria-label="t('crews.people.planning.explain')"
+          severity="secondary"
+          rounded
+          text
+          v-tooltip.bottom="t('crews.people.planning.explain')"
+          @click="explainVisible = true"
+        />
+      </div>
+    </template>
     <form class="planning-form" @submit.prevent="onSave">
       <div class="field" v-tooltip="canChangeShift ? undefined : t('crews.people.planning.hints.presence')">
         <label for="person-shift">{{ t('crews.people.planning.fields.shift') }}</label>
@@ -158,9 +176,23 @@ async function onSave(): Promise<void> {
       </div>
     </form>
   </Dialog>
+  <HelpDrawer v-model:visible="explainVisible" slug="resources/crew-people" anchor="planning" />
 </template>
 
 <style scoped lang="scss">
+.planning-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.planning-explain-button :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .planning-form {
   display: flex;
   flex-direction: column;

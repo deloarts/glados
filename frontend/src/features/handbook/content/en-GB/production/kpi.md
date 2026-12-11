@@ -7,7 +7,10 @@ sourceRefs:
   - frontend/src/features/production/kpi/utils/periodPresets.ts
   - backend/src/modules/quality/application/use_cases/production_kpi/compute_production_kpis.py
   - backend/src/modules/quality/domain/services/kpi_rules.py
-lastVerified: 2026-11-10
+  - frontend/src/features/production/kpi/components/KpiBookingQualityPanel.vue
+  - backend/src/modules/quality/domain/services/booking_quality.py
+  - frontend/src/features/production/kpi/components/KpiLearnedEstimatesPanel.vue
+lastVerified: 2026-12-11
 ---
 
 The **KPIs** tab under Production measures how well production kept its dates, used its machines and made good parts. Every figure is worked out from the orders, completions and deliveries already recorded, so nothing needs to be entered here, and the tiles follow the ISO 22400 definitions.
@@ -27,6 +30,14 @@ The change next to the value compares it to the previous period of the same leng
 The weekly chart puts schedule adherence and on-time delivery side by side per calendar week, and the machine chart shows utilization and availability per machine. **Estimate Accuracy by Fabrication Method** compares the real work time with the estimate, where a ratio above 100% means the work took longer. **Waiting Time Between Steps** shows how long an order waits after the step before it is ready. **Quality by Item**, **Scrap by Reason** and **Rejected at Receipt by Supplier** show where parts were lost.
 
 **Late & At-Risk Lots** lists the open lots whose planned end is past their target date, most days late first, with the **Driver** that holds them back. It ignores the period, because it shows the plan as it stands today.
+
+## Booking quality {#booking-quality}
+
+**Booking Quality** shows how far the bookings of the period can be trusted, with one row per finding and its **Order**, **Lot** and **Detail**. **Outside Working Time** means an order was booked as running for at least 30 minutes outside the working time of its machine, usually because nobody paused it at the end of a shift. **No Assessment** marks a final completion whose [Manufacturing Assessment](/handbook/production/manufacturing-assessment) was skipped. **Pause Without Cause** marks a manual pause without a **Cause**, counted from **Booking Quality Since** in the [Planning Settings](/handbook/production/planning-settings#booking-quality) on. A pause from a lot hold never counts. **Outside the Shift** marks at least 30 minutes an operator booked outside their default shift. It compares with the default shift only, so a shift exception does not count. **Booked While Absent** marks work on a day the operator is entered as absent for the whole day. Both people checks cover only crew members, and Outside the Shift only those with a default shift. The panel follows the period and the scope filters.
+
+## Learned estimates {#learned-estimates}
+
+The **Learned Estimates** panel shows how far each kind of estimate has been off, over every completed order Glados has learned from. It ignores the period and the other filters, unlike **Estimate Accuracy by Fabrication Method**, and it is hidden while learning is **Off**. The table lists each **Estimate Source** of the fabrication orders with its **Orders**, its **Correction**, the **Median Ratio** and the **Spread**. A correction of × 1.20 means the actual minutes were a fifth above that estimate in total, and a high spread means the orders varied a lot. **Expected Against Assessed Complexity** says how often the **Expected Complexity** of the lot position matched the operator's assessment, with one line per pair. **Inspection Minutes** gives the median minutes per piece and the median setup of each inspection method, with the number of orders. [Learned Estimates](/handbook/production/learned-estimates) explains the sources.
 
 ## Examples {#examples}
 

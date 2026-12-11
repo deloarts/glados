@@ -9,7 +9,9 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/split_production_order.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/merge_production_orders.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/record_manufacturing_assessment.py
-lastVerified: 2026-11-26
+  - frontend/src/features/production/queue/components/ProductionOrderPauseDialog.vue
+  - backend/src/modules/fulfillment/domain/value_objects/pause_cause.py
+lastVerified: 2026-12-11
 ---
 
 Der Reiter **Warteschlange** unter Produktion zeigt jeden offenen Fertigungsauftrag als Karte, eine Spalte je Maschine, und aktualisiert sich von selbst, wenn jemand einen Auftrag ändert.
@@ -34,7 +36,7 @@ Zieh eine Karte an ihrem Griff, um die Warteschlange umzuordnen, oder auf eine a
 
 ## Pausieren {#pause}
 
-**Pausieren** unterbricht einen laufenden Auftrag. Der **Grund** ist optional, und ein gemeinsames Konto wählt auch den **Bediener**. Ein Auftrag, der pausiert wurde, weil sein Los pausiert ist, läuft mit dem Los wieder weiter.
+**Pausieren** unterbricht einen laufenden Auftrag. Der **Grund** ist optional, und ein gemeinsames Konto wählt auch den **Bediener**. Ein Auftrag, der pausiert wurde, weil sein Los pausiert ist, läuft mit dem Los wieder weiter. Auch die **Ursache** ist optional und steht über dem **Grund**. Zur Wahl stehen **Warten auf Material**, **Warten auf Werkzeug oder Vorrichtung**, **Warten auf Zeichnung oder Programm**, **Warten auf QS**, **Maschinenfehler**, **Zu anderer Arbeit abgezogen** und **Schichtende**, und du kannst eine Ursache wählen, einen Grund schreiben, beides tun oder beides leer lassen. Die Ursache steht auf der Losseite neben der Pause, und eine Pause ohne Ursache zählt im Bereich **Buchungsqualität** des Reiters [KPIs](/handbook/production/kpi#booking-quality).
 
 ## Teilen {#split}
 
@@ -46,7 +48,7 @@ Zieh eine Karte an ihrem Griff, um die Warteschlange umzuordnen, oder auf eine a
 
 ## Abschließen und stornieren {#assessment}
 
-**Abschließen** öffnet den Dialog aus [Fertigmeldungen erfassen](/handbook/production/completions). Ist der Auftrag fertig, fragt die **Fertigungsbewertung**, wie er wirklich gelaufen ist, damit künftige Zeitschätzungen besser werden. **Tatsächliche Minuten pro Stück** ist Pflicht, und **Überspringen** schließt sie ohne Speichern.
+**Abschließen** öffnet den Dialog aus [Fertigmeldungen erfassen](/handbook/production/completions). Ist der Auftrag fertig, fragt die **Fertigungsbewertung**, wie er wirklich gelaufen ist, damit künftige Zeitschätzungen besser werden. [Fertigungsbewertung](/handbook/production/manufacturing-assessment) erklärt jedes Feld, wo die Werte danach stehen und was ein späteres Storno ändert.
 
 **Stornieren**, ebenfalls unter Weitere Aktionen, fragt zuerst nach und storniert dann den Auftrag. Einen Auftrag, den du selbst angelegt hast, kannst du stornieren, für den Auftrag von jemand anderem brauchst du **Fertigungsaufträge verwalten**. Einen Prüfschritt zu starten und abzuschließen braucht zusätzlich **Qualitätsprüfungen erfassen**. Eine Schaltfläche, für die dir die Berechtigung fehlt, ist deaktiviert, und ihr Tooltip nennt die Berechtigung, ein Menüeintrag nennt sie, wenn du auf ihn zeigst.
 

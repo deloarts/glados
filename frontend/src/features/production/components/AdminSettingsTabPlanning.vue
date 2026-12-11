@@ -7,6 +7,7 @@ import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { formatISODateTime } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import { HelpButton } from '@/shared/help'
 
 // The planning features that work next to the scheduler: how far ahead the
 // nightly baseline records, how long recorded plans are kept, from when the
@@ -21,6 +22,8 @@ const store = useAdminSettingsStore()
 const { hasPermission } = usePermissions()
 
 const canWrite = hasPermission(Permission.WRITE_SETTINGS)
+// The reason every disabled control names when the permission is missing.
+const writeBlocked = computed(() => (canWrite ? undefined : t('adminSettings.planning.writeBlocked')))
 
 interface Form {
   commit_horizon_working_days: number
@@ -118,21 +121,26 @@ defineExpose({ form })
     <template #controls>
       <Toolbar>
         <template #start>
-          <Button
-            :label="t('common.save')"
-            icon="mdi mdi-content-save"
-            text
-            severity="contrast"
-            :loading="saving"
-            :disabled="!canWrite"
-            @click="onSave"
-          />
+          <span v-tooltip.bottom="writeBlocked">
+            <Button
+              :label="t('common.save')"
+              icon="mdi mdi-content-save"
+              text
+              severity="contrast"
+              :loading="saving"
+              :disabled="!canWrite"
+              @click="onSave"
+            />
+          </span>
+        </template>
+        <template #end>
+          <HelpButton slug="production/planning-settings" rounded />
         </template>
       </Toolbar>
     </template>
 
     <div class="settings-fields">
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-commit-horizon`">
           {{ t('adminSettings.planning.commitHorizonWorkingDays') }}
           <small class="hint">{{ t('adminSettings.planning.commitHorizonHint') }}</small>
@@ -146,7 +154,7 @@ defineExpose({ form })
           :use-grouping="false"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-plan-retention`">
           {{ t('adminSettings.planning.planRetentionDays') }}
           <small class="hint">{{ t('adminSettings.planning.planRetentionHint') }}</small>
@@ -173,7 +181,7 @@ defineExpose({ form })
           }}
         </span>
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-buffer-margin`">
           {{ t('adminSettings.planning.bufferMarginWorkingDays') }}
           <small class="hint">{{ t('adminSettings.planning.bufferMarginHint') }}</small>
@@ -187,7 +195,7 @@ defineExpose({ form })
           :use-grouping="false"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-hysteresis`">
           {{ t('adminSettings.planning.promiseHysteresisMinutes') }}
           <small class="hint">{{ t('adminSettings.planning.promiseHysteresisHint') }}</small>
@@ -201,7 +209,7 @@ defineExpose({ form })
           :use-grouping="false"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-material-lead`">
           {{ t('adminSettings.planning.defaultMaterialLeadDays') }}
           <small class="hint">{{ t('adminSettings.planning.defaultMaterialLeadHint') }}</small>
@@ -215,7 +223,7 @@ defineExpose({ form })
           :use-grouping="false"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-digest-time`">
           {{ t('adminSettings.planning.digestTime') }}
           <small class="hint">{{ t('adminSettings.planning.digestTimeHint') }}</small>
@@ -228,7 +236,7 @@ defineExpose({ form })
           hour-format="24"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-digest-mail`">
           {{ t('adminSettings.planning.digestMailEnabled') }}
           <small class="hint">{{ t('adminSettings.planning.digestMailHint') }}</small>
@@ -239,7 +247,7 @@ defineExpose({ form })
           :disabled="!canWrite"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :id="`${uid}-learning-mode-label`" :for="`${uid}-learning-mode`">
           {{ t('adminSettings.planning.learningMode') }}
           <small class="hint">{{ t('adminSettings.planning.learningModeHint') }}</small>
@@ -254,7 +262,7 @@ defineExpose({ form })
           :disabled="!canWrite"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-learning-anchor-weight`">
           {{ t('adminSettings.planning.learningAnchorWeight') }}
           <small class="hint">{{ t('adminSettings.planning.learningAnchorWeightHint') }}</small>
@@ -268,7 +276,7 @@ defineExpose({ form })
           :use-grouping="false"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-learning-half-life`">
           {{ t('adminSettings.planning.learningHalfLifeDays') }}
           <small class="hint">{{ t('adminSettings.planning.learningHalfLifeHint') }}</small>
@@ -282,7 +290,7 @@ defineExpose({ form })
           :use-grouping="false"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-learning-revision`">
           {{ t('adminSettings.planning.learningRevisionThreshold') }}
           <small class="hint">{{ t('adminSettings.planning.learningRevisionThresholdHint') }}</small>
@@ -297,7 +305,7 @@ defineExpose({ form })
           :use-grouping="false"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-learning-min-samples`">
           {{ t('adminSettings.planning.learningMinSamples') }}
           <small class="hint">{{ t('adminSettings.planning.learningMinSamplesHint') }}</small>
@@ -311,7 +319,7 @@ defineExpose({ form })
           :use-grouping="false"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :id="`${uid}-scheduler-mode-label`" :for="`${uid}-scheduler-mode`">
           {{ t('adminSettings.planning.schedulerMode') }}
           <small class="hint">{{ t('adminSettings.planning.schedulerModeHint') }}</small>
@@ -326,7 +334,7 @@ defineExpose({ form })
           :disabled="!canWrite"
         />
       </div>
-      <div class="field-row">
+      <div v-tooltip.top="writeBlocked" class="field-row">
         <label :for="`${uid}-engine-time-budget`">
           {{ t('adminSettings.planning.engineTimeBudgetSeconds') }}
           <small class="hint">{{ t('adminSettings.planning.engineTimeBudgetHint') }}</small>

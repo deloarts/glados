@@ -67,13 +67,15 @@ describe('HandbookIndexView', () => {
       .find((tile) => tile.text().includes('Production'))!
 
     expect(production.classes()).not.toContain('handbook-index-tile-empty')
-    expect(production.find('.handbook-index-tile-count').text()).toBe('26')
+    expect(production.find('.handbook-index-tile-count').text()).toBe('31')
     expect(production.findAll('.handbook-index-tile-link').map((l) => l.text())).toEqual([
       'Capacity',
+      'Crew Load',
       'How Auto-Plan places orders',
       'How Auto-Plan works',
       'Inspection Report',
       'KPIs',
+      'Learned Estimates',
       'Lot Lifecycle',
       'Lot Position Kind',
       'Lot Position Status',
@@ -84,11 +86,14 @@ describe('HandbookIndexView', () => {
       'Manage Orders',
       'Manage Production',
       'Manage Quotes',
+      'Manufacturing Assessment',
       'Material Source',
       'Planning',
       'Planning Exceptions',
+      'Planning Settings',
       'Production Order Lifecycle',
       'Production Order Transitions',
+      'Promise',
       'QA Inspections',
       'Queue Board',
       'Recording Completions',
@@ -141,10 +146,11 @@ describe('HandbookIndexView', () => {
       .find((tile) => tile.text().includes('Resources'))!
 
     expect(resources.classes()).not.toContain('handbook-index-tile-empty')
-    expect(resources.find('.handbook-index-tile-count').text()).toBe('22')
+    expect(resources.find('.handbook-index-tile-count').text()).toBe('24')
     expect(resources.findAll('.handbook-index-tile-link').map((l) => l.text())).toEqual([
       'Article Groups',
       'Contacts',
+      'Crews and Shifts',
       'Customers',
       'Device Lists',
       'Display Times',
@@ -156,6 +162,7 @@ describe('HandbookIndexView', () => {
       'Inspection Methods',
       'Machine Pools',
       'Messages to Terminals',
+      'People in Crews',
       'Print Dockets',
       'Print Labels',
       'Printed Copies and Distribution',

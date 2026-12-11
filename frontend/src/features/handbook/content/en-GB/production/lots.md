@@ -8,7 +8,10 @@ sourceRefs:
   - frontend/src/features/production/lots/views/LotDetailView.vue
   - frontend/src/features/production/lots/components/lot-detail/LotDetailRecordGrid.vue
   - backend/src/modules/fulfillment/application/use_cases/production_lot/create_lot.py
-lastVerified: 2026-11-10
+  - frontend/src/shared/promise/PromiseStatusTag.vue
+  - frontend/src/features/production/lots/components/LotStepList.vue
+  - frontend/src/features/production/lots/components/lot-detail/LotPositionLearning.vue
+lastVerified: 2026-12-11
 ---
 
 A lot makes one made item in a set quantity for one project, along a route of positions. The **Lots** tab under Production lists every lot. A click opens a lot in a dialog, and **Open Lot** in its header opens the lot's own page.
@@ -32,6 +35,18 @@ In the filter row, the item and source columns search their two lines separately
 The top bar shows the lot number, its status and tags such as **Waiting on raw material**, **Awaiting QA** or **Late**. The tabs on the right are **Execution** with positions, production orders and completions, **Source & Demand** with the raw material, its demand and receipts, **Piece Balance** with where every piece went, **Project** and **Audit Trail**.
 
 The buttons above print the docket, the label, the scrap tag or the inspection report, and offer **Manage**, **Put on Hold**, **Resume**, **Scrap Pieces**, **Complete Lot** and **Cancel Lot**, explained in [Lot Lifecycle](/handbook/production/lot-lifecycle). **Manage** needs **Write Production Lots** and opens the material source, the steps, the position grouping and the position panels. Ending a lot also needs **Manage Production Lots**, and **Scrap Pieces** needs **Write Production Orders**. A button shows disabled with a tooltip naming the permission you lack.
+
+## The promise {#promise}
+
+The promise is a coloured tag that says whether a lot will be ready by its target date. It sits under the date in the **Required Delivery** column of the list, beside the status on the lot page and in the header of the lot dialog, and reads **On Track**, **Tight**, **Late**, **Unknown** or **No Target**. Its tooltip says what set the date and whether the forecast rests on estimates or on an assumed material date. Keep it apart from the lot's state tags such as **On track** or **Late**, which read only the planned dates. The promise also estimates work that has no planned date yet, so the two can disagree. The phone list leaves the promise out. See [Promise](/handbook/production/promise) for what each colour means.
+
+## Unattended share of a step {#unattended}
+
+**Unattended (%)** in the step list says which part of a step's processing runs without people, from 0 to 100. It is optional: an empty cell shows **Machine default** and takes the machine's **Default Unattended Share**, and a step without a machine counts as attended throughout. You edit it right in the row, in the steps under **Manage** on the lot page or in **Edit Steps** from the lots list's right-click menu, which needs **Write Production Lots**. It is never copied from the made item's process, so each lot sets its own. It changes only the people minutes in the [Crew Load](/handbook/production/crew-load) and leaves the step's duration and dates as they are. On the **Execution** tab the value shows read only under **Unattended**.
+
+## Expected complexity and the learned value {#learning}
+
+On the **Execution** tab each in-house position shows **Expected Complexity** under its steps, and while learning is on also **Learned** with what similar orders actually took. The production order dialog shows **Learned** under **Estimated** as well. **Expected Complexity** is optional, needs **Write Production Lots** and stays editable until the lot is completed or canceled. Without the permission the field shows disabled with a tooltip. Nothing is planned with the learned value, so the steps keep their estimate. [Learned Estimates](/handbook/production/learned-estimates) explains the reason line and its levels.
 
 ## On a phone {#phone}
 

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { formatISODate, getISOWeek, toLocalDayStart } from '@/core/utils/dates'
 import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 import SectionCard from '@/shared/components/resource-view/SectionCard.vue'
+import { HelpButton } from '@/shared/help'
 import { loadClass } from '../../utils/capacityUtilization'
 
 import type { CrewLoadResponse, CrewLoadWeekResponse } from '../../types/scheduleBoardResponse'
@@ -99,6 +100,9 @@ function cellClass(row: LoadRow, week: CrewLoadWeekResponse | undefined): string
     :hint="t('productionSchedule.crewLoad.hint')"
     flush
   >
+    <template #title-end>
+      <HelpButton slug="production/crew-load" size="small" rounded />
+    </template>
     <DataTable :value="rows" data-key="key" scrollable size="small" data-testid="crew-load-table">
       <Column
         :header="t('productionSchedule.crewLoad.columns.crew')"

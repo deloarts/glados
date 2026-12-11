@@ -17,6 +17,7 @@ import { fabricationMethodLabel, useFabricationMethodsStore } from '@/features/f
 import { inspectionMethodLabel, useInspectionMethodsStore } from '@/features/inspection-methods'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import { useManagementResourceActions } from '@/shared/composables/useManagementResourceActions'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { useRowDragReorder } from '@/shared/composables/useRowDragReorder'
 
 import { useCrewsStore } from '../stores/crewsStore'
@@ -50,6 +51,13 @@ const canManage = computed(() => hasPermission(Permission.WRITE_CREWS))
 /** A lead may open the dialog of the crews they lead to change members. */
 function canEdit(crew: CrewResponse): boolean {
   return canChangeMembers(hasPermission, crew, currentUser.user?.id)
+}
+
+const { missing } = useMissingPermission()
+// Why a row's buttons are disabled, shown as the tooltip around them.
+const manageBlocked = computed(() => missing(Permission.WRITE_CREWS) || undefined)
+function editBlocked(crew: CrewResponse): string | undefined {
+  return canEdit(crew) ? undefined : t('crews.crews.editBlocked')
 }
 
 function methodLabels(crew: CrewResponse): string[] {
@@ -144,38 +152,42 @@ const {
     <Column v-if="showActions" :header="t('crews.crews.columns.actions')" class="column-fit">
       <template #body="{ data }">
         <div class="row-actions">
-          <Button
-            icon="mdi mdi-pencil"
-            size="small"
-            severity="secondary"
-            text
-            :disabled="!canEdit(data as CrewResponse)"
-            v-tooltip.top.focus="t('crews.crews.edit')"
-            :aria-label="t('crews.crews.edit')"
-            @click="emit('edit', data as CrewResponse)"
-          />
-          <Button
-            v-if="(data as CrewResponse).archived"
-            icon="mdi mdi-archive-arrow-up-outline"
-            size="small"
-            severity="secondary"
-            text
-            :disabled="!canManage"
-            v-tooltip.top.focus="t('common.restore')"
-            :aria-label="t('common.restore')"
-            @click="onRestore(data as CrewResponse)"
-          />
-          <Button
-            v-else
-            icon="mdi mdi-archive-outline"
-            size="small"
-            severity="danger"
-            text
-            :disabled="!canManage"
-            v-tooltip.top.focus="t('common.archive')"
-            :aria-label="t('common.archive')"
-            @click="onArchive(data as CrewResponse)"
-          />
+          <span v-tooltip.top="editBlocked(data as CrewResponse)">
+            <Button
+              icon="mdi mdi-pencil"
+              size="small"
+              severity="secondary"
+              text
+              :disabled="!canEdit(data as CrewResponse)"
+              v-tooltip.top.focus="t('crews.crews.edit')"
+              :aria-label="t('crews.crews.edit')"
+              @click="emit('edit', data as CrewResponse)"
+            />
+          </span>
+          <span v-if="(data as CrewResponse).archived" v-tooltip.top="manageBlocked">
+            <Button
+              icon="mdi mdi-archive-arrow-up-outline"
+              size="small"
+              severity="secondary"
+              text
+              :disabled="!canManage"
+              v-tooltip.top.focus="t('common.restore')"
+              :aria-label="t('common.restore')"
+              @click="onRestore(data as CrewResponse)"
+            />
+          </span>
+          <span v-else v-tooltip.top="manageBlocked">
+            <Button
+              icon="mdi mdi-archive-outline"
+              size="small"
+              severity="danger"
+              text
+              :disabled="!canManage"
+              v-tooltip.top.focus="t('common.archive')"
+              :aria-label="t('common.archive')"
+              @click="onArchive(data as CrewResponse)"
+            />
+          </span>
         </div>
       </template>
     </Column>

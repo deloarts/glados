@@ -8,7 +8,8 @@ sourceRefs:
   - frontend/src/features/catalogue/views/MadeItemDetailView.vue
   - backend/src/modules/catalogue/domain/policies/item_field_ownership.py
   - backend/src/modules/catalogue/domain/policies/pdm_ownership.py
-lastVerified: 2026-11-12
+  - frontend/src/features/production/learning/components/MadeItemLearnedEstimates.vue
+lastVerified: 2026-12-11
 ---
 
 Der Fertigungsteilkatalog listet die Teile, die deine Werkstatt selbst fertigt. Jede Revision eines Teils ist eine eigene Zeile, damit ein Bedarf oder ein Los immer genau die Revision nennt, die es baut. Die Liste ist der Reiter **Fertigungsteile** im Katalog und zeigt die neueste Revision jedes Teils; **Alle Revisionen anzeigen** listet auch die älteren. Ein Klick auf eine Zeile öffnet die Seite des Teils, auf der eine Auswahl neben der Teilenummer zwischen seinen Revisionen wechselt.
@@ -20,6 +21,10 @@ Der Fertigungsteilkatalog listet die Teile, die deine Werkstatt selbst fertigt. 
 ## Die Seite eines Teils
 
 Die Seite zeigt das Teil, seinen **Arbeitsplan**, seine **Materialquelle**, seine **Bedarfe**, **Bestellungen** und **Lose**, seine **Dateien**, seine **Verwendung** und sein **Änderungsprotokoll**. Oben kannst du **Artikel bearbeiten**, **Bedarf anlegen**, wofür du **Bedarfsteile schreiben** brauchst, und mit **Drucken** ein Etikett oder einen Laufzettel drucken. **Zur Bestellung hinzufügen** bleibt ausgegraut, denn ein Fertigungsteil wird über die Schrittliste eines Loses bestellt.
+
+## Gelernt je Stück {#learned-per-piece}
+
+Solange das Lernen eingeschaltet ist, listet **Gelernt je Stück** im **Arbeitsplan** jede Prozessgruppe mit dem, was ein Stück voraussichtlich braucht, dahinter die Begründung, die [Gelernte Schätzungen](/handbook/production/learned-estimates) erklärt. Der Wert enthält die Rüstzeit einmal. Eine Gruppe mit 20 Minuten Rüstzeit und 3 Minuten je Stück wird ausgehend von 23 Minuten korrigiert, nicht von 3, lies ihn also als ein einzeln gefertigtes Stück. Er lernt aus der PDM-Schätzung des Teils und aus früheren Aufträgen, nie aus der erwarteten Komplexität eines Loses. Eine Gruppe ohne genug Aufträge zeigt **Noch zu wenige Proben**, und die Schätzung in PDM bleibt, wie sie ist.
 
 ## Felder aus PDM und Felder aus dem Web
 

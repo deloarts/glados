@@ -8,7 +8,7 @@ sourceRefs:
   - frontend/src/features/production-qa/views/ProductionQaTaskView.vue
   - frontend/src/features/production-qa/components/QaTaskControls.vue
   - backend/src/modules/fulfillment/application/use_cases/production_order/get_qa_tasks.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-11
 ---
 
 An inspection is a position of a lot like any other, and its production order is the QA task. The order is queued as soon as the lot is created. With **Require QA Inspection** on under System Settings, Production, every new lot whose route does not end with an inspection gets one added. The **QA** tab under Production lists these tasks for the people who inspect, and a click on a row opens the task's own page.
@@ -23,7 +23,7 @@ By default the list shows open tasks that can be worked now. **Show Completed**,
 
 The left side shows the part with its material, lot, position, project, quantity and planned start, and the 3D model and the drawing when they are on file. The right side shows the inspection method, its instructions and notes, the results recorded so far and the evidence files.
 
-**Start QA**, or **Resume QA** for a paused task, starts the inspection. It needs **Write Production Orders** and **Record QA Inspections**, and waits until the step before it has finished pieces. **Record Result** opens the completion dialog with **Accepted** and **Rejected**, explained in [Recording Completions](/handbook/production/completions#rejects). **Add Document** takes photos or files straight into the evidence, and **Inspection Report** prints the lot's report. Without the permissions these buttons show disabled, with a tooltip that names the permission they need.
+**Start QA**, or **Resume QA** for a paused task, starts the inspection. It needs **Write Production Orders** and **Record QA Inspections**, and waits until the step before it has finished pieces. **Record Result** opens the completion dialog with **Accepted** and **Rejected**, explained in [Recording Completions](/handbook/production/completions#rejects). When the result covers the last pieces and completes the order, the [Manufacturing Assessment](/handbook/production/manufacturing-assessment) opens, as it does on the queue board. **Add Document** takes photos or files straight into the evidence, and **Inspection Report** prints the lot's report. Without the permissions these buttons show disabled, with a tooltip that names the permission they need.
 
 ## Evidence {#evidence}
 

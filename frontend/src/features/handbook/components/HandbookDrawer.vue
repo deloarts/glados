@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { RouterLink, routeLocationKey } from 'vue-router'
 
 import HandbookContent from './HandbookContent.vue'
 import { useHandbookDoc } from '../composables/useHandbookDoc'
@@ -18,9 +18,11 @@ const props = defineProps<{
 const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
-const route = useRoute()
+// Read without a warning when no router is installed, as in a dialog's spec,
+// since an explicit slug needs no route.
+const route = inject(routeLocationKey, null)
 
-const slug = computed(() => props.slug ?? (route.meta.handbook as string | undefined))
+const slug = computed(() => props.slug ?? (route?.meta.handbook as string | undefined))
 const { doc, loading, missing } = useHandbookDoc(slug)
 
 const body = ref<HTMLElement | null>(null)

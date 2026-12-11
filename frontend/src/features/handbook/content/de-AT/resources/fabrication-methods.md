@@ -8,7 +8,8 @@ sourceRefs:
   - backend/src/modules/catalogue/domain/services/label_name_rules.py
   - backend/src/modules/catalogue/application/services/catalogue_list_order.py
   - backend/src/modules/fulfillment/domain/policies/wait_after.py
-lastVerified: 2026-11-26
+  - frontend/src/features/fabrication-method-management/components/FabricationMethodFormDialog.vue
+lastVerified: 2026-12-11
 ---
 
 Eine Fertigungsmethode ist eine Art von Arbeit, die ein Fertigungsteil durchläuft, etwa Laserschneiden, Drehen, Schweißen oder Montage. Jeder Schritt im Ablauf eines Teils verwendet eine Methode, Maschinen führen die Methoden, die sie können, und die Planung entscheidet damit, welche Maschine einen Auftrag übernehmen kann. Die Liste findest du unter Ressourcen, **Fertigungsmethoden**.
@@ -26,6 +27,10 @@ Jede Methode hat einen **Name** und eine **Beschreibung** in jeder Sprache der O
 ## Warten nach dem Schritt {#wait-after}
 
 **Wartezeit nach dem Schritt [min]** ist optional und bei neuen Methoden leer. Trag die Minuten ein, die die Teile nach einem Schritt mit dieser Methode warten müssen, bevor der nächste Schritt beginnen kann, etwa zum Aushärten oder Trocknen. Die Wartezeit läuft nach der Uhr, also auch über Nacht und am Wochenende, und der nächste Schritt wird für ihr Ende geplant, auch wenn der Schritt selbst schon fertig gemeldet ist. Ist es der letzte Schritt eines Loses, gilt das Los als verspätet, bis die Wartezeit vorbei ist. Ein Schritt bei einem Lieferanten wartet nicht zusätzlich, weil seine Lieferzeit das abdeckt.
+
+## Benötigte Personen {#people-required}
+
+**Benötigte Personen** sagt, wie viele Personen ein Schritt mit dieser Methode gleichzeitig braucht. Bei neuen Methoden steht hier 1, und weniger als 1 geht nicht. Ein Schritt, der zwei Personen braucht, etwa weil eine schwere Schweißgruppe in eine Vorrichtung gehoben wird, zählt seine Minuten in der [Teamauslastung](/handbook/production/crew-load) doppelt, einmal für jede Person, das Rüsten eingeschlossen. Der Wert verschiebt keinen geplanten Termin. Welche Personen für den Schritt qualifiziert sind, ergibt sich aus den Teams, die diese Methode führen, siehe [Teams und Schichten](/handbook/resources/crews#methods).
 
 ## Standard für Baugruppen
 

@@ -336,7 +336,7 @@ export default {
       reverse_completion: {
         condition:
           'Das Los ist nicht angehalten, die Fertigmeldung hat nichts ausgeschieden und ist noch nicht storniert, das Los ist nicht abgeschlossen, und die nächste Position hat ihre Stück noch nicht verwendet.',
-        permission: 'Fertigmeldungen stornieren',
+        permission: 'Fertigungsaufträge verwalten',
         effect:
           'Bucht die Stück der Fertigmeldung mit einem Grund zurück; beide bleiben erhalten, und die fertige Menge sinkt.',
       },

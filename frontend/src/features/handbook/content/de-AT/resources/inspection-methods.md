@@ -8,7 +8,8 @@ sourceRefs:
   - backend/src/modules/catalogue/domain/services/label_name_rules.py
   - backend/src/modules/catalogue/application/services/catalogue_list_order.py
   - backend/src/modules/fulfillment/domain/policies/wait_after.py
-lastVerified: 2026-11-26
+  - frontend/src/features/inspection-method-management/components/InspectionMethodFormDialog.vue
+lastVerified: 2026-12-11
 ---
 
 Eine Prüfmethode ist eine Art von Qualitätsprüfung, etwa eine Sichtprüfung, eine Prüfung mit der Gewindelehre oder eine Messung am Koordinatenmessgerät. Jeder Prüfschritt eines Loses verwendet eine. Die Methode bringt die Standardwerte mit, mit denen ein neuer Prüfschritt startet, und legt fest, ob ein Abschluss ein Messprotokoll braucht. Die Liste findest du unter Ressourcen, **Prüfmethoden**.
@@ -32,6 +33,10 @@ Hak **Nachweis erforderlich** an, wenn eine Prüfung dokumentiert sein muss. Ein
 ## Warten nach der Prüfung {#wait-after}
 
 **Wartezeit nach der Prüfung [min]** ist optional und bei neuen Methoden leer. Trag die Minuten ein, die die Teile nach einer Prüfung mit dieser Methode warten müssen, bevor der nächste Schritt beginnen kann, etwa auf ein Laborergebnis. Die Wartezeit läuft nach der Uhr, also auch über Nacht und am Wochenende, und der nächste Schritt wird für ihr Ende geplant, auch wenn die Prüfung selbst schon fertig gemeldet ist. Ist die Prüfung der letzte Schritt eines Loses, gilt das Los als verspätet, bis die Wartezeit vorbei ist, und nach jeder gespeicherten Änderung wird der Zeitplan neu berechnet.
+
+## Benötigte Personen {#people-required}
+
+**Benötigte Personen** sagt, wie viele Personen eine Prüfung mit dieser Methode gleichzeitig braucht. Bei neuen Methoden steht hier 1, und weniger als 1 geht nicht. Eine Prüfung, die zwei Personen braucht, etwa eine Druckprüfung mit einer Person an der Pumpe und einer, die die Dichtungen beobachtet, zählt ihre Minuten in der [Teamauslastung](/handbook/production/crew-load) doppelt, einmal für jede Person. Der Wert verschiebt keinen geplanten Termin. Welche Personen für die Prüfung qualifiziert sind, ergibt sich aus den Teams, die diese Methode führen, siehe [Teams und Schichten](/handbook/resources/crews#methods).
 
 ## Die Liste verwalten
 

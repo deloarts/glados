@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'openvue/useconfirm'
 
@@ -7,6 +7,7 @@ import { useAppToast } from '@/core/composables/useAppToast'
 import { addDays, formatISODate, toDateKey, todayStart } from '@/core/utils/dates'
 import { extractApiError } from '@/core/utils/errors'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import { HelpDrawer } from '@/shared/help'
 
 import { deleteAbsence, getAbsences, saveAbsence } from '../api/people'
 
@@ -23,7 +24,11 @@ const props = defineProps<Props>()
 const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
+// Opens the handbook page that explains this dialog.
+const explainVisible = ref(false)
 const toast = useAppToast()
+// Why the controls are disabled, shown as their tooltip.
+const noRights = computed(() => (props.canEdit ? undefined : t('crews.people.absenceDialog.noRights')))
 const confirm = useConfirm()
 
 const range = reactive({ from: todayStart(), to: addDays(todayStart(), 90) })
@@ -119,9 +124,24 @@ function onDelete(absence: PersonAbsenceResponse): void {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('crews.people.absenceDialog.title', { name: person?.full_name ?? '' })"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="absences-header">
+        <span class="p-dialog-title">{{ t('crews.people.absenceDialog.title', { name: person?.full_name ?? '' }) }}</span>
+        <Button
+          type="button"
+          class="absences-explain-button"
+          icon="mdi mdi-help"
+          :aria-label="t('crews.people.absenceDialog.explain')"
+          severity="secondary"
+          rounded
+          text
+          v-tooltip.bottom="t('crews.people.absenceDialog.explain')"
+          @click="explainVisible = true"
+        />
+      </div>
+    </template>
     <div class="absences">
       <div class="range">
         <label for="absence-from">{{ t('crews.people.absenceDialog.from') }}</label>
@@ -145,16 +165,18 @@ function onDelete(absence: PersonAbsenceResponse): void {
         />
         <Column class="column-fit">
           <template #body="{ data }">
-            <Button
-              icon="mdi mdi-delete-outline"
-              size="small"
-              severity="danger"
-              text
-              :disabled="!canEdit"
-              v-tooltip.top.focus="t('common.delete')"
-              :aria-label="t('common.delete')"
-              @click="onDelete(data as PersonAbsenceResponse)"
-            />
+            <span v-tooltip.top="noRights">
+              <Button
+                icon="mdi mdi-delete-outline"
+                size="small"
+                severity="danger"
+                text
+                :disabled="!canEdit"
+                v-tooltip.top.focus="t('common.delete')"
+                :aria-label="t('common.delete')"
+                @click="onDelete(data as PersonAbsenceResponse)"
+              />
+            </span>
           </template>
         </Column>
         <template #empty>
@@ -162,7 +184,7 @@ function onDelete(absence: PersonAbsenceResponse): void {
         </template>
       </DataTable>
 
-      <form class="add-form" @submit.prevent="onAdd">
+      <form v-tooltip.top="noRights" class="add-form" @submit.prevent="onAdd">
         <DatePicker
           v-model="form.day"
           show-button-bar
@@ -198,9 +220,23 @@ function onDelete(absence: PersonAbsenceResponse): void {
       <Message v-if="errorMessage" severity="error">{{ errorMessage }}</Message>
     </div>
   </Dialog>
+  <HelpDrawer v-model:visible="explainVisible" slug="resources/crew-people" anchor="absences" />
 </template>
 
 <style scoped lang="scss">
+.absences-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.absences-explain-button :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .absences {
   display: flex;
   flex-direction: column;

@@ -2,6 +2,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { HelpDrawer } from '@/shared/help'
 import { useSubmitAction } from '@/shared/composables/useSubmitAction'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { MANUFACTURING_COMPLEXITIES } from '../../utils/productionOrderStatus'
@@ -17,6 +18,7 @@ const props = defineProps<{
 }>()
 
 const visible = defineModel<boolean>('visible', { default: false })
+const explainVisible = ref(false)
 
 const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
@@ -99,9 +101,24 @@ defineExpose({
     v-model:visible="visible"
     modal
     :closable="false"
-    :header="t('productionAssessment.title')"
     :style="{ width: 'var(--dialog-width-sm)' }"
   >
+    <template #header>
+      <div class="assessment-header">
+        <span class="p-dialog-title">{{ t('productionAssessment.title') }}</span>
+        <Button
+          type="button"
+          class="assessment-explain-button"
+          icon="mdi mdi-help"
+          :aria-label="t('productionAssessment.explain')"
+          severity="secondary"
+          rounded
+          text
+          v-tooltip.bottom="t('productionAssessment.explain')"
+          @click="explainVisible = true"
+        />
+      </div>
+    </template>
     <div v-if="order" class="assessment-form">
       <p class="description">{{ t('productionAssessment.description') }}</p>
 
@@ -187,9 +204,23 @@ defineExpose({
       />
     </template>
   </Dialog>
+  <HelpDrawer v-model:visible="explainVisible" slug="production/manufacturing-assessment" />
 </template>
 
 <style scoped lang="scss">
+.assessment-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.assessment-explain-button :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .assessment-form {
   display: flex;
   flex-direction: column;

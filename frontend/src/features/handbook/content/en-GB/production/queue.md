@@ -9,7 +9,9 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/split_production_order.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/merge_production_orders.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/record_manufacturing_assessment.py
-lastVerified: 2026-11-26
+  - frontend/src/features/production/queue/components/ProductionOrderPauseDialog.vue
+  - backend/src/modules/fulfillment/domain/value_objects/pause_cause.py
+lastVerified: 2026-12-11
 ---
 
 The **Queue** tab under Production shows every open production order as a card, one column per machine, and updates by itself when someone changes an order.
@@ -34,7 +36,7 @@ Drag a card by its handle to reorder the queue, or onto another column in the sa
 
 ## Pausing {#pause}
 
-**Pause** interrupts a running order. The **Reason** is optional, and a shared account also picks the **Operator**. An order that paused because its lot went on hold resumes with the lot.
+**Pause** interrupts a running order. The **Reason** is optional, and a shared account also picks the **Operator**. An order that paused because its lot went on hold resumes with the lot. **Cause** is optional too and sits above the **Reason**. It offers **Waiting for Material**, **Waiting for Tool or Fixture**, **Waiting for Drawing or Program**, **Waiting for QA**, **Machine Fault**, **Pulled to Other Work** and **End of Shift**, and you can pick a cause, write a reason, do both or leave both empty. The cause shows next to the pause on the lot page, and a pause without one counts in the **Booking Quality** panel of the [KPIs](/handbook/production/kpi#booking-quality) tab.
 
 ## Splitting {#split}
 
@@ -46,7 +48,7 @@ Drag a card by its handle to reorder the queue, or onto another column in the sa
 
 ## Completing and canceling {#assessment}
 
-**Complete** opens the dialog described in [Recording Completions](/handbook/production/completions). Once the order is finished, the **Manufacturing Assessment** asks how it really went, to improve future time estimates. **Actual Minutes per Piece** is required, and **Skip** closes it without saving.
+**Complete** opens the dialog described in [Recording Completions](/handbook/production/completions). Once the order is finished, the **Manufacturing Assessment** asks how it really went, to improve future time estimates. [Manufacturing Assessment](/handbook/production/manufacturing-assessment) explains every field, where the values show afterwards and what a later reversal changes.
 
 **Cancel**, also under More actions, asks you to confirm and then cancels the order. You can cancel an order you created yourself, and an order someone else created needs **Manage Production Orders**. Starting and completing an inspection step also needs **Record QA Inspections**. A button whose permission you lack shows disabled with a tooltip that names the permission, and a menu entry names it when you point at it.
 

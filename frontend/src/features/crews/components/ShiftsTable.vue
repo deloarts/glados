@@ -14,6 +14,7 @@ import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import { useManagementResourceActions } from '@/shared/composables/useManagementResourceActions'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { useRowDragReorder } from '@/shared/composables/useRowDragReorder'
 
 import { useShiftsStore } from '../stores/shiftsStore'
@@ -34,6 +35,9 @@ const { search, showActions, showArchived } = storeToRefs(store)
 watchLoadingBar(() => store.loading)
 
 const canManage = computed(() => hasPermission(Permission.WRITE_CREWS))
+const { missing } = useMissingPermission()
+// Why a row's buttons are disabled, shown as the tooltip around them.
+const manageBlocked = computed(() => missing(Permission.WRITE_CREWS) || undefined)
 
 const showDragHandle = computed(() => canManage.value && store.manualOrder)
 const { handlePt, onRowReorder } = useRowDragReorder(
@@ -112,38 +116,42 @@ const {
     <Column v-if="showActions" :header="t('crews.shifts.columns.actions')" class="column-fit">
       <template #body="{ data }">
         <div class="row-actions">
-          <Button
-            icon="mdi mdi-pencil"
-            size="small"
-            severity="secondary"
-            text
-            :disabled="!canManage"
-            v-tooltip.top.focus="t('crews.shifts.edit')"
-            :aria-label="t('crews.shifts.edit')"
-            @click="emit('edit', data as ShiftResponse)"
-          />
-          <Button
-            v-if="(data as ShiftResponse).archived"
-            icon="mdi mdi-archive-arrow-up-outline"
-            size="small"
-            severity="secondary"
-            text
-            :disabled="!canManage"
-            v-tooltip.top.focus="t('common.restore')"
-            :aria-label="t('common.restore')"
-            @click="onRestore(data as ShiftResponse)"
-          />
-          <Button
-            v-else
-            icon="mdi mdi-archive-outline"
-            size="small"
-            severity="danger"
-            text
-            :disabled="!canManage"
-            v-tooltip.top.focus="t('common.archive')"
-            :aria-label="t('common.archive')"
-            @click="onArchive(data as ShiftResponse)"
-          />
+          <span v-tooltip.top="manageBlocked">
+            <Button
+              icon="mdi mdi-pencil"
+              size="small"
+              severity="secondary"
+              text
+              :disabled="!canManage"
+              v-tooltip.top.focus="t('crews.shifts.edit')"
+              :aria-label="t('crews.shifts.edit')"
+              @click="emit('edit', data as ShiftResponse)"
+            />
+          </span>
+          <span v-if="(data as ShiftResponse).archived" v-tooltip.top="manageBlocked">
+            <Button
+              icon="mdi mdi-archive-arrow-up-outline"
+              size="small"
+              severity="secondary"
+              text
+              :disabled="!canManage"
+              v-tooltip.top.focus="t('common.restore')"
+              :aria-label="t('common.restore')"
+              @click="onRestore(data as ShiftResponse)"
+            />
+          </span>
+          <span v-else v-tooltip.top="manageBlocked">
+            <Button
+              icon="mdi mdi-archive-outline"
+              size="small"
+              severity="danger"
+              text
+              :disabled="!canManage"
+              v-tooltip.top.focus="t('common.archive')"
+              :aria-label="t('common.archive')"
+              @click="onArchive(data as ShiftResponse)"
+            />
+          </span>
         </div>
       </template>
     </Column>

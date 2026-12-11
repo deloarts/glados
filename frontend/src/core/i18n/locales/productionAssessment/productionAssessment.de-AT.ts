@@ -1,6 +1,7 @@
 // Messages for productionAssessment, merged into the de-AT locale.
 export default {
   title: 'Fertigungsbewertung',
+  explain: 'Die Bewertung erklären',
   description:
     'Hilf, zukünftige Zeitschätzungen zu verbessern, indem du festhältst, wie dieser Auftrag tatsächlich verlaufen ist.',
   fields: {

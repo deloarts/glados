@@ -7,7 +7,8 @@ sourceRefs:
   - backend/src/modules/platform/application/use_cases/notification/handle_event_notifications.py
   - frontend/src/features/account/views/AccountPermissionsView.vue
   - frontend/src/shared/utils/permissionGroups.ts
-lastVerified: 2026-11-10
+  - backend/src/modules/fulfillment/application/use_cases/production_promise/notifications.py
+lastVerified: 2026-12-11
 ---
 
 Glados tells you when something happens that concerns you, such as an order of yours being canceled or a project assigned to you. These notifications show in the bell at the top of every page and on the Account tab **Notifications**. The Account tab **Permissions** next to it shows what you may do in Glados.
@@ -20,7 +21,7 @@ The number on the bell counts the notifications you have not read yet. Glados lo
 
 ## What you are told about {#kinds}
 
-Notifications come from the work you are part of. You hear when an order or a demand of yours is canceled, when delivered pieces are rejected, when an item you are waiting for is delivered, and when a lot ends short or pieces are scrapped. You also hear when a project or product is assigned to you, and when someone takes over a document you were editing, ends your editing or marks a revision invalid. When someone mentions you or makes you the owner of a todo in a meeting, Glados waits five minutes and then sums up in one notification everything in that meeting that concerns you, such as "Jonas mentioned you twice and assigned you 2 todos in MTG-26-0021". Clicking it opens the meeting. Changes to your own account show too, such as **Permissions updated** or a sign out by an administrator. Depending on how mail is set up, some of these also reach you as a mail.
+Notifications come from the work you are part of. You hear when an order or a demand of yours is canceled, when delivered pieces are rejected, when an item you are waiting for is delivered, and when a lot ends short or pieces are scrapped. You also hear when a project or product is assigned to you, and when someone takes over a document you were editing, ends your editing or marks a revision invalid. When someone mentions you or makes you the owner of a todo in a meeting, Glados waits five minutes and then sums up in one notification everything in that meeting that concerns you, such as "Jonas mentioned you twice and assigned you 2 todos in MTG-26-0021". Clicking it opens the meeting. Changes to your own account show too, such as **Permissions updated** or a sign out by an administrator. With **Plan Production** you also hear when the promise of a lot or a project changes between **On Track**, **Tight** and **Late**, and every morning a digest lists the late, tight and unknown lots, see [Promise](/handbook/production/promise#signals). The colour changes stay in the app, while the digest can also come as a mail. Depending on how mail is set up, some of these also reach you as a mail.
 
 ## Your permissions {#permissions}
 

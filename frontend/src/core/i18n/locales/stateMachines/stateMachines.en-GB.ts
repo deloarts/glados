@@ -336,7 +336,7 @@ export default {
       reverse_completion: {
         condition:
           'The lot is not on hold, the completion rejected nothing and is not reversed yet, its lot is not finished, and the next position has not used its pieces.',
-        permission: 'Reverse completions',
+        permission: 'Managing production orders',
         effect:
           'Books the pieces of the completion back with a reason; both stay on record and the completed count drops.',
       },
