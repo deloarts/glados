@@ -17,6 +17,11 @@
 #   SMOKE_FRONTEND_PORT             host port of the frontend (default 18080)
 #   SMOKE_TIMEOUT                   seconds the stack may take to become
 #                                   healthy, migrations included (default 600)
+#   SMOKE_PLATFORM                  linux/amd64 or linux/arm64: runs every
+#                                   container of the stack as that platform
+#                                   and checks the backend and frontend run
+#                                   on it (default: the host's own; another
+#                                   platform needs QEMU registered)
 set -euo pipefail
 
 USAGE="usage: smoke_release_images.sh BACKEND_IMAGE FRONTEND_IMAGE [VERSION]"
@@ -25,6 +30,23 @@ FRONTEND_IMAGE="${2:?$USAGE}"
 EXPECTED_VERSION="${3:-}"
 PORT="${SMOKE_FRONTEND_PORT:-18080}"
 TIMEOUT="${SMOKE_TIMEOUT:-600}"
+PLATFORM="${SMOKE_PLATFORM:-}"
+
+# The machine name `uname -m` prints inside a container of the platform.
+case "$PLATFORM" in
+  "") EXPECTED_MACHINE="" ;;
+  linux/amd64) EXPECTED_MACHINE=x86_64 ;;
+  linux/arm64) EXPECTED_MACHINE=aarch64 ;;
+  *)
+    echo "::error::SMOKE_PLATFORM must be linux/amd64 or linux/arm64, not '$PLATFORM'." >&2
+    exit 1
+    ;;
+esac
+if [[ -n "$PLATFORM" ]]; then
+  # Compose pulls and runs every service as this platform, Postgres and
+  # Redis included, from the multi-platform images the compose file pins.
+  export DOCKER_DEFAULT_PLATFORM="$PLATFORM"
+fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
@@ -97,9 +119,19 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "Starting $BACKEND_IMAGE and $FRONTEND_IMAGE on an empty database."
+echo "Starting $BACKEND_IMAGE and $FRONTEND_IMAGE on an empty database${PLATFORM:+ as $PLATFORM}."
 compose up --detach --wait --wait-timeout "$TIMEOUT" ||
   fail "The stack did not become healthy within ${TIMEOUT}s."
+
+if [[ -n "$EXPECTED_MACHINE" ]]; then
+  for service in backend frontend; do
+    machine="$(compose exec -T "$service" uname -m)" ||
+      fail "Could not read the $service container's machine type."
+    [[ "$machine" == "$EXPECTED_MACHINE" ]] ||
+      fail "The $service container runs on $machine, not $EXPECTED_MACHINE ($PLATFORM)."
+    echo "$service runs on $machine."
+  done
+fi
 
 health="$(compose exec -T backend curl -fsS http://localhost:3000/health)" ||
   fail "The backend does not answer /health."
