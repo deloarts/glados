@@ -27,7 +27,7 @@ VOLUMES_DIR="$REPO_ROOT/.volumes"
 # Staging named volume -> local bind-mount directory. media goes to backend/media
 # because the dev backend runs on the host with LOCAL_STORAGE__BASE_DIR=./media.
 declare -A TARGETS=(
-  [glados_postgres]="$VOLUMES_DIR/postgres"
+  [glados_postgres18]="$VOLUMES_DIR/postgres18"
   [glados_redis]="$VOLUMES_DIR/redis"
   [glados_seaweedfs]="$VOLUMES_DIR/seaweedfs"
   [glados_media]="$REPO_ROOT/backend/media"

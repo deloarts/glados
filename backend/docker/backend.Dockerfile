@@ -25,6 +25,8 @@ RUN pip install --no-cache-dir "poetry==${POETRY_VERSION}" \
     && poetry install --no-root --only main
 
 # ─── Dev stage ──────────────────────────────────────────────
+# The Postgres client comes from the PGDG repository, as in the prod stage
+# below, so the dev container can dump and restore a Postgres 18 server.
 # Keeps poetry (inherited from builder) so `poetry add`/`poetry lock` work
 # inside the container; the venv on PATH means the app commands themselves
 # (uvicorn, alembic, python -m ...) run without a `poetry run` prefix,
@@ -32,7 +34,14 @@ RUN pip install --no-cache-dir "poetry==${POETRY_VERSION}" \
 FROM builder AS dev
 ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl postgresql-client \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+        -o /usr/share/keyrings/postgresql.asc \
+    && echo "deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+        > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-client-18 \
+    && pg_dump --version | grep -q ' 18\.' \
     && rm -rf /var/lib/apt/lists/*
 RUN poetry install --no-root
 ENV PATH="/app/.venv/bin:$PATH"
@@ -45,16 +54,28 @@ EXPOSE 3000
 
 # ─── Prod stage ─────────────────────────────────────────────
 # Fresh base: no poetry, no pip toolchain, no gcc/libpq-dev -- just the
-# ready-made venv from the builder. curl serves the HEALTHCHECK,
-# postgresql-client provides pg_dump/pg_restore for the backup/restore CLI
-# (and pulls in libpq5).
+# ready-made venv from the builder. curl serves the HEALTHCHECK and fetches
+# the PGDG signing key. postgresql-client-18 provides pg_dump and psql for
+# the backup, the pre-migration dump and the restore, and pulls in libpq5.
+# It comes from the PGDG repository because Debian ships only client 17,
+# and pg_dump refuses a server newer than itself; the bundled Postgres is
+# 18 (docker-compose.yml). The build fails if pg_dump is not 18. psycopg
+# was built against Debian's libpq in the builder and runs against PGDG's
+# libpq5, which keeps the same soname and ABI.
 FROM python:3.13-slim@sha256:7c61056e61ac89e852de05f3dc6fa51a6dd2181797bceed46aa725dd7cb2cd3b AS prod
 
 WORKDIR /app
 
 ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl postgresql-client \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+        -o /usr/share/keyrings/postgresql.asc \
+    && echo "deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+        > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-client-18 \
+    && pg_dump --version | grep -q ' 18\.' \
     && rm -rf /var/lib/apt/lists/*
 
 # Same absolute path as in the builder, so the venv's shebangs and

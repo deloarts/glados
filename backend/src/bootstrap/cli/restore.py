@@ -289,8 +289,9 @@ def _rename(admin: psycopg.Connection, old: str, new: str) -> None:
 
 # ── The restore ───────────────────────────────────────────────────────
 
-# pg_dump 17, which the backend image ships, writes this setting into every
-# dump's preamble, and a Postgres older than 17 refuses it. The restore
+# pg_dump 17 and newer, and the backend image ships 18, writes this setting
+# into every dump's preamble, and a Postgres older than 17 refuses it. The
+# bundled Postgres is 18, but an external server may be older. The restore
 # stops at the first error, so it drops the line for such a server; the
 # setting only lifts a timeout the restore never runs into.
 _TRANSACTION_TIMEOUT_LINE = b"\nSET transaction_timeout = 0;\n"

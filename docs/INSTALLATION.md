@@ -349,6 +349,8 @@ Postgres and Redis are bundled by default. To use external instances:
 
 An override file can only add or merge configuration, not remove a service or a `depends_on` entry, so this needs the base file itself, not `docker-compose.override.yml`.
 
+The bundled Postgres is version 18, and the backend image ships the Postgres 18 client for its backups and the pre-migration dump. `pg_dump` refuses a server newer than itself, so an external Postgres must not be newer than 18.
+
 File storage is configured at runtime in the admin settings, not in compose or env files; see [OPERATIONS.md, section 2](OPERATIONS.md#2-storage-providers).
 
 ## 8 upgrade
@@ -412,7 +414,7 @@ docker compose down -v
 ```
 
 > [!CAUTION]
-> `down -v` deletes every named volume, including `glados_postgres` and any
+> `down -v` deletes every named volume, including `glados_postgres18` and any
 > local `glados_media`, without a confirmation prompt. It is irreversible, so
 > take a backup first if the data may ever be needed again.
 

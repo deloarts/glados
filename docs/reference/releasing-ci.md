@@ -57,7 +57,7 @@ The race tests run only on release branches because, at close to an hour in one 
 ### 1.4 the nightly workflow
 
 - `nightly.yml` runs every night at 02:17 UTC on `main`, and on demand on any branch through *Run workflow*.
-- It runs every test in `backend/tests/pg` against an empty `postgres:16` service: the backup and restore drill in one step, then the race tests and the tests of Postgres-only queries, such as the global search's trigram tier, in another.
+- It runs every test in `backend/tests/pg` against an empty `postgres:18` service, with client 18 installed on the runner from the PGDG repository: the backup and restore drill in one step, then the race tests and the tests of Postgres-only queries, such as the global search's trigram tier, in another.
 - GitHub mails a failed scheduled run to whoever last changed the workflow's schedule.
 
 ### 1.5 the ghcr retention workflow

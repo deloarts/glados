@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The bundled Postgres is now version 18, on a new volume `glados_postgres18`, and the backend image ships the Postgres 18 client for backups, the pre-migration dump and the restore. An external Postgres must not be newer than 18.
+- `v0.1.0` bundled Postgres 16 and has no upgrade path for its database, since it was never installed anywhere. Do not install `v0.1.0`; start on this release or later. How a future Postgres major upgrade carries existing data over is described in [ADR 0014](https://github.com/deloarts/glados/blob/main/docs/adr/0014-postgres-major-upgrade-by-copy-on-stack-update.md).
+
 ### Fixed
 
 - The handbook drawer no longer fails to open a section whose anchor ends in a backslash.

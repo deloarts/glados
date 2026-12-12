@@ -42,14 +42,14 @@ This guide is the runbook for a running Glados deployment: where the data lives,
 
 All persistent data lives in Docker named volumes under `/var/lib/docker/volumes/<name>/_data` on the host. Portainer lists them under Volumes like any other Docker volume.
 
-| Volume             | Contents                                                                 |
-| ------------------ | ------------------------------------------------------------------------ |
-| `glados_postgres`  | PostgreSQL data                                                          |
-| `glados_redis`     | Redis AOF persistence                                                    |
-| `glados_seaweedfs` | SeaweedFS object data (with `--profile seaweedfs`)                       |
-| `glados_pgadmin`   | pgAdmin settings and registered servers (with `--profile pgadmin`)       |
-| `glados_media`     | Uploaded files (with local storage)                                      |
-| `glados_logs`      | Application logs                                                         |
+| Volume              | Contents                                                                 |
+| ------------------- | ------------------------------------------------------------------------ |
+| `glados_postgres18` | PostgreSQL 18 data                                                       |
+| `glados_redis`      | Redis AOF persistence                                                    |
+| `glados_seaweedfs`  | SeaweedFS object data (with `--profile seaweedfs`)                       |
+| `glados_pgadmin`    | pgAdmin settings and registered servers (with `--profile pgadmin`)       |
+| `glados_media`      | Uploaded files (with local storage)                                      |
+| `glados_logs`       | Application logs                                                         |
 | `glados_pre_migration_dumps` | Database dumps taken before pending migrations ([3.1](#31-pre-migration-dump)) |
 
 ## 2 storage providers

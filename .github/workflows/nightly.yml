@@ -40,7 +40,7 @@ jobs:
       # A fresh, empty database on every run, which the race tests' own
       # safety check requires.
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_USER: glados_ci
           POSTGRES_PASSWORD: glados_ci
@@ -76,12 +76,25 @@ jobs:
       - name: Install dependencies
         run: poetry install --no-interaction
 
+      # The runner's own client is older than the Postgres 18 service, and
+      # pg_dump refuses a newer server, so the drill gets client 18 from the
+      # PGDG repository, like the backend image.
+      - name: Install Postgres client 18
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends postgresql-client-18
+
       # The drill makes and drops its own scratch databases and needs the
       # runner's pg_dump and psql, printed first so a missing tool fails the
       # step instead of skipping the drill.
       - name: pytest backup and restore drill
         run: |
-          pg_dump --version
+          pg_dump --version | tee /dev/stderr | grep -q ' 18\.'
           psql --version
           poetry run pytest tests/pg/test_backup_restore_drill.py -q
 
