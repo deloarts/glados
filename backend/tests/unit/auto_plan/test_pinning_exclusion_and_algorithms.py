@@ -72,8 +72,10 @@ async def test_exclude_todays_planned_default_leaves_a_queued_order_starting_tod
     hasn't actually started, is protected by default. Reshuffling it
     mid-day is exactly the shop-floor surprise exclude_todays_planned
     exists to prevent. The clock stands at 07:00, so the walk after the run
-    keeps the order where it was planned."""
-    today = datetime.now(TENANT_ZONE).date()
+    keeps the order where it was planned. The day is a fixed Wednesday,
+    because on a non-working day the walk moves the order to the next
+    working day."""
+    today = date(2026, 6, 10)
     pin_scheduling_clock(
         monkeypatch, datetime.combine(today, time(7, 0), tzinfo=TENANT_ZONE).astimezone(UTC)
     )
