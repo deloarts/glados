@@ -30,7 +30,7 @@ GLADOS is supported as a Docker Compose deployment only: a Linux host running Do
 
 ## 2 requirements
 
-- The host runs Linux, any distribution Docker Engine supports.
+- The host runs Linux, any distribution Docker Engine supports, on `linux/amd64` or `linux/arm64`. Every image of the stack is published for both, so a 64-bit Raspberry Pi 4 or 5 works as well. On such a small host give it at least 4 GB of memory, set `GUNICORN_WORKERS=2` ([section 5](#5-configuration)), leave the pgAdmin profile off and keep the volumes on an SSD rather than the SD card, which Postgres wears out.
 - The host has **Docker Engine ≥ 24** and the **Compose plugin ≥ v2.20** (check with `docker compose version`).
 - A **domain name** points at the server and has a **TLS certificate** ([section 6](#6-ssl-termination)); behind a [Cloudflare Tunnel](#68-alternative-cloudflare-tunnel) neither is needed.
 - **No GitHub credentials** are needed, because the repository and the GHCR images are public and nothing at runtime talks to GitHub.

@@ -40,7 +40,7 @@ A branch ruleset targeting the default branch:
 
 - It sets *Restrict deletions*, *Block force pushes* and *Require linear history*.
 - It sets *Require a pull request before merging* with 0 approvals and Squash as the only allowed merge method.
-- It sets *Require status checks to pass* with *Require branches to be up to date before merging* enabled and the checks `backend-verify`, `frontend-verify`, `plan-refs`, `version-parity`, `api-types`, `gitleaks` and `release-check`. A check can only be picked once it has run at least once.
+- It sets *Require status checks to pass* with *Require branches to be up to date before merging* enabled and the checks `backend-verify`, `frontend-verify`, `plan-refs`, `version-parity`, `api-types`, `gitleaks`, `release-check` and `images-verify`. A check can only be picked once it has run at least once.
 - `plan-refs` is a separate job that no other job depends on, so it blocks a merge only when the ruleset lists it, and it has to be added to the ruleset by hand.
 - The up-to-date requirement is what keeps a release branch from being merged behind `main`.
 
@@ -69,5 +69,6 @@ A branch ruleset targeting `staging`:
 ## 5 packages
 
 - Pushed images land under the repository owner's GHCR packages, at `ghcr.io/<owner>/glados/backend` and `ghcr.io/<owner>/glados/frontend`.
+- The arm64 builds and the arm64 smoke test run on GitHub's `ubuntu-24.04-arm` runners, which are free for public repositories. A private fork needs arm64 larger runners on a paid plan, or self-hosted ones, under the same label.
 - Each package's visibility is set once in its package settings and kept for every later tag. Both must be public, so a deployment pulls them without credentials. A container package that a workflow's first push creates usually starts out private even when the repository is public, so after the first push of `glados/backend` and `glados/frontend` open each package's settings and change its visibility to public.
 - `ghcr-retention.yml` deletes old `sha-<commit>` versions with the workflow token ([releasing-ci.md section 1.5](releasing-ci.md#15-the-ghcr-retention-workflow)). The job asks for `packages: write`, but the token can delete a version only when the repository holds the Admin role on the package. Set it in each package's settings under *Manage Actions access* for `glados/backend` and `glados/frontend`. Admin includes the Write role the publishing jobs need to push.

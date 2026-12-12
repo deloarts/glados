@@ -113,8 +113,10 @@ If Docker is not running, the setup cannot be done; report that and stop.
 
 ### Jobs
 
-- **publish-channel-image**, built first while the clone is still untouched by installs and
-  test output (CI builds it last, and only when every check passed; say so if a check failed):
+- **channel-image-build** and **images-check**, built first while the clone is still untouched
+  by installs and test output (CI builds them last, and only when every check passed; say so if
+  a check failed). CI builds both `linux/amd64` and `linux/arm64` on native runners; locally
+  build only the host's own platform:
   `docker build --build-arg VITE_API_URL= -t glados-frontend:ci-check -f frontend/docker/frontend.Dockerfile frontend`
   and `docker build --target prod -t glados-backend:ci-check -f backend/docker/backend.Dockerfile backend`.
 - **version-parity**: the `version` in `backend/pyproject.toml` must equal the one in

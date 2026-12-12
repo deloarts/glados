@@ -34,15 +34,18 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       shared: ${{ steps.filter.outputs.shared }}
+      images: ${{ steps.filter.outputs.images }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # `shared` lists what can change how the code jobs behave. docs/ and
       # the root scripts/ are not on it: no code job reads them, and the jobs
       # that do (plan-refs, and release-check on release branches) have no
       # path filter, so a docs-only pull request skips the code jobs, which
-      # counts as passing for their required checks.
-      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+      # counts as passing for their required checks. `images` lists what can
+      # make an image build fail on one platform only: the Dockerfiles, the
+      # dependency locks and this workflow.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           filters: |
@@ -55,6 +58,16 @@ jobs:
               - 'docker-compose.dev.yml'
               - '.github/**'
               - '.pre-commit-config.yaml'
+            images:
+              - 'backend/docker/**'
+              - 'backend/.dockerignore'
+              - 'backend/pyproject.toml'
+              - 'backend/poetry.lock'
+              - 'frontend/docker/**'
+              - 'frontend/.dockerignore'
+              - 'frontend/package.json'
+              - 'frontend/package-lock.json'
+              - '.github/workflows/ci.yml'
 
   # Cheap checks that run before the expensive jobs, so a lint error or a
   # whole-codebase guard fails the run in a few minutes instead of after the
@@ -72,9 +85,9 @@ jobs:
       RUN_BACKEND: ${{ needs.changes.outputs.backend == 'true' || needs.changes.outputs.shared == 'true' || (github.event_name == 'push' && (github.ref == 'refs/heads/staging' || startsWith(github.ref, 'refs/heads/release/'))) }}
       RUN_FRONTEND: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.shared == 'true' || (github.event_name == 'push' && (github.ref == 'refs/heads/staging' || startsWith(github.ref, 'refs/heads/release/'))) }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: env.RUN_BACKEND == 'true'
         id: setup-python
         with:
@@ -88,7 +101,7 @@ jobs:
       # carries the full Python version and a new patch release builds afresh.
       - name: Set up Poetry cache
         if: env.RUN_BACKEND == 'true'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pypoetry/virtualenvs
           key: poetry-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('backend/poetry.lock') }}
@@ -118,7 +131,7 @@ jobs:
         working-directory: backend
         run: poetry run pytest $(poetry run python scripts/select_tests.py --guards) -q
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.RUN_FRONTEND == 'true'
         with:
           node-version-file: frontend/.nvmrc
@@ -196,9 +209,9 @@ jobs:
           --health-timeout=5s
           --health-retries=5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup-python
         with:
           python-version: "3.13"
@@ -209,7 +222,7 @@ jobs:
       # The virtualenv links to the interpreter it was built with, so the key
       # carries the full Python version and a new patch release builds afresh.
       - name: Set up Poetry cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pypoetry/virtualenvs
           key: poetry-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('backend/poetry.lock') }}
@@ -257,7 +270,7 @@ jobs:
           psql --version
           poetry run pytest tests/pg/test_backup_restore_drill.py -q
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-shard${{ matrix.shard }}
           path: backend/.coverage.shard${{ matrix.shard }}
@@ -273,7 +286,7 @@ jobs:
   # service. backend/.test_durations holds no durations for them, so
   # pytest-split gives every shard the same number of tests, in file order.
   # They collect no coverage, so backend-verify does not wait for them, but
-  # publish-channel-image does.
+  # the channel image build does.
   backend-pg-races:
     needs: quick-checks
     if: >-
@@ -307,9 +320,9 @@ jobs:
           --health-timeout=5s
           --health-retries=5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup-python
         with:
           python-version: "3.13"
@@ -318,7 +331,7 @@ jobs:
         run: pipx install "poetry==${POETRY_VERSION}"
 
       - name: Set up Poetry cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pypoetry/virtualenvs
           key: poetry-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('backend/poetry.lock') }}
@@ -332,6 +345,47 @@ jobs:
         run: |
           poetry run pytest tests/pg --ignore=tests/pg/test_backup_restore_drill.py \
             --splits 4 --group ${{ matrix.shard }} --splitting-algorithm duration_based_chunks -q
+
+  # The backend suite on linux/arm64, the platform of a Raspberry Pi, on a
+  # native arm64 runner, so a dependency that installs on arm64 but behaves
+  # differently there fails before a release candidate exists. It builds
+  # the Dockerfile's dev stage, which holds every dependency on the image's
+  # own Python and the tests, and runs pytest in it with the entrypoint
+  # replaced, since that would migrate a database. Like backend-pg-races it
+  # runs only for a release branch, on its pushes and its pull request. The
+  # benchmarks are left out because their timings belong to the amd64
+  # runners, and tests/pg because it needs a Postgres.
+  backend-arm64:
+    needs: quick-checks
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')) ||
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/'))
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the dev image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./backend
+          file: ./backend/docker/backend.Dockerfile
+          target: dev
+          platforms: linux/arm64
+          load: true
+          tags: glados-backend-dev:arm64
+          cache-from: type=gha,scope=backend-dev-arm64
+          cache-to: type=gha,mode=max,scope=backend-dev-arm64
+
+      - name: pytest (arm64)
+        run: |
+          docker run --rm --entrypoint pytest glados-backend-dev:arm64 \
+            tests -q -n auto -m "not benchmark" --ignore tests/pg \
+            -p no:cacheprovider --hypothesis-profile ci
 
   backend-verify:
     needs: [changes, quick-checks, backend-tests]
@@ -362,11 +416,11 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup-python
         with:
           python-version: "3.13"
@@ -377,7 +431,7 @@ jobs:
       # The virtualenv links to the interpreter it was built with, so the key
       # carries the full Python version and a new patch release builds afresh.
       - name: Set up Poetry cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pypoetry/virtualenvs
           key: poetry-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('backend/poetry.lock') }}
@@ -407,7 +461,7 @@ jobs:
       - name: Function length report
         run: poetry run python scripts/check_function_length.py
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: coverage-shard*
           path: backend/coverage-shards
@@ -461,9 +515,9 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: frontend/.nvmrc
           cache: npm
@@ -475,7 +529,7 @@ jobs:
       - name: Unit tests (shard ${{ matrix.shard }} of 3)
         run: npm run test:coverage:shard -- --shard=${{ matrix.shard }}/3
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: vitest-shard${{ matrix.shard }}
@@ -516,9 +570,9 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: frontend/.nvmrc
           cache: npm
@@ -541,7 +595,7 @@ jobs:
       - name: Type-check
         run: npm run type-check
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: vitest-shard*
           path: frontend/.vitest/blob
@@ -563,7 +617,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check for planning labels
         run: python3 scripts/check_plan_refs.py
@@ -572,7 +626,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check backend/frontend version parity
         run: |
@@ -596,7 +650,7 @@ jobs:
       GITLEAKS_VERSION: 8.30.1
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -623,7 +677,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The branch head itself, not the PR merge ref, which always
           # contains main and would hide an outdated branch.
@@ -655,9 +709,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup-python
         with:
           python-version: "3.13"
@@ -668,7 +722,7 @@ jobs:
       # The virtualenv links to the interpreter it was built with, so the key
       # carries the full Python version and a new patch release builds afresh.
       - name: Set up Poetry cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pypoetry/virtualenvs
           key: poetry-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('backend/poetry.lock') }}
@@ -679,7 +733,7 @@ jobs:
           poetry install --no-interaction
           poetry run python scripts/export_openapi.py --check
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: frontend/.nvmrc
           cache: npm
@@ -691,68 +745,143 @@ jobs:
           npm ci
           npm run check:api-types
 
+  # Both images build for both platforms the release publishes whenever a
+  # pull request changes what an image is built from, so a dependency
+  # without an arm64 wheel fails the pull request instead of the next
+  # channel image. Each platform builds natively on a runner of its own,
+  # like the channel images below, and nothing is pushed.
+  images-check:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.images == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [backend, frontend]
+        platform: [linux/amd64, linux/arm64]
+        include:
+          - component: backend
+            target: prod
+          - component: frontend
+            build_args: |
+              VITE_API_URL=
+          - platform: linux/amd64
+            runner: ubuntu-latest
+            arch: amd64
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            arch: arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build ${{ matrix.component }} for ${{ matrix.platform }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./${{ matrix.component }}
+          file: ./${{ matrix.component }}/docker/${{ matrix.component }}.Dockerfile
+          target: ${{ matrix.target }}
+          platforms: ${{ matrix.platform }}
+          push: false
+          build-args: ${{ matrix.build_args }}
+          cache-from: type=gha,scope=${{ matrix.component }}-${{ matrix.arch }}
+
+  # The required check for images-check. A skipped matrix job reports one
+  # check under the job's name instead of one per build, so the ruleset
+  # requires this job, which always runs and fails only when a build failed
+  # or was cancelled.
+  images-verify:
+    needs: images-check
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Image builds passed or were skipped
+        env:
+          RESULT: ${{ needs.images-check.result }}
+        run: |
+          echo "images-check: $RESULT"
+          [[ "$RESULT" == "success" || "$RESULT" == "skipped" ]]
+
   # Channel images for the test servers. Runs only after the checks above
   # pass on a push to `staging` (→ tag `staging`) or to a `release/**`
-  # branch (→ tag `release-candidate`), then moves that mutable GHCR tag to
-  # the new build. A test server pins GLADOS_VERSION to the channel name and
-  # picks it up on its next redeploy. These are never releases:
-  # when a release PR is merged, release.yml retags the candidate's digest
-  # as vX.Y.Z after starting it once.
+  # branch (→ tag `release-candidate`). channel-image-build builds each
+  # image once per platform, natively on a runner of that platform, and
+  # pushes it by digest only; publish-channel-image joins the two digests
+  # into one image index and moves the mutable GHCR tag to it, so an amd64
+  # server and an arm64 one such as a Raspberry Pi pull the same tag. A
+  # test server pins GLADOS_VERSION to the channel name and picks it up on
+  # its next redeploy. These are never releases: when a release PR is
+  # merged, release.yml retags the candidate's index as vX.Y.Z after
+  # starting it once on each platform.
   #
   # On a channel-branch push every check job above is forced to run
-  # regardless of the `changes` path filter and must succeed. release-check
-  # only runs for release branches, so it may be skipped on `staging` but
-  # must succeed on `release/**`.
-  publish-channel-image:
-    needs: [backend-verify, backend-pg-races, frontend-verify, api-types, version-parity, gitleaks, release-check]
+  # regardless of the `changes` path filter and must succeed. release-check,
+  # backend-pg-races and backend-arm64 only run for release branches, so
+  # they may be skipped on `staging` but must succeed on `release/**`.
+  channel-image-build:
+    needs: [backend-verify, backend-pg-races, backend-arm64, frontend-verify, api-types, version-parity, gitleaks, release-check]
     if: >-
       !cancelled() &&
       github.event_name == 'push' && (github.ref == 'refs/heads/staging' || startsWith(github.ref, 'refs/heads/release/')) &&
       needs.backend-verify.result == 'success' &&
       (needs.backend-pg-races.result == 'success' || (needs.backend-pg-races.result == 'skipped' && github.ref == 'refs/heads/staging')) &&
+      (needs.backend-arm64.result == 'success' || (needs.backend-arm64.result == 'skipped' && github.ref == 'refs/heads/staging')) &&
       needs.frontend-verify.result == 'success' &&
       needs.api-types.result == 'success' &&
       needs.version-parity.result == 'success' &&
       needs.gitleaks.result == 'success' &&
       (needs.release-check.result == 'success' || (needs.release-check.result == 'skipped' && github.ref == 'refs/heads/staging'))
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:
       contents: read
       packages: write
     strategy:
+      fail-fast: true
       matrix:
         component: [backend, frontend]
+        platform: [linux/amd64, linux/arm64]
         include:
           - component: backend
             target: prod
-            context: ./backend
-            dockerfile: ./backend/docker/backend.Dockerfile
           - component: frontend
-            context: ./frontend
-            dockerfile: ./frontend/docker/frontend.Dockerfile
             build_args: |
               VITE_API_URL=
+          - platform: linux/amd64
+            runner: ubuntu-latest
+            arch: amd64
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            arch: arm64
+    # A newer push to the same channel cancels this build, whose index is
+    # then never made, so an older build can not overwrite a newer tag.
     concurrency:
-      group: channel-${{ matrix.component }}-${{ github.ref == 'refs/heads/staging' && 'staging' || 'release-candidate' }}
+      group: channel-build-${{ matrix.component }}-${{ matrix.arch }}-${{ github.ref == 'refs/heads/staging' && 'staging' || 'release-candidate' }}
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Log in to GHCR
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # OCI labels (org.opencontainers.image.revision = commit SHA, etc.)
-      # come from metadata-action, same as release images.
+      # come from metadata-action and sit in each platform image's config,
+      # where RELEASING.md section 4.5 reads them; a release image keeps
+      # the labels of its candidate.
       - name: Extract image metadata
         id: meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           # The owner is lowercase already, which GHCR requires.
           images: ghcr.io/${{ github.repository_owner }}/glados/${{ matrix.component }}
@@ -760,23 +889,111 @@ jobs:
           # here instead of being derived from the repository.
           labels: |
             org.opencontainers.image.licenses=LicenseRef-DAL-1.0.0
-          # A release candidate is also tagged with its commit, an immutable
-          # name for exactly the build these checks passed. release.yml finds
-          # the candidate by it and promotes that digest, never a rebuild.
+
+      - name: Build and push ${{ matrix.platform }} by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./${{ matrix.component }}
+          file: ./${{ matrix.component }}/docker/${{ matrix.component }}.Dockerfile
+          target: ${{ matrix.target }}
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: ${{ matrix.build_args }}
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/glados/${{ matrix.component }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.component }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}-${{ matrix.arch }}
+
+      # publish-channel-image finds each platform's image by this file name.
+      - name: Keep the digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ matrix.component }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # Joins each image's two platform digests into one image index, tags it
+  # and fails unless the index holds both platforms. A release candidate is
+  # also tagged with its commit, an immutable name for exactly the build
+  # the checks passed; release.yml finds the candidate by it and promotes
+  # that index, never a rebuild.
+  publish-channel-image:
+    needs: channel-image-build
+    if: ${{ !cancelled() && needs.channel-image-build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    concurrency:
+      group: channel-${{ matrix.component }}-${{ github.ref == 'refs/heads/staging' && 'staging' || 'release-candidate' }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digests-${{ matrix.component }}-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/digests
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The index carries the annotations too, since GHCR reads the source
+      # repository and the license of a multi-platform package from them.
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: index
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/glados/${{ matrix.component }}
+          annotations: |
+            org.opencontainers.image.licenses=LicenseRef-DAL-1.0.0
           tags: |
             type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' }}
             type=raw,value=release-candidate,enable=${{ startsWith(github.ref, 'refs/heads/release/') }}
             type=raw,value=sha-${{ github.sha }},enable=${{ startsWith(github.ref, 'refs/heads/release/') }}
 
-      - name: Build and push channel image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
-          target: ${{ matrix.target }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: ${{ matrix.build_args }}
-          cache-from: type=gha,scope=${{ matrix.component }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+      - name: Create and tag the image index
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/glados/${{ matrix.component }}
+          METADATA: ${{ steps.meta.outputs.json }}
+        run: |
+          args=()
+          while IFS= read -r tag; do
+            args+=(--tag "$tag")
+          done < <(jq -r '.tags[]' <<<"$METADATA")
+          while IFS= read -r annotation; do
+            args+=(--annotation "$annotation")
+          done < <(jq -r '.annotations[]' <<<"$METADATA")
+          for digest in *; do
+            args+=("$IMAGE@sha256:$digest")
+          done
+          docker buildx imagetools create "${args[@]}"
+
+          first_tag="$(jq -r '.tags[0]' <<<"$METADATA")"
+          platforms="$(docker buildx imagetools inspect "$first_tag" --format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}} {{end}}')"
+          echo "$first_tag: $platforms"
+          for platform in linux/amd64 linux/arm64; do
+            if [[ " $platforms " != *" $platform "* ]]; then
+              echo "::error::$first_tag has no $platform image." >&2
+              exit 1
+            fi
+          done

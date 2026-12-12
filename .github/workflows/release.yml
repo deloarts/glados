@@ -3,7 +3,8 @@
 # Merging a pull request from `release/X.Y.Z` into main is the release
 # action. This workflow then verifies the merge, finds the images ci.yml
 # built and checked for the release branch's head (the release candidate),
-# starts them once on an empty database, tags the squash commit vX.Y.Z,
+# starts them once on an empty database on each platform they are built
+# for (linux/amd64 and linux/arm64), tags the squash commit vX.Y.Z,
 # retags the candidate's digests with the release tags and creates the
 # GitHub Release from the matching CHANGELOG.md section. Nothing is rebuilt:
 # the published images are byte for byte the ones CI tested. Tagging and
@@ -17,7 +18,8 @@
 # files carry the version and the tag is still free, and promotes that PR's
 # candidate the same way.
 #
-# Tags produced on ghcr.io/<owner>/glados/{backend,frontend}:
+# Tags produced on ghcr.io/<owner>/glados/{backend,frontend}, each naming
+# the candidate's image index with both platforms:
 #   - the exact tag (e.g. v0.2.3)
 #   - the major.minor tag (e.g. v0.2)
 #   - latest
@@ -61,7 +63,7 @@ jobs:
       candidate: ${{ steps.info.outputs.candidate }}
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
           fetch-depth: 0
@@ -138,7 +140,8 @@ jobs:
             exit 1
           fi
 
-  # The images ci.yml built and checked for the candidate commit, by digest.
+  # The image indexes ci.yml built and checked for the candidate commit, by
+  # digest.
   # A release PR can be merged as soon as its pull request checks pass, while
   # the release branch's own push run may still be building the candidate,
   # so this waits for its sha-<commit> tag to appear. When that run failed,
@@ -155,10 +158,10 @@ jobs:
       frontend: ${{ steps.digests.outputs.frontend }}
     steps:
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Log in to GHCR
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -192,22 +195,32 @@ jobs:
   # empty Postgres and Redis before anything is tagged or published: the
   # entrypoint must migrate the database, the backend must report this
   # version and be ready, and the frontend must serve the app and reach the
-  # backend. See scripts/smoke_release_images.sh.
+  # backend. See scripts/smoke_release_images.sh. It runs once per platform,
+  # each natively on a runner of that platform, and checks the containers
+  # really run as it.
   smoke:
     needs: [guard, resolve]
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:
       contents: read
       packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.guard.outputs.sha }}
 
       - name: Log in to GHCR
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -218,6 +231,7 @@ jobs:
           BACKEND: ${{ needs.resolve.outputs.backend }}
           FRONTEND: ${{ needs.resolve.outputs.frontend }}
           VERSION: ${{ needs.guard.outputs.version }}
+          SMOKE_PLATFORM: ${{ matrix.platform }}
         run: scripts/smoke_release_images.sh "$BACKEND" "$FRONTEND" "$VERSION"
 
   tag:
@@ -228,7 +242,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.guard.outputs.sha }}
 
@@ -242,9 +256,9 @@ jobs:
               tag -a "v$VERSION" -m "Release v$VERSION" "$SHA"
           git push origin "v$VERSION"
 
-  # Retags the smoke-tested digests; --prefer-index=false copies each
-  # manifest as it is, so every release tag names the very digest the
-  # candidate had, which the last step confirms.
+  # Retags the smoke-tested digests; --prefer-index=false copies each image
+  # index as it is, with both platforms, so every release tag names the
+  # very digest the candidate had, which the last step confirms.
   publish:
     needs: [guard, resolve, tag]
     runs-on: ubuntu-latest
@@ -254,10 +268,10 @@ jobs:
       packages: write
     steps:
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Log in to GHCR
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -296,7 +310,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: v${{ needs.guard.outputs.version }}
 
@@ -317,7 +331,7 @@ jobs:
           fi
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: v${{ needs.guard.outputs.version }}
           name: v${{ needs.guard.outputs.version }}

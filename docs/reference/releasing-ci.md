@@ -26,6 +26,7 @@ What `ci.yml`, `nightly.yml` and `release.yml` check and publish on each trigger
 - `main` has no push trigger, since every change reaches it as a squash-merged pull request whose checks already ran. The `main` ruleset only merges a pull request whose checks passed against the current `main`, so the squash commit's tree is exactly what was tested.
 - A pull request that touches only `docs/` or the root `scripts/` runs no code job (`backend-*`, `frontend-*`, `api-types`). A skipped job counts as passing for a required check, and `plan-refs` still scans the docs.
 - A push to `staging` or a `release/**` branch runs every check job regardless of the path filter.
+- The `images` filter covers what can break an image build on one platform only: the Dockerfiles and `.dockerignore` files, `backend/pyproject.toml`, `backend/poetry.lock`, `frontend/package.json`, `frontend/package-lock.json` and `ci.yml` itself. A pull request that touches one of them runs `images-check`.
 - A red check does not close the pull request. Fix it and push again, and CI re-runs.
 
 ### 1.2 jobs
@@ -34,6 +35,7 @@ What `ci.yml`, `nightly.yml` and `release.yml` check and publish on each trigger
 | --- | ------------ |
 | `backend-tests` | Runs pytest in four parallel shards. The first shard then runs the backup and restore drill (`tests/pg/test_backup_restore_drill.py`) against its Postgres service on every run. |
 | `backend-pg-races` | Runs the rest of `tests/pg`, the race tests and the Postgres-only queries, in four parallel shards, each against its own empty Postgres service, only for a `release/**` branch. pytest-split gives each shard the same number of tests, since `backend/.test_durations` records none for them. |
+| `backend-arm64` | Builds the backend's `dev` stage on a native `ubuntu-24.04-arm` runner and runs the suite in it, without the benchmarks and `tests/pg`, only for a `release/**` branch, so a dependency that behaves differently on arm64 fails before a release candidate exists. |
 | `backend-verify` | Requires all shards to have passed and runs pip-audit, ruff, the format check, mypy, import-linter, the complexipy ceiling of 25 per function, a report-only function length listing, the combined coverage gate, the [pat snapshot check](#2-the-pat-snapshot-check) with `--strict` and a check for a single Alembic head. |
 | `frontend-tests` | Runs the frontend unit tests with coverage in three parallel shards. Vitest assigns whole spec files to a shard; each shard writes a blob report and leaves the coverage thresholds off, since it covers only part of `src`. |
 | `frontend-verify` | Requires all shards to have passed, runs the [dependency audits](#16-the-dependency-audits) and type-check, merges the shard reports with `npm run test:coverage:merge` so the coverage thresholds apply to the whole suite, and builds. Lint and the i18n parity check, which fails on a key missing in either locale, ran in `quick-checks`. |
@@ -42,14 +44,20 @@ What `ci.yml`, `nightly.yml` and `release.yml` check and publish on each trigger
 | `api-types` | Checks that the frontend's generated types match the committed `web` snapshot. |
 | `gitleaks` | Scans the history for secrets. |
 | `release-check` | Runs on release branches only and is skipped, which counts as passing, for every other branch. It runs `scripts/check_release_version.sh` (the version is `0.Y.Z`, both version files carry it, `CHANGELOG.md` has its section and the tag is still free) and verifies that the branch contains the current `main`. |
-| `publish-channel-image` | Publishes a channel image after a push to `staging` or `release/**` ([section 1.3](#13-channel-images)). |
+| `images-check` | Builds both images for `linux/amd64` and `linux/arm64`, each on a native runner, without pushing, on a pull request that the `images` filter matches. |
+| `images-verify` | The required check for `images-check`. It always runs and fails only when one of the builds failed or was cancelled, since a skipped matrix job reports a single check under its own name. |
+| `channel-image-build` | Builds and pushes each image once per platform by digest after a push to `staging` or `release/**` ([section 1.3](#13-channel-images)). |
+| `publish-channel-image` | Joins each image's two platform digests into one image index and tags it as the channel image ([section 1.3](#13-channel-images)). |
 
 The race tests run only on release branches because, at close to an hour in one process, they are the longest job even when sharded. `nightly.yml` runs them on `main` every night ([section 1.4](#14-the-nightly-workflow)).
 
 ### 1.3 channel images
 
-- On a push to `staging` or `release/**`, `publish-channel-image` runs only once every check job has passed, plus `release-check` for a release branch.
-- It publishes the `staging` or `release-candidate` channel tag for the backend and frontend images.
+- On a push to `staging` or `release/**`, `channel-image-build` runs only once every check job has passed, plus `release-check`, `backend-pg-races` and `backend-arm64` for a release branch.
+- It builds every image once for `linux/amd64` on `ubuntu-latest` and once for `linux/arm64` on `ubuntu-24.04-arm`, natively and without QEMU, and pushes each build by digest only, so no tag points at it yet. Each build keeps its own layer cache, scoped by component and architecture.
+- `publish-channel-image` then joins the two digests into one image index with `docker buildx imagetools create` and fails unless the index holds both platforms. A host pulls the tag and gets the image for its own platform, so an amd64 server and a Raspberry Pi run the same tag.
+- It publishes the `staging` or `release-candidate` channel tag for the backend and frontend images. The index carries the OCI annotations GHCR reads for the package page, and each platform image carries the OCI labels in its config.
+- A newer push to the same channel cancels the older run's builds, so an older index can never replace a newer one.
 - A release branch's images also get the tag `sha-<commit>`, the full hash of the branch head they were built from. Unlike the channel tag it never moves to another build, and it exists only once every check passed for that commit, so `release.yml` finds the tested images by it ([section 3](#3-the-release-workflow)).
 - A red run publishes nothing, so the server keeps running whatever it had before.
 - A channel is not a release: there is no `guard` job and no version tag, and `vX.Y` and `latest` stay untouched.
@@ -115,10 +123,10 @@ The race tests run only on release branches because, at close to an hour in one 
 `release.yml` runs when a release pull request is merged, in six jobs. It publishes the release candidate's images, never a rebuild:
 
 - `guard` accepts only a merged pull request from a `release/0.Y.Z` branch of this repository and reruns `check_release_version.sh` on the merge commit. It takes the pull request's head commit as the candidate and checks that the release branch contained `main` as it was right before the merge and that the merge commit holds the same tree as the candidate, so the candidate's images are exactly the tagged code.
-- `resolve` finds the candidate's images by their `sha-<candidate>` tags ([section 1.3](#13-channel-images)) and reads their digests. A release pull request can be merged while the release branch's own push run is still building, so it waits up to 50 minutes for the tags to appear and fails after that.
-- `smoke` runs `scripts/smoke_release_images.sh` with the two digests: it starts the release `docker-compose.yml` with an empty Postgres and Redis and throwaway secrets, lets the entrypoint migrate, and requires the backend to report the release version on `/health` and answer `/ready` with 200, nginx to accept its configuration, and the frontend to serve the app and proxy `/health` and `/ready`. The script runs locally against any two images as well.
+- `resolve` finds the candidate's image indexes by their `sha-<candidate>` tags ([section 1.3](#13-channel-images)) and reads their digests. A release pull request can be merged while the release branch's own push run is still building, so it waits up to 50 minutes for the tags to appear and fails after that.
+- `smoke` runs `scripts/smoke_release_images.sh` with the two digests, once on `ubuntu-latest` as `linux/amd64` and once on `ubuntu-24.04-arm` as `linux/arm64`, with `SMOKE_PLATFORM` set so the script also checks that the backend and frontend containers run as that platform. It starts the release `docker-compose.yml` with an empty Postgres and Redis and throwaway secrets, lets the entrypoint migrate, and requires the backend to report the release version on `/health` and answer `/ready` with 200, nginx to accept its configuration, and the frontend to serve the app and proxy `/health` and `/ready`. The script runs locally against any two images as well.
 - `tag` creates the annotated tag `vX.Y.Z` on the merge commit, only once `smoke` passed, so a failing guard, resolve or smoke tags nothing.
-- `publish` gives each digest the tags `vX.Y.Z`, `vX.Y` and `latest` on `ghcr.io/<owner>/glados/backend` and `ghcr.io/<owner>/glados/frontend` with `docker buildx imagetools create --prefer-index=false`, which copies the manifest as it is, and checks that each tag then names the tested digest.
+- `publish` gives each digest the tags `vX.Y.Z`, `vX.Y` and `latest` on `ghcr.io/<owner>/glados/backend` and `ghcr.io/<owner>/glados/frontend` with `docker buildx imagetools create --prefer-index=false`, which copies the image index as it is, with both platforms, and checks that each tag then names the tested digest.
 - `github-release` creates the GitHub Release for the tag, its notes taken from the matching `CHANGELOG.md` section.
 
 The recovery dispatch on `main` takes the candidate from the merged `release/X.Y.Z` pull request whose squash commit is `main`'s head, and refuses when `main` has moved on, since no tested candidate exists for any other commit.
