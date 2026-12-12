@@ -50,6 +50,8 @@ dist-ssr
 # Editor directories and files
 .vscode/*
 !.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
 .idea
 *.suo
 *.ntvs*
