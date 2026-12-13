@@ -18,6 +18,7 @@
   - [5 the pat snapshot check](#5-the-pat-snapshot-check)
   - [6 github setup](#6-github-setup)
   - [7 what operators see](#7-what-operators-see)
+  - [8 postgres major upgrades](#8-postgres-major-upgrades)
 
 This document covers how GLADOS versions and releases are cut. The backend (`backend/`) and frontend (`frontend/`) live in one repository and release together: one version, one tag, one build.
 
@@ -255,3 +256,7 @@ None of this is visible to an operator running the stack directly, it all happen
 - The frontend compares its own build version against the backend's `/health` response on boot (the full `X.Y.Z`, not just `major.minor`) and shows a persistent "server/app version mismatch" banner if they disagree (the dev placeholder version `0.0.0` is excluded from the check). In practice this means either a stale cached frontend bundle, or `BACKEND_VERSION` / `FRONTEND_VERSION` image overrides in the deployment that no longer agree.
 
 For how an operator picks a version to pull and upgrades to it, see [INSTALLATION.md, section 8](INSTALLATION.md#8-upgrade).
+
+## 8 postgres major upgrades
+
+A new Postgres major cannot open an older major's data, and some installations have no shell on the server, so a release that moves the bundled Postgres to a new major carries the data over by itself. It runs the old server on its old volume next to the new server on a new volume, and a one-shot service copies the database across before the backend starts. The operator only updates the stack with the new compose file, and rolls back by putting the old one back, because the old volume is never written. A later release, once every installation has moved and a backup on the new major has been restored, removes the old server and leaves a check that refuses to start on a volume that was never copied. A switch that no installation's data has to survive, such as the one from Postgres 16 to 18 after the never-installed `v0.1.0`, only changes the image pins. The rules are in [reference/postgres-major-upgrades.md](reference/postgres-major-upgrades.md), and the reasons in [ADR 0014](adr/0014-postgres-major-upgrade-by-copy-on-stack-update.md).

@@ -70,6 +70,6 @@ Running outside Docker is unsupported. These are facts about what it would take,
 
 - The backend needs Python 3.13 and [Poetry](https://python-poetry.org/), and `poetry run alembic upgrade head` before the app starts.
 - It is served with gunicorn, e.g. `gunicorn src.bootstrap.main:app -k src.modules.platform.infrastructure.gunicorn_worker.TimeoutUvicornWorker -c python:src.modules.platform.infrastructure.gunicorn_conf --error-logfile - --bind 0.0.0.0:3000`; the exact command is in the `backend` service of `docker-compose.yml`. Without the frontend container in front, `NETWORK__TRUSTED_PROXIES` names the proxy that sets `X-Forwarded-For`.
-- It needs its own PostgreSQL, Redis and `postgresql-client` (for backups).
+- It needs its own PostgreSQL (at most 18), Redis and the Postgres 18 client (for backups), since `pg_dump` refuses a server newer than itself.
 - The backend runs in-process background workers (Redis Streams consumers, the SSE subscriber, the outbox relay, the backup scheduler), so it must run as a single, continuously supervised service, not spawned per request or recycled by a process manager.
 - The frontend needs a Node 22 build (`npm run build`) served by any static web server that proxies `/api/`, `/health`, `/ready` and `/objects/` and sends the same security headers the way `frontend/docker/nginx.conf` does.

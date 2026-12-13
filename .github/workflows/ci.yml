@@ -196,7 +196,7 @@ jobs:
       # `glados_ci` database on every job run, exactly what that test's own
       # safety guard requires.
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_USER: glados_ci
           POSTGRES_PASSWORD: glados_ci
@@ -241,6 +241,20 @@ jobs:
             --splits 4 --group ${{ matrix.shard }} --splitting-algorithm least_duration \
             -q --cov=src --cov-report= --cov-fail-under=0 --hypothesis-profile ci
 
+      # The runner's own client is older than the Postgres 18 service, and
+      # pg_dump refuses a newer server, so the drill gets client 18 from the
+      # PGDG repository, like the backend image.
+      - name: Install Postgres client 18
+        if: matrix.shard == 1
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends postgresql-client-18
+
       # The backup and restore drill (tests/pg/test_backup_restore_drill.py):
       # seed a database, back it up with the app's backup job, restore it
       # with the restore command and compare every table's row count. It
@@ -252,7 +266,7 @@ jobs:
         env:
           GLADOS_TEST_PG_URL: postgresql+psycopg://glados_ci:glados_ci@localhost:5432/glados_ci
         run: |
-          pg_dump --version
+          pg_dump --version | tee /dev/stderr | grep -q ' 18\.'
           psql --version
           poetry run pytest tests/pg/test_backup_restore_drill.py -q
 
@@ -293,7 +307,7 @@ jobs:
       # A fresh, empty database per shard, which the race tests' own safety
       # check requires.
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_USER: glados_ci
           POSTGRES_PASSWORD: glados_ci

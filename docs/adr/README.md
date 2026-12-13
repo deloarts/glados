@@ -19,6 +19,7 @@ An ADR records one decision that shapes the code: the situation that forced it, 
 | [0011](0011-quote-requests-and-projects-in-the-lifecycle.md) | Quote requests join the reconciler and a project's status becomes a guarded intent | accepted |
 | [0012](0012-modular-monolith-bounded-contexts.md) | The backend is a modular monolith of seven bounded contexts | accepted |
 | [0013](0013-mcp-surface-as-an-inbound-adapter.md) | Agents reach Glados through an in-process MCP adapter that only creates drafts | accepted |
+| [0014](0014-postgres-major-upgrade-by-copy-on-stack-update.md) | A Postgres major upgrade copies the data into a new cluster on the stack update | accepted |
 
 ## writing a new ADR
 

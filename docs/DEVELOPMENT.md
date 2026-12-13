@@ -25,10 +25,12 @@ How to get a development machine running Glados, and the conventions every backe
 - Python 3.13 or newer and [Poetry](https://python-poetry.org/), in the version named in the header of `backend/poetry.lock`.
 - Node.js 22 (the major in `frontend/.nvmrc`) and npm.
 - Docker with the Compose and Buildx plugins (`docker-compose-plugin`, `docker-buildx-plugin`). Without Buildx, Compose falls back to the deprecated legacy builder.
-- `postgresql-client`, needed only when you run the backend directly on the host and test the backup feature (`pg_dump`, `psql`). The Docker image already includes it.
+- The Postgres 18 client, needed only when you run the backend directly on the host and test the backup feature (`pg_dump`, `psql`). The dev Postgres is 18 and `pg_dump` refuses a newer server, so the distribution's older client does not do; install it from the PGDG repository. The Docker image already includes it.
 
   ```bash
-  sudo apt install postgresql-client
+  sudo apt install postgresql-common
+  sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+  sudo apt install postgresql-client-18
   ```
 
 > [!NOTE]
@@ -135,7 +137,7 @@ The dev stack keeps its data in bind mounts under `.volumes/` at the repository 
 
 ```bash
 docker compose -f docker-compose.dev.yml --env-file .env.dev down
-sudo rm -rf .volumes/postgres .volumes/redis .volumes/seaweedfs .volumes/media
+sudo rm -rf .volumes/postgres18 .volumes/redis .volumes/seaweedfs .volumes/media
 ```
 
 The next start creates an empty database and migrates it to head.

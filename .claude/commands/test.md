@@ -101,7 +101,7 @@ named subdirectory) unless noted.
    clone into a new empty directory in the session scratchpad, or `mktemp -d` when there is
    none: `git clone --quiet . "$CI_DIR"` and `git -C "$CI_DIR" checkout --quiet --detach "$(git rev-parse HEAD)"`.
 2. A throwaway Postgres like CI's service, on a port clear of the dev one:
-   `docker run -d --rm --name glados-ci-postgres -e POSTGRES_USER=glados_ci -e POSTGRES_PASSWORD=glados_ci -e POSTGRES_DB=glados_ci -p 127.0.0.1:55432:5432 postgres:16`,
+   `docker run -d --rm --name glados-ci-postgres -e POSTGRES_USER=glados_ci -e POSTGRES_PASSWORD=glados_ci -e POSTGRES_DB=glados_ci -p 127.0.0.1:55432:5432 postgres:18`,
    then wait until `docker exec glados-ci-postgres pg_isready -U glados_ci` succeeds. It starts
    empty, which the migration test's safety guard requires. Never point `GLADOS_TEST_PG_URL` at
    any other database.

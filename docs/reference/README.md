@@ -35,6 +35,7 @@ A reference file covers one topic and is named after it in lowercase kebab case.
 | [development-testing.md](development-testing.md) | Running and isolating the backend suite, shared fixtures and fakes, property tests and Postgres race tests. | [DEVELOPMENT.md](../DEVELOPMENT.md) section 9 |
 | [development-async.md](development-async.md) | What is async, offloading blocking work, the session rule and scheduled interval tasks. | [DEVELOPMENT.md](../DEVELOPMENT.md) section 10 |
 | [releasing-ci.md](releasing-ci.md) | CI triggers, jobs and channel images, the `pat` snapshot check, the release workflow and the version scripts. | [RELEASING.md](../RELEASING.md) sections 2 and 5 |
+| [postgres-major-upgrades.md](postgres-major-upgrades.md) | The upgrade release for a new Postgres major: the backend image, compose, the copy command, the backend guard, operator steps and rollback, removing the old server, tests. | [RELEASING.md](../RELEASING.md) section 8 |
 | [releasing-github-setup.md](releasing-github-setup.md) | Repository settings, rulesets, code security and GHCR packages. | [RELEASING.md](../RELEASING.md) section 6 |
 | [field-ownership.md](field-ownership.md) | The ownership principles in full, the per-field tables, claiming, lifecycle mapping, conflicts, enforcement and label properties. | [FIELD_OWNERSHIP.md](../FIELD_OWNERSHIP.md) |
 | [pdm-settings.md](pdm-settings.md) | Every PDM setting, its validation and what a save requeues. | [PDM_INTEGRATION.md](../PDM_INTEGRATION.md) section 3 |
