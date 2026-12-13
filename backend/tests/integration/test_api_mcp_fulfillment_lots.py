@@ -7,14 +7,19 @@ each answering from a lot that waits on unallocated raw material.
 import json
 from collections.abc import Awaitable
 from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.bootstrap.adapters.outbound.persistence.repositories.admin_settings_repository import (
     SqlAlchemyAdminSettingsRepository,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
+    ProductionLotOrmModel,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.production import (
     AdminProductionSettings,
@@ -25,6 +30,7 @@ from tests.integration._mcp_helpers import call_tool
 from tests.integration._mcp_helpers import mint_agent_token
 from tests.integration._mcp_helpers import rpc
 from tests.integration._mcp_helpers import save_agent_settings
+from tests.integration.repository_reads._graph import TODAY
 from tests.integration.repository_reads._graph import Graph
 
 # The graph builders write facts straight to the rows.
@@ -72,11 +78,22 @@ async def token(db: AsyncSession, agent_owner: User) -> str:
 
 async def _short_lot(graph: Graph) -> None:
     """Lot L-1 in production, with a made demand on it and a raw material
-    demand no order line covers, so it is MATERIAL_SHORT."""
+    demand no order line covers, so it is MATERIAL_SHORT.
+
+    The lot gets a target date a week ahead. The graph's demand is due on
+    today's UTC date and its order ends an hour from now, while lateness is
+    judged in the tenant's timezone, so late in the UTC evening the lot
+    would also count as LATE and the tests would depend on the hour."""
     await graph.source_demand()
     await graph.production_order()
     await graph.made_allocation()
     await graph.lot_event()
+    await graph.db.execute(
+        update(ProductionLotOrmModel)
+        .where(ProductionLotOrmModel.lot_number == "L-1")
+        .values(required_delivery_date=TODAY + timedelta(days=7))
+    )
+    await graph.db.commit()
 
 
 async def test_explain_lot_gathers_the_lot_its_demands_exceptions_and_events(
