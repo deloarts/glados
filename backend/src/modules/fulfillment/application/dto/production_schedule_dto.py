@@ -117,6 +117,10 @@ class ScheduleBoardResult(BaseModel):
     # itself walks on read and is current. None when no walk is pending.
     stale_since: datetime | None = None
     crew_load: CrewLoadResult | None = None
+    # Which scheduler dated the board, and whether the engine failed so that
+    # the walk dated it in its place.
+    dated_by: Literal["walk", "engine"] = "walk"
+    engine_failed: bool = False
 
 
 # ══════════════════════════════════════════════════════════════════════

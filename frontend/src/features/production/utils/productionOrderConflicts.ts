@@ -27,6 +27,10 @@ export const conflictSeverity: Record<ScheduleConflict, string> = {
   window_before_predecessor: 'warn',
   // A step queued ahead of its own predecessor: undated until reordered.
   chain_cycle: 'danger',
+  // A kept window the crew members on shift cannot staff in full.
+  crew_overload: 'warn',
+  // Nobody qualified has minutes on shift for months: undated.
+  no_crew_hours: 'danger',
 }
 
 export function conflictLabelKey(conflict: ScheduleConflict): string {

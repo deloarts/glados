@@ -23,6 +23,10 @@ from src.modules.fulfillment.ports.outbound.repositories.crew_repository import 
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ShiftFilterDto
 from src.modules.platform.application.services.archive_restore import set_archived
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
+from src.modules.platform.application.services.schedule_recompute_port import (
+    recompute_schedule_after_commit,
+)
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -68,9 +72,19 @@ class GetShift:
 class SaveShift:
     """Creates a shift with `shift_id` None, or replaces its fields."""
 
-    def __init__(self, shifts: IShiftRepository, *, uow: IUnitOfWork) -> None:
+    def __init__(
+        self,
+        shifts: IShiftRepository,
+        *,
+        uow: IUnitOfWork,
+        recompute_schedule: ScheduleRecompute | None = None,
+    ) -> None:
+        """`recompute_schedule` runs after the commit, since the engine
+        reads the people's shifts; the app wires one that runs only in the
+        experimental mode."""
         self._shifts = shifts
         self._uow = uow
+        self._recompute = recompute_schedule
 
     async def execute(
         self, actor: User, shift_id: int | None, cmd: SaveShiftCommand
@@ -113,14 +127,24 @@ class SaveShift:
             shift.weekly_hours = weekly
         saved = await self._shifts.save(shift)
         await self._uow.commit()
+        await recompute_schedule_after_commit(
+            self._recompute, after="saving a shift; the shift itself is committed."
+        )
         log.info(f"Saved shift {saved.name!r}, ID={saved.id}.")
         return shift_result(saved)
 
 
 class SetShiftArchived:
-    def __init__(self, shifts: IShiftRepository, *, uow: IUnitOfWork) -> None:
+    def __init__(
+        self,
+        shifts: IShiftRepository,
+        *,
+        uow: IUnitOfWork,
+        recompute_schedule: ScheduleRecompute | None = None,
+    ) -> None:
         self._shifts = shifts
         self._uow = uow
+        self._recompute = recompute_schedule
 
     async def execute(self, actor: User, shift_id: int, *, archived: bool) -> ShiftResult:
         CrewRules.assert_can_manage(actor, "archive" if archived else "restore", "shifts")
@@ -140,6 +164,10 @@ class SetShiftArchived:
             before_save=_before_save,
         )
         await self._uow.commit()
+        await recompute_schedule_after_commit(
+            self._recompute,
+            after="archiving or restoring a shift; the change itself is committed.",
+        )
         return shift_result(saved)
 
 

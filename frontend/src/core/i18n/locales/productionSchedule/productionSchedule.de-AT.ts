@@ -7,6 +7,8 @@ export default {
   machinesSectionTitle: 'Maschinen',
   staleSince:
     'Änderungen seit {time} werden noch in die gespeicherten Plantermine eingearbeitet. Diese Übersicht ist bereits aktuell.',
+  engineFallback:
+    'Die neue Engine konnte diese Übersicht nicht terminieren, deshalb hat der aktuelle Planer sie terminiert. Die gespeicherten Plantermine können von dem abweichen, was du hier siehst.',
   poolsSectionTitle: 'Maschinenpools',
   poolsEmpty: 'Keine Maschinenpools für diesen Zeitraum.',
   machineOrdersEmpty: 'Keine Aufträge in diesem Zeitraum.',

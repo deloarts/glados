@@ -98,3 +98,6 @@ class AdminPlanningSettingsOrmModel(Base):
     engine_time_budget_seconds: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=str(DEFAULT_ENGINE_TIME_BUDGET_SECONDS)
     )
+    plan_with_people: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )

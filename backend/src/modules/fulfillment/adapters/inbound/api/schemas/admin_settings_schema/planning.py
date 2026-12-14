@@ -73,6 +73,7 @@ class UpdatePlanningSettingsRequest(BaseModel):
     engine_time_budget_seconds: int | None = Field(
         default=None, ge=MIN_ENGINE_TIME_BUDGET_SECONDS, le=MAX_ENGINE_TIME_BUDGET_SECONDS
     )
+    plan_with_people: bool | None = None
 
 
 class AdminPlanningSettingsResponse(EntityResponse):
@@ -91,3 +92,4 @@ class AdminPlanningSettingsResponse(EntityResponse):
     learning_min_samples: int
     scheduler_mode: SchedulerMode
     engine_time_budget_seconds: int
+    plan_with_people: bool

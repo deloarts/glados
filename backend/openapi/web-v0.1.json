@@ -1742,6 +1742,10 @@
             "title": "Plan Retention Days",
             "type": "integer"
           },
+          "plan_with_people": {
+            "title": "Plan With People",
+            "type": "boolean"
+          },
           "promise_hysteresis_minutes": {
             "title": "Promise Hysteresis Minutes",
             "type": "integer"
@@ -1772,7 +1776,8 @@
           "learning_revision_threshold",
           "learning_min_samples",
           "scheduler_mode",
-          "engine_time_budget_seconds"
+          "engine_time_budget_seconds",
+          "plan_with_people"
         ],
         "title": "AdminPlanningSettingsResponse",
         "type": "object"
@@ -50903,6 +50908,20 @@
               }
             ]
           },
+          "dated_by": {
+            "default": "walk",
+            "enum": [
+              "walk",
+              "engine"
+            ],
+            "title": "Dated By",
+            "type": "string"
+          },
+          "engine_failed": {
+            "default": false,
+            "title": "Engine Failed",
+            "type": "boolean"
+          },
           "machines": {
             "items": {
               "$ref": "#/components/schemas/ScheduleBoardMachineResponse"
@@ -50942,7 +50961,9 @@
           "pools",
           "unassigned",
           "stale_since",
-          "crew_load"
+          "crew_load",
+          "dated_by",
+          "engine_failed"
         ],
         "title": "ScheduleBoardResponse",
         "type": "object"
@@ -50963,7 +50984,9 @@
           "no_working_time",
           "window_overlap",
           "window_before_predecessor",
-          "chain_cycle"
+          "chain_cycle",
+          "crew_overload",
+          "no_crew_hours"
         ],
         "title": "ScheduleConflictReason",
         "type": "string"
@@ -62324,6 +62347,17 @@
               }
             ],
             "title": "Plan Retention Days"
+          },
+          "plan_with_people": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan With People"
           },
           "promise_hysteresis_minutes": {
             "anyOf": [

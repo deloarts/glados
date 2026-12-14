@@ -2,8 +2,11 @@
 In-memory fake repositories shared by the auto_plan test modules.
 """
 
+from datetime import UTC
+from datetime import datetime
 from types import SimpleNamespace
 
+from src.modules.fulfillment.domain.entities.admin_settings.planning import AdminPlanningSettings
 from src.modules.fulfillment.domain.entities.admin_settings.production import (
     AdminProductionSettings,
 )
@@ -338,3 +341,12 @@ class FakeSettingsRepo:
 
     async def get_general(self) -> SimpleNamespace:
         return self.general
+
+    async def get_planning(self) -> AdminPlanningSettings:
+        # The defaults: the current scheduler mode, so the walk dates.
+        return AdminPlanningSettings(
+            id=1,
+            commit_horizon_working_days=5,
+            plan_retention_days=400,
+            booking_quality_since=datetime(2026, 1, 1, tzinfo=UTC),
+        )

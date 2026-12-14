@@ -34,6 +34,8 @@ Jede Nacht hält das System fest, welche Termine der Planer für jeden offenen A
 
 **Planer** bleibt auf **Aktuell**, außer du wählst **Schattenvergleich**, der dieselben Aufträge jede Nacht und nach jedem Auto-Plan-Lauf zusätzlich mit einer neuen Engine plant, diese Termine nie speichert und beide im Reiter KPIs vergleichen lässt. **Zeitbudget der Engine** begrenzt einen Lauf dieser Engine standardmäßig auf 10 Sekunden, erlaubt sind 1 bis 120.
 
+**Mit Personen planen** ist standardmäßig eingeschaltet. Es gilt, sobald die neue Engine die Aufträge selbst terminiert: Eingeschaltet wartet die Engine auf Teammitglieder in Schicht, die noch Minuten frei haben, und ausgeschaltet terminiert sie nur nach den Maschinen. Der Schattenvergleich plant immer beides, dort ändert der Schalter also nichts.
+
 ## Beispiele {#examples}
 
 **Den Horizont lesen.** Der Horizont ist 5 Arbeitstage, und der Standardkalender arbeitet von Montag bis Freitag. Die Basislinie, die an einem Donnerstag entsteht, umfasst die Aufträge, die vor dem nächsten Donnerstag starten.

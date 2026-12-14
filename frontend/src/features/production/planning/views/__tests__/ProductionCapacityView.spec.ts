@@ -37,6 +37,8 @@ function makeBoard(): ScheduleBoardResponse {
     pools: [],
     unassigned: [],
     stale_since: null,
+    dated_by: 'walk',
+    engine_failed: false,
   }
 }
 
@@ -88,6 +90,30 @@ describe('ProductionCapacityView - hours formatting', () => {
     await flushPromises()
 
     expect(wrapper.text()).not.toContain('are still being worked into')
+
+    wrapper.unmount()
+  })
+
+  it('says when the current scheduler dated the board because the engine failed', async () => {
+    getMock.mockResolvedValue({
+      data: { ...makeBoard(), dated_by: 'walk', engine_failed: true },
+    })
+    const wrapper = mountWithApp(ProductionCapacityView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('The new engine could not date this board')
+
+    wrapper.unmount()
+  })
+
+  it('says nothing about the engine while it dated the board', async () => {
+    getMock.mockResolvedValue({
+      data: { ...makeBoard(), dated_by: 'engine', engine_failed: false },
+    })
+    const wrapper = mountWithApp(ProductionCapacityView)
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('The new engine could not date this board')
 
     wrapper.unmount()
   })

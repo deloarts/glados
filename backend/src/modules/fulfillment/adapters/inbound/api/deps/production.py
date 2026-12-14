@@ -49,6 +49,8 @@ from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_source_item_demand_repo,
 )
+from src.modules.fulfillment.adapters.inbound.api.deps.services import build_schedule_dater_record
+from src.modules.fulfillment.adapters.inbound.api.deps.services import dater_record_of
 from src.modules.fulfillment.adapters.inbound.api.deps.services import get_schedule_recompute_lock
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_plan_repository import (
     SqlAlchemyProductionPlanRepository,
@@ -388,6 +390,9 @@ def get_recompute_machine_schedule_use_case(
     recompute_lock: IScheduleRecomputeLock = Depends(get_schedule_recompute_lock),
     event_bus: IEventBus = Depends(get_transactional_event_bus),
     promises: RefreshPromises = Depends(get_refresh_promises),
+    crew_repo: ICrewRepository = Depends(get_crew_repo),
+    shift_repo: IShiftRepository = Depends(get_shift_repo),
+    person_planning_repo: IPersonPlanningRepository = Depends(get_person_planning_repo),
 ) -> RecomputeMachineSchedule:
     """The recompute a write runs after its commit, which in the app only
     requests the walk (cfg.scheduling.recompute_in_background)."""
@@ -404,6 +409,8 @@ def get_recompute_machine_schedule_use_case(
         event_bus=event_bus,
         defer=cfg.scheduling.recompute_in_background,
         promise_observer=promises,
+        crew_load=CrewLoadReader(crew_repo, shift_repo, person_planning_repo),
+        dater_record=dater_record_of(generation_counter),
     )
 
 
@@ -467,6 +474,9 @@ def build_requested_schedule_walk(
         recompute_lock=get_schedule_recompute_lock(),
         event_bus=get_transactional_event_bus(db),
         promises=build_refresh_promises(db),
+        crew_repo=get_crew_repo(db),
+        shift_repo=get_shift_repo(db),
+        person_planning_repo=get_person_planning_repo(db),
     )
 
 
@@ -474,6 +484,7 @@ def build_schedule_walk(db: AsyncSession) -> RecomputeMachineSchedule:
     """The schedule walk on one session, which walks when called instead of
     requesting a walk: Auto-Plan's own, the `schedule` event worker's and
     the periodic tick's."""
+    generation_counter = get_schedule_recompute_generation_counter()
     return RecomputeMachineSchedule(
         repos=_scheduling_repos(db),
         machine_repo=get_production_machine_repo(db),
@@ -482,9 +493,13 @@ def build_schedule_walk(db: AsyncSession) -> RecomputeMachineSchedule:
         pool_repo=get_machine_pool_repo(db),
         downtime_repo=get_machine_downtime_repo(db),
         uow=get_unit_of_work(db),
-        generation_counter=get_schedule_recompute_generation_counter(),
+        generation_counter=generation_counter,
         recompute_lock=get_schedule_recompute_lock(),
         promise_observer=build_refresh_promises(db),
+        crew_load=CrewLoadReader(
+            get_crew_repo(db), get_shift_repo(db), get_person_planning_repo(db)
+        ),
+        dater_record=dater_record_of(generation_counter),
     )
 
 
@@ -1409,6 +1424,7 @@ def build_record_plan_baseline(db: AsyncSession) -> RecordPlanBaseline:
         get_machine_calendar_repo(db),
         SqlAlchemyPromiseStatusRepository(db),
         uow=get_unit_of_work(db),
+        dater_record=build_schedule_dater_record(),
     )
 
 

@@ -52,6 +52,8 @@ const board = ref<ScheduleBoardResponse>({
   unassigned: [],
   stale_since: null,
   crew_load: null,
+  dated_by: 'walk',
+  engine_failed: false,
 })
 
 // The board walks on every read; the stored dates other pages show may lag
@@ -241,6 +243,9 @@ function onAutoPlanApplied(): void {
     <div class="cards-column">
       <Message v-if="staleSince" severity="info" :closable="false">
         {{ t('productionSchedule.staleSince', { time: staleSince }) }}
+      </Message>
+      <Message v-if="board.engine_failed" severity="warn" :closable="false">
+        {{ t('productionSchedule.engineFallback') }}
       </Message>
       <SectionCard :title="t('productionSchedule.machinesSectionTitle')" flush fill>
         <DataTable :value="machineRows" data-key="key" scrollable scroll-height="flex" size="small">

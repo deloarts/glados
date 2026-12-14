@@ -52,9 +52,10 @@ DEFAULT_LEARNING_REVISION_THRESHOLD = 25.0
 DEFAULT_LEARNING_MIN_SAMPLES = 3
 MAX_LEARNING_MIN_SAMPLES = 100
 
-# The seconds one run of the constructive engine may take before it gives up
-# and the walk's dates stand. A full dating of a busy shop takes well under
-# one second.
+# The seconds one run of the constructive engine may take before it gives up.
+# In the shadow run the walk's dates stand then; in the experimental mode the
+# last persisted dates stay and the schedule is marked stale. A full dating
+# of a busy shop takes well under one second.
 DEFAULT_ENGINE_TIME_BUDGET_SECONDS = 10
 MIN_ENGINE_TIME_BUDGET_SECONDS = 1
 MAX_ENGINE_TIME_BUDGET_SECONDS = 120
@@ -94,3 +95,6 @@ class AdminPlanningSettings(Entity):
     # Which scheduler dates the orders, and whether the engine runs beside it.
     scheduler_mode: SchedulerMode = SchedulerMode.CURRENT
     engine_time_budget_seconds: int = DEFAULT_ENGINE_TIME_BUDGET_SECONDS
+    # Whether the engine draws the people's minutes when it dates the orders
+    # in the experimental mode; the shadow run dates both ways regardless.
+    plan_with_people: bool = True

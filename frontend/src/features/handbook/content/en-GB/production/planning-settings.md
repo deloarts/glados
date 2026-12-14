@@ -34,6 +34,8 @@ Every night the system records the dates the scheduler has planned for every ope
 
 **Scheduler** stays on **Current** unless you choose **Shadow Comparison**, which also dates the same orders with a new engine every night and after each Auto-Plan run, never saves those dates, and lets the KPIs tab compare the two. **Engine Time Budget** limits one run of that engine to 10 seconds by default, between 1 and 120.
 
+**Plan with People** is on by default. It applies once the new engine dates the orders itself: switched on, the engine waits for crew members on shift with minutes left, and switched off it dates by the machines alone. The shadow comparison always dates both ways, so the switch changes nothing there.
+
 ## Examples {#examples}
 
 **Reading the horizon.** The horizon is 5 working days and the default calendar works Monday to Friday. The baseline recorded on a Thursday covers the orders that start before the next Thursday.

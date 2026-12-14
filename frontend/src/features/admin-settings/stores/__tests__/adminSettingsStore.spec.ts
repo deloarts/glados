@@ -554,6 +554,7 @@ function makePlanningSettings(overrides: Partial<AdminPlanningSettings> = {}): A
     learning_min_samples: 3,
     scheduler_mode: 'current',
     engine_time_budget_seconds: 10,
+    plan_with_people: true,
     ...overrides,
   }
 }

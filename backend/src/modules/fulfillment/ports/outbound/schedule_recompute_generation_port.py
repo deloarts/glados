@@ -50,3 +50,18 @@ class IScheduleRecomputeGenerationCounter(Protocol):
         """Since when the stored schedule awaits a walk, None when no request
         is pending."""
         ...
+
+
+class IScheduleDaterRecord(Protocol):
+    """Which scheduler dated the persisted schedule in its last successful
+    recompute, "walk" or "engine". The plan baseline stamps it, so a
+    baseline names the scheduler whose dates it keeps, not the mode at the
+    time it was taken."""
+
+    async def record_dated_by(self, dated_by: str) -> None:
+        """Records the scheduler of a recompute that just persisted."""
+        ...
+
+    async def dated_by(self) -> str | None:
+        """The recorded scheduler, None when no recompute recorded one."""
+        ...

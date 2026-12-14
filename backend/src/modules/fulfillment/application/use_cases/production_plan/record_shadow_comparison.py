@@ -23,9 +23,7 @@ its hash, so a run can be replayed later.
 The run follows the nightly baseline and every Auto-Plan run.
 """
 
-import time
 import zlib
-from collections.abc import Callable
 from dataclasses import asdict
 from dataclasses import dataclass
 from datetime import datetime
@@ -40,10 +38,13 @@ from src.modules.fulfillment.application.services.engine_planning import load_en
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.services.scheduling_context import holiday_dates
 from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import (
-    ScheduleWalkInputs,
-)
-from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import (
     build_schedule_walk_inputs,
+)
+from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
+    engine_snapshot,
+)
+from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
+    timed_engine_run,
 )
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
@@ -53,11 +54,8 @@ from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResul
 from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
 from src.modules.fulfillment.domain.services.scheduling.engine import CONSTRUCTIVE_ENGINE
 from src.modules.fulfillment.domain.services.scheduling.engine import CONSTRUCTIVE_ENGINE_VERSION
-from src.modules.fulfillment.domain.services.scheduling.engine import EngineDeadlockError
-from src.modules.fulfillment.domain.services.scheduling.engine import EngineError
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineRun
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineSnapshot
-from src.modules.fulfillment.domain.services.scheduling.engine import EngineTimeBudgetError
 from src.modules.fulfillment.domain.services.scheduling.engine import PeopleRecord
 from src.modules.fulfillment.domain.services.scheduling.engine import PlanViolation
 from src.modules.fulfillment.domain.services.scheduling.engine import account_schedule
@@ -70,7 +68,6 @@ from src.modules.fulfillment.domain.services.scheduling.engine import score_sche
 from src.modules.fulfillment.domain.services.scheduling.engine import snapshot_hash
 from src.modules.fulfillment.domain.services.scheduling.engine import snapshot_to_json
 from src.modules.fulfillment.domain.services.scheduling.engine import validate_schedule
-from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import (
     build_machine_calendar,
 )
@@ -171,7 +168,7 @@ class RecordShadowComparison:
         horizon_end = commit_horizon_end(today, planning.commit_horizon_working_days, calendar)
         engine_planning = await load_engine_planning(
             self._crew_load,
-            contexts=_snapshot(inputs, now, None).contexts(),
+            contexts=engine_snapshot(inputs, now, None).contexts(),
             orders_by_id=inputs.orders_by_id,
             lots_by_id=inputs.prefetch.lots_by_id,
             plant=inputs.manual_calendar,
@@ -184,7 +181,7 @@ class RecordShadowComparison:
         outcome = await to_thread.run_sync(
             partial(
                 _run,
-                _snapshot(inputs, now, engine_planning),
+                engine_snapshot(inputs, now, engine_planning),
                 trigger,
                 planning.engine_time_budget_seconds,
             )
@@ -225,22 +222,6 @@ class RecordShadowComparison:
         return plan
 
 
-def _snapshot(
-    inputs: ScheduleWalkInputs, now: datetime, planning: EnginePlanning | None
-) -> EngineSnapshot:
-    return EngineSnapshot(
-        machine_queues=inputs.machine_queues,
-        machine_calendars=inputs.machine_calendars,
-        pool_queues=inputs.pool_queues,
-        pool_members=inputs.pool_members,
-        manual_queue=inputs.manual_queue,
-        manual_calendar=inputs.manual_calendar,
-        unassigned=inputs.unassigned,
-        now=now,
-        planning=planning,
-    )
-
-
 def _moved_text(
     failure: dict[str, Any] | None, comparison: dict[str, Any] | None, label: str
 ) -> str:
@@ -265,15 +246,18 @@ def _run(snapshot: EngineSnapshot, trigger: ShadowTrigger, budget_seconds: int) 
         list(snapshot.unassigned),
         snapshot.now,
     )
-    engine, failure, _ms = _timed(
+    without = timed_engine_run(
         lambda stop: EngineRun(
             repair_schedule(snapshot, should_stop=stop), PeopleRecord({}, frozenset())
         ),
         budget_seconds,
     )
-    people_run, people_failure, run_time_ms = _timed(
+    dated = timed_engine_run(
         lambda stop: repair_schedule_with_people(snapshot, should_stop=stop), budget_seconds
     )
+    engine, people_run, run_time_ms = without.run, dated.run, dated.run_time_ms
+    failure = without.failure.as_dict() if without.failure is not None else None
+    people_failure = dated.failure.as_dict() if dated.failure is not None else None
     with_people = people_run.result if people_run is not None else None
     without_people = engine.result if engine is not None else None
 
@@ -318,26 +302,6 @@ def _run(snapshot: EngineSnapshot, trigger: ShadowTrigger, budget_seconds: int) 
         "failure_with_people": people_failure,
     }
     return _Outcome(document, with_people, run_time_ms, summary)
-
-
-def _timed(
-    run: Callable[[Callable[[], bool]], EngineRun], budget_seconds: int
-) -> tuple[EngineRun | None, dict[str, Any] | None, int]:
-    """One engine run within the time budget: its result or its failure,
-    and how long it took."""
-    started = time.perf_counter()
-    deadline = time.monotonic() + budget_seconds
-    result: EngineRun | None = None
-    failure: dict[str, Any] | None = None
-    try:
-        result = run(lambda: time.monotonic() > deadline)
-    except EngineDeadlockError as error:
-        failure = {"kind": "deadlock", "order_ids": list(error.order_ids[:_KEPT_VIOLATIONS])}
-    except EngineTimeBudgetError:
-        failure = {"kind": "time_budget", "order_ids": []}
-    except EngineError as error:
-        failure = {"kind": "error", "order_ids": [], "detail": str(error)}
-    return result, failure, round((time.perf_counter() - started) * 1000)
 
 
 def _score(

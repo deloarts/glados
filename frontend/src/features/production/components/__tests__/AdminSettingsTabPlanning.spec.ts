@@ -42,6 +42,7 @@ function makePlanningSettings(
     learning_min_samples: 3,
     scheduler_mode: 'current',
     engine_time_budget_seconds: 10,
+    plan_with_people: true,
     ...overrides,
   }
 }
@@ -116,6 +117,7 @@ describe('AdminSettingsTabPlanning', () => {
       learning_min_samples: 3,
       scheduler_mode: 'current',
       engine_time_budget_seconds: 10,
+      plan_with_people: true,
     })
 
     wrapper.unmount()
@@ -176,6 +178,29 @@ describe('AdminSettingsTabPlanning', () => {
     expect(putMock).toHaveBeenCalledWith(
       '/admin/settings/planning',
       expect.objectContaining({ scheduler_mode: 'shadow', engine_time_budget_seconds: 30 }),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('shows plan with people with its hint and sends it switched off', async () => {
+    putMock.mockResolvedValue({ data: makePlanningSettings({ plan_with_people: false }) })
+    const wrapper = await mountTab(['write:settings'], makePlanningSettings())
+    const label = i18n.global.t('adminSettings.planning.planWithPeople') as string
+    const row = wrapper
+      .findAll('.field-row')
+      .find((r) => r.find('label').exists() && r.find('label').text().startsWith(label))!
+    const toggle = row.findComponent({ name: 'ToggleSwitch' })
+
+    expect(row.text()).toContain(i18n.global.t('adminSettings.planning.planWithPeopleHint'))
+    expect(toggle.props('modelValue')).toBe(true)
+    await toggle.vm.$emit('update:modelValue', false)
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(putMock).toHaveBeenCalledWith(
+      '/admin/settings/planning',
+      expect.objectContaining({ plan_with_people: false }),
     )
 
     wrapper.unmount()
