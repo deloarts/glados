@@ -1928,7 +1928,7 @@
         "readOnlyHint": true,
         "title": "Schedule board"
       },
-      "description": "The production schedule for a window of days, as the schedule board shows it: per machine and per machine pool the booked and available minutes, the overbooked days and the production orders with their planned start and end, queue position, pin and conflicts, plus the orders on no machine yet. Narrow it to one machine or pool by name. The board is computed on read and never changes the plan.",
+      "description": "The production schedule for a window of days, as the schedule board shows it: per machine and per machine pool the booked and available minutes, the overbooked days and the production orders with their planned start and end, queue position, pin and conflicts, plus the orders on no machine yet. Narrow it to one machine or pool by name. The board is computed on read and never changes the plan. dated_by names the scheduler that dated it, the walk or the engine, and engine_failed says that the engine could not date it and the walk did.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

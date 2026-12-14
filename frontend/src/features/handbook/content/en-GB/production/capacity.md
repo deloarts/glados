@@ -34,6 +34,8 @@ A pool order that has no machine yet shows an **Unresolved** tag next to its win
 
 After a change that moves planned dates, Glados works the new dates into every order in the background. Until that has finished, a banner says that changes since a given time are still being worked into the stored planned dates. The board itself is already up to date. The banner goes away once every stored date has caught up.
 
+When the new engine dates the orders, a second banner can appear: the new engine could not date this board, so the current scheduler dated it. The grids are complete, but the stored planned dates may differ from what you see, because they stay as the engine last dated them. If the banner keeps coming back, tell whoever looks after the planning settings.
+
 ## Why is a slot free? {#free-slots}
 
 A free day is not first come, first served. Each machine's queue is planned in its fixed order, and every order starts at the earliest point its own turn allows, so a later order never jumps into a gap an earlier one left. A gap also stays empty when the next order waits for its previous step, for a delivery plus the response time, or for its raw material, or when an order within the frozen planning window keeps its place. The rules are on [When an order can start](/handbook/production/auto-plan-timing).

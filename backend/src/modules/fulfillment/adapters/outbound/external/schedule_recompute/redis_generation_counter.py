@@ -1,5 +1,6 @@
 """
-Redis-backed IScheduleRecomputeGenerationCounter: two integer keys, `gen`
+Redis-backed IScheduleRecomputeGenerationCounter, and IScheduleDaterRecord
+on a key of its own: two integer keys, `gen`
 (incremented by every RecomputeMachineSchedule.execute_all() call right
 before it decides whether to actually walk) and `processed` (the
 generation the most recently completed walk covered). See that module's
@@ -33,6 +34,8 @@ _GENERATION_KEY = "glados:schedule:recompute:gen"
 _PROCESSED_KEY = "glados:schedule:recompute:processed"
 # ISO timestamp of the first walk request after the last walk began.
 _STALE_SINCE_KEY = "glados:schedule:recompute:stale_since"
+# The scheduler of the last successful recompute (IScheduleDaterRecord).
+_DATED_BY_KEY = "glados:schedule:recompute:dated_by"
 
 
 class RedisScheduleRecomputeGenerationCounter:
@@ -63,3 +66,9 @@ class RedisScheduleRecomputeGenerationCounter:
     async def stale_since(self) -> datetime | None:
         value = cast("str | None", await self._redis.get(_STALE_SINCE_KEY))
         return datetime.fromisoformat(value) if value is not None else None
+
+    async def record_dated_by(self, dated_by: str) -> None:
+        await self._redis.set(_DATED_BY_KEY, dated_by)
+
+    async def dated_by(self) -> str | None:
+        return cast("str | None", await self._redis.get(_DATED_BY_KEY))

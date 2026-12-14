@@ -800,6 +800,9 @@ export default {
     engineTimeBudgetSeconds: 'Engine Time Budget',
     engineTimeBudgetHint:
       'How long one run of the new engine may take. A run that takes longer is recorded as failed, and the current dates stand.',
+    planWithPeople: 'Plan with People',
+    planWithPeopleHint:
+      'Applies once the new engine dates the orders: it then draws the minutes of the crew members on shift, and switched off it dates by the machines alone. The shadow comparison always dates both ways.',
   },
   retention: {
     logRetentionDays: 'Log Retention (days)',

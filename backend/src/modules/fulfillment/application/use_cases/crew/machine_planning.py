@@ -23,6 +23,10 @@ from src.modules.fulfillment.ports.outbound.repositories.production_machine_repo
     IProductionMachineRepository,
 )
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
+from src.modules.platform.application.services.schedule_recompute_port import (
+    recompute_schedule_after_commit,
+)
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.services.crud_permission_rules import assert_has_permission
 from src.modules.platform.domain.value_objects.permission import Permission
@@ -61,9 +65,14 @@ class SetMachinePlanning(_MachinePlanningBase):
         planning: IPersonPlanningRepository,
         *,
         uow: IUnitOfWork,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
+        """`recompute_schedule` runs after the commit, since the engine
+        reads the machine's planning; the app wires one that runs only in
+        the experimental mode."""
         super().__init__(machines, planning)
         self._uow = uow
+        self._recompute = recompute_schedule
 
     async def execute(
         self, actor: User, machine_id: int, cmd: SaveMachinePlanningCommand
@@ -86,4 +95,8 @@ class SetMachinePlanning(_MachinePlanningBase):
         current.changed_by_id = actor.id
         saved = await self._planning.save_machine(current)
         await self._uow.commit()
+        await recompute_schedule_after_commit(
+            self._recompute,
+            after="changing a machine's planning; the change itself is committed.",
+        )
         return machine_planning_result(saved)

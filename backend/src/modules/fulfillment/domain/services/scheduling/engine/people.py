@@ -48,13 +48,14 @@ from src.modules.fulfillment.domain.services.scheduling.engine.planning import M
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import StepTimes
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import place
+from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
 from src.shared_kernel.domain.services.clock import as_utc
 
-# The engine's own flags, beside the walk's conflicts. They stay in the
-# engine's record until the engine's dates reach the orders.
-CREW_OVERLOAD = "crew_overload"
-NO_CREW_HOURS = "no_crew_hours"
+# The engine's own flags, beside the walk's conflicts. They reach the board
+# once the engine dates the orders in the experimental mode.
+CREW_OVERLOAD = ScheduleConflictReason.CREW_OVERLOAD.value
+NO_CREW_HOURS = ScheduleConflictReason.NO_CREW_HOURS.value
 
 # A phase gives up after this many of its machine's working days in a row
 # without a minute of its people.

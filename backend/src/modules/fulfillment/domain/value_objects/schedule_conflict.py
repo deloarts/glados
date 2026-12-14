@@ -69,3 +69,10 @@ class ScheduleConflictReason(StrValueEnum):
     # predecessor on one machine, or waits on such a cycle. It stays undated
     # until someone reorders the queue, since every date would run away.
     CHAIN_CYCLE = "chain_cycle"
+    # Only the constructive engine sets the next two, when it dates with
+    # people. A pinned or frozen window keeps its place although its crew has
+    # fewer minutes left that day than its steps draw.
+    CREW_OVERLOAD = "crew_overload"
+    # A phase found no minute of its qualified people within the search
+    # window, so the order stays undated until a crew covers its method.
+    NO_CREW_HOURS = "no_crew_hours"

@@ -39,6 +39,10 @@ from src.modules.fulfillment.ports.outbound.repositories.person_planning_reposit
     IPersonPlanningRepository,
 )
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
+from src.modules.platform.application.services.schedule_recompute_port import (
+    recompute_schedule_after_commit,
+)
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -87,16 +91,27 @@ class GetPeople:
 
 
 class _PersonWrite:
+    """A write of a person's planning, absences or shift exceptions. The
+    engine reads them, so each write requests a recompute after its commit,
+    which `recompute_schedule` runs only in the experimental mode."""
+
     def __init__(
         self,
         crews: ICrewRepository,
         people: IPersonPlanningRepository,
         *,
         uow: IUnitOfWork,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
         self._crews = crews
         self._people = people
         self._uow = uow
+        self._recompute = recompute_schedule
+
+    async def _recompute_after(self, change: str) -> None:
+        await recompute_schedule_after_commit(
+            self._recompute, after=f"{change}; the change itself is committed."
+        )
 
     async def _crews_of(self, user_id: int) -> list[Crew]:
         crews = [c for c in await self._crews.get_all() if user_id in c.member_ids]
@@ -113,8 +128,9 @@ class UpdatePersonPlanning(_PersonWrite):
         shifts: IShiftRepository,
         *,
         uow: IUnitOfWork,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
-        super().__init__(crews, people, uow=uow)
+        super().__init__(crews, people, uow=uow, recompute_schedule=recompute_schedule)
         self._shifts = shifts
 
     async def execute(
@@ -146,6 +162,7 @@ class UpdatePersonPlanning(_PersonWrite):
         current.changed_by_id = actor.id
         saved = await self._people.save_person(current)
         await self._uow.commit()
+        await self._recompute_after("changing a person's planning")
         log.info(f"Updated the planning of user ID={user_id}.")
         [person] = [p for p in people_of(crews, [saved]) if p.user_id == user_id]
         return person
@@ -184,6 +201,7 @@ class SavePersonAbsence(_PersonWrite):
         absence.minutes = cmd.minutes
         saved = await self._people.save_absence(absence)
         await self._uow.commit()
+        await self._recompute_after("saving an absence")
         return absence_result(saved)
 
 
@@ -199,6 +217,7 @@ class DeletePersonAbsence(_PersonWrite):
         )
         await self._people.delete_absence(absence)
         await self._uow.commit()
+        await self._recompute_after("deleting an absence")
 
 
 class GetShiftExceptions:
@@ -224,8 +243,9 @@ class _ShiftExceptionWrite(_PersonWrite):
         calendars: IMachineCalendarRepository,
         *,
         uow: IUnitOfWork,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
-        super().__init__(crews, people, uow=uow)
+        super().__init__(crews, people, uow=uow, recompute_schedule=recompute_schedule)
         self._shifts = shifts
         self._calendars = calendars
 
@@ -275,6 +295,7 @@ class SavePersonShiftException(_ShiftExceptionWrite):
         exception.extra_minutes = cmd.extra_minutes
         saved = await self._people.save_shift_exception(exception)
         await self._uow.commit()
+        await self._recompute_after("saving a shift exception")
         return shift_exception_result(saved)
 
 
@@ -314,6 +335,7 @@ class SetPersonShiftWeek(_ShiftExceptionWrite):
             exception.shift_id = shift.id
             week[day] = await self._people.save_shift_exception(exception)
         await self._uow.commit()
+        await self._recompute_after("setting a shift on a week")
         log.info(f"Set shift ID={shift.id} on the week of {monday} for user ID={user_id}.")
         return [shift_exception_result(week[day]) for day in sorted(week)]
 
@@ -330,3 +352,4 @@ class DeletePersonShiftException(_PersonWrite):
         )
         await self._people.delete_shift_exception(exception)
         await self._uow.commit()
+        await self._recompute_after("deleting a shift exception")

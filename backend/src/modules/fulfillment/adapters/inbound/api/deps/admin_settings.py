@@ -90,5 +90,6 @@ def get_planning_settings_use_case(
 def get_update_planning_settings_use_case(
     repo: IFulfillmentSettingsRepository = Depends(get_fulfillment_settings_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> UpdatePlanningSettings:
-    return UpdatePlanningSettings(repo, uow=uow)
+    return UpdatePlanningSettings(repo, uow=uow, recompute_schedule=recompute)

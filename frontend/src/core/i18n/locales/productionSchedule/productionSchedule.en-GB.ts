@@ -7,6 +7,8 @@ export default {
   machinesSectionTitle: 'Machines',
   staleSince:
     'Changes since {time} are still being worked into the stored planned dates. This board is already up to date.',
+  engineFallback:
+    'The new engine could not date this board, so the current scheduler dated it. The stored planned dates may differ from what you see here.',
   poolsSectionTitle: 'Machine Pools',
   poolsEmpty: 'No machine pools to show for this range.',
   machineOrdersEmpty: 'No orders in this range.',

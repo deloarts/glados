@@ -140,6 +140,11 @@ class ScheduleBoardResponse(ResponseModel):
     stale_since: datetime | None = None
     # None while no crew exists.
     crew_load: CrewLoadResponse | None = None
+    # The scheduler that dated the board: the walk, or the engine in the
+    # experimental scheduler mode. engine_failed says that the engine could
+    # not date it and the walk dated it in its place.
+    dated_by: Literal["walk", "engine"] = "walk"
+    engine_failed: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

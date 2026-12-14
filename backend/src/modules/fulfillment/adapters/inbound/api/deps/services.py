@@ -23,6 +23,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.schedule_recompute_lo
     SqlAlchemyScheduleRecomputeLock,
 )
 from src.modules.fulfillment.ports.outbound.schedule_recompute_generation_port import (
+    IScheduleDaterRecord,
+)
+from src.modules.fulfillment.ports.outbound.schedule_recompute_generation_port import (
     IScheduleRecomputeGenerationCounter,
 )
 from src.modules.fulfillment.ports.outbound.schedule_recompute_lock_port import (
@@ -37,6 +40,19 @@ from src.modules.workspace.ports.outbound.project_work_port import IProjectWork
 def build_schedule_recompute_generation_counter() -> IScheduleRecomputeGenerationCounter:
     """The Redis generation counter the composition root binds to Platform's
     get_schedule_recompute_generation_counter."""
+    return RedisScheduleRecomputeGenerationCounter(get_async_redis_client())
+
+
+def dater_record_of(counter: object) -> IScheduleDaterRecord | None:
+    """The record of which scheduler dated the schedule, kept beside the
+    Redis generation counter. A counter a test put in its place keeps no
+    record, and the baseline then falls back to the scheduler mode."""
+    return counter if isinstance(counter, RedisScheduleRecomputeGenerationCounter) else None
+
+
+def build_schedule_dater_record() -> IScheduleDaterRecord:
+    """The Redis record of which scheduler dated the schedule, for the plan
+    baseline."""
     return RedisScheduleRecomputeGenerationCounter(get_async_redis_client())
 
 

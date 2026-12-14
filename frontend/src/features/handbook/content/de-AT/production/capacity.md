@@ -34,6 +34,8 @@ Ein Poolauftrag, der noch keine Maschine hat, zeigt im Auftragsdialog neben sein
 
 Nach einer Änderung, die Plantermine verschiebt, arbeitet Glados die neuen Termine im Hintergrund in jeden Auftrag ein. Bis das fertig ist, sagt ein Hinweis, dass Änderungen seit einer bestimmten Uhrzeit noch in die gespeicherten Plantermine eingearbeitet werden. Die Übersicht selbst ist schon aktuell. Der Hinweis verschwindet, sobald alle gespeicherten Termine nachgezogen sind.
 
+Wenn die neue Engine die Aufträge terminiert, kann ein zweiter Hinweis erscheinen: Die neue Engine konnte diese Übersicht nicht terminieren, deshalb hat der aktuelle Planer sie terminiert. Die Tabellen sind vollständig, aber die gespeicherten Plantermine können von dem abweichen, was du siehst, weil sie so bleiben, wie die Engine sie zuletzt terminiert hat. Kommt der Hinweis immer wieder, sag es der Person, die die Planungseinstellungen betreut.
+
 ## Warum ist ein Platz frei? {#free-slots}
 
 Ein freier Tag heißt nicht, wer zuerst kommt, mahlt zuerst. Die Warteschlange jeder Maschine wird in ihrer festen Reihenfolge geplant, und jeder Auftrag startet zum frühesten Zeitpunkt, den seine eigene Reihe erlaubt, ein späterer Auftrag springt also nie in eine Lücke, die ein früherer gelassen hat. Eine Lücke bleibt auch leer, wenn der nächste Auftrag auf seinen vorherigen Schritt, auf eine Lieferung plus die Reaktionszeit oder auf sein Rohmaterial wartet, oder wenn ein Auftrag im fixierten Zeitraum seinen Platz behält. Die Regeln stehen unter [Wann ein Auftrag starten kann](/handbook/production/auto-plan-timing).

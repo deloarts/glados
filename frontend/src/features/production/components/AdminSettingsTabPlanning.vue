@@ -13,7 +13,8 @@ import { HelpButton } from '@/shared/help'
 // nightly baseline records, how long recorded plans are kept, from when the
 // booking quality view counts bookings, and how the lot promise measures its
 // buffer and reports it in the morning digest, how learned estimates weigh
-// their samples, and whether the constructive engine runs beside the walk.
+// their samples, whether the constructive engine runs beside the walk, and
+// whether it draws people's minutes once it dates the orders.
 // The booking quality start is set once and only shown.
 const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
@@ -41,6 +42,7 @@ interface Form {
   learning_min_samples: number
   scheduler_mode: SchedulerMode
   engine_time_budget_seconds: number
+  plan_with_people: boolean
 }
 
 type LearningMode = 'off' | 'show_only'
@@ -62,6 +64,7 @@ const form = reactive<Form>({
   learning_min_samples: 3,
   scheduler_mode: 'current',
   engine_time_budget_seconds: 10,
+  plan_with_people: true,
 })
 
 const learningModeOptions = computed<{ label: string; value: LearningMode }[]>(() => [
@@ -107,6 +110,7 @@ watch(
     form.learning_min_samples = p.learning_min_samples
     form.scheduler_mode = p.scheduler_mode === 'shadow' ? 'shadow' : 'current'
     form.engine_time_budget_seconds = p.engine_time_budget_seconds
+    form.plan_with_people = p.plan_with_people
   },
   { immediate: true },
 )
@@ -347,6 +351,17 @@ defineExpose({ form })
           :max="120"
           suffix=" s"
           :use-grouping="false"
+        />
+      </div>
+      <div v-tooltip.top="writeBlocked" class="field-row">
+        <label :for="`${uid}-plan-with-people`">
+          {{ t('adminSettings.planning.planWithPeople') }}
+          <small class="hint">{{ t('adminSettings.planning.planWithPeopleHint') }}</small>
+        </label>
+        <ToggleSwitch
+          v-model="form.plan_with_people"
+          :input-id="`${uid}-plan-with-people`"
+          :disabled="!canWrite"
         />
       </div>
     </div>

@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-09T18:38:01.096Z
+ * Generated: 2026-12-11T10:02:34.741Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -13086,6 +13086,8 @@ export interface components {
             learning_revision_threshold: number;
             /** Plan Retention Days */
             plan_retention_days: number;
+            /** Plan With People */
+            plan_with_people: boolean;
             /** Promise Hysteresis Minutes */
             promise_hysteresis_minutes: number;
             /**
@@ -28564,6 +28566,17 @@ export interface components {
         /** ScheduleBoardResponse */
         ScheduleBoardResponse: {
             crew_load: components["schemas"]["CrewLoadResponse"] | null;
+            /**
+             * Dated By
+             * @default walk
+             * @enum {string}
+             */
+            dated_by: "walk" | "engine";
+            /**
+             * Engine Failed
+             * @default false
+             */
+            engine_failed: boolean;
             /** Machines */
             machines: components["schemas"]["ScheduleBoardMachineResponse"][];
             /** Pools */
@@ -28577,7 +28590,7 @@ export interface components {
          * ScheduleConflictReason
          * @enum {string}
          */
-        ScheduleConflictReason: "no_machine_assigned" | "capability_mismatch" | "uncategorized_step" | "position_not_fully_queued" | "waiting_on_predecessor" | "waiting_on_material" | "estimate_from_time_budget" | "missing_time_estimate" | "past_target_date" | "external_date_before_predecessor" | "machine_down" | "no_working_time" | "window_overlap" | "window_before_predecessor" | "chain_cycle";
+        ScheduleConflictReason: "no_machine_assigned" | "capability_mismatch" | "uncategorized_step" | "position_not_fully_queued" | "waiting_on_predecessor" | "waiting_on_material" | "estimate_from_time_budget" | "missing_time_estimate" | "past_target_date" | "external_date_before_predecessor" | "machine_down" | "no_working_time" | "window_overlap" | "window_before_predecessor" | "chain_cycle" | "crew_overload" | "no_crew_hours";
         /**
          * SchedulerMode
          * @description Which scheduler dates the orders, and which one dated a recorded plan.
@@ -31980,6 +31993,8 @@ export interface components {
             learning_revision_threshold?: number | null;
             /** Plan Retention Days */
             plan_retention_days?: number | null;
+            /** Plan With People */
+            plan_with_people?: boolean | null;
             /** Promise Hysteresis Minutes */
             promise_hysteresis_minutes?: number | null;
             /** Scheduler Mode */

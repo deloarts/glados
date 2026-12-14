@@ -10,10 +10,19 @@ The guard every write use case runs after its own commit,
 recompute_schedule_after_commit, and its ScheduleRecompute type live in
 schedule_recompute_port.py, since code below Planning & fulfillment runs
 it too.
+
+PeopleRecompute is the recompute the writers of what only the engine reads
+request: crews, shifts, the people's planning, absences and shift
+exceptions. The walk reads none of them, so they request a recompute only
+in the experimental scheduler mode.
 """
 
+from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.domain.value_objects.production_status import (
     TERMINAL_PRODUCTION_ORDER_STATUSES,
+)
+from src.modules.fulfillment.ports.outbound.fulfillment_settings_repository import (
+    IFulfillmentSettingsRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     IProductionLotRepository,
@@ -63,3 +72,21 @@ async def recompute_downstream_position_machines(
         recompute_schedule,
         after=f"a date change on position #{position_id}; the change itself is committed.",
     )
+
+
+class PeopleRecompute:
+    """Requests the global recompute after a write of what only the engine
+    reads, while the scheduler mode is experimental, and does nothing
+    otherwise (module docstring)."""
+
+    def __init__(
+        self, recompute: ScheduleRecompute, settings: IFulfillmentSettingsRepository
+    ) -> None:
+        self._recompute = recompute
+        self._settings = settings
+
+    async def execute_all(self) -> object:
+        planning = await self._settings.get_planning()
+        if planning.scheduler_mode != SchedulerMode.EXPERIMENTAL:
+            return None
+        return await self._recompute.execute_all()

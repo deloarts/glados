@@ -815,6 +815,9 @@ export default {
     engineTimeBudgetSeconds: 'Zeitbudget der Engine',
     engineTimeBudgetHint:
       'Wie lange ein Lauf der neuen Engine dauern darf. Ein längerer Lauf wird als fehlgeschlagen erfasst, und die aktuellen Termine bleiben.',
+    planWithPeople: 'Mit Personen planen',
+    planWithPeopleHint:
+      'Gilt, sobald die neue Engine die Aufträge terminiert: Dann verbraucht sie die Minuten der Teammitglieder, die Schicht haben, und ausgeschaltet terminiert sie nur nach den Maschinen. Der Schattenvergleich plant immer beides.',
   },
   retention: {
     logRetentionDays: 'Protokoll-Aufbewahrung (Tage)',

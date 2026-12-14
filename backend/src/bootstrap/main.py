@@ -10,6 +10,7 @@ claim. Stored files are only ever served through authenticated routes.
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from contextlib import suppress
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -105,6 +106,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
     SqlAlchemyProductionOrderRepository,
+)
+from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
+    EngineDatingFailedError,
 )
 from src.modules.fulfillment.domain.events.schedule_events import ScheduleRecomputeRequested
 from src.modules.operations.adapters.outbound.external.time_tracking_service.factory import (
@@ -437,17 +441,22 @@ async def _handle_schedule_event(event: DomainEvent, message_id: str) -> None:
     """Event bus handler ("schedule" group): walks the schedule a write
     requested on a fresh session, unless a walk already covered the
     request's generation. Other event types on the shared stream are
-    ignored."""
+    ignored. An engine that cannot date the schedule leaves it stale and
+    logged a warning already; raising it would only retry the same failure
+    while holding the recompute lock."""
     if not isinstance(event, ScheduleRecomputeRequested):
         return
     async with SessionLocal() as db:
-        await build_schedule_walk(db).walk_covering(event.generation)
+        with suppress(EngineDatingFailedError):
+            await build_schedule_walk(db).walk_covering(event.generation)
 
 
 async def _walk_schedule() -> None:
-    """The periodic tick's walk, coalesced with every other worker's."""
+    """The periodic tick's walk, coalesced with every other worker's. An
+    engine failure is logged by the walk and the schedule stays stale."""
     async with SessionLocal() as db:
-        await build_schedule_walk(db).execute_all()
+        with suppress(EngineDatingFailedError):
+            await build_schedule_walk(db).execute_all()
 
 
 async def _record_plan_baseline() -> None:

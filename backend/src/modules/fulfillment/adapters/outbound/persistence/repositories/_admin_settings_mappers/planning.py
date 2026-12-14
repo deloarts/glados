@@ -33,6 +33,7 @@ def to_entity(o: AdminPlanningSettingsOrmModel) -> AdminPlanningSettings:
         learning_min_samples=o.learning_min_samples,
         scheduler_mode=SchedulerMode(o.scheduler_mode),
         engine_time_budget_seconds=o.engine_time_budget_seconds,
+        plan_with_people=o.plan_with_people,
     )
 
 
@@ -53,4 +54,5 @@ def to_dict(s: AdminPlanningSettings) -> dict[str, Any]:
         "learning_min_samples": s.learning_min_samples,
         "scheduler_mode": s.scheduler_mode.value,
         "engine_time_budget_seconds": s.engine_time_budget_seconds,
+        "plan_with_people": s.plan_with_people,
     }

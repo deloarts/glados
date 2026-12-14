@@ -121,15 +121,16 @@ _seq = itertools.count(1)
 
 # Fixed round-trip budgets for the seeded schedule, the same for every
 # lot count. A per-lot lookup creeping back in makes the larger
-# parametrization exceed them.
+# parametrization exceed them. The board and the recompute each read the
+# planning settings once too, for the scheduler mode.
 _WALK_INPUT_STATEMENTS = 97
-_BOARD_STATEMENTS = 128
+_BOARD_STATEMENTS = 129
 # The recompute, and Auto-Plan through it, also reads the ids of the lots
 # with external work; their rows come with the walk's own batch reads.
-_RECOMPUTE_STATEMENTS = 123
+_RECOMPUTE_STATEMENTS = 124
 # Auto-Plan also reads the open orders before and after its walk, and the lots
 # of the orders the walk re-dated.
-_AUTO_PLAN_STATEMENTS = 346
+_AUTO_PLAN_STATEMENTS = 347
 
 
 @pytest.fixture(autouse=True)

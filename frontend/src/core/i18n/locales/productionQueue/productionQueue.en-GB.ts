@@ -139,6 +139,12 @@ export default {
     chain_cycle: 'Queued before its predecessor',
     chain_cycleTooltip:
       'A step of this lot waits for a step queued behind it on the same machine, so neither can be dated. Move the earlier step ahead of the later one in the queue.',
+    crew_overload: 'Crew overloaded',
+    crew_overloadTooltip:
+      'This order keeps its window, and the crew members on shift do not have the minutes it needs in that time.',
+    no_crew_hours: 'No crew hours',
+    no_crew_hoursTooltip:
+      'No crew member qualified for a step of this order has minutes on shift for a long stretch of working days, so the order has no dates. Check the shifts, absences and crews.',
   },
   operators: {
     label: 'Operator',

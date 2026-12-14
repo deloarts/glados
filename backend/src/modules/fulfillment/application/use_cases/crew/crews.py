@@ -23,6 +23,10 @@ from src.modules.fulfillment.ports.outbound.repositories.crew_repository import 
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
 from src.modules.platform.application.services.archive_restore import set_archived
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
+from src.modules.platform.application.services.schedule_recompute_port import (
+    recompute_schedule_after_commit,
+)
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import UserNotFoundError
 from src.modules.platform.infrastructure.logging.logger import log
@@ -79,12 +83,17 @@ class SaveCrew:
         inspection_methods: IInspectionMethodQueries,
         *,
         uow: IUnitOfWork,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
+        """`recompute_schedule` runs after the commit, since the engine
+        draws the crew's members; the app wires one that runs only in the
+        experimental mode."""
         self._crews = crews
         self._users = users
         self._fabrication = fabrication_methods
         self._inspection = inspection_methods
         self._uow = uow
+        self._recompute = recompute_schedule
 
     async def execute(self, actor: User, crew_id: int | None, cmd: SaveCrewCommand) -> CrewResult:
         members = await self._members(cmd)
@@ -120,6 +129,9 @@ class SaveCrew:
         crew.inspection_method_ids = sorted(set(cmd.inspection_method_ids))
         saved = await self._crews.save(crew)
         await self._uow.commit()
+        await recompute_schedule_after_commit(
+            self._recompute, after="saving a crew; the crew itself is committed."
+        )
         log.info(f"Saved crew {saved.name!r}, ID={saved.id}.")
         return crew_result(saved)
 
@@ -185,9 +197,16 @@ def _audited_of(cmd: SaveCrewCommand, members: list[CrewMember]) -> dict[str, ob
 
 
 class SetCrewArchived:
-    def __init__(self, crews: ICrewRepository, *, uow: IUnitOfWork) -> None:
+    def __init__(
+        self,
+        crews: ICrewRepository,
+        *,
+        uow: IUnitOfWork,
+        recompute_schedule: ScheduleRecompute | None = None,
+    ) -> None:
         self._crews = crews
         self._uow = uow
+        self._recompute = recompute_schedule
 
     async def execute(self, actor: User, crew_id: int, *, archived: bool) -> CrewResult:
         CrewRules.assert_can_manage(actor, "archive" if archived else "restore", "crews")
@@ -207,6 +226,9 @@ class SetCrewArchived:
             before_save=_before_save,
         )
         await self._uow.commit()
+        await recompute_schedule_after_commit(
+            self._recompute, after="archiving or restoring a crew; the change itself is committed."
+        )
         log.info(f"{'Archived' if archived else 'Restored'} crew ID={crew_id}.")
         return crew_result(saved)
 

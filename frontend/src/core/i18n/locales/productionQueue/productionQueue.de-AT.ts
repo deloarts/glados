@@ -144,6 +144,12 @@ export default {
     chain_cycle: 'Vor dem Vorgänger eingereiht',
     chain_cycleTooltip:
       'Ein Schritt dieses Loses wartet auf einen Schritt, der auf derselben Maschine dahinter eingereiht ist, deshalb kann keiner von beiden terminiert werden. Reih den früheren Schritt in der Warteschlange vor den späteren.',
+    crew_overload: 'Team überlastet',
+    crew_overloadTooltip:
+      'Dieser Auftrag behält sein Zeitfenster, und die Teammitglieder in Schicht haben in dieser Zeit nicht die Minuten, die er braucht.',
+    no_crew_hours: 'Keine Teamstunden',
+    no_crew_hoursTooltip:
+      'Kein für einen Schritt dieses Auftrags qualifiziertes Teammitglied hat über viele Arbeitstage Minuten in Schicht, deshalb hat der Auftrag keine Termine. Prüf die Schichten, Abwesenheiten und Teams.',
   },
   operators: {
     label: 'Bediener',
