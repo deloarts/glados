@@ -124,17 +124,20 @@ _seq = itertools.count(1)
 # Fixed round-trip budgets for the seeded schedule, the same for every
 # lot count. A per-lot lookup creeping back in makes the larger
 # parametrization exceed them. The board and the recompute each read the
-# planning settings once too, for the scheduler mode.
+# planning settings once too, for the engine's planning inputs.
 _WALK_INPUT_STATEMENTS = 97
 _BOARD_STATEMENTS = 129
-# The recompute, and Auto-Plan through it, also reads the ids of the lots
-# with external work; their rows come with the walk's own batch reads.
+# The recompute, and a confirmed Auto-Plan draft through it, also reads the
+# ids of the lots with external work; their rows come with the batch reads.
 _RECOMPUTE_STATEMENTS = 124
-# Auto-Plan also reads the open orders before and after its walk, the lots of
-# the orders the walk re-dated, and the planning settings, whose scheduler
-# mode decides whether the run ends in a draft. That read goes once the
-# scheduler mode does.
-_AUTO_PLAN_STATEMENTS = 348
+# An Auto-Plan run places the candidates and dates its draft in memory,
+# reading the inputs once for the placement and once for the dating, plus
+# the open orders before and after it and the lots of the orders it re-dated.
+# It writes nothing.
+_AUTO_PLAN_EXECUTE_STATEMENTS = 260
+# The confirm locks and reads the draft's queues again, writes the
+# placements in one batch and then runs the recompute.
+_AUTO_PLAN_CONFIRM_STATEMENTS = 170
 
 
 @pytest.fixture(autouse=True)
@@ -512,7 +515,7 @@ async def _seed_schedule(db, create_user, lot_count: int) -> User:
     user = await create_user(
         username=f"qc-owner-{next(_seq)}",
         email=f"qc-owner-{next(_seq)}@example.com",
-        permissions=["write:production_orders"],
+        permissions=["write:production_orders", "write:production_plan"],
     )
     project = await SqlAlchemyProjectRepository(db).save(
         Project(
@@ -588,10 +591,14 @@ async def _recompute_statements(db, query_counter) -> int:
     return len(statements)
 
 
-async def _auto_plan_statements(db, query_counter, actor: User) -> int:
-    with query_counter() as statements:
-        await _auto_plan(db).execute(actor, AutoPlanCommand(assign_machines=True))
-    return len(statements)
+async def _auto_plan_statements(db, query_counter, actor: User) -> tuple[int, int]:
+    """The round trips of an Auto-Plan run and of confirming its draft."""
+    auto_plan = _auto_plan(db)
+    with query_counter() as executed:
+        result = await auto_plan.execute(actor, AutoPlanCommand(assign_machines=True))
+    with query_counter() as confirmed:
+        await auto_plan.confirm(actor, result.draft.id)
+    return len(executed), len(confirmed)
 
 
 @pytest.mark.parametrize("lot_count", [2, 6])
@@ -613,15 +620,16 @@ async def test_recompute_query_count_does_not_grow_with_lots(
 async def test_auto_plan_query_count_does_not_grow_with_lots(
     db, create_user, query_counter, lot_count
 ) -> None:
-    """Auto-Plan loads every candidate machine's orders in one query, reuses
-    one prefetch for the context build and the due-date pass, writes its
-    placements in one batch and reads the moved orders back in one query,
-    so neither its reads nor its writes grow per lot."""
+    """Auto-Plan loads every candidate machine's orders in one query and
+    reuses one prefetch for the context build and the due-date pass, and
+    the confirm writes the draft's placements in one batch, so neither the
+    run nor the confirm grows per lot."""
     actor = await _seed_schedule(db, create_user, lot_count)
 
-    count = await _auto_plan_statements(db, query_counter, actor)
+    executed, confirmed = await _auto_plan_statements(db, query_counter, actor)
 
-    assert count == _AUTO_PLAN_STATEMENTS, count
+    assert executed == _AUTO_PLAN_EXECUTE_STATEMENTS, executed
+    assert confirmed == _AUTO_PLAN_CONFIRM_STATEMENTS, confirmed
 
 
 async def test_recompute_writes_forecast_positions_in_one_batch(

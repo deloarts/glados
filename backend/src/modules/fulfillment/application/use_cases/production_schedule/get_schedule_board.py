@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+from datetime import tzinfo
 
 from anyio import to_thread
 
@@ -229,7 +230,8 @@ class GetScheduleBoard:
         fails. The crew load's people are read with the board's other reads,
         before the dating ends their transaction."""
         now = now_utc()
-        today = now.astimezone(await tenant_zone(self._settings)).date()
+        zone = await tenant_zone(self._settings)
+        today = now.astimezone(zone).date()
         machines = await self._load_active_machines()
         crew_sources = (
             await self._crew_load.load([m.id for m in machines], date_from, date_to, today)
@@ -237,7 +239,7 @@ class GetScheduleBoard:
             else None
         )
         pools = await self._load_active_pools()
-        inputs = await self._build_inputs(settings, now, pools, [m.id for m in machines])
+        inputs = await self._build_inputs(settings, now, zone, pools, [m.id for m in machines])
         snapshot = await dating_snapshot(
             inputs,
             now,
@@ -292,6 +294,7 @@ class GetScheduleBoard:
         self,
         settings: AdminProductionSettings,
         now: datetime,
+        zone: tzinfo,
         pools: list[MachinePool],
         active_machine_ids: list[int],
     ) -> ScheduleWalkInputs:
@@ -310,7 +313,7 @@ class GetScheduleBoard:
             extra_machine_ids=active_machine_ids,
             downtime_repo=self._downtimes,
             now=now,
-            zone=await tenant_zone(self._settings),
+            zone=zone,
         )
 
     def _build_machine_results(
