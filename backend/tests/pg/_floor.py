@@ -22,6 +22,9 @@ from src.modules.catalogue.adapters.outbound.persistence.models.admin_settings_m
     AdminOrderSettingsOrmModel,
 )
 from src.modules.catalogue.domain.value_objects.bought_item_status import BoughtItemDemandStatus
+from src.modules.fulfillment.adapters.outbound.persistence.models.admin_settings_model.planning import (
+    AdminPlanningSettingsOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.bought_item_repository.demand_item import (
     SqlAlchemyBoughtItemDemandItemRepository,
 )
@@ -213,6 +216,10 @@ async def seed(db: AsyncSession) -> Floor:
     # A delivery reads the delivery tolerances from the order settings.
     if await db.get(AdminOrderSettingsOrmModel, 1) is None:
         db.add(AdminOrderSettingsOrmModel(id=1))
+    # A schedule recompute reads the planning settings; every column has a
+    # server default.
+    if await db.get(AdminPlanningSettingsOrmModel, 1) is None:
+        db.add(AdminPlanningSettingsOrmModel(id=1))
     if await db.get(AdminGeneralSettingsOrmModel, 1) is None:
         db.add(
             AdminGeneralSettingsOrmModel(
