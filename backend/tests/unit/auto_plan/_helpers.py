@@ -6,6 +6,7 @@ and the build_auto_plan() rig builder shared by the auto_plan test modules.
 from datetime import date
 from datetime import datetime
 
+from src.modules.fulfillment.application.services.promise_service import IPromisePreview
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan import AutoPlan
 from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
@@ -24,8 +25,10 @@ from src.modules.fulfillment.domain.entities.production_order import ProductionO
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
+from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
+from src.modules.fulfillment.ports.outbound.auto_plan_draft_port import IAutoPlanDraftStore
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.value_objects.date_format import DateFormat
 from src.modules.platform.domain.value_objects.language import Language
@@ -42,6 +45,8 @@ from tests.unit.auto_plan.fakes import FakeOrderItemRepo
 from tests.unit.auto_plan.fakes import FakeOrderRepo
 from tests.unit.auto_plan.fakes import FakePoolRepo
 from tests.unit.auto_plan.fakes import FakeSettingsRepo
+from tests.unit.auto_plan.fakes import MemoryDraftStore
+from tests.unit.auto_plan.fakes import NoPromiseChanges
 from tests.unit.fakes import FakeUnitOfWork
 
 SYSTEM_ACTOR = User(
@@ -231,6 +236,10 @@ def build_auto_plan(
     pools: list[MachinePool] | None = None,
     response_time_days: int = 0,
     order_items: list[OrderItem] | None = None,
+    *,
+    scheduler_mode: SchedulerMode = SchedulerMode.CURRENT,
+    draft_store: IAutoPlanDraftStore | None = None,
+    promise_preview: IPromisePreview | None = None,
 ) -> tuple[AutoPlan, FakeOrderRepo]:
     order_repo = FakeOrderRepo(orders)
     repos = SchedulingRepos(
@@ -256,7 +265,8 @@ def build_auto_plan(
             default_external_lead_days=3,
             response_time_days=response_time_days,
             require_qa=False,
-        )
+        ),
+        scheduler_mode=scheduler_mode,
     )
     uow = FakeUnitOfWork()
     recompute = RecomputeMachineSchedule(
@@ -275,5 +285,7 @@ def build_auto_plan(
         recompute,
         pool_repo,
         uow=uow,  # type: ignore[arg-type]
+        draft_store=draft_store or MemoryDraftStore(),
+        promise_preview=promise_preview or NoPromiseChanges(),
     )
     return auto_plan, order_repo

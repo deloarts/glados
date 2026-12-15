@@ -116,6 +116,8 @@ from src.modules.workspace.adapters.outbound.persistence.repositories.project_re
 )
 from src.modules.workspace.domain.entities.project import Project
 from tests.integration._demand_facts import give_demand_facts
+from tests.unit.auto_plan.fakes import MemoryDraftStore
+from tests.unit.auto_plan.fakes import NoPromiseChanges
 
 _seq = itertools.count(1)
 
@@ -128,9 +130,11 @@ _BOARD_STATEMENTS = 129
 # The recompute, and Auto-Plan through it, also reads the ids of the lots
 # with external work; their rows come with the walk's own batch reads.
 _RECOMPUTE_STATEMENTS = 124
-# Auto-Plan also reads the open orders before and after its walk, and the lots
-# of the orders the walk re-dated.
-_AUTO_PLAN_STATEMENTS = 347
+# Auto-Plan also reads the open orders before and after its walk, the lots of
+# the orders the walk re-dated, and the planning settings, whose scheduler
+# mode decides whether the run ends in a draft. That read goes once the
+# scheduler mode does.
+_AUTO_PLAN_STATEMENTS = 348
 
 
 @pytest.fixture(autouse=True)
@@ -183,6 +187,8 @@ def _auto_plan(db) -> AutoPlan:
         pool_repo=SqlAlchemyMachinePoolRepository(db),
         downtime_repo=SqlAlchemyMachineDowntimeRepository(db),
         uow=SqlAlchemyUnitOfWork(db),
+        draft_store=MemoryDraftStore(),
+        promise_preview=NoPromiseChanges(),
     )
 
 

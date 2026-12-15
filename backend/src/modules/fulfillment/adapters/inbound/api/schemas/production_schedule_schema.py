@@ -18,6 +18,7 @@ from src.modules.fulfillment.domain.services.scheduling.placement_reason import 
 from src.modules.fulfillment.domain.value_objects.auto_plan_algorithm import AutoPlanAlgorithm
 from src.modules.fulfillment.domain.value_objects.auto_plan_skip_reason import AutoPlanSkipReason
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
+from src.modules.fulfillment.domain.value_objects.promise_status import PromiseStatus
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 from src.modules.platform.adapters.inbound.api.schemas.base import ResponseModel
 from src.modules.platform.domain.exceptions import InvalidInputError
@@ -241,6 +242,35 @@ class RedatedOrderResponse(ResponseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PromiseChangeResponse(ResponseModel):
+    """How a lot's or a project's promise would change if the draft were
+    written. `turns` marks a status that changes; a change of the forecast
+    finish alone keeps it false."""
+
+    id: int
+    number: str
+    target_date: date | None
+    before_status: PromiseStatus | None
+    after_status: PromiseStatus
+    before_finish: datetime | None
+    after_finish: datetime | None
+    turns: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AutoPlanDraftResponse(ResponseModel):
+    """A draft waiting for its review; nothing of it is written until it
+    is confirmed."""
+
+    id: str
+    expires_at: datetime
+    lots: list[PromiseChangeResponse]
+    projects: list[PromiseChangeResponse]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class AutoPlanResponse(ResponseModel):
     proposals: list[AutoPlanOrderDiffResponse] = Field(default_factory=list)
     skipped_pinned_or_in_progress: int = 0
@@ -249,6 +279,18 @@ class AutoPlanResponse(ResponseModel):
     redated: list[RedatedOrderResponse] = Field(default_factory=list)
     kept_day: int = 0
     walk_failed: bool = False
+    # Set in the experimental scheduler mode, where a run ends in a draft.
+    draft: AutoPlanDraftResponse | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AutoPlanConfirmResponse(ResponseModel):
+    """A confirmed draft: how many placements it wrote, and whether the
+    schedule could be dated after them."""
+
+    written: int
+    walk_failed: bool
 
     model_config = ConfigDict(from_attributes=True)
 

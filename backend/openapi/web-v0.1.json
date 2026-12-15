@@ -3939,6 +3939,61 @@
         "title": "AutoAssignLotGroupResponse",
         "type": "object"
       },
+      "AutoPlanConfirmResponse": {
+        "description": "A confirmed draft: how many placements it wrote, and whether the\nschedule could be dated after them.",
+        "properties": {
+          "walk_failed": {
+            "title": "Walk Failed",
+            "type": "boolean"
+          },
+          "written": {
+            "title": "Written",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "written",
+          "walk_failed"
+        ],
+        "title": "AutoPlanConfirmResponse",
+        "type": "object"
+      },
+      "AutoPlanDraftResponse": {
+        "description": "A draft waiting for its review; nothing of it is written until it\nis confirmed.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lots": {
+            "items": {
+              "$ref": "#/components/schemas/PromiseChangeResponse"
+            },
+            "title": "Lots",
+            "type": "array"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/PromiseChangeResponse"
+            },
+            "title": "Projects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "expires_at",
+          "lots",
+          "projects"
+        ],
+        "title": "AutoPlanDraftResponse",
+        "type": "object"
+      },
       "AutoPlanOrderDiffResponse": {
         "properties": {
           "after_machine_id": {
@@ -4166,6 +4221,16 @@
       },
       "AutoPlanResponse": {
         "properties": {
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutoPlanDraftResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "kept_day": {
             "default": 0,
             "title": "Kept Day",
@@ -4215,7 +4280,8 @@
           "skipped",
           "redated",
           "kept_day",
-          "walk_failed"
+          "walk_failed",
+          "draft"
         ],
         "title": "AutoPlanResponse",
         "type": "object"
@@ -46960,6 +47026,84 @@
           "projects"
         ],
         "title": "ProjectsWidgetData",
+        "type": "object"
+      },
+      "PromiseChangeResponse": {
+        "description": "How a lot's or a project's promise would change if the draft were\nwritten. `turns` marks a status that changes; a change of the forecast\nfinish alone keeps it false.",
+        "properties": {
+          "after_finish": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Finish"
+          },
+          "after_status": {
+            "$ref": "#/components/schemas/PromiseStatus"
+          },
+          "before_finish": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Finish"
+          },
+          "before_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromiseStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "target_date",
+          "before_status",
+          "after_status",
+          "before_finish",
+          "after_finish",
+          "turns"
+        ],
+        "title": "PromiseChangeResponse",
         "type": "object"
       },
       "PromiseReason": {
@@ -103173,7 +103317,7 @@
     },
     "/api/v1/web/production-schedule/auto-plan": {
       "post": {
-        "description": "Proposes (and applies) a priority/EDD-driven placement for every\neligible unpinned QUEUED order; pinned/IN_PROGRESS orders are never\ntouched. Returns a before/after diff.",
+        "description": "Proposes (and applies) a priority/EDD-driven placement for every\neligible unpinned QUEUED order; pinned/IN_PROGRESS orders are never\ntouched. Returns a before/after diff. In the experimental scheduler mode\na run ends in a draft to review, which only the stream keeps, so this\nroute refuses there.",
         "operationId": "auto_plan_api_v1_web_production_schedule_auto_plan_post",
         "requestBody": {
           "content": {
@@ -103213,6 +103357,95 @@
           }
         ],
         "summary": "Auto Plan",
+        "tags": [
+          "web/production-schedule"
+        ]
+      }
+    },
+    "/api/v1/web/production-schedule/auto-plan/drafts/{draft_id}": {
+      "delete": {
+        "description": "Drops the caller's Auto-Plan draft; one that is gone already is fine.",
+        "operationId": "discard_auto_plan_draft_api_v1_web_production_schedule_auto_plan_drafts__draft_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Discard Auto Plan Draft",
+        "tags": [
+          "web/production-schedule"
+        ]
+      }
+    },
+    "/api/v1/web/production-schedule/auto-plan/drafts/{draft_id}/confirm": {
+      "post": {
+        "description": "Writes the caller's Auto-Plan draft and dates the schedule. When a\nqueue of the draft changed meanwhile nothing is written and the answer\nis 409 `AutoPlanDraftStaleError`.",
+        "operationId": "confirm_auto_plan_draft_api_v1_web_production_schedule_auto_plan_drafts__draft_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoPlanConfirmResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Confirm Auto Plan Draft",
         "tags": [
           "web/production-schedule"
         ]

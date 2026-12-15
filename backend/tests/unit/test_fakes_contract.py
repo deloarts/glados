@@ -70,6 +70,8 @@ from src.modules.external_data.ports.outbound.repositories.pdm_file_snapshot_rep
 )
 from src.modules.external_data.ports.outbound.stock_service_port import IStockService
 from src.modules.fulfillment.application.services.lifecycle_lock_plan import LockPlan
+from src.modules.fulfillment.application.services.promise_service import IPromisePreview
+from src.modules.fulfillment.ports.outbound.auto_plan_draft_port import IAutoPlanDraftStore
 from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repository import (
     IBoughtItemAllocationRepository,
 )
@@ -215,6 +217,8 @@ CONTRACTS: list[Contract] = [
     _contract(auto_plan_fakes.ClampingFakePoolRepo, IMachinePoolRepository, partial=True),
     _contract(auto_plan_fakes.FakeCalendarRepo, IMachineCalendarRepository, partial=True),
     _contract(auto_plan_fakes.FakeSettingsRepo, IAdminSettingsRepository, partial=True),
+    _contract(auto_plan_fakes.MemoryDraftStore, IAutoPlanDraftStore),
+    _contract(auto_plan_fakes.NoPromiseChanges, IPromisePreview),
     # tests/unit/ingest_pdm_file/fakes.py
     _contract(ingest_fakes.FakeMadeItemRepository, IMadeItemRepository, partial=True),
     _contract(ingest_fakes.FakeBoughtItemRepository, IBoughtItemRepository, partial=True),

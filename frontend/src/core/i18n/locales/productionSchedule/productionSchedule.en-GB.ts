@@ -270,5 +270,27 @@ export default {
       blocked: 'A new run can only be started once this one has finished.',
       finished: 'The run started by {user} has finished.',
     },
+    review: {
+      note: 'This run ends in a draft. Nothing is written until you confirm it after the review.',
+      badge: 'Experimental',
+      badgeTooltip: 'The experimental scheduler places and dates this run.',
+      intro: 'Review the draft. Nothing is written yet.',
+      expires: 'The draft expires at {time}.',
+      changed:
+        'A queue changed in the meantime, so nothing was written and Auto-Plan planned again. Review the new draft.',
+      confirmed: 'Draft written. | Draft written: 1 placement. | Draft written: {count} placements.',
+      confirm: 'Confirm Draft',
+      discard: 'Discard Draft',
+      promises: {
+        title: 'Promises',
+        none: 'The draft changes no promise.',
+        lots: 'Lots',
+        projects: 'Projects',
+        target: 'Target date',
+        before: 'Now',
+        after: 'With the draft',
+        turns: 'Turns',
+      },
+    },
   },
 }

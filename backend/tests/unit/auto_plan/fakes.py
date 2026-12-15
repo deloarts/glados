@@ -6,6 +6,8 @@ from datetime import UTC
 from datetime import datetime
 from types import SimpleNamespace
 
+from src.modules.fulfillment.application.services.promise_service import PromisePreview
+from src.modules.fulfillment.application.services.promise_service import WalkOutcome
 from src.modules.fulfillment.domain.entities.admin_settings.planning import AdminPlanningSettings
 from src.modules.fulfillment.domain.entities.admin_settings.production import (
     AdminProductionSettings,
@@ -16,6 +18,7 @@ from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.services.scheduling import ExternalForecast
+from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     ProductionOrderPlanningFields,
@@ -331,10 +334,14 @@ class FakeSettingsRepo:
     them."""
 
     def __init__(
-        self, settings: AdminProductionSettings, default_timezone: str = TENANT_TIMEZONE
+        self,
+        settings: AdminProductionSettings,
+        default_timezone: str = TENANT_TIMEZONE,
+        scheduler_mode: SchedulerMode = SchedulerMode.CURRENT,
     ) -> None:
         self.settings = settings
         self.general = SimpleNamespace(default_timezone=default_timezone)
+        self.scheduler_mode = scheduler_mode
 
     async def get_production(self) -> AdminProductionSettings:
         return self.settings
@@ -343,10 +350,37 @@ class FakeSettingsRepo:
         return self.general
 
     async def get_planning(self) -> AdminPlanningSettings:
-        # The defaults: the current scheduler mode, so the walk dates.
+        # The defaults, in the current scheduler mode unless given, so the
+        # walk dates.
         return AdminPlanningSettings(
             id=1,
             commit_horizon_working_days=5,
             plan_retention_days=400,
             booking_quality_since=datetime(2026, 1, 1, tzinfo=UTC),
+            scheduler_mode=self.scheduler_mode,
         )
+
+
+class MemoryDraftStore:
+    """Auto-Plan drafts per user in memory, with the expiry they were saved with."""
+
+    def __init__(self) -> None:
+        self.drafts: dict[int, str] = {}
+        self.ttls: dict[int, int] = {}
+
+    async def save(self, user_id: int, payload: str, ttl_seconds: int) -> None:
+        self.drafts[user_id] = payload
+        self.ttls[user_id] = ttl_seconds
+
+    async def load(self, user_id: int) -> str | None:
+        return self.drafts.get(user_id)
+
+    async def delete(self, user_id: int) -> None:
+        self.drafts.pop(user_id, None)
+
+
+class NoPromiseChanges:
+    """A promise preview in which no promise changes."""
+
+    async def preview(self, outcome: WalkOutcome) -> PromisePreview:
+        return PromisePreview(lots=[], projects=[])

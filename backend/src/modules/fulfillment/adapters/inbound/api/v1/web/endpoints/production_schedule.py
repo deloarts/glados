@@ -26,6 +26,9 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_shadow_comparison_use_case,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
+    AutoPlanConfirmResponse,
+)
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
     AutoPlanRequest,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
@@ -47,6 +50,7 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.shadow_comparison_sche
     ShadowComparisonResponse,
 )
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanCommand
+from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanConfirmResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgress
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import ScheduleBoardResult
@@ -114,9 +118,11 @@ async def auto_plan(
 ) -> AutoPlanResult:
     """Proposes (and applies) a priority/EDD-driven placement for every
     eligible unpinned QUEUED order; pinned/IN_PROGRESS orders are never
-    touched. Returns a before/after diff."""
+    touched. Returns a before/after diff. In the experimental scheduler mode
+    a run ends in a draft to review, which only the stream keeps, so this
+    route refuses there."""
     cmd = AutoPlanCommand(**body.model_dump())
-    result = await use_case.execute(actor=actor, cmd=cmd)
+    result = await use_case.execute(actor=actor, cmd=cmd, may_draft=False)
     await _shadow_after_auto_plan(shadow)
     return result
 
@@ -203,6 +209,28 @@ async def auto_plan_stream(
     # Only once the run is actually underway.
     await _publish_run_signal(actor.id)
     return response
+
+
+@router.post("/auto-plan/drafts/{draft_id}/confirm", response_model=AutoPlanConfirmResponse)
+async def confirm_auto_plan_draft(
+    draft_id: str,
+    actor: User = Depends(get_current_active_user),
+    use_case: AutoPlan = Depends(get_auto_plan_use_case),
+) -> AutoPlanConfirmResult:
+    """Writes the caller's Auto-Plan draft and dates the schedule. When a
+    queue of the draft changed meanwhile nothing is written and the answer
+    is 409 `AutoPlanDraftStaleError`."""
+    return await use_case.confirm(actor, draft_id)
+
+
+@router.delete("/auto-plan/drafts/{draft_id}", status_code=204)
+async def discard_auto_plan_draft(
+    draft_id: str,
+    actor: User = Depends(get_current_active_user),
+    use_case: AutoPlan = Depends(get_auto_plan_use_case),
+) -> None:
+    """Drops the caller's Auto-Plan draft; one that is gone already is fine."""
+    await use_case.discard(actor, draft_id)
 
 
 @router.get("/auto-plan/status", response_model=AutoPlanRunStatusResponse)

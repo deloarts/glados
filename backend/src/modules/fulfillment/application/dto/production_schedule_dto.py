@@ -232,6 +232,31 @@ class RedatedOrder(BaseModel):
     reason: RedatedOrderReason | None = None
 
 
+class PromiseChangeDto(BaseModel):
+    """How a lot's or a project's promise would change if a draft were
+    written: its stored status and forecast finish against the draft's."""
+
+    id: int
+    number: str
+    target_date: date | None
+    before_status: str | None
+    after_status: str
+    before_finish: datetime | None
+    after_finish: datetime | None
+    turns: bool
+
+
+class AutoPlanDraftDto(BaseModel):
+    """A draft that waits for its review: nothing of it is written until a
+    planner confirms it. The lots and projects are the ones whose promise
+    it would change."""
+
+    id: str
+    expires_at: datetime
+    lots: list[PromiseChangeDto] = Field(default_factory=list)
+    projects: list[PromiseChangeDto] = Field(default_factory=list)
+
+
 class AutoPlanResult(BaseModel):
     proposals: list[AutoPlanOrderDiff] = Field(default_factory=list)
     skipped_pinned_or_in_progress: int = 0
@@ -243,6 +268,17 @@ class AutoPlanResult(BaseModel):
     kept_day: int = 0
     # The walk after the run failed, so the dates were not refreshed.
     walk_failed: bool = False
+    # In the experimental scheduler mode the run ends in a draft, dated by
+    # the engine and written only once a planner confirms it.
+    draft: AutoPlanDraftDto | None = None
+
+
+class AutoPlanConfirmResult(BaseModel):
+    """A confirmed draft: the placements written, and whether the walk
+    after them failed, so the dates were not refreshed."""
+
+    written: int
+    walk_failed: bool
 
 
 # ══════════════════════════════════════════════════════════════════════

@@ -57,6 +57,7 @@ function makeResponse(overrides: Partial<AutoPlanResponse> = {}): AutoPlanRespon
     redated: [],
     kept_day: 0,
     walk_failed: false,
+    draft: null,
     ...overrides,
   }
 }

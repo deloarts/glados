@@ -479,6 +479,15 @@ class ProductionOrderRules:
         )
 
     @staticmethod
+    def assert_can_confirm_plan(actor: User) -> None:
+        """Confirming an Auto-Plan draft writes the plan the floor works
+        from, so it needs the planning permission besides the assignment."""
+        ProductionOrderRules.assert_can_assign(actor)
+        assert_has_permission(
+            actor, Permission.WRITE_PRODUCTION_PLAN, "confirm", "production plans"
+        )
+
+    @staticmethod
     def assert_can_update(actor: User, order: ProductionOrder) -> None:
         assert_has_permission(
             actor, Permission.WRITE_PRODUCTION_ORDERS, "update", "production orders"

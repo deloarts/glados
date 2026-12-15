@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-11T10:02:34.741Z
+ * Generated: 2026-12-15T07:36:57.700Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -8984,9 +8984,53 @@ export interface paths {
          * Auto Plan
          * @description Proposes (and applies) a priority/EDD-driven placement for every
          *     eligible unpinned QUEUED order; pinned/IN_PROGRESS orders are never
-         *     touched. Returns a before/after diff.
+         *     touched. Returns a before/after diff. In the experimental scheduler mode
+         *     a run ends in a draft to review, which only the stream keeps, so this
+         *     route refuses there.
          */
         post: operations["auto_plan_api_v1_web_production_schedule_auto_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-schedule/auto-plan/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard Auto Plan Draft
+         * @description Drops the caller's Auto-Plan draft; one that is gone already is fine.
+         */
+        delete: operations["discard_auto_plan_draft_api_v1_web_production_schedule_auto_plan_drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-schedule/auto-plan/drafts/{draft_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Auto Plan Draft
+         * @description Writes the caller's Auto-Plan draft and dates the schedule. When a
+         *     queue of the draft changed meanwhile nothing is written and the answer
+         *     is 409 `AutoPlanDraftStaleError`.
+         */
+        post: operations["confirm_auto_plan_draft_api_v1_web_production_schedule_auto_plan_drafts__draft_id__confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13855,6 +13899,35 @@ export interface components {
             /** Required Delivery Date */
             required_delivery_date: string | null;
         };
+        /**
+         * AutoPlanConfirmResponse
+         * @description A confirmed draft: how many placements it wrote, and whether the
+         *     schedule could be dated after them.
+         */
+        AutoPlanConfirmResponse: {
+            /** Walk Failed */
+            walk_failed: boolean;
+            /** Written */
+            written: number;
+        };
+        /**
+         * AutoPlanDraftResponse
+         * @description A draft waiting for its review; nothing of it is written until it
+         *     is confirmed.
+         */
+        AutoPlanDraftResponse: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: string;
+            /** Lots */
+            lots: components["schemas"]["PromiseChangeResponse"][];
+            /** Projects */
+            projects: components["schemas"]["PromiseChangeResponse"][];
+        };
         /** AutoPlanOrderDiffResponse */
         AutoPlanOrderDiffResponse: {
             /** After Machine Id */
@@ -13927,6 +14000,7 @@ export interface components {
         };
         /** AutoPlanResponse */
         AutoPlanResponse: {
+            draft: components["schemas"]["AutoPlanDraftResponse"] | null;
             /**
              * Kept Day
              * @default 0
@@ -27336,6 +27410,28 @@ export interface components {
              * @enum {string}
              */
             type: "projects";
+        };
+        /**
+         * PromiseChangeResponse
+         * @description How a lot's or a project's promise would change if the draft were
+         *     written. `turns` marks a status that changes; a change of the forecast
+         *     finish alone keeps it false.
+         */
+        PromiseChangeResponse: {
+            /** After Finish */
+            after_finish: string | null;
+            after_status: components["schemas"]["PromiseStatus"];
+            /** Before Finish */
+            before_finish: string | null;
+            before_status: components["schemas"]["PromiseStatus"] | null;
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** Target Date */
+            target_date: string | null;
+            /** Turns */
+            turns: boolean;
         };
         /**
          * PromiseReason
@@ -51769,6 +51865,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutoPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_auto_plan_draft_api_v1_web_production_schedule_auto_plan_drafts__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_auto_plan_draft_api_v1_web_production_schedule_auto_plan_drafts__draft_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoPlanConfirmResponse"];
                 };
             };
             /** @description Validation Error */

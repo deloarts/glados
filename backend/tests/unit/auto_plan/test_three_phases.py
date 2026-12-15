@@ -204,7 +204,7 @@ async def test_a_lost_race_while_writing_is_written_once_more(monkeypatch) -> No
     auto_plan, repo = _two_machines_one_order_each()
     auto_plan._retryable = lost_race
     monkeypatch.setattr(
-        "src.modules.fulfillment.application.use_cases.production_schedule.auto_plan._RETRY_DELAY_SECONDS",
+        "src.modules.fulfillment.application.services.queue_plan_writer.RETRY_DELAY_SECONDS",
         (0, 0),
     )
     lock_for_update = repo.lock_for_update
@@ -254,7 +254,7 @@ async def test_a_second_lost_race_is_raised(monkeypatch) -> None:
     auto_plan, repo = _two_machines_one_order_each()
     auto_plan._retryable = lost_race
     monkeypatch.setattr(
-        "src.modules.fulfillment.application.use_cases.production_schedule.auto_plan._RETRY_DELAY_SECONDS",
+        "src.modules.fulfillment.application.services.queue_plan_writer.RETRY_DELAY_SECONDS",
         (0, 0),
     )
     calls = SimpleNamespace(count=0)
