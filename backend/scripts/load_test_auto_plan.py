@@ -48,6 +48,8 @@ from typing import Any
 
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanCommand
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanResult
+from src.modules.fulfillment.application.services.promise_service import PromisePreview
+from src.modules.fulfillment.application.services.promise_service import WalkOutcome
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan import AutoPlan
 from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
@@ -361,6 +363,25 @@ class FakeUnitOfWork:
         _count("uow.rollback")
 
 
+class FakeDraftStore:
+    """Never used: the load test runs in the current scheduler mode, which
+    writes at once instead of keeping a draft."""
+
+    async def save(self, user_id: int, payload: str, ttl_seconds: int) -> None:
+        raise AssertionError("the load test keeps no draft")
+
+    async def load(self, user_id: int) -> str | None:
+        return None
+
+    async def delete(self, user_id: int) -> None:
+        return None
+
+
+class FakePromisePreview:
+    async def preview(self, outcome: WalkOutcome) -> PromisePreview:
+        return PromisePreview(lots=[], projects=[])
+
+
 # ══════════════════════════════════════════════════════════════════════
 # Synthetic data generation
 # ══════════════════════════════════════════════════════════════════════
@@ -567,6 +588,8 @@ def build_auto_plan(
         recompute,
         pool_repo,  # type: ignore[arg-type]
         uow=uow,
+        draft_store=FakeDraftStore(),
+        promise_preview=FakePromisePreview(),
     )
 
 

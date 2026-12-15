@@ -276,5 +276,28 @@ export default {
       blocked: 'Ein neuer Lauf kann erst gestartet werden, wenn dieser abgeschlossen ist.',
       finished: 'Der von {user} gestartete Lauf ist abgeschlossen.',
     },
+    review: {
+      note: 'Dieser Lauf endet in einem Entwurf. Gespeichert wird erst, wenn du ihn nach der Prüfung bestätigst.',
+      badge: 'Experimentell',
+      badgeTooltip: 'Der experimentelle Planer plant und terminiert diesen Lauf.',
+      intro: 'Prüfe den Entwurf. Noch ist nichts gespeichert.',
+      expires: 'Der Entwurf verfällt um {time}.',
+      changed:
+        'Eine Warteschlange hat sich inzwischen geändert, deshalb wurde nichts gespeichert und Auto-Plan hat neu geplant. Prüfe den neuen Entwurf.',
+      confirmed:
+        'Entwurf gespeichert. | Entwurf gespeichert: 1 Platzierung. | Entwurf gespeichert: {count} Platzierungen.',
+      confirm: 'Entwurf bestätigen',
+      discard: 'Entwurf verwerfen',
+      promises: {
+        title: 'Terminzusagen',
+        none: 'Der Entwurf ändert keine Terminzusage.',
+        lots: 'Lose',
+        projects: 'Projekte',
+        target: 'Zieltermin',
+        before: 'Jetzt',
+        after: 'Mit dem Entwurf',
+        turns: 'Kippt',
+      },
+    },
   },
 }

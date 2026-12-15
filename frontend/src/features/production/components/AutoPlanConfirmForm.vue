@@ -23,6 +23,9 @@ const props = defineProps<{
   errorMessage: string | null
   warnMessage: string | null
   infoMessage: string | null
+  // The run ends in a draft to review and places by one fixed order, so
+  // there is no algorithm to pick.
+  reviewsDraft?: boolean
 }>()
 
 const planningLevel = defineModel<AutoPlanPlanningLevel>('planningLevel', { required: true })
@@ -76,6 +79,9 @@ const contextMenuItems = computed<MenuItem[]>(() => {
 <template>
   <div class="autoplan-confirm">
     <p>{{ t('productionSchedule.autoPlan.description') }}</p>
+    <Message v-if="reviewsDraft" severity="info" data-testid="autoplan-review-note">
+      {{ t('productionSchedule.autoPlan.review.note') }}
+    </Message>
 
     <div class="algorithm-select">
       <div class="algorithm-select-row">
@@ -92,7 +98,7 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             :allow-empty="false"
           />
         </div>
-        <div class="algorithm-field">
+        <div v-if="!reviewsDraft" class="algorithm-field">
           <label id="autoplan-algorithm-label" for="autoplan-algorithm">{{ t('productionSchedule.autoPlan.algorithm') }}</label>
           <Select
             id="autoplan-algorithm"

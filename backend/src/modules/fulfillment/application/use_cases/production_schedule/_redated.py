@@ -27,6 +27,9 @@ from src.modules.fulfillment.domain.services.production_order_rules import posit
 from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling.placement_reason import PlacementReason
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
+from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
+    IProductionLotRepository,
+)
 from src.shared_kernel.domain.services.clock import as_utc
 
 Window = tuple[datetime | None, datetime | None]
@@ -188,3 +191,24 @@ def redated_orders(
         )
     )
     return rows, kept
+
+
+async def redated_with_lots(
+    before: dict[int, Window],
+    after_orders: Iterable[ProductionOrder],
+    placed_ids: set[int],
+    walk: ScheduleWalkResult,
+    lot_repo: IProductionLotRepository,
+    zone: tzinfo,
+) -> tuple[list[RedatedOrder], int]:
+    """redated_orders, with the lots of the moved orders read from `lot_repo`."""
+    after = list(after_orders)
+    lot_ids = sorted(
+        {
+            o.lot_id
+            for o in after
+            if o.id not in placed_ids and moved_day(before.get(o.id), window_of(o), zone)
+        }
+    )
+    lots = await lot_repo.get_by_ids(lot_ids) if lot_ids else []
+    return redated_orders(before, after, placed_ids, walk, lots, zone)

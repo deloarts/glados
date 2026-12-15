@@ -42,6 +42,8 @@ from tests.unit.auto_plan.fakes import FakeMachineRepo
 from tests.unit.auto_plan.fakes import FakeOrderRepo
 from tests.unit.auto_plan.fakes import FakePoolRepo
 from tests.unit.auto_plan.fakes import FakeSettingsRepo
+from tests.unit.auto_plan.fakes import MemoryDraftStore
+from tests.unit.auto_plan.fakes import NoPromiseChanges
 from tests.unit.fakes import FakeUnitOfWork
 
 
@@ -149,6 +151,8 @@ def build_auto_plan_with_downtime(
         pool_repo,
         downtime_repo,  # type: ignore[arg-type]
         uow=uow,  # type: ignore[arg-type]
+        draft_store=MemoryDraftStore(),
+        promise_preview=NoPromiseChanges(),
     )
     return auto_plan, order_repo
 
@@ -253,6 +257,8 @@ async def test_no_downtime_repo_behaves_exactly_like_before():
         recompute,
         pool_repo,
         uow=uow,  # type: ignore[arg-type]
+        draft_store=MemoryDraftStore(),
+        promise_preview=NoPromiseChanges(),
     )
 
     result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand(assign_machines=True))

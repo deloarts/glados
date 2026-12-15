@@ -43,7 +43,10 @@ promise.
 """
 
 import time
+from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
+from datetime import tzinfo
 from functools import partial
 
 from anyio import fail_after
@@ -64,6 +67,9 @@ from src.modules.fulfillment.application.use_cases.production_schedule._walk_inp
     build_schedule_walk_inputs,
 )
 from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import DatedBy
+from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
+    EngineDating,
+)
 from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
     EngineDatingFailedError,
 )
@@ -192,6 +198,21 @@ def _changed_planning_fields(
             )
         )
     return plans
+
+
+@dataclass(frozen=True)
+class ScenarioDating:
+    """The engine's dates for the stored orders with a plan laid over them,
+    computed without a write: when it ran, the stored orders as read, the
+    orders as dated, the engine's run and the orders it found waiting on
+    each other in a cycle."""
+
+    now: datetime
+    zone: tzinfo
+    stored: list[ProductionOrder]
+    orders_by_id: dict[int, ProductionOrder]
+    dating: EngineDating
+    cycle_order_ids: frozenset[int]
 
 
 class RecomputeMachineSchedule:
@@ -491,6 +512,63 @@ class RecomputeMachineSchedule:
             f"{passes} pass(es) in {elapsed_ms:.1f}ms."
         )
         return result
+
+    async def date_scenario(
+        self,
+        overlay: Iterable[ProductionOrder],
+        response_time_days: int | None = None,
+        settings: AdminProductionSettings | None = None,
+    ) -> ScenarioDating:
+        """Dates every non-terminal order with the engine as if the orders
+        of `overlay` replaced their stored rows, and writes nothing. An
+        Auto-Plan draft is dated this way, so its review shows the dates the
+        experimental scheduler would give once it is written. It takes no
+        lock, since it writes nothing, and ends its read transaction before
+        the engine runs."""
+        replaced = {o.id: o for o in overlay}
+        stored = await self._repos.orders.get_all_non_terminal()
+        orders = [replaced.get(o.id, o) for o in stored]
+        external_work_lot_ids = await self._repos.lots.get_ids_with_external_work()
+        settings = settings or await self._settings.get_production()
+        if response_time_days is None:
+            response_time_days = settings.response_time_days
+        zone = await tenant_zone(self._settings)
+        now = now_utc()
+        inputs = await build_schedule_walk_inputs(
+            orders,
+            self._repos,
+            self._machines,
+            self._calendars,
+            self._pools,
+            settings,
+            response_time_days,
+            downtime_repo=self._downtimes,
+            now=now,
+            extra_lot_ids=external_work_lot_ids,
+            zone=zone,
+        )
+        planning = await self._settings.get_planning()
+        snapshot = await experimental_snapshot(
+            inputs,
+            now,
+            crew_load=self._crew_load,
+            plan_with_people=planning.plan_with_people,
+            today=now.astimezone(zone).date(),
+        )
+        await self._uow.commit()
+        dating = await to_thread.run_sync(
+            date_with_engine, snapshot, planning.engine_time_budget_seconds
+        )
+        return ScenarioDating(
+            now=now,
+            zone=zone,
+            stored=stored,
+            orders_by_id=dict(inputs.orders_by_id),
+            dating=dating,
+            cycle_order_ids=cycle_blocked_order_ids(
+                inputs.machine_queues, _walked_contexts(inputs)
+            ),
+        )
 
     async def _record_dater(self, dated_by: DatedBy) -> None:
         """Keeps which scheduler dated the persisted schedule. A failure is

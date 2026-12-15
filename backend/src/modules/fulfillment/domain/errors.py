@@ -601,6 +601,26 @@ class AutoPlanRunInProgressError(ConflictError):
     gate only; the advisory locks in auto_plan.py protect the data."""
 
 
+class AutoPlanDraftNotFoundError(NotFoundError):
+    """The Auto-Plan draft to confirm is not the user's current one: it
+    expired, was discarded or was replaced by a newer run."""
+
+
+class AutoPlanDraftStaleError(ConflictError):
+    """A queue of the Auto-Plan draft changed after the draft read it, so
+    the confirm wrote nothing; a new run plans on the current queues."""
+
+
+class AutoPlanDraftUndatedError(ConflictError):
+    """The scheduler could not date an Auto-Plan draft, so no draft was
+    kept."""
+
+
+class AutoPlanReviewRequiredError(ConflictError):
+    """In the experimental scheduler mode an Auto-Plan run ends in a draft
+    that a planner reviews, so a run that cannot keep a draft is refused."""
+
+
 # ── Attached files ────────────────────────────────────────────────────
 
 

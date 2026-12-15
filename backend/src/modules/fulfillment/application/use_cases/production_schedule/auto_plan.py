@@ -10,30 +10,30 @@ _AutoPlanState, and `now` is sampled once in _seed_anchors.
 
 A run has three parts, like the walk. The reads end their transaction
 before the placement, which runs without a lock on copies of the orders
-read. The write then locks every queue the run may write and the queued
-orders in them, reads the queues again, and writes the placements of every
-queue that still holds the orders it held at the read. A placement from or
-into a queue that changed is not written and is reported as changed while
-planning, in the result and in a progress event after the one that streamed
-it as placed, so a start, a pin or a new order that committed meanwhile is never
-overwritten and never collides with a planned queue place. A write that
-lost a race with another transaction is rolled back and written once more.
+read. The write (queue_plan_writer) then locks every queue the run may write
+and the queued orders in them, reads the queues again, and writes the
+placements of every queue that still holds the orders it held at the read.
+A placement from or into a queue that changed is not written and is
+reported as changed while planning, in the result and in a progress event
+after the one that streamed it as placed.
 """
 
-import asyncio
-import random
 from collections.abc import Callable
 from copy import copy
 from dataclasses import dataclass
 from dataclasses import field
 from datetime import date
 from datetime import datetime
+from datetime import timedelta
 from datetime import tzinfo
+from uuid import uuid4
 
 from anyio import from_thread
 from anyio import to_thread
 
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanCommand
+from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanConfirmResult
+from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanDraftDto
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanOrderDiff
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgress
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgressCallback
@@ -42,6 +42,15 @@ from src.modules.fulfillment.application.dto.production_schedule_dto import Auto
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanSkippedOrder
 from src.modules.fulfillment.application.dto.production_schedule_dto import RedatedOrder
 from src.modules.fulfillment.application.services.planned_window import drop_planned_window
+from src.modules.fulfillment.application.services.promise_service import IPromisePreview
+from src.modules.fulfillment.application.services.queue_plan_writer import PlannedPlacement
+from src.modules.fulfillment.application.services.queue_plan_writer import QueueEntry
+from src.modules.fulfillment.application.services.queue_plan_writer import QueuePlan
+from src.modules.fulfillment.application.services.queue_plan_writer import QueuePlanWriter
+from src.modules.fulfillment.application.services.queue_plan_writer import Settlement
+from src.modules.fulfillment.application.services.queue_plan_writer import never_retry
+from src.modules.fulfillment.application.services.queue_plan_writer import queue_entries
+from src.modules.fulfillment.application.services.queue_plan_writer import settle
 from src.modules.fulfillment.application.services.queue_scope_locks import QueueScope
 from src.modules.fulfillment.application.services.queue_scope_locks import queue_scope_key
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingPrefetch
@@ -51,11 +60,25 @@ from src.modules.fulfillment.application.services.scheduling_context import buil
 from src.modules.fulfillment.application.services.scheduling_context import prefetch_scheduling_data
 from src.modules.fulfillment.application.services.scheduling_context import resolve_lot_target_date
 from src.modules.fulfillment.application.use_cases.production_schedule._redated import Window
-from src.modules.fulfillment.application.use_cases.production_schedule._redated import moved_day
 from src.modules.fulfillment.application.use_cases.production_schedule._redated import (
-    redated_orders,
+    redated_with_lots,
 )
 from src.modules.fulfillment.application.use_cases.production_schedule._redated import window_of
+from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan_review import (
+    DRAFT_TTL_SECONDS,
+)
+from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan_review import (
+    AutoPlanDraftRecord,
+)
+from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan_review import (
+    BeforeSnapshot,
+)
+from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan_review import (
+    draft_review,
+)
+from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan_review import (
+    proposals,
+)
 from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
     RecomputeMachineSchedule,
 )
@@ -68,6 +91,10 @@ from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
+from src.modules.fulfillment.domain.errors import AutoPlanDraftNotFoundError
+from src.modules.fulfillment.domain.errors import AutoPlanDraftStaleError
+from src.modules.fulfillment.domain.errors import AutoPlanDraftUndatedError
+from src.modules.fulfillment.domain.errors import AutoPlanReviewRequiredError
 from src.modules.fulfillment.domain.services.production_order_rules import ProductionOrderRules
 from src.modules.fulfillment.domain.services.production_order_rules import (
     position_requires_qa_machine,
@@ -91,10 +118,13 @@ from src.modules.fulfillment.domain.services.scheduling import resolve_position_
 from src.modules.fulfillment.domain.services.scheduling import sort_candidates
 from src.modules.fulfillment.domain.services.scheduling import step_waits
 from src.modules.fulfillment.domain.services.scheduling import wait_days
+from src.modules.fulfillment.domain.value_objects.auto_plan_algorithm import AutoPlanAlgorithm
 from src.modules.fulfillment.domain.value_objects.auto_plan_skip_reason import AutoPlanSkipReason
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
+from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
+from src.modules.fulfillment.ports.outbound.auto_plan_draft_port import IAutoPlanDraftStore
 from src.modules.fulfillment.ports.outbound.fulfillment_settings_repository import (
     IFulfillmentSettingsRepository,
 )
@@ -112,38 +142,11 @@ from src.modules.fulfillment.ports.outbound.repositories.production_machine_repo
 )
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.domain.entities.user import User
-from src.modules.platform.domain.exceptions import ConcurrentModificationError
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.shared_kernel.domain.services.clock import now_utc
 
 _URGENCY_RANK = {u.value: i for i, u in enumerate(UrgencyClass)}
-
-# The pause before the write runs once more after a lost race.
-_RETRY_DELAY_SECONDS = (0.05, 0.25)
-
-# What a queue's plan depends on, per order of the queue: its id, status,
-# pin and queue place. An order whose entry changes, or one that enters or
-# leaves the queue, makes the queue's plan stale.
-_QueueEntry = tuple[int, str, bool, int | None, int | None, int]
-
-
-def _never_retry(_exc: BaseException) -> bool:
-    return False
-
-
-def _queue_entries(orders: list[ProductionOrder]) -> dict[QueueScope, frozenset[_QueueEntry]]:
-    entries: dict[QueueScope, set[_QueueEntry]] = {}
-    for o in orders:
-        entries.setdefault(queue_scope_key(o.machine_id, o.machine_pool_id), set()).add(
-            (o.id, o.status, o.pinned, o.machine_id, o.machine_pool_id, o.queue_sequence)
-        )
-    return {scope: frozenset(queue) for scope, queue in entries.items()}
-
-
-# Pre-run (machine_id, machine_pool_id, queue_sequence, planned_start, planned_end) per placed
-# order id.
-_BeforeSnapshot = dict[int, tuple[int | None, int | None, int, datetime | None, datetime | None]]
 
 
 @dataclass
@@ -190,7 +193,7 @@ class _AutoPlanState:
     machine_next_sequence: dict[int, int] = field(default_factory=dict)
     pool_next_sequence: dict[int, int] = field(default_factory=dict)
     # The queues as read, and the queue each candidate was read in.
-    read_queues: dict[QueueScope, frozenset[_QueueEntry]] = field(default_factory=dict)
+    read_entries: frozenset[QueueEntry] = frozenset()
     candidate_origin: dict[int, QueueScope] = field(default_factory=dict)
     prefetch: SchedulingPrefetch | None = None
     lot_cache: dict[int, ProductionLot | None] = field(default_factory=dict)
@@ -202,20 +205,9 @@ class _AutoPlanState:
     # The queue place each candidate was read with, for the ones the run
     # does not place.
     candidate_original_sequence: dict[int, int] = field(default_factory=dict)
-    before_snapshot: _BeforeSnapshot = field(default_factory=dict)
+    before_snapshot: BeforeSnapshot = field(default_factory=dict)
     touched_machine_ids: set[int | None] = field(default_factory=set)
     progress: AutoPlanProgressCallback | None = None
-
-
-@dataclass(frozen=True)
-class _Settlement:
-    """What one attempt of the write phase writes: the orders with their new
-    schedule fields, the placements it keeps, and the placements it drops
-    because their queue changed while planning."""
-
-    writes: list[ProductionOrder]
-    kept: frozenset[int]
-    changed: list[AutoPlanSkippedOrder]
 
 
 def _emit(state: _AutoPlanState, event: AutoPlanProgress) -> None:
@@ -229,7 +221,7 @@ def _emit(state: _AutoPlanState, event: AutoPlanProgress) -> None:
         log.warning("Auto-plan progress callback raised, ignoring: %r", exc)
 
 
-def _snapshot_before(order: ProductionOrder, before_snapshot: _BeforeSnapshot) -> None:
+def _snapshot_before(order: ProductionOrder, before_snapshot: BeforeSnapshot) -> None:
     before_snapshot[order.id] = (
         order.machine_id,
         order.machine_pool_id,
@@ -263,7 +255,7 @@ def _progress_order(
 
 
 def _placed_summary(
-    order: ProductionOrder, before_snapshot: _BeforeSnapshot
+    order: ProductionOrder, before_snapshot: BeforeSnapshot
 ) -> AutoPlanProgressOrder:
     before = before_snapshot[order.id]
     return _progress_order(
@@ -442,70 +434,6 @@ def _assign_machine(
     drop_planned_window(order)
 
 
-def _settle(state: _AutoPlanState, current: dict[int, ProductionOrder]) -> _Settlement:
-    """Matches the plan against the queues as read again under their locks.
-    A placement whose queue of origin or destination changed is dropped. An
-    order the run does not place, or whose placement was dropped, gets a
-    queue place in the queue it was read in, unless that queue changed: a
-    fresh one from the queue's counter when a kept placement went into the
-    queue, since its old place may now belong to that placement, else the
-    one it had. The orders written are copies of the rows read under the
-    locks with only their schedule fields changed, so nothing the run did
-    not decide is written back."""
-    current_queues = _queue_entries(list(current.values()))
-    changed_scopes = {
-        scope
-        for scope in state.read_queues.keys() | current_queues.keys()
-        if state.read_queues.get(scope) != current_queues.get(scope)
-    }
-
-    writes: list[ProductionOrder] = []
-    kept: set[int] = set()
-    changed: list[AutoPlanSkippedOrder] = []
-    written_scopes: set[QueueScope] = set()
-    for order_id in state.before_snapshot:
-        planned = state.orders_by_id[order_id]
-        target = queue_scope_key(planned.machine_id, planned.machine_pool_id)
-        if state.candidate_origin[order_id] in changed_scopes or target in changed_scopes:
-            changed.append(
-                AutoPlanSkippedOrder(
-                    order_id=order_id,
-                    production_order_number=planned.production_order_number,
-                    reason=AutoPlanSkipReason.CHANGED_WHILE_PLANNING.value,
-                )
-            )
-            continue
-        row = copy(current[order_id])
-        row.machine_id = planned.machine_id
-        row.machine_pool_id = planned.machine_pool_id
-        row.queue_sequence = planned.queue_sequence
-        row.pinned = planned.pinned
-        drop_planned_window(row)
-        writes.append(row)
-        kept.add(order_id)
-        written_scopes.add(target)
-
-    machine_next = dict(state.machine_next_sequence)
-    pool_next = dict(state.pool_next_sequence)
-    for order in state.candidate_orders:
-        origin = state.candidate_origin[order.id]
-        if order.id in kept or origin in changed_scopes:
-            continue
-        machine_id, pool_id = origin
-        if origin in written_scopes and machine_id is not None:
-            sequence = machine_next[machine_id]
-            machine_next[machine_id] = sequence + 1
-        elif origin in written_scopes and pool_id is not None:
-            sequence = pool_next[pool_id]
-            pool_next[pool_id] = sequence + 1
-        else:
-            sequence = state.candidate_original_sequence[order.id]
-        row = copy(current[order.id])
-        row.queue_sequence = sequence
-        writes.append(row)
-    return _Settlement(writes=writes, kept=frozenset(kept), changed=changed)
-
-
 class AutoPlan:
     def __init__(
         self,
@@ -518,10 +446,14 @@ class AutoPlan:
         downtime_repo: IMachineDowntimeRepository | None = None,
         *,
         uow: IUnitOfWork,
-        retryable: Callable[[BaseException], bool] = _never_retry,
+        draft_store: IAutoPlanDraftStore,
+        promise_preview: IPromisePreview,
+        retryable: Callable[[BaseException], bool] = never_retry,
     ) -> None:
         """`retryable` tells a database error that lost a race, after which
-        the write phase runs once more."""
+        the write phase runs once more. In the experimental scheduler mode a
+        run ends in a draft kept in `draft_store`, and `promise_preview`
+        shows the promises it would change."""
         self._repos = repos
         self._machines = machine_repo
         self._calendars = calendar_repo
@@ -531,6 +463,8 @@ class AutoPlan:
         self._downtimes = downtime_repo
         self._uow = uow
         self._retryable = retryable
+        self._drafts = draft_store
+        self._promise_preview = promise_preview
 
     def _lot_position_due_dates(
         self,
@@ -626,32 +560,6 @@ class AutoPlan:
             zone=zone,
         )
 
-    async def _lock_queue_scopes(self, state: _AutoPlanState) -> None:
-        """Locks every scope a candidate might land in before the write reads
-        its queues again, since queue_sequence uniqueness across transactions
-        depends on it. Sorted order prevents deadlocks; every candidate scope
-        is locked, the ones the plan leaves alone included, because a changed
-        queue is only known after the locked read."""
-        # The unassigned queue too, whose orders the run loads and may assign.
-        scopes = sorted(
-            {(mid, None) for mid in state.candidate_machine_ids}
-            | {(None, pid) for pid in state.candidate_pool_ids}
-            | {(None, None)},
-            key=lambda s: (s[0] is None, s[0] or 0, s[1] is None, s[1] or 0),
-        )
-        for machine_id, pool_id in scopes:
-            await self._repos.orders.lock_queue_scope(machine_id, pool_id)
-        # The machines were read before their queue locks, and an archive
-        # takes the same lock before it counts a machine's orders, so a
-        # machine archived in between is only seen now.
-        current = await self._machines.get_by_ids(sorted(state.candidate_machine_ids))
-        archived = sorted(m.internal_name for m in current if m.archived)
-        if archived:
-            raise ConcurrentModificationError(
-                f"Machine {', '.join(archived)} was archived while Auto-Plan was preparing. "
-                "Run Auto-Plan again."
-            )
-
     async def _build_calendars(self, state: _AutoPlanState) -> None:
         """The candidate machines' calendars with their downtimes cut out, so
         a placement never lands in a maintenance window that starts later; a
@@ -680,7 +588,7 @@ class AutoPlan:
             scope: [] for scope in machine_scopes
         }
         loaded = [copy(o) for o in await self._repos.orders.get_live_by_machine_ids(machine_scopes)]
-        state.read_queues = _queue_entries(loaded)
+        state.read_entries = queue_entries(loaded)
         for order in loaded:
             if order.machine_id in orders_by_machine:
                 orders_by_machine[order.machine_id].append(order)
@@ -944,7 +852,7 @@ class AutoPlan:
         _attempt_placement."""
         assert state.now is not None  # set by execute before any read
 
-        before_snapshot: _BeforeSnapshot = {}
+        before_snapshot: BeforeSnapshot = {}
         touched_machine_ids: set[int | None] = set()
 
         total_candidates = len(state.ordered_candidates)
@@ -970,7 +878,7 @@ class AutoPlan:
         self,
         cmd: AutoPlanCommand,
         state: _AutoPlanState,
-        before_snapshot: _BeforeSnapshot,
+        before_snapshot: BeforeSnapshot,
         touched_machine_ids: set[int | None],
     ) -> None:
         """The greedy trial of every candidate, in order."""
@@ -998,7 +906,7 @@ class AutoPlan:
         cmd: AutoPlanCommand,
         state: _AutoPlanState,
         order: ProductionOrder,
-        before_snapshot: _BeforeSnapshot,
+        before_snapshot: BeforeSnapshot,
         touched_machine_ids: set[int | None],
     ) -> AutoPlanProgressOrder | str:
         """One candidate's placement trial: guard clauses first, then a
@@ -1053,7 +961,7 @@ class AutoPlan:
         order: ProductionOrder,
         ctx: OrderSchedulingContext,
         required_fabrication_method_ids: set[int],
-        before_snapshot: _BeforeSnapshot,
+        before_snapshot: BeforeSnapshot,
         touched_machine_ids: set[int | None],
         now: datetime,
     ) -> AutoPlanProgressOrder | str:
@@ -1091,7 +999,7 @@ class AutoPlan:
         ctx: OrderSchedulingContext,
         requires_qa_machine: bool,
         required_fabrication_method_ids: set[int],
-        before_snapshot: _BeforeSnapshot,
+        before_snapshot: BeforeSnapshot,
         touched_machine_ids: set[int | None],
         now: datetime,
     ) -> AutoPlanProgressOrder | str:
@@ -1129,57 +1037,57 @@ class AutoPlan:
         _assign_machine(state, order, best_machine_id, best_next_cursor)
         return _placed_summary(order, before_snapshot)
 
-    async def _lock_queue_orders(self, state: _AutoPlanState) -> dict[int, ProductionOrder]:
-        """The live orders of every queue the run may write, read again under
-        the queue locks, which keep orders from entering these queues. The
-        queued ones are locked and read once more, so a start, a cancel or a
-        pin that committed before their lock is seen."""
-        machine_scopes: list[int | None] = [*state.candidate_machine_ids, None]
-        loaded = await self._repos.orders.get_live_by_machine_ids(machine_scopes)
-        queued_ids = sorted(o.id for o in loaded if o.status == ProductionOrderStatus.QUEUED)
-        if queued_ids:
-            await self._repos.orders.lock_for_update(queued_ids)
-            loaded = await self._repos.orders.get_live_by_machine_ids(machine_scopes)
-        return {o.id: o for o in loaded}
+    def _queue_plan(self, state: _AutoPlanState) -> QueuePlan:
+        """The plan as the write reads it, from the placement's state."""
+        return QueuePlan(
+            machine_ids=frozenset(state.candidate_machine_ids),
+            pool_ids=frozenset(state.candidate_pool_ids),
+            read_entries=state.read_entries,
+            placements=tuple(
+                PlannedPlacement(
+                    order_id=order_id,
+                    production_order_number=state.orders_by_id[order_id].production_order_number,
+                    machine_id=state.orders_by_id[order_id].machine_id,
+                    machine_pool_id=state.orders_by_id[order_id].machine_pool_id,
+                    queue_sequence=state.orders_by_id[order_id].queue_sequence,
+                    pinned=state.orders_by_id[order_id].pinned,
+                )
+                for order_id in state.before_snapshot
+            ),
+            candidates=tuple(o.id for o in state.candidate_orders),
+            candidate_origin=state.candidate_origin,
+            candidate_original_sequence=state.candidate_original_sequence,
+            machine_next_sequence=state.machine_next_sequence,
+            pool_next_sequence=state.pool_next_sequence,
+        )
 
-    async def _write_once(self, state: _AutoPlanState) -> _Settlement:
-        await self._lock_queue_scopes(state)
-        settlement = _settle(state, await self._lock_queue_orders(state))
-        # Every order written is shifted to a disjoint negative queue_sequence
-        # first, and every value written is unique within its scope, so the
-        # rows can be written together in any order.
-        await self._repos.orders.shift_queue_sequence([o.id for o in settlement.writes])
-        await self._repos.orders.save_schedule(settlement.writes)
-        await self._uow.commit()
-        return settlement
+    def _writer(self) -> QueuePlanWriter:
+        return QueuePlanWriter(
+            self._repos.orders,
+            self._machines,
+            uow=self._uow,
+            retryable=self._retryable,
+        )
 
     async def _write_plan(self, state: _AutoPlanState) -> None:
-        """The write phase. A lost race rolls the attempt back and runs it
-        once more after a short pause, matching the plan against the queues
-        as they are then; a second lost race is raised."""
-        for attempt in range(2):
-            try:
-                settlement = await self._write_once(state)
-            except Exception as exc:
-                if attempt or not self._retryable(exc):
-                    raise
-                await self._uow.rollback()
-                log.warning("Auto-Plan lost a race while writing its plan and writes it once more.")
-                await asyncio.sleep(random.uniform(*_RETRY_DELAY_SECONDS))
-                continue
-            _report_dropped(state, settlement.changed)
-            state.before_snapshot = {
-                order_id: before
-                for order_id, before in state.before_snapshot.items()
-                if order_id in settlement.kept
-            }
-            state.touched_machine_ids = {
-                machine_id
-                for order_id, before in state.before_snapshot.items()
-                for machine_id in (before[0], state.orders_by_id[order_id].machine_id)
-            }
-            state.skipped_orders.extend(settlement.changed)
-            return
+        """The write phase (queue_plan_writer), and the bookkeeping of the
+        placements it dropped because their queue changed while planning."""
+        settlement = await self._writer().write(self._queue_plan(state))
+        self._apply_settlement(state, settlement)
+
+    def _apply_settlement(self, state: _AutoPlanState, settlement: Settlement) -> None:
+        _report_dropped(state, settlement.changed)
+        state.before_snapshot = {
+            order_id: before
+            for order_id, before in state.before_snapshot.items()
+            if order_id in settlement.kept
+        }
+        state.touched_machine_ids = {
+            machine_id
+            for order_id, before in state.before_snapshot.items()
+            for machine_id in (before[0], state.orders_by_id[order_id].machine_id)
+        }
+        state.skipped_orders.extend(settlement.changed)
 
     async def _build_result(self, actor: User, state: _AutoPlanState) -> AutoPlanResult:
         before = {o.id: window_of(o) for o in await self._repos.orders.get_all_non_terminal()}
@@ -1220,16 +1128,9 @@ class AutoPlan:
         if walk is None:
             return [], 0
         after = await self._repos.orders.get_all_non_terminal()
-        placed = set(state.before_snapshot)
-        moved_lot_ids = sorted(
-            {
-                o.lot_id
-                for o in after
-                if o.id not in placed and moved_day(before.get(o.id), window_of(o), state.zone)
-            }
+        return await redated_with_lots(
+            before, after, set(state.before_snapshot), walk, self._repos.lots, state.zone
         )
-        lots = await self._repos.lots.get_by_ids(moved_lot_ids) if moved_lot_ids else []
-        return redated_orders(before, after, placed, walk, lots, state.zone)
 
     async def _walk_after_write(self, state: _AutoPlanState) -> ScheduleWalkResult | None:
         """Runs one global walk of the schedule on every run, also when the
@@ -1240,69 +1141,53 @@ class AutoPlan:
         rows, and the next walk dates them. Returns the walk's placements,
         None when it failed."""
         _emit(state, AutoPlanProgress(stage="recomputing", current=0, total=1))
-        walk: ScheduleWalkResult | None
+        walk = await self._closing_walk(state.response_time_days, state.settings)
+        _emit(state, AutoPlanProgress(stage="recomputing", current=1, total=1))
+        return walk
+
+    async def _closing_walk(
+        self, response_time_days: int, settings: AdminProductionSettings | None
+    ) -> ScheduleWalkResult | None:
         try:
-            walk = await self._recompute.execute_all(
-                response_time_days=state.response_time_days,
-                settings=state.settings,
+            return await self._recompute.execute_all(
+                response_time_days=response_time_days, settings=settings
             )
         except Exception:
             log.exception(
                 "Schedule recompute failed after Auto-Plan; the plan itself is committed."
             )
             await self._uow.rollback()
-            walk = None
-        _emit(state, AutoPlanProgress(stage="recomputing", current=1, total=1))
-        return walk
+            return None
 
     async def _build_proposals(self, state: _AutoPlanState) -> list[AutoPlanOrderDiff]:
         """Diffs every placed order's pre-run snapshot against its freshly reloaded row."""
-        proposals = []
-        refreshed_by_id = (
-            {o.id: o for o in await self._repos.orders.get_by_ids(list(state.before_snapshot))}
-            if state.before_snapshot
-            else {}
-        )
-        for order_id, (
-            before_mid,
-            before_pool_id,
-            before_seq,
-            before_start,
-            before_end,
-        ) in state.before_snapshot.items():
-            refreshed = refreshed_by_id.get(order_id)
-            if refreshed is None:
-                continue
-            proposals.append(
-                AutoPlanOrderDiff(
-                    order_id=refreshed.id,
-                    production_order_number=refreshed.production_order_number,
-                    lot_number=refreshed.lot_number,
-                    made_item_part_number=refreshed.made_item_part_number,
-                    made_item_revision=refreshed.made_item_revision,
-                    before_machine_id=before_mid,
-                    after_machine_id=refreshed.machine_id,
-                    before_machine_pool_id=before_pool_id,
-                    after_machine_pool_id=refreshed.machine_pool_id,
-                    before_queue_sequence=before_seq,
-                    after_queue_sequence=refreshed.queue_sequence,
-                    before_planned_start=before_start,
-                    before_planned_end=before_end,
-                    after_planned_start=refreshed.planned_start,
-                    after_planned_end=refreshed.planned_end,
-                    conflicts=[],
-                )
-            )
-        return proposals
+        if not state.before_snapshot:
+            return []
+        refreshed = await self._repos.orders.get_by_ids(list(state.before_snapshot))
+        return proposals(state.before_snapshot, {o.id: o for o in refreshed})
 
     async def execute(
         self,
         actor: User,
         cmd: AutoPlanCommand,
         progress: AutoPlanProgressCallback | None = None,
+        *,
+        may_draft: bool = True,
     ) -> AutoPlanResult:
-        """`progress` is an optional live-progress callback (see _emit)."""
+        """`progress` is an optional live-progress callback (see _emit). In
+        the experimental scheduler mode the run places by the fixed order of
+        the default algorithm and ends in a draft instead of a write; a
+        caller that cannot show a draft passes `may_draft=False` and is
+        refused there."""
         ProductionOrderRules.assert_can_assign(actor)
+        reviewed = await self._reviews_draft()
+        if reviewed and not may_draft:
+            raise AutoPlanReviewRequiredError(
+                "In the experimental scheduler mode Auto-Plan ends in a draft to review. "
+                "Run it from the planning view."
+            )
+        if reviewed:
+            cmd = cmd.model_copy(update={"algorithm": AutoPlanAlgorithm.default().value})
         state = await self._load_machine_context(cmd)
         state.progress = progress
         # One clock read for the run, so the calendars, the contexts and the
@@ -1320,5 +1205,99 @@ class AutoPlan:
         # from sitting idle in one, and no lock is held while it runs.
         await self._uow.commit()
         await self._place_candidates(cmd, state)
+        if reviewed:
+            return await self._draft(actor, state)
         await self._write_plan(state)
         return await self._build_result(actor, state)
+
+    async def _reviews_draft(self) -> bool:
+        planning = await self._settings.get_planning()
+        await self._uow.commit()
+        return planning.scheduler_mode == SchedulerMode.EXPERIMENTAL
+
+    async def _draft(self, actor: User, state: _AutoPlanState) -> AutoPlanResult:
+        """Ends a run in the experimental mode: the plan is matched against
+        the queues as they are now, the engine dates it without a write, and
+        the draft is kept for its review (auto_plan_review). A plan the
+        engine cannot date is refused, since its review would show nothing."""
+        plan = self._queue_plan(state)
+        current = await self._repos.orders.get_live_by_machine_ids([*plan.machine_ids, None])
+        settlement = settle(plan, {o.id: o for o in current})
+        self._apply_settlement(state, settlement)
+        _emit(state, AutoPlanProgress(stage="recomputing", current=0, total=1))
+        scenario = await self._recompute.date_scenario(
+            settlement.writes, state.response_time_days, state.settings
+        )
+        failure = scenario.dating.failure
+        if scenario.dating.result is None:
+            raise AutoPlanDraftUndatedError(
+                "The scheduler could not date this plan"
+                f"{f' ({failure.kind})' if failure else ''}, so nothing was kept. "
+                "Run Auto-Plan again later."
+            )
+        _emit(state, AutoPlanProgress(stage="recomputing", current=1, total=1))
+        _emit(state, AutoPlanProgress(stage="finalizing"))
+        review = await draft_review(
+            scenario,
+            state.before_snapshot,
+            {o.id: o for o in settlement.writes},
+            self._repos.lots,
+            self._promise_preview,
+        )
+        draft = AutoPlanDraftRecord(
+            id=uuid4().hex,
+            plan=self._queue_plan(state),
+            response_time_days=state.response_time_days,
+        )
+        await self._drafts.save(actor.id, draft.to_json(), DRAFT_TTL_SECONDS)
+        log.info(
+            f"Auto-Plan kept a draft for review: {len(review.proposals)} order(s) placed, "
+            f"{len(state.skipped_orders)} candidate(s) left unplaced."
+        )
+        return AutoPlanResult(
+            proposals=review.proposals,
+            skipped_pinned_or_in_progress=state.skipped,
+            skipped_todays_planned=state.skipped_todays_planned,
+            skipped=state.skipped_orders,
+            redated=review.redated,
+            kept_day=review.kept_day,
+            draft=AutoPlanDraftDto(
+                id=draft.id,
+                expires_at=now_utc() + timedelta(seconds=DRAFT_TTL_SECONDS),
+                lots=review.lots,
+                projects=review.projects,
+            ),
+        )
+
+    async def confirm(self, actor: User, draft_id: str) -> AutoPlanConfirmResult:
+        """Writes the user's draft when every queue it touches is as the
+        draft read it, then dates the schedule. When a queue changed
+        meanwhile nothing is written and the draft is refused, so the
+        planner runs Auto-Plan again on the current queues."""
+        ProductionOrderRules.assert_can_confirm_plan(actor)
+        draft = await self._own_draft(actor, draft_id)
+        settlement = await self._writer().write(draft.plan, all_or_nothing=True)
+        await self._drafts.delete(actor.id)
+        if settlement.changed:
+            raise AutoPlanDraftStaleError(
+                "A queue of this draft changed meanwhile, so nothing was written. "
+                "Run Auto-Plan again."
+            )
+        log.info(f"Confirmed an Auto-Plan draft: {len(settlement.kept)} placement(s) written.")
+        walk = await self._closing_walk(draft.response_time_days, None)
+        return AutoPlanConfirmResult(written=len(settlement.kept), walk_failed=walk is None)
+
+    async def discard(self, actor: User, draft_id: str) -> None:
+        """Drops the user's draft; a draft that is gone already is fine."""
+        payload = await self._drafts.load(actor.id)
+        if payload is not None and AutoPlanDraftRecord.from_json(payload).id == draft_id:
+            await self._drafts.delete(actor.id)
+
+    async def _own_draft(self, actor: User, draft_id: str) -> AutoPlanDraftRecord:
+        payload = await self._drafts.load(actor.id)
+        draft = AutoPlanDraftRecord.from_json(payload) if payload is not None else None
+        if draft is None or draft.id != draft_id:
+            raise AutoPlanDraftNotFoundError(
+                "This Auto-Plan draft expired or was replaced. Run Auto-Plan again."
+            )
+        return draft

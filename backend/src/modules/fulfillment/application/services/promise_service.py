@@ -133,6 +133,70 @@ def walk_outcome(
     )
 
 
+@dataclass(frozen=True)
+class PromiseChange:
+    """How a lot's or a project's promise would change: its stored status
+    and forecast finish against the ones a scheduler run would give. The
+    status after is the computed one, before the hysteresis holds it."""
+
+    id: int
+    number: str
+    target_date: date | None
+    before_status: PromiseStatus | None
+    after_status: PromiseStatus
+    before_finish: datetime | None
+    after_finish: datetime | None
+
+    @property
+    def turns(self) -> bool:
+        return self.before_status is not None and self.before_status != self.after_status
+
+
+@dataclass(frozen=True)
+class PromisePreview:
+    """The lots and projects whose promise a scheduler run would change."""
+
+    lots: list[PromiseChange]
+    projects: list[PromiseChange]
+
+
+class IPromisePreview(Protocol):
+    async def preview(self, outcome: WalkOutcome) -> PromisePreview: ...
+
+
+def _promise_change(
+    id: int,
+    number: str,
+    target: date | None,
+    stored: LotPromiseStatus | ProjectPromiseStatus | None,
+    status: PromiseStatus,
+    finish: datetime | None,
+    zone: tzinfo,
+) -> PromiseChange | None:
+    """The change of one promise, None while its status and the tenant day
+    of its forecast finish stay, since a finish that moves by minutes reads
+    the same."""
+    before_status = stored.status if stored is not None else None
+    before = stored.forecast_finish if stored is not None else None
+    before_finish = as_utc(before) if before is not None else None
+    finish = as_utc(finish) if finish is not None else None
+
+    def day(moment: datetime | None) -> date | None:
+        return moment.astimezone(zone).date() if moment is not None else None
+
+    if before_status == status and day(before_finish) == day(finish):
+        return None
+    return PromiseChange(
+        id=id,
+        number=number,
+        target_date=target,
+        before_status=before_status,
+        after_status=status,
+        before_finish=before_finish,
+        after_finish=finish,
+    )
+
+
 def _held(row: LotPromiseStatus | ProjectPromiseStatus | None) -> HeldStatus | None:
     if row is None:
         return None
@@ -260,6 +324,88 @@ class RefreshPromises:
             f"{len(project_rows)} project(s), {len(changed_projects)} changed."
         )
 
+    async def preview(self, outcome: WalkOutcome) -> PromisePreview:
+        """What the promises would say after `outcome`, against what they
+        say now, without saving anything or signalling a change. It reads as
+        execute does, so a draft can show the promises it would turn."""
+        now = as_utc(outcome.walk_at)
+        stored_lots = {s.lot_id: s for s in await self._promises.get_all_lot_statuses()}
+        stored_projects = {s.project_id: s for s in await self._promises.get_all_project_statuses()}
+        loaded = await self._load(outcome, now, set(stored_projects))
+        ctx = loaded.ctx
+        prefetch = loaded.prefetch
+        lots: list[PromiseChange] = []
+        snapshots: dict[int, list[LotPromiseSnapshot]] = {}
+        for lot in loaded.lots:
+            forecast = await self._forecast(lot, loaded, outcome)
+            project = loaded.projects.get(lot.project_id)
+            target = prefetch.target_date_by_lot.get(lot.id) or (
+                project.required_delivery_date_made if project is not None else None
+            )
+            status = promise_status(forecast.finish, target, ctx.margin, ctx.calendar, ctx.zone)
+            snapshots.setdefault(lot.project_id, []).append(
+                LotPromiseSnapshot(lot_id=lot.id, forecast=forecast, held=status)
+            )
+            change = _promise_change(
+                lot.id,
+                lot.lot_number,
+                target,
+                stored_lots.get(lot.id),
+                status,
+                forecast.finish,
+                ctx.zone,
+            )
+            if change is not None:
+                lots.append(change)
+        projects: list[PromiseChange] = []
+        for project_id in sorted(snapshots):
+            found = loaded.projects.get(project_id)
+            if found is None:
+                continue
+            project_forecast = forecast_project(snapshots[project_id])
+            target = found.required_delivery_date_made
+            status = promise_status(
+                project_forecast.finish, target, ctx.margin, ctx.calendar, ctx.zone
+            )
+            change = _promise_change(
+                project_id,
+                found.project_number,
+                target,
+                stored_projects.get(project_id),
+                status,
+                project_forecast.finish,
+                ctx.zone,
+            )
+            if change is not None:
+                projects.append(change)
+        await self._uow.commit()
+        return PromisePreview(lots=lots, projects=projects)
+
+    async def _forecast(
+        self, lot: ProductionLot, loaded: _Loaded, outcome: WalkOutcome
+    ) -> LotForecast:
+        prefetch = loaded.prefetch
+        chain = await describe_lot_chain(
+            lot,
+            self._repos,
+            prefetch.sibling_orders_by_position,
+            prefetch.order_items_by_position,
+            loaded.default_external_lead_days,
+            prefetch.material_ready_at_by_lot,
+            zone=loaded.ctx.zone,
+            today=loaded.today,
+        )
+        return forecast_lot(
+            LotForecastInput(
+                lot=lot,
+                orders_by_position=loaded.orders_by_position,
+                chain={p.position_id: p for p in chain},
+                material=loaded.material[lot.id],
+                cycle_order_ids=outcome.cycle_order_ids,
+            ),
+            loaded.env,
+        )
+
     async def _load(
         self, outcome: WalkOutcome, now: datetime, stored_project_ids: set[int]
     ) -> _Loaded:
@@ -342,26 +488,7 @@ class RefreshPromises:
         snapshots: dict[int, list[LotPromiseSnapshot]] = {}
         prefetch = loaded.prefetch
         for lot in loaded.lots:
-            chain = await describe_lot_chain(
-                lot,
-                self._repos,
-                prefetch.sibling_orders_by_position,
-                prefetch.order_items_by_position,
-                loaded.default_external_lead_days,
-                prefetch.material_ready_at_by_lot,
-                zone=loaded.ctx.zone,
-                today=loaded.today,
-            )
-            forecast = forecast_lot(
-                LotForecastInput(
-                    lot=lot,
-                    orders_by_position=loaded.orders_by_position,
-                    chain={p.position_id: p for p in chain},
-                    material=loaded.material[lot.id],
-                    cycle_order_ids=outcome.cycle_order_ids,
-                ),
-                loaded.env,
-            )
+            forecast = await self._forecast(lot, loaded, outcome)
             project = loaded.projects.get(lot.project_id)
             target = prefetch.target_date_by_lot.get(lot.id) or (
                 project.required_delivery_date_made if project is not None else None

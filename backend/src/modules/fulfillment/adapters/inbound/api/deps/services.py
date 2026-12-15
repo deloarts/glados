@@ -7,6 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.catalogue.ports.outbound.bought_item_usage_port import IBoughtItemUsages
 from src.modules.catalogue.ports.outbound.made_item_usage_port import IMadeItemUsages
+from src.modules.fulfillment.adapters.outbound.external.auto_plan_draft.redis_draft_store import (
+    RedisAutoPlanDraftStore,
+)
 from src.modules.fulfillment.adapters.outbound.external.schedule_recompute.redis_generation_counter import (
     RedisScheduleRecomputeGenerationCounter,
 )
@@ -22,6 +25,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.project_
 from src.modules.fulfillment.adapters.outbound.persistence.schedule_recompute_lock import (
     SqlAlchemyScheduleRecomputeLock,
 )
+from src.modules.fulfillment.ports.outbound.auto_plan_draft_port import IAutoPlanDraftStore
 from src.modules.fulfillment.ports.outbound.schedule_recompute_generation_port import (
     IScheduleDaterRecord,
 )
@@ -54,6 +58,11 @@ def build_schedule_dater_record() -> IScheduleDaterRecord:
     """The Redis record of which scheduler dated the schedule, for the plan
     baseline."""
     return RedisScheduleRecomputeGenerationCounter(get_async_redis_client())
+
+
+def build_auto_plan_draft_store() -> IAutoPlanDraftStore:
+    """Where an Auto-Plan draft waits for its review."""
+    return RedisAutoPlanDraftStore(get_async_redis_client())
 
 
 def get_schedule_recompute_lock() -> IScheduleRecomputeLock:

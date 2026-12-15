@@ -51,6 +51,14 @@ export type AutoPlanSkippedOrderResponse = Schemas['AutoPlanSkippedOrderResponse
 
 export type AutoPlanResponse = Schemas['AutoPlanResponse']
 
+// A draft waiting for its review in the experimental scheduler mode, and how
+// it would change the promises of lots and projects.
+export type AutoPlanDraftResponse = Schemas['AutoPlanDraftResponse']
+
+export type PromiseChangeResponse = Schemas['PromiseChangeResponse']
+
+export type AutoPlanConfirmResponse = Schemas['AutoPlanConfirmResponse']
+
 // Hand-written, since the SSE progress event has no OpenAPI schema.
 // eslint-disable-next-line no-restricted-syntax -- the SSE progress event has no OpenAPI schema
 export interface AutoPlanProgressOrder {

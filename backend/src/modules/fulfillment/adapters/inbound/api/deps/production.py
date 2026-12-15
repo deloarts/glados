@@ -49,6 +49,7 @@ from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_source_item_demand_repo,
 )
+from src.modules.fulfillment.adapters.inbound.api.deps.services import build_auto_plan_draft_store
 from src.modules.fulfillment.adapters.inbound.api.deps.services import build_schedule_dater_record
 from src.modules.fulfillment.adapters.inbound.api.deps.services import dater_record_of
 from src.modules.fulfillment.adapters.inbound.api.deps.services import get_schedule_recompute_lock
@@ -537,6 +538,8 @@ def build_auto_plan_use_case(db: AsyncSession) -> AutoPlan:
         downtime_repo=downtime_repo,
         uow=uow,
         retryable=lost_race,
+        draft_store=build_auto_plan_draft_store(),
+        promise_preview=build_refresh_promises(db),
     )
 
 

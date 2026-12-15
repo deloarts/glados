@@ -2,16 +2,25 @@
 // Auto-Plan dialog. Steps from the confirm form to the running view and the
 // results, or to an observer view while someone else's run is active. The
 // run itself lives in the run store, so a dialog opened mid-run attaches to it.
+// In the experimental scheduler mode a run ends in a draft: the review step
+// shows it, and only a confirm writes it.
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { Permission } from '@/core/auth/permissions'
 import { SseHttpError } from '@/core/realtime/sseClient'
+import { formatISODateTime } from '@/core/utils/dates'
+import { extractApiError, extractApiErrorCode } from '@/core/utils/errors'
+import { useAppToast } from '@/core/composables/useAppToast'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import { getMachinePools, getProductionMachines } from '@/features/production-machines'
 import { useAdminSettingsStore } from '@/features/admin-settings'
 import { HelpDrawer } from '@/shared/help'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { AutoPlanConnectionLostError } from '../api/autoPlanScheduleStream'
+import { confirmAutoPlanDraft } from '../api/confirmAutoPlanDraft'
+import { discardAutoPlanDraft } from '../api/discardAutoPlanDraft'
 import {
   AutoPlanAlreadyRunningError,
   AutoPlanRunTakenError,
@@ -21,11 +30,13 @@ import AutoPlanConfirmForm from './AutoPlanConfirmForm.vue'
 import AutoPlanRunningView from './AutoPlanRunningView.vue'
 import AutoPlanObserverView from './AutoPlanObserverView.vue'
 import AutoPlanResultsView from './AutoPlanResultsView.vue'
+import AutoPlanPromiseChanges from './AutoPlanPromiseChanges.vue'
 
 import type { RedatedOrder } from '../utils/autoPlanRedated'
 import type { MachinePoolResponse, ProductionMachineResponse } from '@/features/production-machines'
 import type {
   AutoPlanAlgorithm,
+  AutoPlanDraftResponse,
   AutoPlanOrderDiffResponse,
   AutoPlanPlanningLevel,
   AutoPlanResponse,
@@ -41,8 +52,10 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const adminSettingsStore = useAdminSettingsStore()
 const runStore = useAutoPlanRunStore()
+const { missing } = useMissingPermission()
+const toast = useAppToast()
 
-type Step = 'confirm' | 'running' | 'observing' | 'results'
+type Step = 'confirm' | 'running' | 'observing' | 'results' | 'review'
 
 const step = ref<Step>('confirm')
 const machines = ref<ProductionMachineResponse[]>([])
@@ -103,6 +116,19 @@ const results = reactive<{
 // not handle the outcome of a run this instance started.
 const ownRunActive = ref(false)
 
+// Whether a run ends in a draft, as the planning settings say. Only a hint:
+// the backend decides, and the answer's draft opens the review. The draft
+// under review, and whether a confirm or a discard of it is on its way.
+const reviewsDraft = computed(
+  () => adminSettingsStore.settings?.planning?.scheduler_mode === 'experimental',
+)
+const draft = ref<AutoPlanDraftResponse | null>(null)
+const settlingDraft = ref(false)
+// The tooltip of the disabled confirm, '' when the user may confirm.
+const confirmBlocked = computed(() =>
+  missing(Permission.WRITE_PRODUCTION_ORDERS, Permission.WRITE_PRODUCTION_PLAN),
+)
+
 const machineNameById = computed<Record<number, string>>(() =>
   Object.fromEntries(machines.value.map((m) => [m.id, m.internal_name])),
 )
@@ -134,8 +160,53 @@ function showResults(response: AutoPlanResponse): void {
   results.redated = response.redated ?? []
   results.keptDay = response.kept_day ?? 0
   results.walkFailed = response.walk_failed ?? false
+  if (response.draft) {
+    // Nothing is written yet, so nothing is announced as applied.
+    draft.value = response.draft
+    step.value = 'review'
+    return
+  }
+  draft.value = null
   step.value = 'results'
   emit('applied')
+}
+
+async function onConfirmDraft(): Promise<void> {
+  if (!draft.value) return
+  settlingDraft.value = true
+  errorMessage.value = null
+  warnMessage.value = null
+  try {
+    const result = await confirmAutoPlanDraft(draft.value.id)
+    draft.value = null
+    emit('applied')
+    visible.value = false
+    toast.success(t('productionSchedule.autoPlan.review.confirmed', { count: result.written }))
+    if (result.walk_failed) toast.warn(t('productionSchedule.autoPlan.redated.walkFailed'))
+  } catch (e) {
+    if (extractApiErrorCode(e) === 'AutoPlanDraftStaleError') {
+      // Nothing was written; a new run plans on the current queues.
+      settlingDraft.value = false
+      await onConfirm()
+      if (step.value === 'review') warnMessage.value = t('productionSchedule.autoPlan.review.changed')
+      return
+    }
+    errorMessage.value = extractApiError(e) ?? t('productionSchedule.autoPlan.errors.unknown')
+  } finally {
+    settlingDraft.value = false
+  }
+}
+
+async function onDiscardDraft(): Promise<void> {
+  const current = draft.value
+  draft.value = null
+  visible.value = false
+  if (!current) return
+  try {
+    await discardAutoPlanDraft(current.id)
+  } catch {
+    // The draft expires on its own, so a failed discard needs no answer.
+  }
 }
 
 watch(visible, async (isVisible) => {
@@ -146,6 +217,7 @@ watch(visible, async (isVisible) => {
   errorMessage.value = null
   warnMessage.value = null
   infoMessage.value = null
+  draft.value = null
 
   // A run of this user already in flight (started from another mounted
   // instance) attaches to the running view; someone else's run opens the
@@ -303,7 +375,16 @@ function onClose(): void {
          left of the Dialog's own close icon. -->
     <template #header>
       <div class="autoplan-header">
-        <span class="p-dialog-title">{{ t('productionSchedule.autoPlan.title') }}</span>
+        <span class="autoplan-title">
+          <span class="p-dialog-title">{{ t('productionSchedule.autoPlan.title') }}</span>
+          <Tag
+            v-if="reviewsDraft"
+            severity="info"
+            :value="t('productionSchedule.autoPlan.review.badge')"
+            v-tooltip.bottom="t('productionSchedule.autoPlan.review.badgeTooltip')"
+            data-testid="autoplan-experimental-badge"
+          />
+        </span>
         <!-- Same shape as the Dialog's own close button it sits next to. -->
         <Button
           type="button"
@@ -329,6 +410,7 @@ function onClose(): void {
       v-model:overwrite-pinned="overwritePinned"
       v-model:exclude-todays-planned="excludeTodaysPlanned"
       :machines="machines"
+      :reviews-draft="reviewsDraft"
       :error-message="errorMessage"
       :warn-message="warnMessage"
       :info-message="infoMessage"
@@ -348,6 +430,25 @@ function onClose(): void {
       :machine-name-by-id="machineNameById"
       :pool-name-by-id="poolNameById"
     />
+
+    <div v-else-if="step === 'review' && draft" class="autoplan-review" data-testid="autoplan-review">
+      <Message severity="info">
+        {{ t('productionSchedule.autoPlan.review.intro') }}
+        {{ t('productionSchedule.autoPlan.review.expires', { time: formatISODateTime(draft.expires_at) }) }}
+      </Message>
+      <Message v-if="warnMessage" severity="warn" data-testid="autoplan-review-warn">
+        {{ warnMessage }}
+      </Message>
+      <Message v-if="errorMessage" severity="error" data-testid="autoplan-review-error">
+        {{ errorMessage }}
+      </Message>
+      <AutoPlanResultsView
+        :results="results"
+        :machine-name-by-id="machineNameById"
+        :pool-name-by-id="poolNameById"
+      />
+      <AutoPlanPromiseChanges :lots="draft.lots" :projects="draft.projects" />
+    </div>
 
     <template #footer>
       <Button
@@ -374,6 +475,24 @@ function onClose(): void {
         severity="secondary"
         @click="onClose"
       />
+      <Button
+        v-if="step === 'review'"
+        :label="t('productionSchedule.autoPlan.review.discard')"
+        severity="secondary"
+        :disabled="settlingDraft"
+        data-testid="autoplan-discard"
+        @click="onDiscardDraft"
+      />
+      <!-- The span carries the tooltip, since a disabled button shows none. -->
+      <span v-if="step === 'review'" v-tooltip.top="confirmBlocked || undefined">
+        <Button
+          :label="t('productionSchedule.autoPlan.review.confirm')"
+          :loading="settlingDraft"
+          :disabled="!!confirmBlocked"
+          data-testid="autoplan-confirm-draft"
+          @click="onConfirmDraft"
+        />
+      </span>
     </template>
   </Dialog>
 
@@ -394,6 +513,19 @@ function onClose(): void {
   justify-content: space-between;
   gap: var(--space-4);
   min-width: 0;
+}
+
+.autoplan-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.autoplan-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 // Matches the close button's 14px icon instead of the icon font's default.

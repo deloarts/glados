@@ -586,6 +586,11 @@ NON_LIFECYCLE_COMMITS = {
     "RecomputeMachineSchedule._walk_and_persist",
     "src/modules/fulfillment/application/use_cases/production_schedule/recompute_machine_schedule.py:"
     "RecomputeMachineSchedule.execute_all",
+    # Dating a draft only reads; the commit ends its read transaction.
+    "src/modules/fulfillment/application/use_cases/production_schedule/recompute_machine_schedule.py:"
+    "RecomputeMachineSchedule.date_scenario",
+    # Auto-Plan's write of machines, pools and queue places.
+    "src/modules/fulfillment/application/services/queue_plan_writer.py:QueuePlanWriter._write_once",
 }
 
 # Committing functions allowed to record lifecycle facts or intents without

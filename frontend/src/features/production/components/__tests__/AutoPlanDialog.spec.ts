@@ -9,6 +9,8 @@ import { i18n } from '@/core/i18n'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 
 import type {
+  AutoPlanConfirmResponse,
+  AutoPlanDraftResponse,
   AutoPlanOrderDiffResponse,
   AutoPlanProgressEvent,
   AutoPlanRequest,
@@ -52,6 +54,7 @@ const emptyStreamResponse: AutoPlanResponse = {
   redated: [],
   kept_day: 0,
   walk_failed: false,
+  draft: null,
 }
 
 // onConfirm() goes through runStore.run() -> streamAutoPlanSchedule, so the
@@ -79,10 +82,33 @@ vi.mock('../../api/autoPlanScheduleStream', () => {
   }
 })
 
+// The toasts a confirm shows; the test app mounts no Toast component.
+const toastSuccess = vi.fn<(summary: string) => void>()
+const toastWarn = vi.fn<(summary: string) => void>()
+vi.mock('@/core/composables/useAppToast', () => ({
+  useAppToast: () => ({
+    success: (summary: string) => toastSuccess(summary),
+    warn: (summary: string) => toastWarn(summary),
+  }),
+}))
+
+// The draft routes.
+const confirmAutoPlanDraftMock = vi.fn<(draftId: string) => Promise<AutoPlanConfirmResponse>>()
+const discardAutoPlanDraftMock = vi.fn<(draftId: string) => Promise<void>>().mockResolvedValue()
+
+vi.mock('../../api/confirmAutoPlanDraft', () => ({
+  confirmAutoPlanDraft: (draftId: string) => confirmAutoPlanDraftMock(draftId),
+}))
+vi.mock('../../api/discardAutoPlanDraft', () => ({
+  discardAutoPlanDraft: (draftId: string) => discardAutoPlanDraftMock(draftId),
+}))
+
 import AutoPlanDialog from '../AutoPlanDialog.vue'
 import { useAutoPlanRunStore } from '../../stores/autoPlanRunStore'
 import { AutoPlanConnectionLostError } from '../../api/autoPlanScheduleStream'
 import { SseHttpError } from '@/core/realtime/sseClient'
+import { useAdminSettingsStore } from '@/features/admin-settings'
+import type { AllAdminSettings } from '@/features/admin-settings'
 
 // The explain drawer is the shared handbook drawer, which links back to the
 // doc's own page, so the dialog needs a router to mount.
@@ -145,6 +171,7 @@ function makeResponse(overrides: Partial<AutoPlanResponse> = {}): AutoPlanRespon
     redated: [],
     kept_day: 0,
     walk_failed: false,
+    draft: null,
     ...overrides,
   }
 }
@@ -340,6 +367,7 @@ describe('AutoPlanDialog', () => {
       redated: [],
       kept_day: 0,
       walk_failed: false,
+      draft: null,
     })
 
     await vm.onConfirm()
@@ -652,6 +680,162 @@ describe('AutoPlanDialog', () => {
 
       expect(document.querySelector('.autoplan-observing')).not.toBeNull()
       expect(startSpy.mock.calls.length).toBeGreaterThan(startCallsAfterOpen)
+    })
+  })
+
+  describe('review step (experimental scheduler mode)', () => {
+    function makeDraft(overrides: Partial<AutoPlanDraftResponse> = {}): AutoPlanDraftResponse {
+      return {
+        id: 'draft-1',
+        expires_at: '2026-12-14T17:00:00Z',
+        lots: [
+          {
+            id: 7,
+            number: 'LOT-7',
+            target_date: '2026-12-20',
+            before_status: 'green',
+            before_finish: '2026-12-18T10:00:00Z',
+            after_status: 'yellow',
+            after_finish: '2026-12-21T10:00:00Z',
+            turns: true,
+          },
+        ],
+        projects: [],
+        ...overrides,
+      }
+    }
+
+    // The planning settings say the experimental mode; the dialog reads
+    // them from the settings store, which it fetches only when empty.
+    function reviewing(permissions: string[] = ['write:production_orders', 'write:production_plan']) {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      useCurrentUserStore().user = { id: 1, permissions } as unknown as UserResponse
+      useAdminSettingsStore().settings = {
+        production: { response_time_days: 1 },
+        planning: { scheduler_mode: 'experimental' },
+      } as unknown as AllAdminSettings
+      return pinia
+    }
+
+    function footerButton(testid: string): HTMLButtonElement {
+      const button = document.querySelector(`[data-testid="${testid}"]`)
+      expect(button).not.toBeNull()
+      return button as HTMLButtonElement
+    }
+
+    async function runToDraft(pinia: Pinia, draft = makeDraft()) {
+      const w = await mountDialog(pinia)
+      const applied = () => w.emitted('applied')?.length ?? 0
+      streamAutoPlanScheduleMock.mockResolvedValueOnce(
+        makeResponse({ proposals: [orderDiff({ after_machine_id: 3 })], draft }),
+      )
+      await (w.vm as unknown as { onConfirm: () => Promise<void> }).onConfirm()
+      await flushPromises()
+      return { w, applied }
+    }
+
+    afterEach(() => {
+      confirmAutoPlanDraftMock.mockReset()
+      discardAutoPlanDraftMock.mockClear()
+    })
+
+    it('shows the experimental badge and hides the algorithm choice', async () => {
+      await mountDialog(reviewing())
+
+      expect(document.querySelector('[data-testid="autoplan-experimental-badge"]')).not.toBeNull()
+      expect(document.querySelector('#autoplan-algorithm')).toBeNull()
+      expect(document.querySelector('[data-testid="autoplan-review-note"]')).not.toBeNull()
+    })
+
+    it('shows neither outside the experimental mode', async () => {
+      await mountDialog()
+
+      expect(document.querySelector('[data-testid="autoplan-experimental-badge"]')).toBeNull()
+      expect(document.querySelector('[data-testid="autoplan-review-note"]')).toBeNull()
+    })
+
+    it('ends a run in the review step with the promise changes, and announces nothing as applied', async () => {
+      const { applied } = await runToDraft(reviewing())
+
+      expect(document.querySelector('[data-testid="autoplan-review"]')).not.toBeNull()
+      const promises = document.querySelector('[data-testid="autoplan-promise-lots"]')
+      expect(promises?.textContent).toContain('LOT-7')
+      expect(promises?.textContent).toContain(i18n.global.t('productionSchedule.autoPlan.review.promises.turns'))
+      expect(applied()).toBe(0)
+    })
+
+    it('confirms the draft, then closes, says what it wrote and emits applied once', async () => {
+      const { w, applied } = await runToDraft(reviewing())
+      confirmAutoPlanDraftMock.mockResolvedValueOnce({ written: 2, walk_failed: false })
+
+      footerButton('autoplan-confirm-draft').click()
+      await flushPromises()
+
+      expect(confirmAutoPlanDraftMock).toHaveBeenCalledWith('draft-1')
+      expect(w.emitted('update:visible')?.at(-1)).toEqual([false])
+      expect(applied()).toBe(1)
+      expect(toastSuccess).toHaveBeenCalledWith(
+        i18n.global.t('productionSchedule.autoPlan.review.confirmed', { count: 2 }, 2),
+      )
+      expect(toastWarn).not.toHaveBeenCalled()
+    })
+
+    it('runs again and reviews the new draft with a warning when a queue changed', async () => {
+      const { applied } = await runToDraft(reviewing())
+      confirmAutoPlanDraftMock.mockRejectedValueOnce(
+        Object.assign(new Error('stale'), {
+          isAxiosError: true,
+          response: { status: 409, data: { code: 'AutoPlanDraftStaleError', detail: 'stale' } },
+        }),
+      )
+      streamAutoPlanScheduleMock.mockResolvedValueOnce(
+        makeResponse({ draft: makeDraft({ id: 'draft-2', lots: [] }) }),
+      )
+
+      footerButton('autoplan-confirm-draft').click()
+      await flushPromises()
+
+      expect(document.querySelector('[data-testid="autoplan-review-warn"]')?.textContent).toContain(
+        i18n.global.t('productionSchedule.autoPlan.review.changed'),
+      )
+      expect(document.querySelector('[data-testid="autoplan-promise-changes"]')?.textContent).toContain(
+        i18n.global.t('productionSchedule.autoPlan.review.promises.none'),
+      )
+      expect(applied()).toBe(0)
+
+      confirmAutoPlanDraftMock.mockResolvedValueOnce({ written: 0, walk_failed: false })
+      footerButton('autoplan-confirm-draft').click()
+      await flushPromises()
+      expect(confirmAutoPlanDraftMock).toHaveBeenLastCalledWith('draft-2')
+    })
+
+    it('stays in review with the error when the confirm fails', async () => {
+      await runToDraft(reviewing())
+      confirmAutoPlanDraftMock.mockRejectedValueOnce(new Error('boom'))
+
+      footerButton('autoplan-confirm-draft').click()
+      await flushPromises()
+
+      expect(document.querySelector('[data-testid="autoplan-review"]')).not.toBeNull()
+      expect(document.querySelector('[data-testid="autoplan-review-error"]')).not.toBeNull()
+    })
+
+    it('discards the draft and closes', async () => {
+      const { w, applied } = await runToDraft(reviewing())
+
+      footerButton('autoplan-discard').click()
+      await flushPromises()
+
+      expect(discardAutoPlanDraftMock).toHaveBeenCalledWith('draft-1')
+      expect(w.emitted('update:visible')?.at(-1)).toEqual([false])
+      expect(applied()).toBe(0)
+    })
+
+    it('disables the confirm without the production plan permission', async () => {
+      await runToDraft(reviewing(['write:production_orders']))
+
+      expect(footerButton('autoplan-confirm-draft').disabled).toBe(true)
     })
   })
 })

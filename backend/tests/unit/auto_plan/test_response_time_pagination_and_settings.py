@@ -47,6 +47,8 @@ from tests.unit.auto_plan.fakes import FakeMachineRepo
 from tests.unit.auto_plan.fakes import FakeOrderRepo
 from tests.unit.auto_plan.fakes import FakePoolRepo
 from tests.unit.auto_plan.fakes import FakeSettingsRepo
+from tests.unit.auto_plan.fakes import MemoryDraftStore
+from tests.unit.auto_plan.fakes import NoPromiseChanges
 from tests.unit.fakes import FakeUnitOfWork
 from tests.unit.scheduling_service.test_external_work_forecasts import _order_item
 
@@ -259,6 +261,8 @@ def _build_auto_plan_with_repos(
         recompute,
         pool_repo,
         uow=uow,  # type: ignore[arg-type]
+        draft_store=MemoryDraftStore(),
+        promise_preview=NoPromiseChanges(),
     )
     return auto_plan, order_repo
 
