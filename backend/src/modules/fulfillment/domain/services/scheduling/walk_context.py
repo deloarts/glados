@@ -1,4 +1,4 @@
-"""The forward walk's per-order context and predecessor-chain readiness.
+"""The scheduler's per-order context and predecessor-chain readiness.
 
 The calling use case flattens pre-fetched entities into
 OrderSchedulingContext; the functions here derive predecessor readiness and
@@ -38,8 +38,8 @@ if TYPE_CHECKING:
 @dataclass(frozen=True)
 class PredecessorPosition:
     """One earlier, still-open position of the same lot. Carrying these on
-    the context lets schedule_all_propagated re-derive predecessor
-    readiness every pass without a repository. Canceled positions are left
+    the context lets the engine re-derive predecessor readiness from the
+    placed ends without a repository. Canceled positions are left
     out, and so are completed ones, except a completed position whose wait
     after it still runs (`completed`), since its pieces are not ready yet."""
 
@@ -160,9 +160,9 @@ def resolve_external_forecast(
 
 @dataclass(frozen=True)
 class OrderSchedulingContext:
-    """Everything the forward walk needs for one ProductionOrder,
+    """Everything the scheduler needs for one ProductionOrder,
     pre-fetched and flattened by the calling use case, no I/O here. Its
-    dates are days of the tenant's timezone `zone`, in which the walk also
+    dates are days of the tenant's timezone `zone`, in which it also
     reads the day of a planned end or of now."""
 
     order_id: int
@@ -490,9 +490,9 @@ def refresh_predecessor_readiness(
     placed_moment_by_position: dict[int, datetime | None] | None = None,
 ) -> OrderSchedulingContext:
     """Re-derives the context's predecessor readiness fields from this
-    run's placed ends, for schedule_all_propagated's refresh between
-    passes. Unlike the plain-read version, an undated EXTERNAL/MIXED
-    predecessor falls back to its forecast."""
+    run's placed ends, once the engine has placed every predecessor. Unlike
+    the plain-read version, an undated EXTERNAL/MIXED predecessor falls back
+    to its forecast."""
     if ctx.position_sequence <= 1 or not ctx.predecessor_positions:
         return ctx
     predecessor_ready_at, chain_unknown, _forecasts = _walk_predecessor_positions(

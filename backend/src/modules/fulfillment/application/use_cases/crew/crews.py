@@ -86,8 +86,7 @@ class SaveCrew:
         recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
         """`recompute_schedule` runs after the commit, since the engine
-        draws the crew's members; the app wires one that runs only in the
-        experimental mode."""
+        draws the crew's members."""
         self._crews = crews
         self._users = users
         self._fabrication = fabrication_methods

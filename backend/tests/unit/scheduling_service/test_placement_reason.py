@@ -13,11 +13,11 @@ from datetime import timedelta
 
 from src.modules.fulfillment.domain.services.scheduling import PredecessorPosition
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import TUESDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
+from tests.unit.scheduling_service._helpers import date_queues
 from tests.unit.scheduling_service._helpers import make_context
 
 CALENDAR = build_machine_calendar(WEEKDAY_HOURS, None, {})
@@ -26,7 +26,7 @@ NOW = datetime.combine(MONDAY, time(8), tzinfo=UTC)
 
 def _reasons(machine_queues=None, manual_queue=()):
     machine_queues = machine_queues or {}
-    result, _ = schedule_all_propagated(
+    result = date_queues(
         machine_queues=machine_queues,
         machine_calendars={m: CALENDAR for m in machine_queues},
         pool_queues={},

@@ -6,9 +6,8 @@ does), so a truncation is directly observable as a wrong-length result
 list; no eligibility scenario is needed the way auto_plan.py's equivalent
 tests build one.
 
-The tests also cover the board's walk: GetScheduleBoard runs one
-scheduling.schedule_all() walk (via
-_walk_inputs.build_schedule_walk_inputs), so a pool order floating onto a
+The tests also cover the board's dating: GetScheduleBoard runs one engine
+run (over _walk_inputs.build_schedule_walk_inputs), so a pool order floating onto a
 member machine reserves real capacity on that machine's own board row,
 is_floating/trial_machine_id surface that provenance on the read model,
 and MachineCapacityDayResult carries overbooked_minutes. Lot/order

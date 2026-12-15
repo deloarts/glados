@@ -2,7 +2,7 @@
 title: Wann ein Auftrag starten kann
 summary: Wie das geplante Zeitfenster eines Fertigungsauftrags aus seinem vorherigen Schritt, seinem Material, der Maschinenwarteschlange und dem Maschinenkalender entsteht.
 sourceRefs:
-  - backend/src/modules/fulfillment/domain/services/scheduling/forward_walk.py
+  - backend/src/modules/fulfillment/domain/services/scheduling/walk_rules.py
   - backend/src/modules/fulfillment/domain/services/scheduling/machine_calendar.py
   - backend/src/modules/fulfillment/application/use_cases/production_schedule/auto_plan.py
   - backend/src/modules/fulfillment/domain/policies/wait_after.py

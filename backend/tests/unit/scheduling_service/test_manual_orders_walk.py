@@ -15,14 +15,13 @@ from src.modules.fulfillment.domain.services.scheduling import EarliestStartExpl
 from src.modules.fulfillment.domain.services.scheduling import PredecessorPosition
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
 from src.modules.fulfillment.domain.services.scheduling import explain_earliest_start
-from src.modules.fulfillment.domain.services.scheduling import schedule_all
-from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
 from src.modules.fulfillment.domain.services.scheduling._shared import day_start
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import place
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
+from tests.unit.scheduling_service._helpers import date_queues
 from tests.unit.scheduling_service._helpers import make_context
 
 # 2026-11-25 is a Wednesday.
@@ -35,7 +34,7 @@ def _calendar():
 
 def _walk_manual(orders, now=NOW):
     calendar = _calendar()
-    result = schedule_all(
+    result = date_queues(
         machine_queues={},
         machine_calendars={},
         pool_queues={},
@@ -158,7 +157,7 @@ def test_a_manual_step_queued_ahead_of_its_predecessor_is_no_cycle():
         ),
     )
 
-    result, _ = schedule_all_propagated(
+    result = date_queues(
         machine_queues={},
         machine_calendars={},
         pool_queues={},

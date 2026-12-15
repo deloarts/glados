@@ -167,9 +167,15 @@ async def test_response_time_days_buffers_the_successors_earliest_start(monkeypa
         )
 
     auto_plan_unbuffered, repo_unbuffered = build_scenario(response_time_days=0)
-    await auto_plan_unbuffered.execute(SYSTEM_ACTOR, AutoPlanCommand(assign_machines=False))
+    unbuffered = await auto_plan_unbuffered.execute(
+        SYSTEM_ACTOR, AutoPlanCommand(assign_machines=False)
+    )
+    await auto_plan_unbuffered.confirm(SYSTEM_ACTOR, unbuffered.draft.id)
     auto_plan_buffered, repo_buffered = build_scenario(response_time_days=3)
-    await auto_plan_buffered.execute(SYSTEM_ACTOR, AutoPlanCommand(assign_machines=False))
+    buffered = await auto_plan_buffered.execute(
+        SYSTEM_ACTOR, AutoPlanCommand(assign_machines=False)
+    )
+    await auto_plan_buffered.confirm(SYSTEM_ACTOR, buffered.draft.id)
 
     unbuffered_start = repo_unbuffered.orders[1].planned_start
     buffered_start = repo_buffered.orders[1].planned_start
@@ -196,7 +202,8 @@ async def test_response_time_days_command_override_replaces_global_default(monke
     # +2 days (Mon -> Wed) rather than a larger value that would cross the
     # weekend and need weekend-rollover math to predict here too.
     cmd = AutoPlanCommand(assign_machines=False, response_time_days=2)
-    await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     successor_start = order_repo.orders[1].planned_start
     assert successor_start is not None
@@ -288,6 +295,7 @@ async def test_auto_plan_considers_more_than_default_page_size_machines():
 
     cmd = AutoPlanCommand(assign_machines=True)
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert len(result.proposals) == 1
     assert order_repo.orders[1].machine_id == 150
@@ -311,6 +319,7 @@ async def test_auto_plan_considers_more_than_default_page_size_pools():
 
     cmd = AutoPlanCommand(planning_level="pools")
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert len(result.proposals) == 1
     assert order_repo.orders[1].machine_pool_id == 150
@@ -390,7 +399,8 @@ async def test_response_time_days_omitted_falls_back_to_global_default(monkeypat
     )
 
     cmd = AutoPlanCommand(assign_machines=False)
-    await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     successor_start = order_repo.orders[1].planned_start
     assert successor_start is not None

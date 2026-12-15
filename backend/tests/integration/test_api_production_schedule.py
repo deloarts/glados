@@ -1,5 +1,7 @@
 """
-HTTP-level coverage of both routes of /api/v1/web/production-schedule.
+HTTP-level coverage of the schedule board route of
+/api/v1/web/production-schedule. Auto-Plan runs only through its stream,
+covered in test_api_auto_plan_stream.py.
 """
 
 import pytest
@@ -17,7 +19,7 @@ BASE = "/api/v1/web/production-schedule"
 
 @pytest.fixture(autouse=True)
 async def _seed_production_settings(db: Session) -> None:
-    """Both routes on this router read the production admin-settings
+    """The board reads the production admin-settings
     domain (weekly calendar template etc.); `_seed_admin_settings`
     (conftest.py) does not cover it. Mirrors InitDatabase's defaults."""
     await SqlAlchemyAdminSettingsRepository(db).save_production(
@@ -53,33 +55,3 @@ async def test_read_schedule_board_rejects_missing_date_range(auth_client) -> No
     client = await auth_client(permissions=[])
     resp = await client.get(f"{BASE}/")
     assert resp.status_code == 422
-
-
-async def test_auto_plan_requires_write_permission(auth_client) -> None:
-    client = await auth_client(permissions=[])
-    resp = await client.post(f"{BASE}/auto-plan", json={})
-    assert resp.status_code == 403
-
-
-async def test_auto_plan_rejects_unknown_field(auth_client) -> None:
-    """AutoPlanRequest is extra="forbid" to catch stale/unknown field
-    renames as schema validation errors (422), not silent ignores. 422
-    fires before the 403 permission check would, so this still needs
-    write:production_orders to isolate the case under test."""
-    client = await auth_client(permissions=["write:production_orders"])
-    resp = await client.post(f"{BASE}/auto-plan", json={"assign_pool_machines": True})
-    assert resp.status_code == 422
-
-
-async def test_auto_plan_with_no_eligible_orders_is_a_noop(auth_client) -> None:
-    """No QUEUED orders exist in this throwaway DB: AutoPlan resolves to an
-    empty diff rather than erroring."""
-    client = await auth_client(permissions=["write:production_orders"])
-    resp = await client.post(f"{BASE}/auto-plan", json={})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["proposals"] == []
-    # AutoPlanResult.skipped (candidates the placement loop declined to
-    # place: waiting_on_material/no_eligible_machine/no_eligible_pool)
-    # defaults to an empty list, present on every response shape.
-    assert body["skipped"] == []

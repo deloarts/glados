@@ -117,7 +117,7 @@ class IWalkObserver(Protocol):
 def walk_outcome(
     result: ScheduleWalkResult, walk_at: datetime, cycle_order_ids: frozenset[int] = frozenset()
 ) -> WalkOutcome:
-    """The outcome of a forward walk: its placements with the reason mapped
+    """The outcome of a dating run: its placements with the reason mapped
     to the promise's own list."""
     scheduled: dict[int, ScheduledEnd] = {}
     for order in result.all_orders():
@@ -129,7 +129,7 @@ def walk_outcome(
     return WalkOutcome(
         walk_at=walk_at,
         scheduled=scheduled,
-        cycle_order_ids=cycle_order_ids | result.unsettled_order_ids,
+        cycle_order_ids=cycle_order_ids,
     )
 
 

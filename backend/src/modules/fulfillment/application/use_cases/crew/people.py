@@ -92,8 +92,8 @@ class GetPeople:
 
 class _PersonWrite:
     """A write of a person's planning, absences or shift exceptions. The
-    engine reads them, so each write requests a recompute after its commit,
-    which `recompute_schedule` runs only in the experimental mode."""
+    engine reads them, so each write requests a recompute after its
+    commit."""
 
     def __init__(
         self,

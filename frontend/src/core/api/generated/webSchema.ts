@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-15T07:36:57.700Z
+ * Generated: 2026-12-15T11:22:41.931Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -8971,30 +8971,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/web/production-schedule/auto-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Auto Plan
-         * @description Proposes (and applies) a priority/EDD-driven placement for every
-         *     eligible unpinned QUEUED order; pinned/IN_PROGRESS orders are never
-         *     touched. Returns a before/after diff. In the experimental scheduler mode
-         *     a run ends in a draft to review, which only the stream keeps, so this
-         *     route refuses there.
-         */
-        post: operations["auto_plan_api_v1_web_production_schedule_auto_plan_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/web/production-schedule/auto-plan/drafts/{draft_id}": {
         parameters: {
             query?: never;
@@ -9050,7 +9026,7 @@ export interface paths {
          *     late joiners, page reloads, reconnects and the observer dialog's poll
          *     all recover through this rather than depending on having received the
          *     `auto-plan-run` live signal. Any authenticated user may call it;
-         *     unlike the stream/plain endpoints, there is no write permission gate
+         *     unlike the stream endpoint, there is no write permission gate
          *     here, only visibility.
          */
         get: operations["auto_plan_status_api_v1_web_production_schedule_auto_plan_status_get"];
@@ -9073,36 +9049,14 @@ export interface paths {
         put?: never;
         /**
          * Auto Plan Stream
-         * @description Run auto-plan like `POST /auto-plan`, with the same inputs and
-         *     outcome, but stream stage and per-candidate progress over SSE. The
-         *     stream ends with exactly one `result` frame (the `/auto-plan` response
-         *     body) or one `error` frame. Only one run may be in progress app-wide;
-         *     another caller gets 409 before any stream opens. A client that
-         *     disconnects does not stop the run, which still commits or rolls back as
-         *     a whole.
+         * @description Runs Auto-Plan and streams stage and per-candidate progress over SSE.
+         *     The run ends in a draft to review, which only this route keeps. The
+         *     stream ends with exactly one `result` frame or one `error` frame. Only
+         *     one run may be in progress app-wide; another caller gets 409 before any
+         *     stream opens. A client that disconnects does not stop the run, which
+         *     still keeps its draft.
          */
         post: operations["auto_plan_stream_api_v1_web_production_schedule_auto_plan_stream_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/web/production-schedule/shadow-comparison": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Shadow Comparison
-         * @description The latest shadow run of the constructive engine beside the walk, and
-         *     the scheduler mode.
-         */
-        get: operations["read_shadow_comparison_api_v1_web_production_schedule_shadow_comparison_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13139,7 +13093,6 @@ export interface components {
              * Format: uuid
              */
             public_id: string;
-            scheduler_mode: components["schemas"]["SchedulerMode"];
         };
         /** AdminProductionSettingsResponse */
         AdminProductionSettingsResponse: {
@@ -13901,12 +13854,9 @@ export interface components {
         };
         /**
          * AutoPlanConfirmResponse
-         * @description A confirmed draft: how many placements it wrote, and whether the
-         *     schedule could be dated after them.
+         * @description A confirmed draft: how many placements it wrote.
          */
         AutoPlanConfirmResponse: {
-            /** Walk Failed */
-            walk_failed: boolean;
             /** Written */
             written: number;
         };
@@ -13966,11 +13916,6 @@ export interface components {
         /** AutoPlanRequest */
         AutoPlanRequest: {
             /**
-             * Algorithm
-             * @default urgent_first
-             */
-            algorithm: string;
-            /**
              * Assign Machines
              * @default false
              */
@@ -14000,7 +13945,7 @@ export interface components {
         };
         /** AutoPlanResponse */
         AutoPlanResponse: {
-            draft: components["schemas"]["AutoPlanDraftResponse"] | null;
+            draft: components["schemas"]["AutoPlanDraftResponse"];
             /**
              * Kept Day
              * @default 0
@@ -14022,11 +13967,6 @@ export interface components {
              * @default 0
              */
             skipped_todays_planned: number;
-            /**
-             * Walk Failed
-             * @default false
-             */
-            walk_failed: boolean;
         };
         /**
          * AutoPlanRunResponse
@@ -28663,12 +28603,6 @@ export interface components {
         ScheduleBoardResponse: {
             crew_load: components["schemas"]["CrewLoadResponse"] | null;
             /**
-             * Dated By
-             * @default walk
-             * @enum {string}
-             */
-            dated_by: "walk" | "engine";
-            /**
              * Engine Failed
              * @default false
              */
@@ -28687,16 +28621,6 @@ export interface components {
          * @enum {string}
          */
         ScheduleConflictReason: "no_machine_assigned" | "capability_mismatch" | "uncategorized_step" | "position_not_fully_queued" | "waiting_on_predecessor" | "waiting_on_material" | "estimate_from_time_budget" | "missing_time_estimate" | "past_target_date" | "external_date_before_predecessor" | "machine_down" | "no_working_time" | "window_overlap" | "window_before_predecessor" | "chain_cycle" | "crew_overload" | "no_crew_hours";
-        /**
-         * SchedulerMode
-         * @description Which scheduler dates the orders, and which one dated a recorded plan.
-         *     CURRENT is the forward walk with Auto-Plan. SHADOW keeps the walk and
-         *     also runs the constructive engine beside it, nightly and after each
-         *     Auto-Plan run, without writing its dates. EXPERIMENTAL lets the engine
-         *     date the orders; it is not offered yet.
-         * @enum {string}
-         */
-        SchedulerMode: "current" | "shadow" | "experimental";
         /** ScrapByReasonRowResult */
         ScrapByReasonRowResult: {
             /** Quantity */
@@ -29319,107 +29243,6 @@ export interface components {
         /** SetLotPositionComplexityRequest */
         SetLotPositionComplexityRequest: {
             expected_complexity?: components["schemas"]["ComplexityClass"] | null;
-        };
-        /** ShadowComparisonResponse */
-        ShadowComparisonResponse: {
-            latest: components["schemas"]["ShadowRunResponse"] | null;
-            mode: components["schemas"]["SchedulerMode"];
-        };
-        /** ShadowDifferenceResponse */
-        ShadowDifferenceResponse: {
-            /** Dated Only In Candidate */
-            dated_only_in_candidate: number;
-            /** Dated Only In Reference */
-            dated_only_in_reference: number;
-            /** Largest Shift Minutes */
-            largest_shift_minutes: number;
-            /** Lots Finishing Earlier */
-            lots_finishing_earlier: number;
-            /** Lots Finishing Later */
-            lots_finishing_later: number;
-            /** Mean Shift Minutes */
-            mean_shift_minutes: number;
-            /** Moved */
-            moved: number;
-            /** Orders */
-            orders: number;
-            /** Started Earlier */
-            started_earlier: number;
-            /** Started Later */
-            started_later: number;
-        };
-        /** ShadowFailureResponse */
-        ShadowFailureResponse: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "deadlock" | "time_budget" | "error";
-            /** Order Ids */
-            order_ids: number[];
-        };
-        /** ShadowRunResponse */
-        ShadowRunResponse: {
-            comparison: components["schemas"]["ShadowDifferenceResponse"] | null;
-            comparison_with_people: components["schemas"]["ShadowDifferenceResponse"] | null;
-            /**
-             * Created
-             * Format: date-time
-             */
-            created: string;
-            engine: components["schemas"]["ShadowScoreResponse"] | null;
-            /** Engine Version */
-            engine_version: string;
-            engine_with_people: components["schemas"]["ShadowScoreResponse"] | null;
-            failure: components["schemas"]["ShadowFailureResponse"] | null;
-            failure_with_people: components["schemas"]["ShadowFailureResponse"] | null;
-            /** Orders */
-            orders: number;
-            /** Run Time Ms */
-            run_time_ms: number;
-            /**
-             * Trigger
-             * @enum {string}
-             */
-            trigger: "nightly" | "auto_plan";
-            /** Violations */
-            violations: components["schemas"]["ShadowViolationResponse"][];
-            walk: components["schemas"]["ShadowScoreResponse"];
-        };
-        /** ShadowScoreResponse */
-        ShadowScoreResponse: {
-            /** Late Lot Days */
-            late_lot_days: number;
-            /** Late Orders */
-            late_orders: number;
-            /** No Crew Hours Orders */
-            no_crew_hours_orders: number | null;
-            /** Overlaps */
-            overlaps: number;
-            /** People Overload Minutes */
-            people_overload_minutes: number | null;
-            /** People Overloaded Orders */
-            people_overloaded_orders: number | null;
-            /** People Waiting Orders */
-            people_waiting_orders: number | null;
-            /** Undated Orders */
-            undated_orders: number;
-            /** Violations */
-            violations: number;
-        };
-        /** ShadowViolationResponse */
-        ShadowViolationResponse: {
-            /** Order Id */
-            order_id: number;
-            /** Other Order Id */
-            other_order_id: number | null;
-            /** Rule */
-            rule: string;
-            /**
-             * Scheduler
-             * @enum {string}
-             */
-            scheduler: "walk" | "engine" | "engine_with_people";
         };
         /** ShiftResponse */
         ShiftResponse: {
@@ -32093,8 +31916,6 @@ export interface components {
             plan_with_people?: boolean | null;
             /** Promise Hysteresis Minutes */
             promise_hysteresis_minutes?: number | null;
-            /** Scheduler Mode */
-            scheduler_mode?: ("current" | "shadow") | null;
         };
         /** UpdateProductionOrderRequest */
         UpdateProductionOrderRequest: {
@@ -51845,39 +51666,6 @@ export interface operations {
             };
         };
     };
-    auto_plan_api_v1_web_production_schedule_auto_plan_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AutoPlanRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutoPlanResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     discard_auto_plan_draft_api_v1_web_production_schedule_auto_plan_drafts__draft_id__delete: {
         parameters: {
             query?: never;
@@ -51971,13 +51759,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description The body of the `result` frame. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AutoPlanResponse"];
                 };
             };
             /** @description Validation Error */
@@ -51987,26 +51775,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_shadow_comparison_api_v1_web_production_schedule_shadow_comparison_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShadowComparisonResponse"];
                 };
             };
         };

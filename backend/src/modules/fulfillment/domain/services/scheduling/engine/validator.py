@@ -30,13 +30,15 @@ from src.modules.fulfillment.domain.services.scheduling.engine.people_rules impo
 from src.modules.fulfillment.domain.services.scheduling.engine.people_rules import validate_people
 from src.modules.fulfillment.domain.services.scheduling.engine.repair import keeps_its_dates
 from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import EngineSnapshot
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import ScheduleWalkResult
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import (
-    placed_end_moments_by_position,
-)
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import placed_ends_by_position
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import place
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import ScheduleWalkResult
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    placed_end_moments_by_position,
+)
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    placed_ends_by_position,
+)
 from src.modules.fulfillment.domain.services.scheduling.walk_context import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling.walk_context import ScheduledOrder
 from src.modules.fulfillment.domain.services.scheduling.walk_context import (

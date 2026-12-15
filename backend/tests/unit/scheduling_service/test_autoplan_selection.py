@@ -8,14 +8,8 @@ from datetime import datetime
 from datetime import timedelta
 
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.services.scheduling import resolve_algorithm_strategies
 from src.modules.fulfillment.domain.services.scheduling import resolve_best_machine
 from src.modules.fulfillment.domain.services.scheduling import resolve_best_pool
-from src.modules.fulfillment.domain.services.scheduling import resolve_least_loaded_machine
-from src.modules.fulfillment.domain.services.scheduling import resolve_least_loaded_pool
-from src.modules.fulfillment.domain.services.scheduling import resolve_machine_for_candidate
-from src.modules.fulfillment.domain.services.scheduling import resolve_pool_for_candidate
-from src.modules.fulfillment.domain.value_objects.auto_plan_algorithm import AutoPlanAlgorithm
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
 from tests.unit.scheduling_service._helpers import make_context
@@ -127,7 +121,7 @@ def test_resolve_best_machine_spreads_unplannable_candidates_by_load():
 def test_resolve_best_machine_breaks_unplannable_ties_by_ascending_machine_id():
     """Every machine starts at queue length 0 (an equal tie), so the
     fallback's secondary tie-break must be deterministic, ascending
-    machine id, same convention as resolve_least_loaded_machine."""
+    machine id."""
     ctx = make_context(
         predecessor_chain_unknown=True,
         upstream_input_available=False,
@@ -237,182 +231,3 @@ def test_resolve_best_pool_falls_back_to_least_loaded_when_every_trial_is_unplan
     assert result is not None
     best_pool_id, _, _ = result
     assert best_pool_id == 20
-
-
-def test_resolve_least_loaded_machine_returns_none_when_no_eligible_machines():
-    ctx = make_context(estimated_duration_minutes=60)
-    calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
-    now = datetime.combine(MONDAY, datetime.min.time())
-    result = resolve_least_loaded_machine(ctx, [], {}, {}, {1: calendar}, now)
-    assert result is None
-
-
-def test_resolve_least_loaded_machine_ignores_finish_time_picks_least_booked():
-    """Machine 2 would finish this order soonest (like resolve_best_machine
-    would pick), but machine 1 has far fewer total booked minutes, so least-
-    loaded selection must pick machine 1 anyway."""
-    ctx = make_context(estimated_duration_minutes=60)
-    calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
-    now = datetime.combine(MONDAY, datetime.min.time())
-    machine_cursors = {
-        1: datetime.combine(MONDAY, datetime.min.time()) + timedelta(hours=10),
-        2: None,
-    }
-    machine_booked_minutes = {1: 60, 2: 2000}
-    calendars = {1: calendar, 2: calendar}
-
-    result = resolve_least_loaded_machine(
-        ctx, [1, 2], machine_cursors, machine_booked_minutes, calendars, now
-    )
-
-    assert result is not None
-    best_machine_id, _ = result
-    assert best_machine_id == 1
-
-
-def test_resolve_least_loaded_machine_breaks_ties_by_machine_id():
-    ctx = make_context(estimated_duration_minutes=60)
-    calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
-    now = datetime.combine(MONDAY, datetime.min.time())
-    calendars = {1: calendar, 2: calendar}
-
-    result = resolve_least_loaded_machine(
-        ctx, [2, 1], {1: None, 2: None}, {1: 100, 2: 100}, calendars, now
-    )
-
-    assert result is not None
-    best_machine_id, _ = result
-    assert best_machine_id == 1
-
-
-def test_resolve_least_loaded_pool_returns_none_when_no_eligible_pools():
-    ctx = make_context(estimated_duration_minutes=60)
-    calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
-    now = datetime.combine(MONDAY, datetime.min.time())
-    result = resolve_least_loaded_pool(ctx, [], {}, {}, {}, {1: calendar}, now)
-    assert result is None
-
-
-def test_resolve_least_loaded_pool_ignores_finish_time_picks_least_aggregated_booked():
-    """Pool 20 (member 2) would finish this candidate soonest, but pool
-    10's member carries far fewer total booked minutes, so least-loaded
-    selection must pick pool 10 anyway, same load-over-finish-time
-    judgment resolve_least_loaded_machine already makes one level down."""
-    ctx = make_context(estimated_duration_minutes=60)
-    calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
-    now = datetime.combine(MONDAY, datetime.min.time())
-    machine_cursors = {
-        1: datetime.combine(MONDAY, datetime.min.time()) + timedelta(hours=10),
-        2: None,
-    }
-    machine_booked_minutes = {1: 60, 2: 2000}
-    calendars = {1: calendar, 2: calendar}
-    pool_machine_ids = {10: [1], 20: [2]}
-
-    result = resolve_least_loaded_pool(
-        ctx, [10, 20], pool_machine_ids, machine_cursors, machine_booked_minutes, calendars, now
-    )
-
-    assert result is not None
-    best_pool_id, best_member_id, _ = result
-    assert best_pool_id == 10
-    assert best_member_id == 1
-
-
-def test_resolve_least_loaded_pool_aggregates_booked_minutes_across_members():
-    """The load signal is the SUM across a pool's own members, not just
-    one of them: pool 10 (members 1+2, 1000+1000=2000 total) must lose
-    to pool 20 (member 3 alone, 500 total) even though neither single
-    member of pool 10 individually out-loads member 3."""
-    ctx = make_context(estimated_duration_minutes=60)
-    calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
-    now = datetime.combine(MONDAY, datetime.min.time())
-    machine_cursors = {1: None, 2: None, 3: None}
-    machine_booked_minutes = {1: 1000, 2: 1000, 3: 500}
-    calendars = {1: calendar, 2: calendar, 3: calendar}
-    pool_machine_ids = {10: [1, 2], 20: [3]}
-
-    result = resolve_least_loaded_pool(
-        ctx, [10, 20], pool_machine_ids, machine_cursors, machine_booked_minutes, calendars, now
-    )
-
-    assert result is not None
-    best_pool_id, _, _ = result
-    assert best_pool_id == 20
-
-
-def test_resolve_machine_for_candidate_dispatch_routes_to_each_strategy():
-    ctx = make_context(estimated_duration_minutes=60)
-    calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
-    now = datetime.combine(MONDAY, datetime.min.time())
-    machine_cursors = {
-        1: datetime.combine(MONDAY, datetime.min.time()) + timedelta(hours=10),
-        2: None,
-    }
-    machine_booked_minutes = {1: 60, 2: 2000}
-    calendars = {1: calendar, 2: calendar}
-
-    earliest_finish_default = resolve_machine_for_candidate(
-        "unknown-strategy", ctx, [1, 2], machine_cursors, machine_booked_minutes, calendars, now
-    )
-    least_loaded = resolve_machine_for_candidate(
-        "least_loaded", ctx, [1, 2], machine_cursors, machine_booked_minutes, calendars, now
-    )
-
-    assert earliest_finish_default is not None and earliest_finish_default[0] == 2
-    assert least_loaded is not None and least_loaded[0] == 1
-
-
-def test_resolve_pool_for_candidate_dispatch_routes_to_each_strategy():
-    ctx = make_context(estimated_duration_minutes=60)
-    calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
-    now = datetime.combine(MONDAY, datetime.min.time())
-    machine_cursors = {
-        1: datetime.combine(MONDAY, datetime.min.time()) + timedelta(hours=10),
-        2: None,
-    }
-    machine_booked_minutes = {1: 60, 2: 2000}
-    calendars = {1: calendar, 2: calendar}
-    pool_machine_ids = {10: [1], 20: [2]}
-
-    earliest_finish_default = resolve_pool_for_candidate(
-        "unknown-strategy",
-        ctx,
-        [10, 20],
-        pool_machine_ids,
-        machine_cursors,
-        machine_booked_minutes,
-        calendars,
-        now,
-    )
-    least_loaded = resolve_pool_for_candidate(
-        "least_loaded",
-        ctx,
-        [10, 20],
-        pool_machine_ids,
-        machine_cursors,
-        machine_booked_minutes,
-        calendars,
-        now,
-    )
-
-    assert earliest_finish_default is not None and earliest_finish_default[0] == 20
-    assert least_loaded is not None and least_loaded[0] == 10
-
-
-def test_resolve_algorithm_strategies_maps_every_named_algorithm():
-    for algorithm in AutoPlanAlgorithm:
-        ordering, selection = resolve_algorithm_strategies(algorithm.value)
-        assert ordering and selection  # every named algorithm resolves to a real pair
-
-
-def test_resolve_algorithm_strategies_urgent_first_matches_todays_default_behavior():
-    ordering, selection = resolve_algorithm_strategies(AutoPlanAlgorithm.URGENT_FIRST.value)
-    assert ordering == "priority_edd"
-    assert selection == "earliest_finish"
-
-
-def test_resolve_algorithm_strategies_falls_back_to_default_for_unknown_value():
-    assert resolve_algorithm_strategies("not-a-real-algorithm") == resolve_algorithm_strategies(
-        AutoPlanAlgorithm.default().value
-    )

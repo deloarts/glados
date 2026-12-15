@@ -299,8 +299,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 
 ## 20 the constructive engine
 
-- The constructive engine is the second scheduler. It dates a snapshot of the walk's inputs in one pass with the walk's own rules and dates nothing in the shop yet.
-- A snapshot is one run's input: the queues, calendars and pool members the walk reads, and the moment treated as now.
-- A shadow run dates one snapshot with both schedulers and records how they compare. It never writes to the orders.
-- The scheduler mode says which scheduler dates the orders: current, or current with the shadow comparison. The experimental mode, where the engine dates them, is not offered yet.
+- The constructive engine is the scheduler. It dates a snapshot of the shop in one pass, in dependency order, and with people once crews exist.
+- A snapshot is one run's input: the queues, calendars and pool members, the engine's planning inputs, and the moment treated as now.
+- A walk is one dating run of the whole schedule. A walk the engine cannot finish writes nothing, and the last stored dates stay.
 

@@ -12,7 +12,9 @@ from datetime import timedelta
 
 from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import _freeze
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import explain_earliest_start
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    explain_earliest_start,
+)
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
 from tests.unit.scheduling_service._helpers import make_context

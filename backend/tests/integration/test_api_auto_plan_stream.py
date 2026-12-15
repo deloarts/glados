@@ -1,14 +1,11 @@
 """
-HTTP-level coverage of POST /api/v1/web/production-schedule/auto-plan/stream:
-the SSE-streaming sibling of POST /auto-plan (see
-test_api_production_schedule.py). Proves the plain error paths
+HTTP-level coverage of POST /api/v1/web/production-schedule/auto-plan/stream,
+the one route that runs Auto-Plan. Proves the plain error paths
 (401/403/422) stay ordinary HTTP responses with no stream opened, that a
-zero-candidate run's terminal `result` frame is byte-identical to the
-plain endpoint's response body for the same state, and that a seeded
-candidate is actually placed and committed to the DB via the stream's
-worker thread, which opens its own SessionLocal() rather than reusing the
-request-scoped session so committed writes are visible once the thread
-finishes.
+zero-candidate run ends in a `result` frame with an empty draft, and that a
+seeded candidate is placed in a draft that writes nothing to the DB. The
+stream's worker thread opens its own SessionLocal() rather than reusing the
+request-scoped session.
 
 This stream is FINITE (ends right after its terminal frame), so plain
 TestClient.post(...) works fine and returns the whole SSE body as text;
@@ -293,8 +290,8 @@ async def test_stream_requires_write_permission(auth_client) -> None:
 
 
 async def test_stream_rejects_unknown_field(auth_client) -> None:
-    """Mirrors test_auto_plan_rejects_unknown_field: 422 (schema
-    validation, AutoPlanRequest is extra='forbid') fires before the 403
+    """422 (schema validation, AutoPlanRequest is extra='forbid') fires
+    before the 403
     permission check would, so write:production_orders isolates the case
     under test."""
     client = await auth_client(permissions=["write:production_orders"])
@@ -303,18 +300,11 @@ async def test_stream_rejects_unknown_field(auth_client) -> None:
     assert not resp.headers.get("content-type", "").startswith("text/event-stream")
 
 
-# ── Zero-candidate run: stage frames + result identical to /auto-plan ──
+# ── Zero-candidate run: stage frames and an empty result ──
 
 
-async def test_stream_no_eligible_orders_matches_plain_endpoint(auth_client) -> None:
+async def test_stream_no_eligible_orders_ends_in_an_empty_result(auth_client) -> None:
     client = await auth_client(permissions=["write:production_orders"])
-
-    plain_resp = await client.post(f"{BASE}/auto-plan", json={})
-    assert plain_resp.status_code == 200
-    expected = plain_resp.json()
-    assert expected["proposals"] == []
-    assert expected["skipped_pinned_or_in_progress"] == 0
-    assert expected["skipped_todays_planned"] == 0
 
     stream_resp = await client.post(STREAM, json={})
     assert stream_resp.status_code == 200
@@ -345,13 +335,18 @@ async def test_stream_no_eligible_orders_matches_plain_endpoint(auth_client) -> 
 
     result_frames = [data for event, data in frames if event == "result"]
     assert len(result_frames) == 1
-    assert json.loads(result_frames[0]) == expected
+    result = json.loads(result_frames[0])
+    assert result["proposals"] == []
+    assert result["skipped"] == []
+    assert result["skipped_pinned_or_in_progress"] == 0
+    assert result["skipped_todays_planned"] == 0
+    assert result["draft"]["id"]
 
 
-# ── Seeded candidate: placing frame carries the order, DB is committed ──
+# ── Seeded candidate: placing frame carries the order, DB is untouched ──
 
 
-async def test_stream_seeded_candidate_places_and_commits(
+async def test_stream_seeded_candidate_is_placed_in_a_draft_that_writes_nothing(
     db: Session, auth_client, owner: User
 ) -> None:
     order, machine = await _seed_order_on_machine(db, owner.id)
@@ -394,7 +389,7 @@ async def test_stream_seeded_candidate_places_and_commits(
     refreshed = await SqlAlchemyProductionOrderRepository(db).get_by_id(order.id)
     assert refreshed is not None
     assert refreshed.machine_id == machine.id
-    assert refreshed.queue_sequence >= 1
+    assert refreshed.planned_start is None
 
 
 # ── Mutex + status ───────────────────────────────────────────────────────

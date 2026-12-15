@@ -18,7 +18,6 @@ from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.services.scheduling import ExternalForecast
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     ProductionOrderPlanningFields,
@@ -337,11 +336,9 @@ class FakeSettingsRepo:
         self,
         settings: AdminProductionSettings,
         default_timezone: str = TENANT_TIMEZONE,
-        scheduler_mode: SchedulerMode = SchedulerMode.CURRENT,
     ) -> None:
         self.settings = settings
         self.general = SimpleNamespace(default_timezone=default_timezone)
-        self.scheduler_mode = scheduler_mode
 
     async def get_production(self) -> AdminProductionSettings:
         return self.settings
@@ -357,7 +354,6 @@ class FakeSettingsRepo:
             commit_horizon_working_days=5,
             plan_retention_days=400,
             booking_quality_since=datetime(2026, 1, 1, tzinfo=UTC),
-            scheduler_mode=self.scheduler_mode,
         )
 
 

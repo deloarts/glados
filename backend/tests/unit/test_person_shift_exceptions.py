@@ -3,8 +3,8 @@ A person's shift exceptions as the crew load and the engine read them: the
 calendar people_capacities builds from the default shift with the exception
 days on top, the bucket that reads an exception day first, a named shift
 that opens a plant holiday, the crew load rows that follow the shift worked
-each day, the rules for a day without shift hours and for archived shifts,
-and a snapshot that carries an exception day through its stored form.
+each day, and the rules for a day without shift hours and for archived
+shifts.
 """
 
 from datetime import UTC
@@ -32,14 +32,7 @@ from src.modules.fulfillment.domain.services.crew_capacity import StepDemand
 from src.modules.fulfillment.domain.services.crew_capacity import bucket_minutes
 from src.modules.fulfillment.domain.services.crew_capacity import compute_crew_load
 from src.modules.fulfillment.domain.services.crew_rules import CrewRules
-from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
-from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import EngineSnapshot
-from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import snapshot_from_json
-from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import snapshot_to_json
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
-from src.modules.fulfillment.domain.services.scheduling.machine_calendar import (
-    build_machine_calendar,
-)
 from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
 
 MONDAY = date(2026, 3, 2)
@@ -266,35 +259,3 @@ def test_an_archived_shift_is_kept_but_not_newly_named() -> None:
         CrewRules.assert_shift_usable(late, kept_shift_id=None)
     with pytest.raises(ShiftArchivedError):
         CrewRules.assert_shift_usable(late, kept_shift_id=EARLY)
-
-
-def test_a_snapshot_carries_an_exception_day_through_its_stored_form() -> None:
-    people = tuple(people_capacities(_sources([_exception(1, MONDAY, LATE, 30)]), PLANT))
-    calendar = build_machine_calendar({d: 480 for d in range(7)}, None, {}, zone=UTC)
-    snapshot = EngineSnapshot(
-        machine_queues={},
-        machine_calendars={},
-        pool_queues={},
-        pool_members={},
-        manual_queue=[],
-        manual_calendar=calendar,
-        unassigned=[],
-        now=NOW,
-        planning=EnginePlanning(
-            orders={},
-            machines={},
-            crews=(CrewDefinition(10, frozenset({1, 2}), frozenset({1}), frozenset()),),
-            people=people,
-            absences={},
-        ),
-    )
-    document = snapshot_to_json(snapshot)
-
-    again = snapshot_from_json(document)
-
-    assert again.planning is not None
-    assert snapshot_to_json(again) == document
-    [person, _] = again.planning.people
-    assert person.shift_calendar == people[0].shift_calendar
-    assert bucket_minutes(person, MONDAY, {}) == pytest.approx(510)
-    assert bucket_minutes(person, TUESDAY, {}) == pytest.approx(480)

@@ -45,15 +45,17 @@ class ProductionPlanOrmModel(Base):
     created: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     # PlanKind
     kind: Mapped[str] = mapped_column(String, nullable=False)
-    # SchedulerMode
+    # TODO: unused since the engine became the only scheduler; drop it with
+    # the next migration of this table. Old rows hold current, shadow or
+    # experimental.
     scheduler_mode: Mapped[str] = mapped_column(String, nullable=False)
     engine: Mapped[str] = mapped_column(String, nullable=False)
     engine_version: Mapped[str] = mapped_column(String, nullable=False)
     plan_day: Mapped[date] = mapped_column(Date, nullable=False)
     # PlanStatus
     status: Mapped[str] = mapped_column(String, nullable=False)
-    # A shadow run's input hash, its compressed snapshot, the engine's run
-    # time and the run's findings (ProductionPlan); empty for a baseline.
+    # TODO: unused since the shadow run was removed; only its old rows fill
+    # them. Drop them with the next migration of this table.
     input_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     snapshot: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
     run_time_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)

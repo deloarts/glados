@@ -1,8 +1,9 @@
 """
 The `schedule` event worker and the periodic tick swallow an engine that
-cannot date the schedule: the walk has logged it and left the schedule
-stale, and raising it would only make the event bus retry the same failure
-while holding the recompute lock. Any other error still propagates. Same
+cannot date the schedule and alert the operators: the walk has logged it
+and left the schedule stale, and raising it would only make the event bus
+retry the same failure while holding the recompute lock. Any other error
+still propagates. Same
 "no running app, no DB, no Redis" style as test_main_outbox_relay_lock.py.
 """
 
@@ -40,35 +41,47 @@ class FailingWalk:
         raise self.error
 
 
-def _patch(monkeypatch, walk: FailingWalk) -> None:
+def _patch(monkeypatch, walk: FailingWalk) -> list[tuple[str, str]]:
+    alerts: list[tuple[str, str]] = []
+
+    async def alert(task_name: str, message: str) -> None:
+        alerts.append((task_name, message))
+
     monkeypatch.setattr(main_module, "SessionLocal", lambda: FakeSessionCtx())
     monkeypatch.setattr(main_module, "build_schedule_walk", lambda db: walk)
+    monkeypatch.setattr(main_module, "_notify_task_failure", alert)
+    return alerts
 
 
 def _engine_failure() -> EngineDatingFailedError:
     return EngineDatingFailedError(EngineFailure("deadlock", (1,)))
 
 
-async def test_the_event_worker_swallows_an_engine_failure(monkeypatch):
+async def test_the_event_worker_swallows_an_engine_failure_and_alerts(monkeypatch):
     walk = FailingWalk(_engine_failure())
-    _patch(monkeypatch, walk)
+    alerts = _patch(monkeypatch, walk)
 
     await main_module._handle_schedule_event(ScheduleRecomputeRequested(generation=4), "1-0")
 
     assert walk.calls == ["walk_covering"]
+    [(task_name, message)] = alerts
+    assert task_name == "schedule-engine"
+    assert "[1]" in message
 
 
-async def test_the_tick_swallows_an_engine_failure(monkeypatch):
+async def test_the_tick_swallows_an_engine_failure_and_alerts(monkeypatch):
     walk = FailingWalk(_engine_failure())
-    _patch(monkeypatch, walk)
+    alerts = _patch(monkeypatch, walk)
 
     await main_module._walk_schedule()
 
     assert walk.calls == ["execute_all"]
+    assert [task_name for task_name, _message in alerts] == ["schedule-engine"]
 
 
 async def test_the_event_worker_still_raises_any_other_error(monkeypatch):
-    _patch(monkeypatch, FailingWalk(RuntimeError("database gone")))
+    alerts = _patch(monkeypatch, FailingWalk(RuntimeError("database gone")))
 
     with pytest.raises(RuntimeError):
         await main_module._handle_schedule_event(ScheduleRecomputeRequested(generation=4), "1-0")
+    assert alerts == []

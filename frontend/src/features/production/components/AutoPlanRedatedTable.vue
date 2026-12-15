@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// The orders the walk after an Auto-Plan run moved to another day without the
-// run placing them: before and after, the shift and why the walk put them
-// there. A move within the same day is only counted.
+// The orders an Auto-Plan draft would move to another day without placing
+// them: before and after, the shift and why the scheduler puts them there. A
+// move within the same day is only counted.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -22,7 +22,6 @@ import {
 const props = defineProps<{
   rows: RedatedOrder[]
   keptDay: number
-  walkFailed: boolean
   machineNameById: Record<number, string>
   poolNameById: Record<number, string>
 }>()
@@ -103,93 +102,87 @@ function onRowClick(event: { data: RedatedOrder }): void {
       <p class="hint">{{ t('productionSchedule.autoPlan.redated.hint') }}</p>
     </div>
 
-    <Message v-if="walkFailed" severity="warn" :closable="false">
-      {{ t('productionSchedule.autoPlan.redated.walkFailed') }}
-    </Message>
+    <SelectButton
+      v-if="rows.length > 0"
+      v-model="filter"
+      :options="filterOptions"
+      option-label="label"
+      option-value="value"
+      :allow-empty="false"
+      size="small"
+      data-testid="autoplan-redated-filter"
+    />
 
-    <template v-else>
-      <SelectButton
-        v-if="rows.length > 0"
-        v-model="filter"
-        :options="filterOptions"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
-        size="small"
-        data-testid="autoplan-redated-filter"
+    <p v-if="rows.length === 0" class="empty-note">
+      {{ t('productionSchedule.autoPlan.redated.none') }}
+    </p>
+    <DataTable
+      v-else
+      :value="visibleRows"
+      data-key="order_id"
+      v-model:first="first"
+      v-model:rows="pageRows"
+      paginator
+      always-show-paginator
+      :rows-per-page-options="TABLE_ROWS_PER_PAGE_OPTIONS"
+      size="small"
+      :show-gridlines="isTableGridlinesEnabled"
+      :striped-rows="isTableStripedEnabled"
+      row-hover
+      class="clickable-rows"
+      @row-click="onRowClick"
+    >
+      <template #empty>
+        <EmptyState />
+      </template>
+      <Column header="#" class="column-fit" body-class="row-number">
+        <template #body="{ index }">{{ first + index + 1 }}</template>
+      </Column>
+      <Column
+        field="production_order_number"
+        class="column-fit"
+        :header="t('productionSchedule.columns.order')"
       />
-
-      <p v-if="rows.length === 0" class="empty-note">
-        {{ t('productionSchedule.autoPlan.redated.none') }}
-      </p>
-      <DataTable
-        v-else
-        :value="visibleRows"
-        data-key="order_id"
-        v-model:first="first"
-        v-model:rows="pageRows"
-        paginator
-        always-show-paginator
-        :rows-per-page-options="TABLE_ROWS_PER_PAGE_OPTIONS"
-        size="small"
-        :show-gridlines="isTableGridlinesEnabled"
-        :striped-rows="isTableStripedEnabled"
-        row-hover
-        class="clickable-rows"
-        @row-click="onRowClick"
-      >
-        <template #empty>
-          <EmptyState />
+      <Column field="lot_number" class="column-fit" :header="t('productionSchedule.columns.lot')" />
+      <Column class="column-fit" :header="t('productionSchedule.columns.item')">
+        <template #body="{ data }: { data: RedatedOrder }">
+          {{ madeItemLabel(data.made_item_part_number, data.made_item_revision) }}
         </template>
-        <Column header="#" class="column-fit" body-class="row-number">
-          <template #body="{ index }">{{ first + index + 1 }}</template>
-        </Column>
-        <Column
-          field="production_order_number"
-          class="column-fit"
-          :header="t('productionSchedule.columns.order')"
-        />
-        <Column field="lot_number" class="column-fit" :header="t('productionSchedule.columns.lot')" />
-        <Column class="column-fit" :header="t('productionSchedule.columns.item')">
-          <template #body="{ data }: { data: RedatedOrder }">
-            {{ madeItemLabel(data.made_item_part_number, data.made_item_revision) }}
-          </template>
-        </Column>
-        <Column class="column-fit" :header="t('productionSchedule.autoPlan.redated.columns.column')">
-          <template #body="{ data }: { data: RedatedOrder }">{{ columnLabel(data) }}</template>
-        </Column>
-        <Column class="column-fit" :header="t('productionSchedule.autoPlan.redated.columns.before')">
-          <template #body="{ data }: { data: RedatedOrder }">
-            <span class="text-muted before">{{ formatDateTimeOrDash(data.before_planned_start) }}</span>
-          </template>
-        </Column>
-        <Column class="column-fit" :header="t('productionSchedule.autoPlan.redated.columns.after')">
-          <template #body="{ data }: { data: RedatedOrder }">
-            {{ formatDateTimeOrDash(data.after_planned_start) }}
-          </template>
-        </Column>
-        <Column class="column-fit" :header="t('productionSchedule.autoPlan.redated.columns.shift')">
-          <template #body="{ data }: { data: RedatedOrder }">
-            <Tag :value="shiftLabel(data)" :severity="shiftSeverity(data, redatedShift(data))" />
-          </template>
-        </Column>
-        <Column :header="t('productionSchedule.autoPlan.redated.columns.reason')">
-          <template #body="{ data }: { data: RedatedOrder }">
-            <div class="reason">
-              <span :class="['mdi', reasonLabel(data).icon]" aria-hidden="true" />
-              <div>
-                {{ reasonLabel(data).label }}
-                <small v-if="reasonLabel(data).detail">{{ reasonLabel(data).detail }}</small>
-              </div>
+      </Column>
+      <Column class="column-fit" :header="t('productionSchedule.autoPlan.redated.columns.column')">
+        <template #body="{ data }: { data: RedatedOrder }">{{ columnLabel(data) }}</template>
+      </Column>
+      <Column class="column-fit" :header="t('productionSchedule.autoPlan.redated.columns.before')">
+        <template #body="{ data }: { data: RedatedOrder }">
+          <span class="text-muted before">{{ formatDateTimeOrDash(data.before_planned_start) }}</span>
+        </template>
+      </Column>
+      <Column class="column-fit" :header="t('productionSchedule.autoPlan.redated.columns.after')">
+        <template #body="{ data }: { data: RedatedOrder }">
+          {{ formatDateTimeOrDash(data.after_planned_start) }}
+        </template>
+      </Column>
+      <Column class="column-fit" :header="t('productionSchedule.autoPlan.redated.columns.shift')">
+        <template #body="{ data }: { data: RedatedOrder }">
+          <Tag :value="shiftLabel(data)" :severity="shiftSeverity(data, redatedShift(data))" />
+        </template>
+      </Column>
+      <Column :header="t('productionSchedule.autoPlan.redated.columns.reason')">
+        <template #body="{ data }: { data: RedatedOrder }">
+          <div class="reason">
+            <span :class="['mdi', reasonLabel(data).icon]" aria-hidden="true" />
+            <div>
+              {{ reasonLabel(data).label }}
+              <small v-if="reasonLabel(data).detail">{{ reasonLabel(data).detail }}</small>
             </div>
-          </template>
-        </Column>
-      </DataTable>
+          </div>
+        </template>
+      </Column>
+    </DataTable>
 
-      <p class="kept-note">
-        {{ t('productionSchedule.autoPlan.redated.kept', { count: keptDay }, keptDay) }}
-      </p>
-    </template>
+    <p class="kept-note">
+      {{ t('productionSchedule.autoPlan.redated.kept', { count: keptDay }, keptDay) }}
+    </p>
   </section>
 </template>
 

@@ -25,7 +25,6 @@ from src.modules.fulfillment.domain.entities.production_order import ProductionO
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.fulfillment.ports.outbound.auto_plan_draft_port import IAutoPlanDraftStore
@@ -237,7 +236,6 @@ def build_auto_plan(
     response_time_days: int = 0,
     order_items: list[OrderItem] | None = None,
     *,
-    scheduler_mode: SchedulerMode = SchedulerMode.CURRENT,
     draft_store: IAutoPlanDraftStore | None = None,
     promise_preview: IPromisePreview | None = None,
 ) -> tuple[AutoPlan, FakeOrderRepo]:
@@ -266,7 +264,6 @@ def build_auto_plan(
             response_time_days=response_time_days,
             require_qa=False,
         ),
-        scheduler_mode=scheduler_mode,
     )
     uow = FakeUnitOfWork()
     recompute = RecomputeMachineSchedule(

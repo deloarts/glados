@@ -18,11 +18,7 @@ from src.modules.fulfillment.domain.services.scheduling import compute_position_
 from src.modules.fulfillment.domain.services.scheduling import position_lead_days
 from src.modules.fulfillment.domain.services.scheduling import production_order_touches_date
 from src.modules.fulfillment.domain.services.scheduling import sort_candidates
-from src.modules.fulfillment.domain.services.scheduling import sort_candidates_by_critical_ratio
-from src.modules.fulfillment.domain.services.scheduling import sort_candidates_by_edd
-from src.modules.fulfillment.domain.services.scheduling import sort_candidates_by_fifo
 from src.modules.fulfillment.domain.services.scheduling import sort_candidates_by_priority
-from src.modules.fulfillment.domain.services.scheduling import sort_candidates_by_spt
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import SATURDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
@@ -33,14 +29,12 @@ def make_candidate(
     urgency_rank: int = 0,
     position_due_date: date | None = None,
     created_order: int | None = None,
-    estimated_duration_minutes: int = 60,
 ) -> AutoPlanCandidate:
     return AutoPlanCandidate(
         order_id=order_id,
         urgency_rank=urgency_rank,
         position_due_date=position_due_date,
         created_order=created_order if created_order is not None else order_id,
-        estimated_duration_minutes=estimated_duration_minutes,
     )
 
 
@@ -97,105 +91,30 @@ def test_sort_candidates_by_priority_urgency_then_due_date_then_created():
         urgency_rank=0,
         position_due_date=date(2026, 8, 1),
         created_order=1,
-        estimated_duration_minutes=60,
     )
     critical = AutoPlanCandidate(
         2,
         urgency_rank=3,
         position_due_date=date(2026, 9, 1),
         created_order=2,
-        estimated_duration_minutes=60,
     )
     no_due_date = AutoPlanCandidate(
         3,
         urgency_rank=0,
         position_due_date=None,
         created_order=3,
-        estimated_duration_minutes=60,
     )
     same_urgency_later_due = AutoPlanCandidate(
         4,
         urgency_rank=0,
         position_due_date=date(2026, 8, 5),
         created_order=4,
-        estimated_duration_minutes=60,
     )
 
     ordered = sort_candidates_by_priority(
         [low_urgent_early_due, critical, no_due_date, same_urgency_later_due]
     )
     assert [c.order_id for c in ordered] == [2, 1, 4, 3]
-
-
-def test_sort_candidates_by_edd_ignores_urgency_entirely():
-    urgent_but_later_due = make_candidate(1, urgency_rank=3, position_due_date=date(2026, 8, 10))
-    low_priority_but_sooner_due = make_candidate(
-        2, urgency_rank=0, position_due_date=date(2026, 8, 1)
-    )
-    no_due_date = make_candidate(3, urgency_rank=3, position_due_date=None)
-
-    ordered = sort_candidates_by_edd(
-        [urgent_but_later_due, low_priority_but_sooner_due, no_due_date]
-    )
-
-    assert [c.order_id for c in ordered] == [2, 1, 3]
-
-
-def test_sort_candidates_by_fifo_ignores_urgency_and_due_date():
-    urgent_created_later = make_candidate(
-        1, urgency_rank=3, position_due_date=date(2026, 8, 1), created_order=5
-    )
-    low_priority_created_first = make_candidate(
-        2, urgency_rank=0, position_due_date=date(2026, 9, 1), created_order=1
-    )
-
-    ordered = sort_candidates_by_fifo([urgent_created_later, low_priority_created_first])
-
-    assert [c.order_id for c in ordered] == [2, 1]
-
-
-def test_sort_candidates_by_spt_shortest_first_ignores_urgency_and_due_date():
-    long_urgent_job = make_candidate(
-        1, urgency_rank=3, position_due_date=date(2026, 8, 1), estimated_duration_minutes=480
-    )
-    short_low_priority_job = make_candidate(
-        2, urgency_rank=0, position_due_date=date(2026, 9, 1), estimated_duration_minutes=30
-    )
-
-    ordered = sort_candidates_by_spt([long_urgent_job, short_low_priority_job])
-
-    assert [c.order_id for c in ordered] == [2, 1]
-
-
-def test_sort_candidates_by_critical_ratio_prefers_soonest_relative_to_duration():
-    today = date(2026, 8, 1)
-    # Due in 2 days, needs 1 day -> ratio 2.0
-    tight_short_job = make_candidate(
-        1, position_due_date=date(2026, 8, 3), estimated_duration_minutes=480
-    )
-    # Due in 20 days, needs 1 day -> ratio 20.0 (much less urgent)
-    loose_short_job = make_candidate(
-        2, position_due_date=date(2026, 8, 21), estimated_duration_minutes=480
-    )
-    no_due_date = make_candidate(3, position_due_date=None, estimated_duration_minutes=480)
-
-    ordered = sort_candidates_by_critical_ratio(
-        [loose_short_job, no_due_date, tight_short_job], today
-    )
-
-    assert [c.order_id for c in ordered] == [1, 2, 3]
-
-
-def test_sort_candidates_dispatch_routes_to_each_strategy():
-    urgent = make_candidate(1, urgency_rank=3, created_order=2)
-    normal_created_first = make_candidate(2, urgency_rank=0, created_order=1)
-    today = date(2026, 8, 1)
-
-    priority_default = sort_candidates([urgent, normal_created_first], "unknown-strategy", today)
-    fifo = sort_candidates([urgent, normal_created_first], "fifo", today)
-
-    assert [c.order_id for c in priority_default] == [1, 2]  # urgency wins
-    assert [c.order_id for c in fifo] == [2, 1]  # creation order wins
 
 
 def test_production_order_touches_date_true_when_target_date_inside_window():
@@ -246,24 +165,22 @@ def test_production_order_touches_date_reads_a_naive_value_as_utc():
     assert production_order_touches_date(start, end, date(2026, 7, 14), zone=VIENNA) is False
 
 
-def test_every_ordering_keeps_the_orders_of_one_lot_in_chain_order() -> None:
-    """Shortest first would put the lot's short second step ahead of its
-    long first step, a cycle once both land on one machine."""
-    long_first = AutoPlanCandidate(
+def test_the_order_keeps_the_orders_of_one_lot_in_chain_order() -> None:
+    """Urgency would put the lot's urgent second step ahead of its first
+    step, a cycle once both land on one machine."""
+    first = AutoPlanCandidate(
         order_id=1,
         urgency_rank=0,
         position_due_date=None,
         created_order=1,
-        estimated_duration_minutes=600,
         lot_id=7,
         position_sequence=1,
     )
-    short_second = AutoPlanCandidate(
+    urgent_second = AutoPlanCandidate(
         order_id=2,
-        urgency_rank=0,
+        urgency_rank=3,
         position_due_date=None,
         created_order=2,
-        estimated_duration_minutes=30,
         lot_id=7,
         position_sequence=2,
     )
@@ -272,14 +189,10 @@ def test_every_ordering_keeps_the_orders_of_one_lot_in_chain_order() -> None:
         urgency_rank=0,
         position_due_date=None,
         created_order=3,
-        estimated_duration_minutes=60,
         lot_id=8,
         position_sequence=1,
     )
 
-    for strategy in ("spt", "critical_ratio", "edd", "fifo", "priority_edd"):
-        ordered = [
-            c.order_id
-            for c in sort_candidates([short_second, other, long_first], strategy, date(2026, 1, 5))
-        ]
-        assert ordered.index(1) < ordered.index(2), strategy
+    ordered = [c.order_id for c in sort_candidates([urgent_second, other, first])]
+
+    assert ordered.index(1) < ordered.index(2)

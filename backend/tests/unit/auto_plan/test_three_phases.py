@@ -1,9 +1,9 @@
 """
-Auto-Plan reads in a transaction it ends before the placement, places
-without holding a lock, and only then locks its queues and the orders it
-may move. A queue whose orders changed between the read and the write keeps
-its state, and its placements are reported as changed while planning. A
-lost race while writing is written once more on the server.
+Auto-Plan reads in a transaction it ends before the placement and places
+without holding a lock. A queue whose orders changed between the read and
+the draft keeps its state, and its placements are reported as changed while
+planning. Only the confirm locks the queues and the orders the draft may
+move, and a lost race while it writes is written once more on the server.
 """
 
 from dataclasses import replace
@@ -91,9 +91,10 @@ async def test_no_lock_is_held_while_the_run_places(monkeypatch) -> None:
     log: list[str] = []
     _record(auto_plan, repo, log)
 
-    await auto_plan.execute(
+    result = await auto_plan.execute(
         SYSTEM_ACTOR, AutoPlanCommand(planning_level="machines", assign_machines=False)
     )
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     place = log.index("place")
     assert "lock" not in log[:place]
@@ -123,6 +124,7 @@ async def test_a_queue_that_changed_while_planning_is_left_alone_and_reported(
     result = await auto_plan.execute(
         SYSTEM_ACTOR, AutoPlanCommand(planning_level="machines", assign_machines=False)
     )
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert repo.orders[1].status == ProductionOrderStatus.IN_PROGRESS.value
     assert repo.orders[1].queue_sequence == 3
@@ -191,6 +193,7 @@ async def test_an_order_queued_meanwhile_keeps_its_place_beside_the_plan(monkeyp
     result = await auto_plan.execute(
         SYSTEM_ACTOR, AutoPlanCommand(planning_level="machines", assign_machines=False)
     )
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert [(s.order_id, s.reason) for s in result.skipped] == [
         (2, AutoPlanSkipReason.CHANGED_WHILE_PLANNING.value)
@@ -222,7 +225,9 @@ async def test_a_lost_race_while_writing_is_written_once_more(monkeypatch) -> No
     result = await auto_plan.execute(
         SYSTEM_ACTOR, AutoPlanCommand(planning_level="machines", assign_machines=False)
     )
+    confirmed = await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
+    assert confirmed.written == 2
     assert log.count("rollback") == 1
     assert log.count("place") == 1
     assert sorted(p.order_id for p in result.proposals) == [1, 2]
@@ -242,10 +247,11 @@ async def test_an_error_that_is_no_lost_race_is_not_written_again(monkeypatch, s
 
     repo.save_schedule = always_fail
 
+    result = await auto_plan.execute(
+        SYSTEM_ACTOR, AutoPlanCommand(planning_level="machines", assign_machines=False)
+    )
     with pytest.raises(type(error)):
-        await auto_plan.execute(
-            SYSTEM_ACTOR, AutoPlanCommand(planning_level="machines", assign_machines=False)
-        )
+        await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
     assert calls.count == 1
 
 
@@ -259,14 +265,17 @@ async def test_a_second_lost_race_is_raised(monkeypatch) -> None:
     )
     calls = SimpleNamespace(count=0)
 
-    async def always_deadlock(orders) -> None:
+    # The deadlock hits the first write statement, since the fake repository
+    # keeps a shifted queue place across the rollback a database would undo.
+    async def always_deadlock(order_ids) -> None:
         calls.count += 1
         raise _database_error("40P01")
 
-    repo.save_schedule = always_deadlock
+    repo.shift_queue_sequence = always_deadlock
 
+    result = await auto_plan.execute(
+        SYSTEM_ACTOR, AutoPlanCommand(planning_level="machines", assign_machines=False)
+    )
     with pytest.raises(Exception, match="40P01"):
-        await auto_plan.execute(
-            SYSTEM_ACTOR, AutoPlanCommand(planning_level="machines", assign_machines=False)
-        )
+        await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
     assert calls.count == 2

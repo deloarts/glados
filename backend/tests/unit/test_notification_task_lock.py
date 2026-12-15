@@ -159,4 +159,4 @@ async def test_tick_failure_alert_itself_never_raises(monkeypatch, glados_caplog
     await main_module._notification_tick()  # must not raise
 
     errors = [r for r in glados_caplog.records if r.levelno == logging.ERROR]
-    assert any("tick-failure alert" in r.getMessage() for r in errors)
+    assert any("Failed to send the ops alert" in r.getMessage() for r in errors)

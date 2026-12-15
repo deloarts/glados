@@ -265,7 +265,7 @@ class TestUpstreamInputAvailable:
 
 class TestWaitingOnMaterialFlag:
     """The read-model side of the sequence-1 badge: WAITING_ON_MATERIAL is
-    what scheduling.forward_walk._static_conflicts derives from
+    what scheduling.schedule_result._static_conflicts derives from
     upstream_input_available=False at position_sequence<=1 (see
     TestUpstreamInputAvailable above for how build_order_context populates
     that flag). _static_conflicts is private and no test in this module

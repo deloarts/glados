@@ -4,8 +4,8 @@ is how much of a person the machine binds while it processes attended, so
 an operator who tends two machines at once costs half a person on each.
 The default unattended share is the part of processing that runs without
 people when a lot step does not say otherwise. The plannable share and
-the unattended hours are read by the experimental scheduler only; the
-current walk and the crew load ignore them. Every share is a percentage.
+the unattended hours are read by the engine only; the crew load ignores
+them. Every share is a percentage.
 """
 
 from dataclasses import dataclass

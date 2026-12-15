@@ -1,8 +1,9 @@
 """
 The shared OrderSchedulingContext factory and calendar/date constants used by every
 scheduling_service test module, so each test file builds its scheduling contexts the same
-way instead of duplicating fixture setup. walk_machine_queue and walk_pool_queue run a
-single queue through schedule_all, the walk production uses.
+way instead of duplicating fixture setup. date_queues dates queues with the constructive
+engine, people off, as production dates them; walk_machine_queue and walk_pool_queue run a
+single queue through it.
 """
 
 from datetime import UTC
@@ -13,8 +14,10 @@ from datetime import tzinfo
 from src.modules.fulfillment.domain.services.scheduling import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling import ScheduledOrder
+from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.services.scheduling import schedule_all
+from src.modules.fulfillment.domain.services.scheduling.engine import EngineSnapshot
+from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule
 
 WEEKDAY_HOURS = {0: 480, 1: 480, 2: 480, 3: 480, 4: 480, 5: 0, 6: 0}  # Mon-Fri 8h, weekend off
 
@@ -79,11 +82,36 @@ _MACHINE_ID = 1
 _POOL_ID = 1
 
 
+def date_queues(
+    machine_queues: dict[int, list[OrderSchedulingContext]],
+    machine_calendars: dict[int, MachineCalendar],
+    pool_queues: dict[int, list[OrderSchedulingContext]],
+    pool_members: dict[int, list[int]],
+    manual_queue: list[OrderSchedulingContext],
+    manual_calendar: MachineCalendar,
+    unassigned: list[OrderSchedulingContext],
+    now: datetime,
+) -> ScheduleWalkResult:
+    """Dates the queues with the engine, people off, as the recompute does."""
+    return repair_schedule(
+        EngineSnapshot(
+            machine_queues=machine_queues,
+            machine_calendars=machine_calendars,
+            pool_queues=pool_queues,
+            pool_members=pool_members,
+            manual_queue=manual_queue,
+            manual_calendar=manual_calendar,
+            unassigned=unassigned,
+            now=now,
+        )
+    )
+
+
 def walk_machine_queue(
     orders: list[OrderSchedulingContext], calendar: MachineCalendar, now: datetime
 ) -> list[ScheduledOrder]:
     """The placements of one machine's queue when it is the only queue."""
-    result = schedule_all(
+    result = date_queues(
         machine_queues={_MACHINE_ID: orders},
         machine_calendars={_MACHINE_ID: calendar},
         pool_queues={},
@@ -105,7 +133,7 @@ def walk_pool_queue(
     """The placements of one pool's queue, whose members are the keys of
     member_calendars. machine_queues holds the members' own machine-assigned
     orders, which are walked first and occupy the members before the pool."""
-    result = schedule_all(
+    result = date_queues(
         machine_queues=machine_queues or {},
         machine_calendars=member_calendars,
         pool_queues={_POOL_ID: orders},

@@ -577,7 +577,6 @@ export function scheduleBoard(): Schemas['ScheduleBoardResponse'] {
   return {
     stale_since: null,
     crew_load: null,
-    dated_by: 'walk',
     engine_failed: false,
     unassigned: [],
     pools: [],

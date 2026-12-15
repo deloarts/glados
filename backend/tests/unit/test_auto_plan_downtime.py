@@ -168,6 +168,7 @@ async def test_a_down_machine_is_skipped_in_favour_of_another_eligible_one():
     )
     cmd = AutoPlanCommand(assign_machines=True)
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.skipped == []
     assert len(result.proposals) == 1
@@ -187,6 +188,7 @@ async def test_an_upcoming_downtime_moves_the_order_to_a_machine_that_stays_up()
         [lot], [order], [make_machine(1), make_machine(2)], [], upcoming=[maintenance]
     )
     result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand(assign_machines=True))
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.skipped == []
     assert order_repo.orders[1].machine_id == 2
@@ -201,6 +203,7 @@ async def test_machine_down_is_reported_when_no_other_eligible_machine_remains()
         [lot], [order], [machine], down_machine_ids=[1]
     )
     result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand())
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert order_repo.orders[1].queue_sequence == 1
@@ -262,6 +265,7 @@ async def test_no_downtime_repo_behaves_exactly_like_before():
     )
 
     result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand(assign_machines=True))
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert len(result.proposals) == 1
     assert order_repo.orders[1].machine_id == 1

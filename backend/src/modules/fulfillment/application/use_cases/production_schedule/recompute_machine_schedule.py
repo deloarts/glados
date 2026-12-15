@@ -1,5 +1,5 @@
-"""Re-walks the whole production schedule with schedule_all_propagated and
-persists the planned dates. Every mutation that can move a date calls
+"""Dates the whole production schedule with the constructive engine and
+persists the planned dates; a walk here is one such dating run. Every mutation that can move a date calls
 execute_all() right after its own commit. Built with `defer`, as the app
 wires it, execute_all() only requests the walk: it draws a generation and
 stages a ScheduleRecomputeRequested event in a transaction of its own, and
@@ -29,13 +29,12 @@ Every exit of a walk that ran hands the walk's result to the promise
 observer, inside the lock and after the walk's final commit, so the lot
 promises follow the dates in the same serial order.
 
-In the experimental scheduler mode the constructive engine dates the orders
-in place of the walk, reading the mode and its planning inputs on every run
-under the lock. When the engine fails or runs out of its time budget nothing
-is written: the last dates, forecasts and promises stay, the schedule stays
-marked stale and the generation is not recorded as processed, and the walk
-raises EngineDatingFailedError for the caller to log, never falling back to
-the walk. The observer works in a
+The engine reads its planning inputs on every run under the lock. When it
+fails or runs out of its time budget nothing is written: the last dates,
+forecasts and promises stay, the schedule stays marked stale and the
+generation is not recorded as processed, and the walk raises
+EngineDatingFailedError for the caller, which alerts the operators. The
+observer works in a
 transaction of its own within a time budget; a failure or an overrun is
 logged and rolled back and never fails the walk. A coalesced or deferred
 request ran no walk and skips it, since an empty result would wipe every
@@ -66,7 +65,6 @@ from src.modules.fulfillment.application.use_cases.production_schedule._walk_inp
 from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import (
     build_schedule_walk_inputs,
 )
-from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import DatedBy
 from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
     EngineDating,
 )
@@ -80,10 +78,7 @@ from src.modules.fulfillment.application.use_cases.production_schedule.engine_da
     date_with_engine,
 )
 from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
-    dates_with_engine,
-)
-from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
-    experimental_snapshot,
+    dating_snapshot,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.production import (
     AdminProductionSettings,
@@ -93,7 +88,6 @@ from src.modules.fulfillment.domain.events.schedule_events import ScheduleRecomp
 from src.modules.fulfillment.domain.services.scheduling import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling import placed_ends_by_position
-from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
 from src.modules.fulfillment.domain.services.scheduling.chain_cycles import cycle_blocked_order_ids
 from src.modules.fulfillment.domain.services.scheduling.external_work import forecast_external_work
 from src.modules.fulfillment.ports.outbound.fulfillment_settings_repository import (
@@ -113,9 +107,6 @@ from src.modules.fulfillment.ports.outbound.repositories.production_machine_repo
 )
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     ProductionOrderPlanningFields,
-)
-from src.modules.fulfillment.ports.outbound.schedule_recompute_generation_port import (
-    IScheduleDaterRecord,
 )
 from src.modules.fulfillment.ports.outbound.schedule_recompute_generation_port import (
     IScheduleRecomputeGenerationCounter,
@@ -232,13 +223,10 @@ class RecomputeMachineSchedule:
         defer: bool = False,
         promise_observer: IWalkObserver | None = None,
         crew_load: CrewLoadReader | None = None,
-        dater_record: IScheduleDaterRecord | None = None,
     ) -> None:
         """With `defer`, execute_all() requests the walk through `event_bus`
         instead of walking; see the module docstring. `crew_load` reads the
-        people the engine draws in the experimental mode, and `dater_record`
-        keeps which scheduler dated the last successful run, for the plan
-        baseline."""
+        people the engine draws."""
         if defer and event_bus is None:
             raise ValueError("A deferred schedule recompute needs the event bus.")
         self._repos = repos
@@ -254,7 +242,6 @@ class RecomputeMachineSchedule:
         self._defer = defer
         self._promise_observer = promise_observer
         self._crew_load = crew_load
-        self._dater_record = dater_record
 
     async def execute_all(
         self,
@@ -430,54 +417,25 @@ class RecomputeMachineSchedule:
             zone=zone,
         )
         # Read on every run, under the lock and in the read transaction, so a
-        # switch of the mode takes effect with the next walk.
+        # change of the planning settings takes effect with the next walk.
         planning = await self._settings.get_planning()
-        snapshot = (
-            await experimental_snapshot(
-                inputs,
-                now,
-                crew_load=self._crew_load,
-                plan_with_people=planning.plan_with_people,
-                today=now.astimezone(zone).date(),
-            )
-            if dates_with_engine(planning)
-            else None
+        snapshot = await dating_snapshot(
+            inputs,
+            now,
+            crew_load=self._crew_load,
+            plan_with_people=planning.plan_with_people,
+            today=now.astimezone(zone).date(),
         )
         # The reads are done; ending their transaction keeps the CPU phase
         # from sitting idle in one, which the server ends after a while. The
         # write guards each row against a change made meanwhile.
         await self._uow.commit()
-        dated_by: DatedBy = "walk"
-        if snapshot is not None:
-            dating = await to_thread.run_sync(
-                date_with_engine, snapshot, planning.engine_time_budget_seconds
-            )
-            if dating.failure is not None or dating.result is None:
-                raise EngineDatingFailedError(dating.failure or _UNKNOWN_FAILURE)
-            result, passes, dated_by = dating.result, 1, "engine"
-        else:
-            # The walk is pure and CPU-heavy, so it runs in a worker thread to
-            # keep the event loop responsive. Only plain entities go in.
-            result, passes = await to_thread.run_sync(
-                partial(
-                    schedule_all_propagated,
-                    inputs.machine_queues,
-                    inputs.machine_calendars,
-                    inputs.pool_queues,
-                    inputs.pool_members,
-                    inputs.manual_queue,
-                    inputs.manual_calendar,
-                    inputs.unassigned,
-                    now,
-                )
-            )
-        if result.unsettled_order_ids:
-            log.warning(
-                "Schedule recompute stopped at the propagation pass limit with "
-                f"production orders {sorted(result.unsettled_order_ids)} still moving; "
-                "they wait on a cycle, such as a step queued ahead of its own "
-                "predecessor on one machine. Their dates are from the last pass."
-            )
+        dating = await to_thread.run_sync(
+            date_with_engine, snapshot, planning.engine_time_budget_seconds
+        )
+        if dating.failure is not None or dating.result is None:
+            raise EngineDatingFailedError(dating.failure or _UNKNOWN_FAILURE)
+        result = dating.result
 
         # One lean write for every changed order: nothing here reads the
         # saved rows back, so the per-row save-and-reload is skipped.
@@ -500,16 +458,15 @@ class RecomputeMachineSchedule:
         await self._repos.lots.save_position_forecasts(list(forecasts.values()))
 
         await self._uow.commit()
-        await self._record_dater(dated_by)
         if self._promise_observer is not None:
             cycles = cycle_blocked_order_ids(inputs.machine_queues, _walked_contexts(inputs))
             await self._observe(result, now, cycles)
 
         elapsed_ms = (time.perf_counter() - started) * 1000
         log.info(
-            f"Global schedule recompute by the {dated_by}: {len(orders)} order(s), "
-            f"{len(result.by_machine)} machine(s), {len(result.by_pool)} pool(s), "
-            f"{passes} pass(es) in {elapsed_ms:.1f}ms."
+            f"Global schedule recompute: {len(orders)} order(s), "
+            f"{len(result.by_machine)} machine(s), {len(result.by_pool)} pool(s) "
+            f"in {elapsed_ms:.1f}ms."
         )
         return result
 
@@ -522,7 +479,7 @@ class RecomputeMachineSchedule:
         """Dates every non-terminal order with the engine as if the orders
         of `overlay` replaced their stored rows, and writes nothing. An
         Auto-Plan draft is dated this way, so its review shows the dates the
-        experimental scheduler would give once it is written. It takes no
+        schedule would get once it is written. It takes no
         lock, since it writes nothing, and ends its read transaction before
         the engine runs."""
         replaced = {o.id: o for o in overlay}
@@ -548,7 +505,7 @@ class RecomputeMachineSchedule:
             zone=zone,
         )
         planning = await self._settings.get_planning()
-        snapshot = await experimental_snapshot(
+        snapshot = await dating_snapshot(
             inputs,
             now,
             crew_load=self._crew_load,
@@ -569,16 +526,6 @@ class RecomputeMachineSchedule:
                 inputs.machine_queues, _walked_contexts(inputs)
             ),
         )
-
-    async def _record_dater(self, dated_by: DatedBy) -> None:
-        """Keeps which scheduler dated the persisted schedule. A failure is
-        logged; the baseline then falls back to the scheduler mode."""
-        if self._dater_record is None:
-            return
-        try:
-            await self._dater_record.record_dated_by(dated_by)
-        except Exception:
-            log.warning("Could not record which scheduler dated the schedule.", exc_info=True)
 
     async def _observe(
         self,

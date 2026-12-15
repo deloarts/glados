@@ -71,7 +71,8 @@ async def test_higher_priority_candidate_wins_the_earlier_slot_on_a_shared_machi
 
     auto_plan, order_repo = build_auto_plan([lot_low, lot_high], [order_low, order_high], [machine])
     cmd = AutoPlanCommand(assign_machines=False)
-    await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert order_repo.orders[2].queue_sequence < order_repo.orders[1].queue_sequence
 
@@ -89,7 +90,8 @@ async def test_candidates_on_the_same_machine_never_overlap():
 
     auto_plan, order_repo = build_auto_plan(lots, orders, [machine])
     cmd = AutoPlanCommand(assign_machines=False)
-    await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     placed = sorted(order_repo.orders.values(), key=lambda o: o.queue_sequence)
     for earlier, later in itertools.pairwise(placed):
@@ -124,7 +126,8 @@ async def test_matches_a_from_scratch_machine_queue_walk(monkeypatch):
 
     auto_plan, order_repo = build_auto_plan(lots, orders, [machine])
     cmd = AutoPlanCommand(assign_machines=False)
-    await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     calendar = build_machine_calendar(
         DEFAULT_WEEKLY_HOURS, None, {}, zone=ZoneInfo(TENANT_TIMEZONE)
@@ -152,6 +155,7 @@ async def test_assign_machines_false_leaves_unassigned_order_untouched():
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine])
     cmd = AutoPlanCommand(assign_machines=False)
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert order_repo.orders[1].machine_id is None
@@ -165,6 +169,7 @@ async def test_assign_machines_true_assigns_an_unassigned_order():
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine])
     cmd = AutoPlanCommand(assign_machines=True)
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert len(result.proposals) == 1
     assert order_repo.orders[1].machine_id == 1
@@ -187,6 +192,7 @@ async def test_candidate_with_unknown_material_is_skipped_and_reported():
 
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine])
     result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand())
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     # Restored to its real pre-run value, never left at the temporary
@@ -211,27 +217,10 @@ async def test_candidate_with_no_capable_machine_is_skipped_and_reported():
 
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine])
     result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand())
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert order_repo.orders[1].queue_sequence == 1
     assert len(result.skipped) == 1
     assert result.skipped[0].order_id == 1
     assert result.skipped[0].reason == AutoPlanSkipReason.NO_ELIGIBLE_MACHINE.value
-
-
-class _FailingWalk:
-    async def execute_all(self, **_kwargs):
-        raise RuntimeError("walk failed")
-
-
-async def test_a_failed_walk_after_the_plan_still_answers_with_the_plan():
-    """The plan is committed before the walk runs, so a walk that fails
-    leaves the answer as it is, with the orders as planned."""
-    machine = make_machine(1)
-    orders = [make_order(1, lot_id=1, machine_id=1, duration_minutes=60)]
-    auto_plan, _ = build_auto_plan([make_lot(1)], orders, [machine])
-    auto_plan._recompute = _FailingWalk()
-
-    result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand(assign_machines=False))
-
-    assert [p.order_id for p in result.proposals] == [1]

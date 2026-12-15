@@ -10,7 +10,6 @@ claim. Stored files are only ever served through authenticated routes.
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from contextlib import suppress
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -88,9 +87,6 @@ from src.modules.fulfillment.adapters.inbound.api.deps.learning import (
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_purge_expired_plans
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_record_plan_baseline
-from src.modules.fulfillment.adapters.inbound.api.deps.production import (
-    build_record_shadow_comparison,
-)
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_schedule_walk
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_send_promise_digest
 from src.modules.fulfillment.adapters.outbound.external.schedules.schedule_tick import TICK_SECONDS
@@ -310,12 +306,12 @@ async def _notification_tick() -> None:
             log.info("Notification task: sent %d digest email(s).", sent)
     except Exception as exc:
         log.exception("Notification task failed; will retry next interval.")
-        await _notify_notification_tick_failure(str(exc))
+        await _notify_task_failure("notifications", str(exc))
 
 
-async def _notify_notification_tick_failure(message: str) -> None:
-    """Best-effort alert for a crashed tick, on its own session, never
-    raising."""
+async def _notify_task_failure(task_name: str, message: str) -> None:
+    """Best-effort ops alert for a failed background task, on its own
+    session, never raising."""
     try:
         async with SessionLocal() as db:
             settings_repo = SqlAlchemyAdminSettingsRepository(db)
@@ -324,9 +320,9 @@ async def _notify_notification_tick_failure(message: str) -> None:
                     await settings_repo.get_mail(), settings_repo=settings_repo
                 ),
                 replay_guard=RedisReplayGuard(get_async_redis_client()),
-            ).execute("notifications", message)
+            ).execute(task_name, message)
     except Exception:
-        log.exception("Notification task: failed to send tick-failure alert.")
+        log.exception(f"Failed to send the ops alert for the {task_name} task.")
 
 
 async def _handle_notification_event(event: DomainEvent, message_id: str) -> None:
@@ -442,48 +438,51 @@ async def _handle_schedule_event(event: DomainEvent, message_id: str) -> None:
     requested on a fresh session, unless a walk already covered the
     request's generation. Other event types on the shared stream are
     ignored. An engine that cannot date the schedule leaves it stale and
-    logged a warning already; raising it would only retry the same failure
+    alerts the operators; raising it would only retry the same failure
     while holding the recompute lock."""
     if not isinstance(event, ScheduleRecomputeRequested):
         return
     async with SessionLocal() as db:
-        with suppress(EngineDatingFailedError):
+        try:
             await build_schedule_walk(db).walk_covering(event.generation)
+        except EngineDatingFailedError as error:
+            await _alert_engine_failure(error)
 
 
 async def _walk_schedule() -> None:
     """The periodic tick's walk, coalesced with every other worker's. An
-    engine failure is logged by the walk and the schedule stays stale."""
+    engine failure leaves the schedule stale and alerts the operators."""
     async with SessionLocal() as db:
-        with suppress(EngineDatingFailedError):
+        try:
             await build_schedule_walk(db).execute_all()
+        except EngineDatingFailedError as error:
+            await _alert_engine_failure(error)
+
+
+async def _alert_engine_failure(error: EngineDatingFailedError) -> None:
+    """Mails the ops alert recipients that the engine cannot date the
+    schedule, at most once per cooldown, since a deterministic failure
+    repeats on every later walk until the cause is fixed."""
+    await _notify_task_failure(
+        "schedule-engine",
+        f"{error} The planned dates are frozen at the last successful run and the "
+        f"schedule shows as stale. Production orders: {list(error.failure.order_ids)}",
+    )
 
 
 async def _record_plan_baseline() -> None:
     """The plan baseline job: one worker records the day's baseline once and
-    purges the expired plans; the others find the lock held and skip. The
-    run that records the baseline also records the night's shadow run while
-    the scheduler mode is shadow, and a failure of that run is logged on its
-    own. A failure is logged and the next run tries again."""
+    purges the expired plans; the others find the lock held and skip. A
+    failure is logged and the next run tries again."""
     try:
         async with advisory_lock(engine, AdvisoryLockKey.PLAN_BASELINE) as locked:
             if not locked:
                 return
             async with SessionLocal() as db:
-                baseline = await build_record_plan_baseline(db).execute()
+                await build_record_plan_baseline(db).execute()
                 await build_purge_expired_plans(db).execute()
-            if baseline is not None:
-                await _record_nightly_shadow_run()
     except Exception:
         log.exception("Plan baseline job failed.")
-
-
-async def _record_nightly_shadow_run() -> None:
-    try:
-        async with SessionLocal() as db:
-            await build_record_shadow_comparison(db).execute("nightly")
-    except Exception:
-        log.exception("The nightly shadow run failed.")
 
 
 async def _send_promise_digest() -> None:

@@ -330,7 +330,6 @@ async def _schedule(ctx: AgentToolContext, args: ScheduleInput) -> ToolOutput:
         "date_from": date_from,
         "date_to": date_to,
         "stale_since": board.stale_since,
-        "dated_by": board.dated_by,
         "engine_failed": board.engine_failed,
         "machines": [
             {
@@ -365,9 +364,8 @@ SCHEDULE = AgentTool(
         "machine and per machine pool the booked and available minutes, the overbooked days "
         "and the production orders with their planned start and end, queue position, pin "
         "and conflicts, plus the orders on no machine yet. Narrow it to one machine or pool "
-        "by name. The board is computed on read and never changes the plan. dated_by names "
-        "the scheduler that dated it, the walk or the engine, and engine_failed says that "
-        "the engine could not date it and the walk did."
+        "by name. The board is computed on read and never changes the plan. engine_failed "
+        "says that the scheduler could not date it, so it shows the last stored dates."
     ),
     input_model=ScheduleInput,
     handler=_schedule,

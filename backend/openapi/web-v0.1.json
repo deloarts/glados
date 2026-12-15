@@ -1754,9 +1754,6 @@
             "format": "uuid",
             "title": "Public Id",
             "type": "string"
-          },
-          "scheduler_mode": {
-            "$ref": "#/components/schemas/SchedulerMode"
           }
         },
         "required": [
@@ -1775,7 +1772,6 @@
           "learning_half_life_days",
           "learning_revision_threshold",
           "learning_min_samples",
-          "scheduler_mode",
           "engine_time_budget_seconds",
           "plan_with_people"
         ],
@@ -3940,20 +3936,15 @@
         "type": "object"
       },
       "AutoPlanConfirmResponse": {
-        "description": "A confirmed draft: how many placements it wrote, and whether the\nschedule could be dated after them.",
+        "description": "A confirmed draft: how many placements it wrote.",
         "properties": {
-          "walk_failed": {
-            "title": "Walk Failed",
-            "type": "boolean"
-          },
           "written": {
             "title": "Written",
             "type": "integer"
           }
         },
         "required": [
-          "written",
-          "walk_failed"
+          "written"
         ],
         "title": "AutoPlanConfirmResponse",
         "type": "object"
@@ -4148,11 +4139,6 @@
       "AutoPlanRequest": {
         "additionalProperties": false,
         "properties": {
-          "algorithm": {
-            "default": "urgent_first",
-            "title": "Algorithm",
-            "type": "string"
-          },
           "assign_machines": {
             "default": false,
             "title": "Assign Machines",
@@ -4222,14 +4208,7 @@
       "AutoPlanResponse": {
         "properties": {
           "draft": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AutoPlanDraftResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/AutoPlanDraftResponse"
           },
           "kept_day": {
             "default": 0,
@@ -4266,11 +4245,6 @@
             "default": 0,
             "title": "Skipped Todays Planned",
             "type": "integer"
-          },
-          "walk_failed": {
-            "default": false,
-            "title": "Walk Failed",
-            "type": "boolean"
           }
         },
         "required": [
@@ -4280,7 +4254,6 @@
           "skipped",
           "redated",
           "kept_day",
-          "walk_failed",
           "draft"
         ],
         "title": "AutoPlanResponse",
@@ -51052,15 +51025,6 @@
               }
             ]
           },
-          "dated_by": {
-            "default": "walk",
-            "enum": [
-              "walk",
-              "engine"
-            ],
-            "title": "Dated By",
-            "type": "string"
-          },
           "engine_failed": {
             "default": false,
             "title": "Engine Failed",
@@ -51106,7 +51070,6 @@
           "unassigned",
           "stale_since",
           "crew_load",
-          "dated_by",
           "engine_failed"
         ],
         "title": "ScheduleBoardResponse",
@@ -51133,16 +51096,6 @@
           "no_crew_hours"
         ],
         "title": "ScheduleConflictReason",
-        "type": "string"
-      },
-      "SchedulerMode": {
-        "description": "Which scheduler dates the orders, and which one dated a recorded plan.\nCURRENT is the forward walk with Auto-Plan. SHADOW keeps the walk and\nalso runs the constructive engine beside it, nightly and after each\nAuto-Plan run, without writing its dates. EXPERIMENTAL lets the engine\ndate the orders; it is not offered yet.",
-        "enum": [
-          "current",
-          "shadow",
-          "experimental"
-        ],
-        "title": "SchedulerMode",
         "type": "string"
       },
       "ScrapByReasonRowResult": {
@@ -53356,350 +53309,6 @@
           }
         },
         "title": "SetLotPositionComplexityRequest",
-        "type": "object"
-      },
-      "ShadowComparisonResponse": {
-        "properties": {
-          "latest": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ShadowRunResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "mode": {
-            "$ref": "#/components/schemas/SchedulerMode"
-          }
-        },
-        "required": [
-          "mode",
-          "latest"
-        ],
-        "title": "ShadowComparisonResponse",
-        "type": "object"
-      },
-      "ShadowDifferenceResponse": {
-        "properties": {
-          "dated_only_in_candidate": {
-            "title": "Dated Only In Candidate",
-            "type": "integer"
-          },
-          "dated_only_in_reference": {
-            "title": "Dated Only In Reference",
-            "type": "integer"
-          },
-          "largest_shift_minutes": {
-            "title": "Largest Shift Minutes",
-            "type": "integer"
-          },
-          "lots_finishing_earlier": {
-            "title": "Lots Finishing Earlier",
-            "type": "integer"
-          },
-          "lots_finishing_later": {
-            "title": "Lots Finishing Later",
-            "type": "integer"
-          },
-          "mean_shift_minutes": {
-            "title": "Mean Shift Minutes",
-            "type": "number"
-          },
-          "moved": {
-            "title": "Moved",
-            "type": "integer"
-          },
-          "orders": {
-            "title": "Orders",
-            "type": "integer"
-          },
-          "started_earlier": {
-            "title": "Started Earlier",
-            "type": "integer"
-          },
-          "started_later": {
-            "title": "Started Later",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "orders",
-          "moved",
-          "dated_only_in_reference",
-          "dated_only_in_candidate",
-          "started_earlier",
-          "started_later",
-          "largest_shift_minutes",
-          "mean_shift_minutes",
-          "lots_finishing_earlier",
-          "lots_finishing_later"
-        ],
-        "title": "ShadowDifferenceResponse",
-        "type": "object"
-      },
-      "ShadowFailureResponse": {
-        "properties": {
-          "kind": {
-            "enum": [
-              "deadlock",
-              "time_budget",
-              "error"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "order_ids": {
-            "items": {
-              "type": "integer"
-            },
-            "title": "Order Ids",
-            "type": "array"
-          }
-        },
-        "required": [
-          "kind",
-          "order_ids"
-        ],
-        "title": "ShadowFailureResponse",
-        "type": "object"
-      },
-      "ShadowRunResponse": {
-        "properties": {
-          "comparison": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ShadowDifferenceResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "comparison_with_people": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ShadowDifferenceResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "created": {
-            "format": "date-time",
-            "title": "Created",
-            "type": "string"
-          },
-          "engine": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ShadowScoreResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "engine_version": {
-            "title": "Engine Version",
-            "type": "string"
-          },
-          "engine_with_people": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ShadowScoreResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "failure": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ShadowFailureResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "failure_with_people": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ShadowFailureResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "orders": {
-            "title": "Orders",
-            "type": "integer"
-          },
-          "run_time_ms": {
-            "title": "Run Time Ms",
-            "type": "integer"
-          },
-          "trigger": {
-            "enum": [
-              "nightly",
-              "auto_plan"
-            ],
-            "title": "Trigger",
-            "type": "string"
-          },
-          "violations": {
-            "items": {
-              "$ref": "#/components/schemas/ShadowViolationResponse"
-            },
-            "title": "Violations",
-            "type": "array"
-          },
-          "walk": {
-            "$ref": "#/components/schemas/ShadowScoreResponse"
-          }
-        },
-        "required": [
-          "created",
-          "trigger",
-          "engine_version",
-          "orders",
-          "run_time_ms",
-          "walk",
-          "engine",
-          "comparison",
-          "engine_with_people",
-          "comparison_with_people",
-          "violations",
-          "failure",
-          "failure_with_people"
-        ],
-        "title": "ShadowRunResponse",
-        "type": "object"
-      },
-      "ShadowScoreResponse": {
-        "properties": {
-          "late_lot_days": {
-            "title": "Late Lot Days",
-            "type": "integer"
-          },
-          "late_orders": {
-            "title": "Late Orders",
-            "type": "integer"
-          },
-          "no_crew_hours_orders": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "No Crew Hours Orders"
-          },
-          "overlaps": {
-            "title": "Overlaps",
-            "type": "integer"
-          },
-          "people_overload_minutes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "People Overload Minutes"
-          },
-          "people_overloaded_orders": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "People Overloaded Orders"
-          },
-          "people_waiting_orders": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "People Waiting Orders"
-          },
-          "undated_orders": {
-            "title": "Undated Orders",
-            "type": "integer"
-          },
-          "violations": {
-            "title": "Violations",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "late_orders",
-          "late_lot_days",
-          "undated_orders",
-          "overlaps",
-          "violations",
-          "people_overload_minutes",
-          "people_overloaded_orders",
-          "people_waiting_orders",
-          "no_crew_hours_orders"
-        ],
-        "title": "ShadowScoreResponse",
-        "type": "object"
-      },
-      "ShadowViolationResponse": {
-        "properties": {
-          "order_id": {
-            "title": "Order Id",
-            "type": "integer"
-          },
-          "other_order_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Other Order Id"
-          },
-          "rule": {
-            "title": "Rule",
-            "type": "string"
-          },
-          "scheduler": {
-            "enum": [
-              "walk",
-              "engine",
-              "engine_with_people"
-            ],
-            "title": "Scheduler",
-            "type": "string"
-          }
-        },
-        "required": [
-          "scheduler",
-          "order_id",
-          "rule",
-          "other_order_id"
-        ],
-        "title": "ShadowViolationResponse",
         "type": "object"
       },
       "ShiftResponse": {
@@ -62515,21 +62124,6 @@
               }
             ],
             "title": "Promise Hysteresis Minutes"
-          },
-          "scheduler_mode": {
-            "anyOf": [
-              {
-                "enum": [
-                  "current",
-                  "shadow"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scheduler Mode"
           }
         },
         "title": "UpdatePlanningSettingsRequest",
@@ -103315,53 +102909,6 @@
         ]
       }
     },
-    "/api/v1/web/production-schedule/auto-plan": {
-      "post": {
-        "description": "Proposes (and applies) a priority/EDD-driven placement for every\neligible unpinned QUEUED order; pinned/IN_PROGRESS orders are never\ntouched. Returns a before/after diff. In the experimental scheduler mode\na run ends in a draft to review, which only the stream keeps, so this\nroute refuses there.",
-        "operationId": "auto_plan_api_v1_web_production_schedule_auto_plan_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AutoPlanRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AutoPlanResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Auto Plan",
-        "tags": [
-          "web/production-schedule"
-        ]
-      }
-    },
     "/api/v1/web/production-schedule/auto-plan/drafts/{draft_id}": {
       "delete": {
         "description": "Drops the caller's Auto-Plan draft; one that is gone already is fine.",
@@ -103453,7 +103000,7 @@
     },
     "/api/v1/web/production-schedule/auto-plan/status": {
       "get": {
-        "description": "The source of truth for every client that is not itself the runner:\nlate joiners, page reloads, reconnects and the observer dialog's poll\nall recover through this rather than depending on having received the\n`auto-plan-run` live signal. Any authenticated user may call it;\nunlike the stream/plain endpoints, there is no write permission gate\nhere, only visibility.",
+        "description": "The source of truth for every client that is not itself the runner:\nlate joiners, page reloads, reconnects and the observer dialog's poll\nall recover through this rather than depending on having received the\n`auto-plan-run` live signal. Any authenticated user may call it;\nunlike the stream endpoint, there is no write permission gate\nhere, only visibility.",
         "operationId": "auto_plan_status_api_v1_web_production_schedule_auto_plan_status_get",
         "responses": {
           "200": {
@@ -103480,7 +103027,7 @@
     },
     "/api/v1/web/production-schedule/auto-plan/stream": {
       "post": {
-        "description": "Run auto-plan like `POST /auto-plan`, with the same inputs and\noutcome, but stream stage and per-candidate progress over SSE. The\nstream ends with exactly one `result` frame (the `/auto-plan` response\nbody) or one `error` frame. Only one run may be in progress app-wide;\nanother caller gets 409 before any stream opens. A client that\ndisconnects does not stop the run, which still commits or rolls back as\na whole.",
+        "description": "Runs Auto-Plan and streams stage and per-candidate progress over SSE.\nThe run ends in a draft to review, which only this route keeps. The\nstream ends with exactly one `result` frame or one `error` frame. Only\none run may be in progress app-wide; another caller gets 409 before any\nstream opens. A client that disconnects does not stop the run, which\nstill keeps its draft.",
         "operationId": "auto_plan_stream_api_v1_web_production_schedule_auto_plan_stream_post",
         "requestBody": {
           "content": {
@@ -103496,10 +103043,12 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AutoPlanResponse"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "The body of the `result` frame."
           },
           "422": {
             "content": {
@@ -103518,33 +103067,6 @@
           }
         ],
         "summary": "Auto Plan Stream",
-        "tags": [
-          "web/production-schedule"
-        ]
-      }
-    },
-    "/api/v1/web/production-schedule/shadow-comparison": {
-      "get": {
-        "description": "The latest shadow run of the constructive engine beside the walk, and\nthe scheduler mode.",
-        "operationId": "read_shadow_comparison_api_v1_web_production_schedule_shadow_comparison_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShadowComparisonResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Read Shadow Comparison",
         "tags": [
           "web/production-schedule"
         ]

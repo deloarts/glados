@@ -220,10 +220,12 @@ async def test_the_board_counts_the_people_minutes_of_a_dated_order(
             "unattended_weekly_hours": NO_HOURS,
         },
     )
-    await client.put(
-        f"{API}/crew-people/{worker.id}",
-        json={"default_shift_id": shift_id, "plannable_share": 100},
-    )
+    # The method needs two people at once, so both work the shift.
+    for person in (lead, worker):
+        await client.put(
+            f"{API}/crew-people/{person.id}",
+            json={"default_shift_id": shift_id, "plannable_share": 100},
+        )
     # The machine works the default week, Monday to Friday from 08:00.
     await SqlAlchemyAdminSettingsRepository(db).save_production(
         AdminProductionSettings(

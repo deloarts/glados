@@ -40,14 +40,11 @@ interface Form {
   learning_half_life_days: number
   learning_revision_threshold: number
   learning_min_samples: number
-  scheduler_mode: SchedulerMode
   engine_time_budget_seconds: number
   plan_with_people: boolean
 }
 
 type LearningMode = 'off' | 'show_only'
-// The modes a planner may choose so far; the experimental one comes later.
-type SchedulerMode = 'current' | 'shadow'
 
 const form = reactive<Form>({
   commit_horizon_working_days: 5,
@@ -62,7 +59,6 @@ const form = reactive<Form>({
   learning_half_life_days: 182,
   learning_revision_threshold: 25,
   learning_min_samples: 3,
-  scheduler_mode: 'current',
   engine_time_budget_seconds: 10,
   plan_with_people: true,
 })
@@ -70,11 +66,6 @@ const form = reactive<Form>({
 const learningModeOptions = computed<{ label: string; value: LearningMode }[]>(() => [
   { label: t('adminSettings.planning.learningModeOff'), value: 'off' },
   { label: t('adminSettings.planning.learningModeShowOnly'), value: 'show_only' },
-])
-
-const schedulerModeOptions = computed<{ label: string; value: SchedulerMode }[]>(() => [
-  { label: t('adminSettings.planning.schedulerModeCurrent'), value: 'current' },
-  { label: t('adminSettings.planning.schedulerModeShadow'), value: 'shadow' },
 ])
 
 // The time picker works on a Date; only its hours and minutes count.
@@ -108,7 +99,6 @@ watch(
     form.learning_half_life_days = p.learning_half_life_days
     form.learning_revision_threshold = p.learning_revision_threshold
     form.learning_min_samples = p.learning_min_samples
-    form.scheduler_mode = p.scheduler_mode === 'shadow' ? 'shadow' : 'current'
     form.engine_time_budget_seconds = p.engine_time_budget_seconds
     form.plan_with_people = p.plan_with_people
   },
@@ -321,21 +311,6 @@ defineExpose({ form })
           :min="1"
           :max="100"
           :use-grouping="false"
-        />
-      </div>
-      <div v-tooltip.top="writeBlocked" class="field-row">
-        <label :id="`${uid}-scheduler-mode-label`" :for="`${uid}-scheduler-mode`">
-          {{ t('adminSettings.planning.schedulerMode') }}
-          <small class="hint">{{ t('adminSettings.planning.schedulerModeHint') }}</small>
-        </label>
-        <Select
-          v-model="form.scheduler_mode"
-          :input-id="`${uid}-scheduler-mode`"
-          :aria-labelledby="`${uid}-scheduler-mode-label`"
-          :options="schedulerModeOptions"
-          option-label="label"
-          option-value="value"
-          :disabled="!canWrite"
         />
       </div>
       <div v-tooltip.top="writeBlocked" class="field-row">

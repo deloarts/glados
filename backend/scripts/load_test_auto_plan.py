@@ -1,7 +1,7 @@
 """
 Load test for Auto-Plan performance at scale: seeds a synthetic in-memory
-queue, times AutoPlan.execute() (which ends in the global
-RecomputeMachineSchedule walk), and counts repository calls so a per-item
+queue, times AutoPlan.execute() (which ends in a draft the engine dates
+through RecomputeMachineSchedule.date_scenario), and counts repository calls so a per-item
 query loop shows up as a number that grows with N rather than as a guess.
 
 Deliberately in-memory, with no database and no HTTP. AutoPlan and
@@ -364,17 +364,19 @@ class FakeUnitOfWork:
 
 
 class FakeDraftStore:
-    """Never used: the load test runs in the current scheduler mode, which
-    writes at once instead of keeping a draft."""
+    """Keeps each user's last draft in memory."""
+
+    def __init__(self) -> None:
+        self._drafts: dict[int, str] = {}
 
     async def save(self, user_id: int, payload: str, ttl_seconds: int) -> None:
-        raise AssertionError("the load test keeps no draft")
+        self._drafts[user_id] = payload
 
     async def load(self, user_id: int) -> str | None:
-        return None
+        return self._drafts.get(user_id)
 
     async def delete(self, user_id: int) -> None:
-        return None
+        self._drafts.pop(user_id, None)
 
 
 class FakePromisePreview:

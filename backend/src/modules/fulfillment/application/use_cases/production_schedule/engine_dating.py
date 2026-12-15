@@ -1,12 +1,10 @@
 """
-Dating with the constructive engine instead of the forward walk. The
-recompute, the schedule board and the shadow run build the engine's snapshot
-from the walk's inputs, run the engine within a time budget in the worker
-thread, and turn the engine's typed errors into a failure the caller keeps.
-
-In the experimental scheduler mode the recompute and the board date with the
-engine: with people while the planning setting asks for it and a crew
-exists, otherwise without people, which dates every order as the walk does.
+Dating with the constructive engine. The recompute, the schedule board and
+an Auto-Plan draft build the engine's snapshot from the scheduling inputs,
+run the engine within a time budget in the worker thread, and turn the
+engine's typed errors into a failure the caller keeps. The engine dates with
+people while the planning setting asks for it and a crew exists, otherwise
+without people.
 """
 
 import time
@@ -15,7 +13,6 @@ from dataclasses import dataclass
 from dataclasses import field
 from datetime import date
 from datetime import datetime
-from typing import Any
 from typing import Literal
 
 from src.modules.fulfillment.application.services.crew_load_service import CrewLoadReader
@@ -23,7 +20,6 @@ from src.modules.fulfillment.application.services.engine_planning import load_en
 from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import (
     ScheduleWalkInputs,
 )
-from src.modules.fulfillment.domain.entities.admin_settings.planning import AdminPlanningSettings
 from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineDeadlockError
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineError
@@ -35,12 +31,10 @@ from src.modules.fulfillment.domain.services.scheduling.engine import has_people
 from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule
 from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule_with_people
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 
 # The order ids a failure keeps, the first ones.
 KEPT_FAILURE_ORDER_IDS = 50
 
-DatedBy = Literal["walk", "engine"]
 FailureKind = Literal["deadlock", "time_budget", "error"]
 
 
@@ -52,13 +46,6 @@ class EngineFailure:
     kind: FailureKind
     order_ids: tuple[int, ...] = ()
     detail: str | None = None
-
-    def as_dict(self) -> dict[str, Any]:
-        """The shape the shadow run stores in its summary."""
-        document: dict[str, Any] = {"kind": self.kind, "order_ids": list(self.order_ids)}
-        if self.detail is not None:
-            document["detail"] = self.detail
-        return document
 
 
 @dataclass(frozen=True)
@@ -87,15 +74,10 @@ class EngineDatingFailedError(Exception):
         return f"The engine could not date the schedule ({self.failure.kind})."
 
 
-def dates_with_engine(planning: AdminPlanningSettings) -> bool:
-    """Whether the recompute and the board date with the engine."""
-    return planning.scheduler_mode == SchedulerMode.EXPERIMENTAL
-
-
 def engine_snapshot(
     inputs: ScheduleWalkInputs, now: datetime, planning: EnginePlanning | None
 ) -> EngineSnapshot:
-    """The engine's snapshot of exactly what the walk reads."""
+    """The engine's snapshot of the scheduling inputs."""
     return EngineSnapshot(
         machine_queues=inputs.machine_queues,
         machine_calendars=inputs.machine_calendars,
@@ -109,7 +91,7 @@ def engine_snapshot(
     )
 
 
-async def experimental_snapshot(
+async def dating_snapshot(
     inputs: ScheduleWalkInputs,
     now: datetime,
     *,
@@ -117,7 +99,7 @@ async def experimental_snapshot(
     plan_with_people: bool,
     today: date,
 ) -> EngineSnapshot:
-    """The snapshot the experimental mode dates. The people's planning
+    """The snapshot the engine dates. The people's planning
     inputs are read only while the setting asks for people; it is read in
     the caller's read transaction. Without a crew reader nobody is drawn."""
     if not plan_with_people or crew_load is None:
@@ -170,13 +152,11 @@ def date_with_engine(snapshot: EngineSnapshot, budget_seconds: float) -> EngineD
 
 
 __all__ = [
-    "DatedBy",
     "EngineDating",
     "EngineDatingFailedError",
     "EngineFailure",
     "date_with_engine",
-    "dates_with_engine",
+    "dating_snapshot",
     "engine_snapshot",
-    "experimental_snapshot",
     "timed_engine_run",
 ]

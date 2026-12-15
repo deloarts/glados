@@ -10,7 +10,6 @@ from pydantic import BaseModel
 from pydantic import Field
 
 from src.modules.fulfillment.domain.services.scheduling.placement_reason import PlacementReasonKind
-from src.modules.fulfillment.domain.value_objects.auto_plan_algorithm import AutoPlanAlgorithm
 
 # ══════════════════════════════════════════════════════════════════════
 # Schedule board
@@ -117,9 +116,7 @@ class ScheduleBoardResult(BaseModel):
     # itself walks on read and is current. None when no walk is pending.
     stale_since: datetime | None = None
     crew_load: CrewLoadResult | None = None
-    # Which scheduler dated the board, and whether the engine failed so that
-    # the walk dated it in its place.
-    dated_by: Literal["walk", "engine"] = "walk"
+    # The engine could not date the board, so it shows the stored dates.
     engine_failed: bool = False
 
 
@@ -136,7 +133,6 @@ class AutoPlanCommand(BaseModel):
     planning_level: Literal["machines", "pools"] = "machines"
     overwrite_pinned: bool = False
     exclude_todays_planned: bool = True
-    algorithm: str = AutoPlanAlgorithm.default().value
     # Overrides the global response-time buffer for this run only.
     response_time_days: int | None = Field(default=None, ge=0)
 
@@ -262,23 +258,19 @@ class AutoPlanResult(BaseModel):
     skipped_pinned_or_in_progress: int = 0
     skipped_todays_planned: int = 0
     skipped: list[AutoPlanSkippedOrder] = Field(default_factory=list)
-    # The orders the walk after the run moved to another day without the run
-    # placing them, and how many other open orders kept their day.
+    # The orders the draft would move to another day without placing them,
+    # and how many other open orders keep their day.
     redated: list[RedatedOrder] = Field(default_factory=list)
     kept_day: int = 0
-    # The walk after the run failed, so the dates were not refreshed.
-    walk_failed: bool = False
-    # In the experimental scheduler mode the run ends in a draft, dated by
-    # the engine and written only once a planner confirms it.
-    draft: AutoPlanDraftDto | None = None
+    # The draft, dated by the engine and written only once a planner
+    # confirms it.
+    draft: AutoPlanDraftDto
 
 
 class AutoPlanConfirmResult(BaseModel):
-    """A confirmed draft: the placements written, and whether the walk
-    after them failed, so the dates were not refreshed."""
+    """A confirmed draft: the placements written."""
 
     written: int
-    walk_failed: bool
 
 
 # ══════════════════════════════════════════════════════════════════════

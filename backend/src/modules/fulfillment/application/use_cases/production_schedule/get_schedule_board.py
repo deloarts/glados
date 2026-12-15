@@ -1,16 +1,16 @@
-"""Read-only schedule board. It re-runs the recompute's walk without
-persisting, so it stays correct even if a recompute was missed, and
-includes the unassigned bucket planners work from.
+"""Read-only schedule board. The constructive engine dates it on every read
+as it dates the recompute, without persisting and within a time budget
+shorter than the recompute's, so the board stays correct even if a
+recompute was missed. It includes the unassigned bucket planners work from.
 
-In the experimental scheduler mode the constructive engine dates the board
-as it dates the recompute, within a time budget shorter than the
-recompute's, and its dating is cached (board_engine_cache.py). When the
-engine fails, the walk dates the board and the response says so."""
+When the engine fails, the board shows the dates the last successful
+recompute stored and the response says so. A pool order then stays on its
+pool without a trial member, and no order carries a start reason."""
 
+from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
-from functools import partial
 
 from anyio import to_thread
 
@@ -32,23 +32,14 @@ from src.modules.fulfillment.application.use_cases.production_schedule._walk_inp
 from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import (
     build_schedule_walk_inputs,
 )
-from src.modules.fulfillment.application.use_cases.production_schedule.board_engine_cache import (
-    BoardDating,
-)
-from src.modules.fulfillment.application.use_cases.production_schedule.board_engine_cache import (
-    board_engine_cache,
-)
-from src.modules.fulfillment.application.use_cases.production_schedule.board_engine_cache import (
-    cache_key,
+from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
+    EngineFailure,
 )
 from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
     date_with_engine,
 )
 from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
-    dates_with_engine,
-)
-from src.modules.fulfillment.application.use_cases.production_schedule.engine_dating import (
-    experimental_snapshot,
+    dating_snapshot,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import AdminPlanningSettings
 from src.modules.fulfillment.domain.entities.admin_settings.production import (
@@ -57,10 +48,11 @@ from src.modules.fulfillment.domain.entities.admin_settings.production import (
 from src.modules.fulfillment.domain.entities.machine_pool import MachinePool
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
+from src.modules.fulfillment.domain.services.scheduling import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling import ScheduledOrder
 from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling import compute_daily_capacity
-from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
+from src.modules.fulfillment.domain.services.scheduling import compute_order_conflicts
 from src.modules.fulfillment.ports.outbound.fulfillment_settings_repository import (
     IFulfillmentSettingsRepository,
 )
@@ -88,6 +80,55 @@ from src.shared_kernel.domain.services.clock import now_utc
 # in the planning settings applies to the recompute only. A read waits on it,
 # so it stays short.
 BOARD_ENGINE_BUDGET_SECONDS = 3.0
+
+
+@dataclass(frozen=True)
+class BoardDating:
+    """One dating of the board: what it read, the dates, and the engine's
+    failure when the stored dates stood in for it."""
+
+    now: datetime
+    machines: list[ProductionMachine]
+    pools: list[MachinePool]
+    inputs: ScheduleWalkInputs
+    result: ScheduleWalkResult
+    engine_failure: EngineFailure | None
+
+
+def _scheduled_as_stored(
+    contexts: list[OrderSchedulingContext], inputs: ScheduleWalkInputs, now: datetime
+) -> list[ScheduledOrder]:
+    scheduled = []
+    for ctx in contexts:
+        order = inputs.orders_by_id[ctx.order_id]
+        scheduled.append(
+            ScheduledOrder(
+                order_id=order.id,
+                planned_start=order.planned_start,
+                planned_end=order.planned_end,
+                conflicts=compute_order_conflicts(ctx, order.planned_end, now),
+            )
+        )
+    return scheduled
+
+
+def stored_dates(inputs: ScheduleWalkInputs, now: datetime) -> ScheduleWalkResult:
+    """The board's dates when the engine fails: every order's window as the
+    last successful recompute stored it, with the conflicts its stored state
+    shows."""
+    return ScheduleWalkResult(
+        by_machine={
+            machine_id: _scheduled_as_stored(queue, inputs, now)
+            for machine_id, queue in inputs.machine_queues.items()
+        },
+        by_pool={
+            pool_id: _scheduled_as_stored(queue, inputs, now)
+            for pool_id, queue in inputs.pool_queues.items()
+        },
+        manual=_scheduled_as_stored(inputs.manual_queue, inputs, now),
+        unassigned=_scheduled_as_stored(inputs.unassigned, inputs, now),
+        machine_cursors={},
+    )
 
 
 def _to_order_result(scheduled: ScheduledOrder, order: ProductionOrder) -> ScheduleBoardOrderResult:
@@ -157,7 +198,6 @@ class GetScheduleBoard:
             pools=pool_results,
             unassigned=unassigned_results,
             stale_since=await self._stale_since(),
-            dated_by=dating.dated_by,
             engine_failed=dating.engine_failure is not None,
             crew_load=(
                 compute_board_crew_load(
@@ -185,84 +225,45 @@ class GetScheduleBoard:
         date_from: date,
         date_to: date,
     ) -> tuple[BoardDating, CrewLoadSources | None]:
-        """Dates the board: from the cache, with the engine, or with the
-        walk. The crew load's people are read with the board's other reads,
+        """Dates the board with the engine, or with the stored dates when it
+        fails. The crew load's people are read with the board's other reads,
         before the dating ends their transaction."""
         now = now_utc()
-        engine = dates_with_engine(planning)
-        generation = await self._generation() if engine else None
-        key = (
-            cache_key(generation, now, planning.scheduler_mode, planning.plan_with_people)
-            if generation is not None
-            else None
-        )
-        cached = board_engine_cache.get(key) if key is not None else None
-        machines = cached.machines if cached is not None else await self._load_active_machines()
+        today = now.astimezone(await tenant_zone(self._settings)).date()
+        machines = await self._load_active_machines()
         crew_sources = (
-            await self._crew_load.load(
-                [m.id for m in machines],
-                date_from,
-                date_to,
-                now.astimezone(await tenant_zone(self._settings)).date(),
-            )
+            await self._crew_load.load([m.id for m in machines], date_from, date_to, today)
             if self._crew_load is not None
             else None
         )
-        if cached is not None:
-            return cached, crew_sources
-
         pools = await self._load_active_pools()
         inputs = await self._build_inputs(settings, now, pools, [m.id for m in machines])
-        snapshot = (
-            await experimental_snapshot(
-                inputs,
-                now,
-                crew_load=self._crew_load,
-                plan_with_people=planning.plan_with_people,
-                today=now.astimezone(await tenant_zone(self._settings)).date(),
-            )
-            if engine
-            else None
+        snapshot = await dating_snapshot(
+            inputs,
+            now,
+            crew_load=self._crew_load,
+            plan_with_people=planning.plan_with_people,
+            today=today,
         )
         # The reads are done; ending their transaction keeps the CPU phase
         # from sitting idle in one, which the server ends after a while. The
         # board writes nothing, so it ends the way the request would.
         if self._uow is not None:
             await self._uow.rollback()
-        if snapshot is None:
-            walked = await self._walk(inputs, now)
-            return BoardDating(now, machines, pools, inputs, walked, "walk", None), crew_sources
-
         engine_run = await to_thread.run_sync(
             date_with_engine,
             snapshot,
             min(float(planning.engine_time_budget_seconds), BOARD_ENGINE_BUDGET_SECONDS),
         )
         if engine_run.result is not None:
-            dating = BoardDating(now, machines, pools, inputs, engine_run.result, "engine", None)
-        else:
-            failure = engine_run.failure
-            log.warning(
-                f"The engine could not date the schedule board "
-                f"({failure.kind if failure else 'error'}); the walk dated it instead."
-            )
-            dating = BoardDating(
-                now, machines, pools, inputs, await self._walk(inputs, now), "walk", failure
-            )
-        if key is not None:
-            board_engine_cache.put(key, dating)
+            return BoardDating(now, machines, pools, inputs, engine_run.result, None), crew_sources
+        failure = engine_run.failure
+        log.warning(
+            f"The engine could not date the schedule board "
+            f"({failure.kind if failure else 'error'}); it shows the stored dates instead."
+        )
+        dating = BoardDating(now, machines, pools, inputs, stored_dates(inputs, now), failure)
         return dating, crew_sources
-
-    async def _generation(self) -> int | None:
-        """The schedule generation the cache key holds, sampled before the
-        reads; None bypasses the cache."""
-        if self._generation_counter is None:
-            return None
-        try:
-            return await self._generation_counter.current_generation()
-        except Exception:
-            log.warning("Could not read the schedule generation for the board.", exc_info=True)
-            return None
 
     async def _stale_since(self) -> datetime | None:
         """Since when the stored dates await a walk; None when the
@@ -311,25 +312,6 @@ class GetScheduleBoard:
             now=now,
             zone=await tenant_zone(self._settings),
         )
-
-    @staticmethod
-    async def _walk(inputs: ScheduleWalkInputs, now: datetime) -> ScheduleWalkResult:
-        """One unified walk, never persisted. CPU-heavy, so offloaded from
-        the event loop."""
-        result, _passes = await to_thread.run_sync(
-            partial(
-                schedule_all_propagated,
-                inputs.machine_queues,
-                inputs.machine_calendars,
-                inputs.pool_queues,
-                inputs.pool_members,
-                inputs.manual_queue,
-                inputs.manual_calendar,
-                inputs.unassigned,
-                now,
-            )
-        )
-        return result
 
     def _build_machine_results(
         self,

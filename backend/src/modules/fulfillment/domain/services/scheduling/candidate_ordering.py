@@ -1,8 +1,8 @@
 """Auto-Plan's due-date backward pass and the ordering of its candidates.
 
-Each OrderingStrategy is one sort over AutoPlanCandidate; AutoPlanAlgorithm
-is the user-facing name, mapped onto an ordering and a selection strategy by
-machine_selection.resolve_algorithm_strategies.
+Auto-Plan takes its candidates in one fixed order (sort_candidates): urgency,
+then the position's due date from the backward pass, then creation, with the
+orders of each lot kept in chain order.
 """
 
 from dataclasses import dataclass
@@ -10,7 +10,6 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 from datetime import tzinfo
-from enum import Enum
 
 from src.shared_kernel.domain.services.clock import as_utc
 
@@ -58,27 +57,14 @@ class AutoPlanCandidate:
     urgency_rank: int  # UrgencyClass as an int, higher = more urgent
     position_due_date: date | None
     created_order: int  # a stable tiebreaker (e.g. order id or creation timestamp ordinal)
-    estimated_duration_minutes: int  # used by the SPT/Critical Ratio orderings only
     # The candidate's lot and its position's sequence there, so the orders of
     # one lot are placed in chain order (keep_chain_order).
     lot_id: int | None = None
     position_sequence: int = 0
 
 
-class OrderingStrategy(str, Enum):
-    """Internal candidate ordering; AutoPlanAlgorithm is the user-facing
-    name that resolve_algorithm_strategies maps onto it."""
-
-    PRIORITY_EDD = "priority_edd"
-    EDD = "edd"
-    FIFO = "fifo"
-    CRITICAL_RATIO = "critical_ratio"
-    SPT = "spt"
-
-
 def sort_candidates_by_priority(candidates: list[AutoPlanCandidate]) -> list[AutoPlanCandidate]:
-    """Urgency first, then due date (missing dates last), then creation.
-    The default URGENT_FIRST algorithm."""
+    """Urgency first, then due date (missing dates last), then creation."""
     return sorted(
         candidates,
         key=lambda c: (
@@ -88,50 +74,6 @@ def sort_candidates_by_priority(candidates: list[AutoPlanCandidate]) -> list[Aut
             c.created_order,
         ),
     )
-
-
-def sort_candidates_by_edd(candidates: list[AutoPlanCandidate]) -> list[AutoPlanCandidate]:
-    """Earliest due date, ignoring urgency (STRICT_DEADLINE). Minimizes
-    worst-case lateness."""
-    return sorted(
-        candidates,
-        key=lambda c: (
-            c.position_due_date is None,
-            c.position_due_date or date.max,
-            c.created_order,
-        ),
-    )
-
-
-def sort_candidates_by_fifo(candidates: list[AutoPlanCandidate]) -> list[AutoPlanCandidate]:
-    """Creation order only (FAIR_QUEUE)."""
-    return sorted(candidates, key=lambda c: c.created_order)
-
-
-def sort_candidates_by_spt(candidates: list[AutoPlanCandidate]) -> list[AutoPlanCandidate]:
-    """Shortest processing time first (SHORTEST_PROCESSING_TIME). Maximizes
-    throughput but can starve long jobs."""
-    return sorted(candidates, key=lambda c: (c.estimated_duration_minutes, c.created_order))
-
-
-def sort_candidates_by_critical_ratio(
-    candidates: list[AutoPlanCandidate], today: date
-) -> list[AutoPlanCandidate]:
-    """Days until due divided by duration in days, lowest first
-    (CRITICAL_RATIO). `today` is the current day in the tenant's timezone,
-    the one due dates are days of. Candidates without a due date sort last,
-    and the duration is floored to avoid division by zero."""
-
-    def ratio(c: AutoPlanCandidate) -> float:
-        if c.position_due_date is None:
-            return float("inf")
-        days_until_due = (c.position_due_date - today).days
-        duration_days = max(
-            c.estimated_duration_minutes / _MINUTES_PER_WORKDAY, 1 / _MINUTES_PER_WORKDAY
-        )
-        return days_until_due / duration_days
-
-    return sorted(candidates, key=lambda c: (ratio(c), c.created_order))
 
 
 def keep_chain_order(candidates: list[AutoPlanCandidate]) -> list[AutoPlanCandidate]:
@@ -152,26 +94,10 @@ def keep_chain_order(candidates: list[AutoPlanCandidate]) -> list[AutoPlanCandid
     return ordered
 
 
-def sort_candidates(
-    candidates: list[AutoPlanCandidate], strategy: str, today: date
-) -> list[AutoPlanCandidate]:
-    """Dispatches on an OrderingStrategy value, falling back to
-    PRIORITY_EDD for unknown values, and keeps each lot in chain order."""
-    return keep_chain_order(_sorted_by_strategy(candidates, strategy, today))
-
-
-def _sorted_by_strategy(
-    candidates: list[AutoPlanCandidate], strategy: str, today: date
-) -> list[AutoPlanCandidate]:
-    if strategy == OrderingStrategy.EDD.value:
-        return sort_candidates_by_edd(candidates)
-    if strategy == OrderingStrategy.FIFO.value:
-        return sort_candidates_by_fifo(candidates)
-    if strategy == OrderingStrategy.SPT.value:
-        return sort_candidates_by_spt(candidates)
-    if strategy == OrderingStrategy.CRITICAL_RATIO.value:
-        return sort_candidates_by_critical_ratio(candidates, today)
-    return sort_candidates_by_priority(candidates)
+def sort_candidates(candidates: list[AutoPlanCandidate]) -> list[AutoPlanCandidate]:
+    """Auto-Plan's one fixed order: urgency, then due date, then creation,
+    with each lot kept in chain order."""
+    return keep_chain_order(sort_candidates_by_priority(candidates))
 
 
 def production_order_touches_date(

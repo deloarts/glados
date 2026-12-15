@@ -1,12 +1,10 @@
 """
-Records the nightly baseline: the dates the active scheduler persisted for
-the orders inside the committed horizon, and when every open lot was planned
-to finish. It runs once per tenant day, after the walk that follows midnight
+Records the nightly baseline: the dates the scheduler persisted for the
+orders inside the committed horizon, and when every open lot was planned to
+finish. It runs once per tenant day, after the walk that follows midnight
 has moved "today", and it never dates anything itself, so the baseline is
-the plan as the floor saw it that morning in either scheduler mode. It is
-stamped with the scheduler whose dates it keeps: the one of the last
-successful recompute, or, while no recompute recorded one, the one the
-scheduler mode dates with.
+the plan as the floor saw it that morning. It is stamped with the engine and
+its version.
 
 The caller holds the baseline's advisory lock, so only one worker records
 the day; the one-baseline-per-day index still refuses a second row should
@@ -21,9 +19,6 @@ from src.modules.fulfillment.application.services.scheduling_context import (
     describe_lot_target_dates,
 )
 from src.modules.fulfillment.application.services.scheduling_context import holiday_dates
-from src.modules.fulfillment.domain.entities.admin_settings.planning import AdminPlanningSettings
-from src.modules.fulfillment.domain.entities.production_plan import FORWARD_WALK_ENGINE
-from src.modules.fulfillment.domain.entities.production_plan import FORWARD_WALK_ENGINE_VERSION
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanLot
 from src.modules.fulfillment.domain.policies.wait_after import position_wait_after_minutes
@@ -38,7 +33,6 @@ from src.modules.fulfillment.domain.services.scheduling.machine_calendar import 
 )
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanStatus
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_repository import (
     IMachineCalendarRepository,
 )
@@ -47,9 +41,6 @@ from src.modules.fulfillment.ports.outbound.repositories.production_plan_reposit
 )
 from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
     IPromiseStatusRepository,
-)
-from src.modules.fulfillment.ports.outbound.schedule_recompute_generation_port import (
-    IScheduleDaterRecord,
 )
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.infrastructure.logging.logger import log
@@ -71,10 +62,8 @@ class RecordPlanBaseline:
         promise_repo: IPromiseStatusRepository | None = None,
         *,
         uow: IUnitOfWork,
-        dater_record: IScheduleDaterRecord | None = None,
     ) -> None:
         self._plans = plan_repo
-        self._dater_record = dater_record
         self._promises = promise_repo
         self._repos = repos
         self._calendars = calendar_repo
@@ -126,14 +115,12 @@ class RecordPlanBaseline:
             else {}
         )
 
-        scheduler_mode, engine, engine_version = await self._dated_by(planning)
         plan = await self._plans.add(
             ProductionPlan(
                 id=0,
                 kind=PlanKind.BASELINE,
-                scheduler_mode=scheduler_mode,
-                engine=engine,
-                engine_version=engine_version,
+                engine=CONSTRUCTIVE_ENGINE,
+                engine_version=CONSTRUCTIVE_ENGINE_VERSION,
                 plan_day=today,
                 created=as_utc(local_now),
                 status=PlanStatus.RECORDED,
@@ -157,18 +144,3 @@ class RecordPlanBaseline:
             f"before {horizon_end.isoformat()}, {len(plan.lots)} lot(s)."
         )
         return plan
-
-    async def _dated_by(self, planning: AdminPlanningSettings) -> tuple[SchedulerMode, str, str]:
-        """The scheduler mode, engine and engine version of the scheduler
-        whose dates the baseline keeps."""
-        recorded: str | None = None
-        if self._dater_record is not None:
-            try:
-                recorded = await self._dater_record.dated_by()
-            except Exception:
-                log.warning("Could not read which scheduler dated the schedule.", exc_info=True)
-        if recorded is None:
-            recorded = "engine" if planning.scheduler_mode == SchedulerMode.EXPERIMENTAL else "walk"
-        if recorded == "engine":
-            return SchedulerMode.EXPERIMENTAL, CONSTRUCTIVE_ENGINE, CONSTRUCTIVE_ENGINE_VERSION
-        return SchedulerMode.CURRENT, FORWARD_WALK_ENGINE, FORWARD_WALK_ENGINE_VERSION

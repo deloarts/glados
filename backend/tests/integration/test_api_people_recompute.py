@@ -1,13 +1,14 @@
 """
 The writes of what only the engine reads ask for a recompute after their
-commit through PeopleRecompute, which runs it in the experimental scheduler
-mode only (its own unit test covers the mode): crews, shifts, a person's
-planning, absences, shift exceptions and a machine's planning.
+commit: crews, shifts, a person's planning, absences, shift exceptions and a
+machine's planning.
 """
 
 import pytest
 
-from src.modules.fulfillment.application.services.schedule_recompute_helpers import PeopleRecompute
+from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
+    RecomputeMachineSchedule,
+)
 
 from .test_api_person_shift_exceptions import API
 from .test_api_person_shift_exceptions import MONDAY
@@ -19,11 +20,11 @@ from .test_api_person_shift_exceptions import _setup
 def requests(monkeypatch) -> list[int]:
     calls: list[int] = []
 
-    async def counted(self: PeopleRecompute) -> object:
+    async def counted(self: RecomputeMachineSchedule, **_kwargs: object) -> object:
         calls.append(1)
         return None
 
-    monkeypatch.setattr(PeopleRecompute, "execute_all", counted)
+    monkeypatch.setattr(RecomputeMachineSchedule, "execute_all", counted)
     return calls
 
 

@@ -28,7 +28,7 @@ A reference file covers one topic and is named after it in lowercase kebab case.
 | [handbook-pages.md](handbook-pages.md) | Handbook files, the help button and drawer wiring, frontmatter and writing style. | [CONTRIBUTING.md](../CONTRIBUTING.md) section 6 |
 | [testing.md](testing.md) | Backend and frontend test rules: fixtures, fakes, mocks, factories, selectors and coverage. | [CONTRIBUTING.md](../CONTRIBUTING.md) section 7 |
 | [domain-rules.md](domain-rules.md) | The rule-like detail behind the glossary terms. | [CONTRIBUTING.md](../CONTRIBUTING.md) section 10 |
-| [scheduling.md](scheduling.md) | The forward walk, kept windows, passes, Auto-Plan, the tenant timezone, machine calendars and capability. | [CONTRIBUTING.md](../CONTRIBUTING.md) section 11 |
+| [scheduling.md](scheduling.md) | Placing an order, kept windows, chain cycles, Auto-Plan, the tenant timezone, machine calendars and capability. | [CONTRIBUTING.md](../CONTRIBUTING.md) section 11 |
 | [development-environment.md](development-environment.md) | Toolchain pins, the git hooks, how settings and env files are read, the staging clone script. | [DEVELOPMENT.md](../DEVELOPMENT.md) sections 1 to 4 |
 | [development-migrations.md](development-migrations.md) | The single-head chain, immutable released migrations, and writing and checking a migration. | [DEVELOPMENT.md](../DEVELOPMENT.md) section 6 |
 | [development-datetime.md](development-datetime.md) | UTC storage, the clock, tenant timezone accessors and day assignment. | [DEVELOPMENT.md](../DEVELOPMENT.md) section 8 |

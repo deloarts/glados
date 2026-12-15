@@ -16,7 +16,6 @@ from datetime import timedelta
 
 from src.modules.fulfillment.domain.entities.machine_downtime import MachineDowntime
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.services.scheduling import schedule_all
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import apply_downtimes
 from src.modules.fulfillment.domain.value_objects.machine_downtime_reason import (
     MachineDowntimeReason,
@@ -24,6 +23,7 @@ from src.modules.fulfillment.domain.value_objects.machine_downtime_reason import
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
+from tests.unit.scheduling_service._helpers import date_queues
 from tests.unit.scheduling_service._helpers import make_context
 from tests.unit.scheduling_service._helpers import walk_machine_queue
 from tests.unit.scheduling_service._helpers import walk_pool_queue
@@ -106,7 +106,7 @@ def test_walk_flags_a_frozen_window_that_overlaps_too() -> None:
 
 def test_walk_leaves_only_the_idle_machine_undated() -> None:
     idle = build_machine_calendar(_IDLE_WEEK, None, {})
-    result = schedule_all(
+    result = date_queues(
         machine_queues={1: [make_context(order_id=1)], 2: [make_context(order_id=2)]},
         machine_calendars={1: idle, 2: _calendar()},
         pool_queues={},

@@ -5,11 +5,11 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_schedule/get_schedule_board.py
   - backend/src/modules/fulfillment/domain/services/scheduling/capacity.py
   - backend/src/modules/fulfillment/domain/services/scheduling/machine_calendar.py
-  - backend/src/modules/fulfillment/domain/services/scheduling/forward_walk.py
+  - backend/src/modules/fulfillment/domain/services/scheduling/walk_rules.py
   - frontend/src/features/production/utils/capacityUtilization.ts
   - backend/src/modules/fulfillment/domain/services/crew_capacity.py
   - frontend/src/features/production/planning/components/CrewLoadTable.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-15
 ---
 
 The Capacity tab shows the same production schedule as the queue board, read a different way. Instead of one card per order, it shows booked and available hours per day, so you can see at a glance which machines and pools have room and which are stretched. Pick the days with **Date range**, and start [Auto-Plan](/handbook/production/auto-plan) from the **Auto-Plan** button in the same bar.
@@ -34,7 +34,7 @@ A pool order that has no machine yet shows an **Unresolved** tag next to its win
 
 After a change that moves planned dates, Glados works the new dates into every order in the background. Until that has finished, a banner says that changes since a given time are still being worked into the stored planned dates. The board itself is already up to date. The banner goes away once every stored date has caught up.
 
-When the new engine dates the orders, a second banner can appear: the new engine could not date this board, so the current scheduler dated it. The grids are complete, but the stored planned dates may differ from what you see, because they stay as the engine last dated them. If the banner keeps coming back, tell whoever looks after the planning settings.
+When the scheduler could not date the board, a second banner says so, and the board shows the planned dates stored by the last successful run. Those dates can be out of date until the next run succeeds. If the banner keeps coming back, tell whoever looks after the planning settings.
 
 ## Why is a slot free? {#free-slots}
 

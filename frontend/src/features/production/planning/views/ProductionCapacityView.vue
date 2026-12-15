@@ -52,12 +52,11 @@ const board = ref<ScheduleBoardResponse>({
   unassigned: [],
   stale_since: null,
   crew_load: null,
-  dated_by: 'walk',
   engine_failed: false,
 })
 
-// The board walks on every read; the stored dates other pages show may lag
-// behind until the background walk catches up.
+// The board is dated on every read; the stored dates other pages show may lag
+// behind until the background recompute catches up.
 const staleSince = computed(() =>
   board.value.stale_since ? formatDateTime(new Date(board.value.stale_since)) : null,
 )

@@ -62,9 +62,9 @@ describe('HandbookDrawer', () => {
     const text = document.body.textContent ?? ''
 
     expect(text).toContain('Running it')
-    expect(text).toContain('Reading the result')
+    expect(text).toContain('Reviewing the draft')
     expect(text).toContain('Planning level')
-    expect(text).toContain('The six algorithms')
+    expect(text).toContain('In which order')
 
     // Markdown that failed to compile would render the headings as plain text
     // and leave no heading elements behind it.
@@ -75,29 +75,9 @@ describe('HandbookDrawer', () => {
     await mountDrawer()
 
     // Explicit `{#id}` ids, so the same anchor works in both translations.
-    const ids = ['run', 'result', 'planning-level', 'algorithms']
+    const ids = ['run', 'result', 'planning-level', 'ordering']
     const absent = ids.filter((id) => document.querySelector(`#${id}`) === null)
     expect(absent).toEqual([])
-  })
-
-  it('breaks down all six algorithms and marks the one the caller selected', async () => {
-    await mountDrawer({ context: { algorithm: 'balanced_load' } })
-
-    const cards = document.querySelectorAll('.algorithm-card')
-    expect(cards).toHaveLength(6)
-    // ordering / machine choice / best for / watch out, per algorithm.
-    expect(document.querySelectorAll('.algorithm-card-facts dd')).toHaveLength(24)
-
-    const current = document.querySelectorAll('.algorithm-card-current')
-    expect(current).toHaveLength(1)
-    expect(current[0]?.textContent).toContain('Balanced Load')
-  })
-
-  it('highlights nothing when the doc is opened without a selected algorithm', async () => {
-    await mountDrawer()
-
-    expect(document.querySelectorAll('.algorithm-card')).toHaveLength(6)
-    expect(document.querySelectorAll('.algorithm-card-current')).toHaveLength(0)
   })
 
   it('scrolls to the section a caller deep-links to', async () => {

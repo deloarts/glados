@@ -2,7 +2,7 @@
 title: When an order can start
 summary: How the planned window of a production order is worked out from its previous step, its material, the machine queue and the machine calendar.
 sourceRefs:
-  - backend/src/modules/fulfillment/domain/services/scheduling/forward_walk.py
+  - backend/src/modules/fulfillment/domain/services/scheduling/walk_rules.py
   - backend/src/modules/fulfillment/domain/services/scheduling/machine_calendar.py
   - backend/src/modules/fulfillment/application/use_cases/production_schedule/auto_plan.py
   - backend/src/modules/fulfillment/domain/policies/wait_after.py

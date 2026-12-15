@@ -78,10 +78,10 @@ export default {
     defaultUnattendedShareHint:
       'The part of processing that runs without people when a lot step does not say otherwise.',
     plannableShare: 'Plannable Share',
-    laterHint: 'Read only by the experimental scheduler, which comes later.',
+    laterHint: 'Read by the scheduler when it plans with people.',
     unattendedHours: 'Unattended Hours',
     unattendedHoursHint:
-      'When the machine may run without anybody present, beyond its calendar. Read only by the experimental scheduler, which comes later.',
+      'When the machine may run without anybody present, beyond its calendar. Read by the scheduler when it plans with people.',
   },
   calendar: {
     manage: 'Manage Calendar',
