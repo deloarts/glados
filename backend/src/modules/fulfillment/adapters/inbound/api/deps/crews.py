@@ -10,16 +10,12 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_recompute_machine_schedule_use_case,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_crew_repo
-from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
-    get_fulfillment_settings_repo,
-)
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_machine_calendar_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_person_planning_repo
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_production_machine_repo,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_shift_repo
-from src.modules.fulfillment.application.services.schedule_recompute_helpers import PeopleRecompute
 from src.modules.fulfillment.application.use_cases.crew.crews import GetCrew
 from src.modules.fulfillment.application.use_cases.crew.crews import GetCrews
 from src.modules.fulfillment.application.use_cases.crew.crews import PlaceCrew
@@ -44,9 +40,6 @@ from src.modules.fulfillment.application.use_cases.crew.shifts import SetShiftAr
 from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
     RecomputeMachineSchedule,
 )
-from src.modules.fulfillment.ports.outbound.fulfillment_settings_repository import (
-    IFulfillmentSettingsRepository,
-)
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import IShiftRepository
 from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_repository import (
@@ -64,16 +57,6 @@ from src.modules.platform.ports.outbound.repositories.user_repository import IUs
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 
 
-def get_people_recompute(
-    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
-    settings: IFulfillmentSettingsRepository = Depends(get_fulfillment_settings_repo),
-) -> PeopleRecompute:
-    """The recompute the writes of crews, shifts, people and the machines'
-    planning request: only in the experimental scheduler mode, since only
-    the engine reads them."""
-    return PeopleRecompute(recompute, settings)
-
-
 def get_crews_use_case(crews: ICrewRepository = Depends(get_crew_repo)) -> GetCrews:
     return GetCrews(crews)
 
@@ -88,7 +71,7 @@ def get_save_crew_use_case(
     fabrication: IFabricationMethodQueries = Depends(get_fabrication_method_repo),
     inspection: IInspectionMethodQueries = Depends(get_inspection_method_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> SaveCrew:
     return SaveCrew(crews, users, fabrication, inspection, uow=uow, recompute_schedule=recompute)
 
@@ -96,7 +79,7 @@ def get_save_crew_use_case(
 def get_set_crew_archived_use_case(
     crews: ICrewRepository = Depends(get_crew_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> SetCrewArchived:
     return SetCrewArchived(crews, uow=uow, recompute_schedule=recompute)
 
@@ -119,7 +102,7 @@ def get_shift_use_case(shifts: IShiftRepository = Depends(get_shift_repo)) -> Ge
 def get_save_shift_use_case(
     shifts: IShiftRepository = Depends(get_shift_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> SaveShift:
     return SaveShift(shifts, uow=uow, recompute_schedule=recompute)
 
@@ -127,7 +110,7 @@ def get_save_shift_use_case(
 def get_set_shift_archived_use_case(
     shifts: IShiftRepository = Depends(get_shift_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> SetShiftArchived:
     return SetShiftArchived(shifts, uow=uow, recompute_schedule=recompute)
 
@@ -151,7 +134,7 @@ def get_update_person_planning_use_case(
     people: IPersonPlanningRepository = Depends(get_person_planning_repo),
     shifts: IShiftRepository = Depends(get_shift_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> UpdatePersonPlanning:
     return UpdatePersonPlanning(crews, people, shifts, uow=uow, recompute_schedule=recompute)
 
@@ -166,7 +149,7 @@ def get_save_absence_use_case(
     crews: ICrewRepository = Depends(get_crew_repo),
     people: IPersonPlanningRepository = Depends(get_person_planning_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> SavePersonAbsence:
     return SavePersonAbsence(crews, people, uow=uow, recompute_schedule=recompute)
 
@@ -175,7 +158,7 @@ def get_delete_absence_use_case(
     crews: ICrewRepository = Depends(get_crew_repo),
     people: IPersonPlanningRepository = Depends(get_person_planning_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> DeletePersonAbsence:
     return DeletePersonAbsence(crews, people, uow=uow, recompute_schedule=recompute)
 
@@ -192,7 +175,7 @@ def get_save_shift_exception_use_case(
     shifts: IShiftRepository = Depends(get_shift_repo),
     calendars: IMachineCalendarRepository = Depends(get_machine_calendar_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> SavePersonShiftException:
     return SavePersonShiftException(
         crews, people, shifts, calendars, uow=uow, recompute_schedule=recompute
@@ -205,7 +188,7 @@ def get_set_shift_week_use_case(
     shifts: IShiftRepository = Depends(get_shift_repo),
     calendars: IMachineCalendarRepository = Depends(get_machine_calendar_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> SetPersonShiftWeek:
     return SetPersonShiftWeek(
         crews, people, shifts, calendars, uow=uow, recompute_schedule=recompute
@@ -216,7 +199,7 @@ def get_delete_shift_exception_use_case(
     crews: ICrewRepository = Depends(get_crew_repo),
     people: IPersonPlanningRepository = Depends(get_person_planning_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> DeletePersonShiftException:
     return DeletePersonShiftException(crews, people, uow=uow, recompute_schedule=recompute)
 
@@ -232,6 +215,6 @@ def get_set_machine_planning_use_case(
     machines: IProductionMachineRepository = Depends(get_production_machine_repo),
     planning: IPersonPlanningRepository = Depends(get_person_planning_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
-    recompute: PeopleRecompute = Depends(get_people_recompute),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> SetMachinePlanning:
     return SetMachinePlanning(machines, planning, uow=uow, recompute_schedule=recompute)

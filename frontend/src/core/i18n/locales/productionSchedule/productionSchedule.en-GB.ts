@@ -8,7 +8,7 @@ export default {
   staleSince:
     'Changes since {time} are still being worked into the stored planned dates. This board is already up to date.',
   engineFallback:
-    'The new engine could not date this board, so the current scheduler dated it. The stored planned dates may differ from what you see here.',
+    'The scheduler could not date this board, so it shows the planned dates stored by the last successful run.',
   poolsSectionTitle: 'Machine Pools',
   poolsEmpty: 'No machine pools to show for this range.',
   machineOrdersEmpty: 'No orders in this range.',
@@ -30,7 +30,7 @@ export default {
     shop: 'Whole Shop',
     uncovered: 'No Crew Qualified',
     notLevelled:
-      'The rows per shift are not levelled: the current scheduler dates manual work at its earliest start without a shared line, so near weeks can look overloaded. The four weeks ahead judge whether a crew keeps up. A person in two crews counts in both, so a crew row is an upper bound; the whole shop row counts everybody once.',
+      'The rows per shift are not levelled: unless the scheduler plans with people, it dates manual work at its earliest start without a shared line, so near weeks can look overloaded. The four weeks ahead judge whether a crew keeps up. A person in two crews counts in both, so a crew row is an upper bound; the whole shop row counts everybody once.',
     peopleWithoutShift: 'Without a default shift, so counted only on days with a shift exception: {names}',
   },
   columns: {
@@ -48,95 +48,10 @@ export default {
     trigger: 'Auto-Plan',
     title: 'Auto-Plan Schedule',
     description:
-      'Proposes and applies a priority/due-date-driven re-sequencing for every eligible queued order. In-progress orders are never touched; pinned orders are left alone unless you allow overwriting them below.',
-    algorithm: 'Planning algorithm',
-    algorithms: {
-      urgentFirst: {
-        label: 'Urgent First',
-        description:
-          'Places urgent orders first, then whichever is due soonest; each order goes to whichever machine finishes it fastest. The default behavior.',
-        ordering:
-          'Urgency class first (most urgent first), then the earliest position due date, then creation order.',
-        selection: 'Earliest finish, whichever eligible machine completes the order soonest.',
-        bestFor:
-          'Everyday planning, where an explicitly marked urgent order really should jump the queue.',
-        watchOut:
-          'A steady stream of urgent orders keeps pushing everything else further back, however close its own deadline is.',
-      },
-      strictDeadline: {
-        label: 'Strict Deadline',
-        description:
-          'Ignores urgency tags entirely and always places orders strictly in due-date order, which minimizes the worst-case lateness.',
-        ordering:
-          'Earliest position due date only; urgency markings are ignored completely. Creation order breaks ties.',
-        selection: 'Earliest finish, whichever eligible machine completes the order soonest.',
-        bestFor:
-          'Delivery-date discipline, this ordering provably minimizes how late the single worst order ends up.',
-        watchOut:
-          'An order flagged urgent no longer jumps ahead of one that is simply due earlier.',
-      },
-      fairQueue: {
-        label: 'Fair Queue',
-        description:
-          'No reprioritization at all: orders are placed in the order they were created, which keeps the plan fully predictable.',
-        ordering: 'Creation order, and nothing else.',
-        selection: 'Earliest finish, whichever eligible machine completes the order soonest.',
-        bestFor:
-          'A neutral, fully predictable baseline, also useful for seeing what the other algorithms actually change.',
-        watchOut:
-          'Ignores both urgency and due dates, so a late-created but urgent order gets no preference at all.',
-      },
-      balancedLoad: {
-        label: 'Balanced Load',
-        description:
-          'Same urgency/due-date ordering as Urgent First, but spreads work evenly across machines instead of always picking whichever finishes fastest.',
-        ordering: 'Identical to Urgent First, urgency, then due date, then creation order.',
-        selection:
-          'Least loaded, whichever eligible machine has the fewest booked minutes so far, ties broken by machine id.',
-        bestFor:
-          'Keeping every machine busy and stopping one machine from absorbing the whole backlog.',
-        watchOut:
-          'An individual order can finish later than it would otherwise, since the least-loaded machine is not necessarily the fastest one available.',
-      },
-      criticalRatio: {
-        label: 'Critical Ratio',
-        description:
-          '(days until due) / (days of work remaining), lower = more urgent. Adapts automatically as time passes, but can behave oddly once a due date is already in the past.',
-        ordering:
-          '(days until due) divided by (days of work remaining), lowest first, recomputed against today on every run.',
-        selection: 'Earliest finish, whichever eligible machine completes the order soonest.',
-        bestFor:
-          'Weighing urgency against job length by itself, the ratio shrinks on its own the longer an order waits.',
-        watchOut:
-          'Once a due date is already in the past the ratio turns negative and the ranking gets counter-intuitive. Orders with no due date never become critical and sort last.',
-      },
-      shortestProcessingTime: {
-        label: 'Shortest Processing Time',
-        description:
-          'Shortest jobs first, regardless of urgency or due date. Maximizes throughput, but can delay a long job indefinitely.',
-        ordering:
-          'Shortest estimated duration first, regardless of urgency or due date. Creation order breaks ties.',
-        selection: 'Earliest finish, whichever eligible machine completes the order soonest.',
-        bestFor:
-          'Clearing a backlog of small jobs quickly, it finishes the largest number of orders soonest.',
-        watchOut:
-          'A long job can be starved indefinitely as shorter ones keep arriving in front of it.',
-      },
-    },
+      'Proposes a priority and due-date-driven re-sequencing for every eligible queued order as a draft you review and confirm. In-progress orders are never touched; pinned orders are left alone unless you allow overwriting them below.',
     explain: {
       trigger: 'Explain',
-      tooltip: 'Show how the planning algorithm works',
-      // The prose lives in the handbook page
-      // features/handbook/content/*/production/auto-plan.md. Only these
-      // stay: the picker above reads the same per-algorithm labels, so
-      // duplicating them into markdown would let the two drift.
-      selected: 'Selected',
-      facts: {
-        ordering: 'Ordering',
-        selection: 'Machine choice',
-        bestFor: 'Best for',
-        watchOut: 'Watch out',
-      },
+      tooltip: 'Show how Auto-Plan works',
     },
     machines: 'Machines to include',
     assignMachines: 'Allow assigning machines',
@@ -165,11 +80,10 @@ export default {
     skippedTodaysPlanned:
       'No orders already planned for today left untouched. | Left 1 order already planned for today untouched. | Left {count} orders already planned for today untouched.',
     redated: {
-      title: 'Re-dated by the Schedule Walk',
-      hint: "Orders this run didn't place, but whose day the walk after it changed.",
+      title: 'Re-dated by This Draft',
+      hint: "Orders this run didn't place, but whose day changes once the draft is written.",
       kept: 'Every other open order kept its day. | 1 other open order kept its day. | {count} other open orders kept their day.',
-      none: 'The walk moved no other order to another day.',
-      walkFailed: "The schedule couldn't be refreshed after this run. The dates update with the next walk.",
+      none: 'No other order moves to another day.',
       filter: {
         all: 'All',
         earlier: 'Earlier',
@@ -219,7 +133,7 @@ export default {
         frozen: 'Inside the frozen window',
         undated: 'No date yet',
         undatedDetail: "An earlier step or the raw material has no date yet.",
-        walkedMeanwhile: 'Dated by a walk that ran meanwhile',
+        walkedMeanwhile: 'Dated by a scheduler run in the meantime',
       },
     },
     skippedOrders: {
@@ -271,9 +185,6 @@ export default {
       finished: 'The run started by {user} has finished.',
     },
     review: {
-      note: 'This run ends in a draft. Nothing is written until you confirm it after the review.',
-      badge: 'Experimental',
-      badgeTooltip: 'The experimental scheduler places and dates this run.',
       intro: 'Review the draft. Nothing is written yet.',
       expires: 'The draft expires at {time}.',
       changed:

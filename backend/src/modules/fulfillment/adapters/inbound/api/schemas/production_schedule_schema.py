@@ -15,7 +15,6 @@ from pydantic import model_validator
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanStage
 from src.modules.fulfillment.application.dto.production_schedule_dto import BoardColumn
 from src.modules.fulfillment.domain.services.scheduling.placement_reason import PlacementReasonKind
-from src.modules.fulfillment.domain.value_objects.auto_plan_algorithm import AutoPlanAlgorithm
 from src.modules.fulfillment.domain.value_objects.auto_plan_skip_reason import AutoPlanSkipReason
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.promise_status import PromiseStatus
@@ -141,10 +140,8 @@ class ScheduleBoardResponse(ResponseModel):
     stale_since: datetime | None = None
     # None while no crew exists.
     crew_load: CrewLoadResponse | None = None
-    # The scheduler that dated the board: the walk, or the engine in the
-    # experimental scheduler mode. engine_failed says that the engine could
-    # not date it and the walk dated it in its place.
-    dated_by: Literal["walk", "engine"] = "walk"
+    # The engine could not date the board, so it shows the dates the last
+    # successful recompute stored.
     engine_failed: bool = False
 
     model_config = ConfigDict(from_attributes=True)
@@ -163,7 +160,6 @@ class AutoPlanRequest(BaseModel):
     planning_level: Literal["machines", "pools"] = "machines"
     overwrite_pinned: bool = False
     exclude_todays_planned: bool = True
-    algorithm: str = AutoPlanAlgorithm.default().value
     response_time_days: int | None = Field(default=None, ge=0)
 
 
@@ -278,19 +274,15 @@ class AutoPlanResponse(ResponseModel):
     skipped: list[AutoPlanSkippedOrderResponse] = Field(default_factory=list)
     redated: list[RedatedOrderResponse] = Field(default_factory=list)
     kept_day: int = 0
-    walk_failed: bool = False
-    # Set in the experimental scheduler mode, where a run ends in a draft.
-    draft: AutoPlanDraftResponse | None = None
+    draft: AutoPlanDraftResponse
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class AutoPlanConfirmResponse(ResponseModel):
-    """A confirmed draft: how many placements it wrote, and whether the
-    schedule could be dated after them."""
+    """A confirmed draft: how many placements it wrote."""
 
     written: int
-    walk_failed: bool
 
     model_config = ConfigDict(from_attributes=True)
 

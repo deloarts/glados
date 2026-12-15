@@ -41,7 +41,6 @@ async function mountTable(props: Partial<InstanceType<typeof AutoPlanRedatedTabl
     props: {
       rows: [EARLIER, LATER],
       keptDay: 3,
-      walkFailed: false,
       machineNameById: {},
       poolNameById: {},
       ...props,
@@ -82,12 +81,8 @@ describe('AutoPlanRedatedTable', () => {
     expect(router.currentRoute.value.params.id).toBe('8')
   })
 
-  it('says so when the walk failed, and when it moved nothing', async () => {
-    const failed = await mountTable({ walkFailed: true })
-    expect(failed.wrapper.text()).toContain(t('productionSchedule.autoPlan.redated.walkFailed'))
-    expect(failed.wrapper.findComponent({ name: 'DataTable' }).exists()).toBe(false)
-
-    const none = await mountTable({ rows: [] })
-    expect(none.wrapper.text()).toContain(t('productionSchedule.autoPlan.redated.none'))
+  it('says so when it moved nothing', async () => {
+    const { wrapper } = await mountTable({ rows: [] })
+    expect(wrapper.text()).toContain(t('productionSchedule.autoPlan.redated.none'))
   })
 })

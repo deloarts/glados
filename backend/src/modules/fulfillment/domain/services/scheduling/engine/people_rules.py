@@ -33,9 +33,9 @@ from src.modules.fulfillment.domain.services.scheduling.engine.people import wit
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import StepTimes
 from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import EngineSnapshot
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import place
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import ScheduleWalkResult
 from src.shared_kernel.domain.services.clock import as_utc
 
 # Float minutes and microsecond moments.

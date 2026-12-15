@@ -15,10 +15,10 @@ from src.modules.fulfillment.domain.services.scheduling import PredecessorPositi
 from src.modules.fulfillment.domain.services.scheduling import buffered_ready_day
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
 from src.modules.fulfillment.domain.services.scheduling import predecessor_ready_moment
-from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
+from tests.unit.scheduling_service._helpers import date_queues
 from tests.unit.scheduling_service._helpers import make_context
 
 NOW = datetime.combine(MONDAY, datetime.min.time(), tzinfo=UTC)
@@ -92,7 +92,7 @@ def test_the_walk_starts_the_next_in_house_order_after_the_handoff():
         ),
     )
 
-    result, _ = schedule_all_propagated(
+    result = date_queues(
         machine_queues={1: [position_1]},
         machine_calendars={1: calendar},
         pool_queues={},

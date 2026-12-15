@@ -1,16 +1,14 @@
-"""What the constructive engine reads beyond the walk's queues: per order its
+"""What the constructive engine reads beyond the queues: per order its
 priority and the times of its steps, the machines' planning rows, the crews,
 the people with their shifts and the absences.
 
-The walk reads none of this, so the shadow run still dates one snapshot with
-both schedulers. The repair mode orders its ready queue by the priority; the
-other parts are what the engine needs once people's minutes are drawn.
+The repair mode orders its ready queue by the priority; the other parts are
+what the engine needs once people's minutes are drawn.
 
 A step's times are whole minutes, scaled so that an order's steps add up to
-the duration stored on the order. The stored duration is what the walk
-places, so an engine that places the steps one after another still covers
-exactly the walk's minutes, also where a step's estimate changed after the
-order was built.
+the duration stored on the order. The engine places the steps one after
+another and still covers exactly the stored minutes, also where a step's
+estimate changed after the order was built.
 """
 
 from collections.abc import Mapping

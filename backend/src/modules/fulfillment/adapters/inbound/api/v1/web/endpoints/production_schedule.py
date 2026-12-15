@@ -5,26 +5,15 @@ auto-planner trigger, and its live-progress SSE sibling.
 import asyncio
 import dataclasses
 import json
-from collections.abc import Callable
 
 import redis
 from fastapi import Depends
 from fastapi.routing import APIRouter
-from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_auto_plan_use_case
-from src.modules.fulfillment.adapters.inbound.api.deps.production import (
-    build_record_shadow_comparison,
-)
 from src.modules.fulfillment.adapters.inbound.api.deps.production import get_auto_plan_use_case
-from src.modules.fulfillment.adapters.inbound.api.deps.production import (
-    get_record_shadow_comparison_use_case,
-)
 from src.modules.fulfillment.adapters.inbound.api.deps.production import get_schedule_board_use_case
-from src.modules.fulfillment.adapters.inbound.api.deps.production import (
-    get_shadow_comparison_use_case,
-)
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
     AutoPlanConfirmResponse,
 )
@@ -46,21 +35,10 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_sc
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
     ScheduleBoardResponse,
 )
-from src.modules.fulfillment.adapters.inbound.api.schemas.shadow_comparison_schema import (
-    ShadowComparisonResponse,
-)
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanCommand
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanConfirmResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgress
-from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import ScheduleBoardResult
-from src.modules.fulfillment.application.dto.shadow_comparison_dto import ShadowComparisonResult
-from src.modules.fulfillment.application.use_cases.production_plan.get_shadow_comparison import (
-    GetShadowComparison,
-)
-from src.modules.fulfillment.application.use_cases.production_plan.record_shadow_comparison import (
-    RecordShadowComparison,
-)
 from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan import AutoPlan
 from src.modules.fulfillment.application.use_cases.production_schedule.get_schedule_board import (
     GetScheduleBoard,
@@ -109,73 +87,26 @@ async def read_schedule_board(
     return await use_case.execute(date_from=params.date_from, date_to=params.date_to)
 
 
-@router.post("/auto-plan", response_model=AutoPlanResponse)
-async def auto_plan(
-    body: AutoPlanRequest,
-    actor: User = Depends(get_current_active_user),
-    use_case: AutoPlan = Depends(get_auto_plan_use_case),
-    shadow: RecordShadowComparison = Depends(get_record_shadow_comparison_use_case),
-) -> AutoPlanResult:
-    """Proposes (and applies) a priority/EDD-driven placement for every
-    eligible unpinned QUEUED order; pinned/IN_PROGRESS orders are never
-    touched. Returns a before/after diff. In the experimental scheduler mode
-    a run ends in a draft to review, which only the stream keeps, so this
-    route refuses there."""
-    cmd = AutoPlanCommand(**body.model_dump())
-    result = await use_case.execute(actor=actor, cmd=cmd, may_draft=False)
-    await _shadow_after_auto_plan(shadow)
-    return result
-
-
-async def _shadow_after_auto_plan(shadow: RecordShadowComparison) -> None:
-    """The shadow run after an Auto-Plan run, while the scheduler mode is
-    shadow. The Auto-Plan run has committed already, so a failure here is
-    logged and never fails it."""
-    try:
-        await shadow.execute("auto_plan")
-    except Exception:
-        log.exception("The shadow run after Auto-Plan failed.")
-
-
-async def _auto_plan_then_shadow(
-    db: AsyncSession,
-    actor: User,
-    cmd: AutoPlanCommand,
-    progress: Callable[[AutoPlanProgress], None],
-) -> AutoPlanResult:
-    result = await build_auto_plan_use_case(db).execute(actor=actor, cmd=cmd, progress=progress)
-    await _shadow_after_auto_plan(build_record_shadow_comparison(db))
-    return result
-
-
-@router.get("/shadow-comparison", response_model=ShadowComparisonResponse)
-async def read_shadow_comparison(
-    _: User = Depends(get_current_active_user),
-    use_case: GetShadowComparison = Depends(get_shadow_comparison_use_case),
-) -> ShadowComparisonResult:
-    """The latest shadow run of the constructive engine beside the walk, and
-    the scheduler mode."""
-    return await use_case.execute()
-
-
 # Strong references to every in-flight stream run. The event loop only
 # holds weak references to tasks, so without this set a run whose client
 # has disconnected could be garbage-collected mid-flight.
 _RUN_TASKS: set[asyncio.Task[None]] = set()
 
 
-@router.post("/auto-plan/stream")
+@router.post(
+    "/auto-plan/stream",
+    responses={200: {"model": AutoPlanResponse, "description": "The body of the `result` frame."}},
+)
 async def auto_plan_stream(
     body: AutoPlanRequest,
     actor: User = Depends(get_current_active_user),
 ) -> EventSourceResponse:
-    """Run auto-plan like `POST /auto-plan`, with the same inputs and
-    outcome, but stream stage and per-candidate progress over SSE. The
-    stream ends with exactly one `result` frame (the `/auto-plan` response
-    body) or one `error` frame. Only one run may be in progress app-wide;
-    another caller gets 409 before any stream opens. A client that
-    disconnects does not stop the run, which still commits or rolls back as
-    a whole."""
+    """Runs Auto-Plan and streams stage and per-candidate progress over SSE.
+    The run ends in a draft to review, which only this route keeps. The
+    stream ends with exactly one `result` frame or one `error` frame. Only
+    one run may be in progress app-wide; another caller gets 409 before any
+    stream opens. A client that disconnects does not stop the run, which
+    still keeps its draft."""
     # The task model, the mutex heartbeat and the shutdown behaviour live in
     # StreamedRun (streamed_run.py).
     # The permission check happens BEFORE the response starts, so a
@@ -185,8 +116,9 @@ async def auto_plan_stream(
 
     run: StreamedRun[AutoPlanProgress] = StreamedRun(
         label="Auto-plan",
-        execute=lambda db, progress: _auto_plan_then_shadow(db, actor, cmd, progress),
-        # The same shape as the plain /auto-plan response.
+        execute=lambda db, progress: build_auto_plan_use_case(db).execute(
+            actor=actor, cmd=cmd, progress=progress
+        ),
         response_model=AutoPlanResponse,
         snapshot=lambda handle, event: update_snapshot(
             handle, event.stage, event.current, event.total
@@ -241,7 +173,7 @@ async def auto_plan_status(
     late joiners, page reloads, reconnects and the observer dialog's poll
     all recover through this rather than depending on having received the
     `auto-plan-run` live signal. Any authenticated user may call it;
-    unlike the stream/plain endpoints, there is no write permission gate
+    unlike the stream endpoint, there is no write permission gate
     here, only visibility."""
     state = await read_autoplan_run()
     run = (

@@ -19,9 +19,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
     SqlAlchemyProductionPlanRepository,
 )
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
+from src.modules.fulfillment.domain.services.scheduling.engine import CONSTRUCTIVE_ENGINE
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanStatus
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.platform.const import SERVER_DEFAULT_TIMEZONE
 from src.shared_kernel.domain.services.clock import as_utc
 from tests.integration import _lifecycle_seed as seed
@@ -77,9 +77,9 @@ async def test_the_baseline_records_the_horizon_and_every_open_lot(db: AsyncSess
     # The lot finishes with its later order, beyond the horizon.
     assert lot.planned_finish is not None
     assert as_utc(lot.planned_finish) == HORIZON_END + timedelta(hours=10)
-    assert (stored.kind, stored.scheduler_mode, stored.status) == (
+    assert (stored.kind, stored.engine, stored.status) == (
         PlanKind.BASELINE,
-        SchedulerMode.CURRENT,
+        CONSTRUCTIVE_ENGINE,
         PlanStatus.RECORDED,
     )
 
@@ -111,7 +111,6 @@ async def test_plans_older_than_the_retention_are_purged(db: AsyncSession) -> No
         return ProductionPlan(
             id=0,
             kind=PlanKind.BASELINE,
-            scheduler_mode=SchedulerMode.CURRENT,
             engine="forward_walk",
             engine_version="1",
             plan_day=day,

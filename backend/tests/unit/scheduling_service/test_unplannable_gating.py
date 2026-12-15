@@ -11,12 +11,12 @@ from src.modules.fulfillment.domain.services.scheduling import advance_machine_q
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
 from src.modules.fulfillment.domain.services.scheduling import compute_order_conflicts
 from src.modules.fulfillment.domain.services.scheduling import is_unplannable_for_missing_material
-from src.modules.fulfillment.domain.services.scheduling import schedule_all
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import TUESDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
+from tests.unit.scheduling_service._helpers import date_queues
 from tests.unit.scheduling_service._helpers import make_context
 
 
@@ -289,10 +289,10 @@ def test_paused_precedence_holds_over_missing_material():
     assert next_cursor == incoming_cursor
 
 
-def test_schedule_all_dateless_missing_material_head_does_not_block_its_own_pool_or_the_other_one():
-    """Mirrors test_schedule_all_dateless_pool_head_does_not_block_its_own_
-    pool_or_the_other_one, using the missing-material branch instead of
-    PAUSED as the dateless head. schedule_all's pool merge must commit a
+def test_dateless_missing_material_head_does_not_block_its_own_pool_or_the_other_one():
+    """Mirrors test_dateless_pool_head_does_not_block_its_own_pool_or_the_
+    other_one, using the missing-material branch instead of PAUSED as the
+    dateless head. The pool dating must commit a
     dateless head immediately, for whatever reason it's dateless, without
     stalling its own pool's next order or an unrelated pool's order."""
     calendar_1 = build_machine_calendar(WEEKDAY_HOURS, None, {})
@@ -309,7 +309,7 @@ def test_schedule_all_dateless_missing_material_head_does_not_block_its_own_pool
     next_in_pool_1 = make_context(order_id=2, queue_sequence=2, estimated_duration_minutes=60)
     pool_2_order = make_context(order_id=3, queue_sequence=1, estimated_duration_minutes=30)
 
-    result = schedule_all(
+    result = date_queues(
         machine_queues={},
         machine_calendars={1: calendar_1, 2: calendar_2},
         pool_queues={1: [missing_material_head, next_in_pool_1], 2: [pool_2_order]},

@@ -87,7 +87,6 @@ from src.modules.fulfillment.domain.value_objects.machine_downtime_reason import
 )
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanStatus
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.domain.value_objects.production_order_file_category import (
     ProductionOrderFileCategory,
 )
@@ -200,7 +199,6 @@ async def _plans(g: Graph, r: Any) -> None:
         ProductionPlan(
             id=0,
             kind=PlanKind.BASELINE,
-            scheduler_mode=SchedulerMode.CURRENT,
             engine="forward_walk",
             engine_version="1",
             plan_day=TODAY,

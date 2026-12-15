@@ -19,7 +19,6 @@ from src.modules.fulfillment.domain.services.scheduling import PredecessorPositi
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
 from src.modules.fulfillment.domain.services.scheduling import compute_order_conflicts
 from src.modules.fulfillment.domain.services.scheduling import compute_position_due_dates
-from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
 from src.modules.fulfillment.domain.services.scheduling import stored_predecessor_readiness
 from src.modules.fulfillment.domain.services.scheduling.external_work import ExternalWorkChain
 from src.modules.fulfillment.domain.services.scheduling.external_work import latest_pickup_dates
@@ -27,6 +26,7 @@ from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionK
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
+from tests.unit.scheduling_service._helpers import date_queues
 from tests.unit.scheduling_service._helpers import make_context
 
 NOW = datetime.combine(MONDAY, time(), tzinfo=UTC)
@@ -85,7 +85,7 @@ def _internal(position_id: int, sequence: int, **values) -> PredecessorPosition:
 
 def _walk(machine_queues, manual_queue):
     calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
-    result, _ = schedule_all_propagated(
+    return date_queues(
         machine_queues=machine_queues,
         machine_calendars={m: calendar for m in machine_queues},
         pool_queues={},
@@ -95,7 +95,6 @@ def _walk(machine_queues, manual_queue):
         unassigned=[],
         now=NOW,
     )
-    return result
 
 
 def _successor(*predecessors: PredecessorPosition, **values):

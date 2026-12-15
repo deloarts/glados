@@ -50,8 +50,6 @@ from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_source_item_demand_repo,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.services import build_auto_plan_draft_store
-from src.modules.fulfillment.adapters.inbound.api.deps.services import build_schedule_dater_record
-from src.modules.fulfillment.adapters.inbound.api.deps.services import dater_record_of
 from src.modules.fulfillment.adapters.inbound.api.deps.services import get_schedule_recompute_lock
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_plan_repository import (
     SqlAlchemyProductionPlanRepository,
@@ -223,17 +221,11 @@ from src.modules.fulfillment.application.use_cases.production_order.update_produ
 from src.modules.fulfillment.application.use_cases.production_order.upload_production_order_file import (
     UploadProductionOrderFile,
 )
-from src.modules.fulfillment.application.use_cases.production_plan.get_shadow_comparison import (
-    GetShadowComparison,
-)
 from src.modules.fulfillment.application.use_cases.production_plan.purge_expired_plans import (
     PurgeExpiredPlans,
 )
 from src.modules.fulfillment.application.use_cases.production_plan.record_plan_baseline import (
     RecordPlanBaseline,
-)
-from src.modules.fulfillment.application.use_cases.production_plan.record_shadow_comparison import (
-    RecordShadowComparison,
 )
 from src.modules.fulfillment.application.use_cases.production_promise.get_project_promise import (
     GetProjectPromise,
@@ -411,7 +403,6 @@ def get_recompute_machine_schedule_use_case(
         defer=cfg.scheduling.recompute_in_background,
         promise_observer=promises,
         crew_load=CrewLoadReader(crew_repo, shift_repo, person_planning_repo),
-        dater_record=dater_record_of(generation_counter),
     )
 
 
@@ -500,7 +491,6 @@ def build_schedule_walk(db: AsyncSession) -> RecomputeMachineSchedule:
         crew_load=CrewLoadReader(
             get_crew_repo(db), get_shift_repo(db), get_person_planning_repo(db)
         ),
-        dater_record=dater_record_of(generation_counter),
     )
 
 
@@ -1427,37 +1417,6 @@ def build_record_plan_baseline(db: AsyncSession) -> RecordPlanBaseline:
         get_machine_calendar_repo(db),
         SqlAlchemyPromiseStatusRepository(db),
         uow=get_unit_of_work(db),
-        dater_record=build_schedule_dater_record(),
-    )
-
-
-def build_record_shadow_comparison(db: AsyncSession) -> RecordShadowComparison:
-    """A shadow run on one session, for the nightly job and the run after
-    Auto-Plan."""
-    return RecordShadowComparison(
-        SqlAlchemyProductionPlanRepository(db),
-        _scheduling_repos(db),
-        get_production_machine_repo(db),
-        get_machine_calendar_repo(db),
-        get_machine_pool_repo(db),
-        get_machine_downtime_repo(db),
-        crew_load=CrewLoadReader(
-            get_crew_repo(db), get_shift_repo(db), get_person_planning_repo(db)
-        ),
-        uow=get_unit_of_work(db),
-    )
-
-
-def get_record_shadow_comparison_use_case(
-    db: AsyncSession = Depends(get_db, scope="function"),
-) -> RecordShadowComparison:
-    """The shadow run after a plain Auto-Plan request, on its session."""
-    return build_record_shadow_comparison(db)
-
-
-def get_shadow_comparison_use_case(db: AsyncSession = Depends(get_db)) -> GetShadowComparison:
-    return GetShadowComparison(
-        SqlAlchemyProductionPlanRepository(db), get_fulfillment_settings_repo(db)
     )
 
 

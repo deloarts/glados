@@ -8,7 +8,6 @@ from datetime import datetime
 from datetime import time
 
 from src.modules.fulfillment.domain.value_objects.learning import LearningMode
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.shared_kernel.domain.entities.base import Entity
 
 # The committed horizon in working days. A week is the default; more than a
@@ -53,16 +52,11 @@ DEFAULT_LEARNING_MIN_SAMPLES = 3
 MAX_LEARNING_MIN_SAMPLES = 100
 
 # The seconds one run of the constructive engine may take before it gives up.
-# In the shadow run the walk's dates stand then; in the experimental mode the
-# last persisted dates stay and the schedule is marked stale. A full dating
-# of a busy shop takes well under one second.
+# The last persisted dates stay then and the schedule is marked stale. A full
+# dating of a busy shop takes well under one second.
 DEFAULT_ENGINE_TIME_BUDGET_SECONDS = 10
 MIN_ENGINE_TIME_BUDGET_SECONDS = 1
 MAX_ENGINE_TIME_BUDGET_SECONDS = 120
-
-# The modes a planner may choose so far; the engine dates nothing on its own
-# until its plan mode and its commitments exist.
-SELECTABLE_SCHEDULER_MODES = frozenset({SchedulerMode.CURRENT, SchedulerMode.SHADOW})
 
 
 @dataclass
@@ -92,9 +86,6 @@ class AdminPlanningSettings(Entity):
     learning_half_life_days: int = DEFAULT_LEARNING_HALF_LIFE_DAYS
     learning_revision_threshold: float = DEFAULT_LEARNING_REVISION_THRESHOLD
     learning_min_samples: int = DEFAULT_LEARNING_MIN_SAMPLES
-    # Which scheduler dates the orders, and whether the engine runs beside it.
-    scheduler_mode: SchedulerMode = SchedulerMode.CURRENT
     engine_time_budget_seconds: int = DEFAULT_ENGINE_TIME_BUDGET_SECONDS
-    # Whether the engine draws the people's minutes when it dates the orders
-    # in the experimental mode; the shadow run dates both ways regardless.
+    # Whether the engine draws the people's minutes when it dates the orders.
     plan_with_people: bool = True

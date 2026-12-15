@@ -8,7 +8,7 @@ export default {
   staleSince:
     'Änderungen seit {time} werden noch in die gespeicherten Plantermine eingearbeitet. Diese Übersicht ist bereits aktuell.',
   engineFallback:
-    'Die neue Engine konnte diese Übersicht nicht terminieren, deshalb hat der aktuelle Planer sie terminiert. Die gespeicherten Plantermine können von dem abweichen, was du hier siehst.',
+    'Der Planer konnte diese Übersicht nicht terminieren, deshalb zeigt sie die Plantermine, die der letzte erfolgreiche Lauf gespeichert hat.',
   poolsSectionTitle: 'Maschinenpools',
   poolsEmpty: 'Keine Maschinenpools für diesen Zeitraum.',
   machineOrdersEmpty: 'Keine Aufträge in diesem Zeitraum.',
@@ -30,7 +30,7 @@ export default {
     shop: 'Ganzer Betrieb',
     uncovered: 'Kein Team qualifiziert',
     notLevelled:
-      'Die Zeilen je Schicht sind nicht ausgeglichen: Der aktuelle Planer setzt Handarbeit auf ihren frühesten Start, ohne gemeinsame Reihe, deshalb wirken nahe Wochen überlastet. Ob ein Team mitkommt, zeigen die nächsten vier Wochen. Eine Person in zwei Teams zählt in beiden, eine Teamzeile ist also eine Obergrenze; die Zeile ganzer Betrieb zählt alle einmal.',
+      'Die Zeilen je Schicht sind nicht ausgeglichen: Solange der Planer nicht mit Personen plant, setzt er Handarbeit auf ihren frühesten Start, ohne gemeinsame Reihe, deshalb wirken nahe Wochen überlastet. Ob ein Team mitkommt, zeigen die nächsten vier Wochen. Eine Person in zwei Teams zählt in beiden, eine Teamzeile ist also eine Obergrenze; die Zeile ganzer Betrieb zählt alle einmal.',
     peopleWithoutShift: 'Ohne Standardschicht, daher nur an Tagen mit Schichtausnahme gezählt: {names}',
   },
   columns: {
@@ -48,100 +48,10 @@ export default {
     trigger: 'Auto-Planen',
     title: 'Zeitplan automatisch planen',
     description:
-      'Schlägt eine an Priorität und Liefertermin orientierte Neu-Reihung für alle geeigneten, wartenden Aufträge vor und wendet sie an. Laufende Aufträge werden nie verändert; angeheftete Aufträge bleiben unangetastet, außer du erlaubst unten, sie zu überschreiben.',
-    algorithm: 'Planungsalgorithmus',
-    algorithms: {
-      urgentFirst: {
-        label: 'Dringend zuerst',
-        description:
-          'Platziert dringende Aufträge zuerst, danach den am frühesten fälligen; jeder Auftrag geht an die Maschine, die ihn am schnellsten fertigstellt. Das Standardverhalten.',
-        ordering:
-          'Zuerst die Dringlichkeitsklasse (dringendste zuerst), dann das früheste Fälligkeitsdatum der Position, dann die Erstellungsreihenfolge.',
-        selection:
-          'Frühester Fertigstellungstermin, jene geeignete Maschine, die den Auftrag am schnellsten fertigstellt.',
-        bestFor:
-          'Die tägliche Planung, bei der ein ausdrücklich als dringend markierter Auftrag die Warteschlange tatsächlich überholen soll.',
-        watchOut:
-          'Ein stetiger Strom dringender Aufträge schiebt alles andere immer weiter nach hinten, egal wie nah dessen eigener Termin ist.',
-      },
-      strictDeadline: {
-        label: 'Strikte Frist',
-        description:
-          'Ignoriert Dringlichkeitsmarkierungen vollständig, Aufträge werden immer strikt nach Fälligkeitsdatum eingeordnet, um die maximale Verspätung zu minimieren.',
-        ordering:
-          'Ausschließlich das früheste Fälligkeitsdatum der Position; Dringlichkeitsmarkierungen werden vollständig ignoriert. Gleichstand entscheidet die Erstellungsreihenfolge.',
-        selection:
-          'Frühester Fertigstellungstermin, jene geeignete Maschine, die den Auftrag am schnellsten fertigstellt.',
-        bestFor:
-          'Termintreue, diese Reihung minimiert nachweislich, wie spät der schlechteste einzelne Auftrag ausfällt.',
-        watchOut:
-          'Ein als dringend markierter Auftrag überholt einen früher fälligen Auftrag nicht mehr.',
-      },
-      fairQueue: {
-        label: 'Faire Warteschlange',
-        description:
-          'Keine Neupriorisierung, Aufträge werden in der Reihenfolge ihrer Erstellung eingeplant, vollständig vorhersehbar.',
-        ordering: 'Ausschließlich die Erstellungsreihenfolge, sonst nichts.',
-        selection:
-          'Frühester Fertigstellungstermin, jene geeignete Maschine, die den Auftrag am schnellsten fertigstellt.',
-        bestFor:
-          'Eine neutrale, vollständig vorhersehbare Ausgangsbasis, auch nützlich, um zu sehen, was die anderen Algorithmen tatsächlich verändern.',
-        watchOut:
-          'Ignoriert sowohl Dringlichkeit als auch Fälligkeitsdaten; ein spät erstellter, aber dringender Auftrag wird dadurch überhaupt nicht bevorzugt.',
-      },
-      balancedLoad: {
-        label: 'Ausgeglichene Auslastung',
-        description:
-          'Gleiche Dringlichkeits-/Fälligkeitsreihenfolge wie bei Dringend zuerst, verteilt die Arbeit aber gleichmäßig auf die Maschinen, statt immer die schnellste zu wählen.',
-        ordering:
-          'Identisch zu Dringend zuerst, Dringlichkeit, dann Fälligkeitsdatum, dann Erstellungsreihenfolge.',
-        selection:
-          'Geringste Auslastung, jene geeignete Maschine mit den bisher wenigsten verplanten Minuten, bei Gleichstand entscheidet die Maschinen-ID.',
-        bestFor:
-          'Alle Maschinen ausgelastet halten und verhindern, dass eine einzelne Maschine den gesamten Rückstau aufnimmt.',
-        watchOut:
-          'Ein einzelner Auftrag kann später fertig werden als sonst, denn die am wenigsten ausgelastete Maschine ist nicht zwingend die schnellste verfügbare.',
-      },
-      criticalRatio: {
-        label: 'Kritisches Verhältnis',
-        description:
-          '(Tage bis zur Fälligkeit) / (verbleibende Arbeitstage), niedriger = dringender. Passt sich automatisch mit der Zeit an, kann sich aber ungewöhnlich verhalten, sobald ein Fälligkeitsdatum bereits verstrichen ist.',
-        ordering:
-          '(Tage bis zur Fälligkeit) geteilt durch (verbleibende Arbeitstage), niedrigster Wert zuerst, bei jedem Durchlauf neu gegen das heutige Datum berechnet.',
-        selection:
-          'Frühester Fertigstellungstermin, jene geeignete Maschine, die den Auftrag am schnellsten fertigstellt.',
-        bestFor:
-          'Dringlichkeit und Auftragslänge von selbst gegeneinander abzuwägen, das Verhältnis schrumpft automatisch, je länger ein Auftrag wartet.',
-        watchOut:
-          'Sobald ein Fälligkeitsdatum bereits verstrichen ist, wird das Verhältnis negativ und die Reihung unintuitiv. Aufträge ohne Fälligkeitsdatum werden nie kritisch und landen ganz hinten.',
-      },
-      shortestProcessingTime: {
-        label: 'Kürzeste Bearbeitungszeit',
-        description:
-          'Kürzeste Aufträge zuerst, unabhängig von Dringlichkeit oder Fälligkeitsdatum. Maximiert den Durchsatz, kann aber einen langen Auftrag unbegrenzt verzögern.',
-        ordering:
-          'Kürzeste geschätzte Dauer zuerst, unabhängig von Dringlichkeit oder Fälligkeitsdatum. Gleichstand entscheidet die Erstellungsreihenfolge.',
-        selection:
-          'Frühester Fertigstellungstermin, jene geeignete Maschine, die den Auftrag am schnellsten fertigstellt.',
-        bestFor:
-          'Einen Rückstau kleiner Aufträge rasch abbauen, es werden in kürzester Zeit die meisten Aufträge fertig.',
-        watchOut:
-          'Ein langer Auftrag kann unbegrenzt hintangestellt werden, solange immer wieder kürzere vor ihm eintreffen.',
-      },
-    },
+      'Schlägt eine an Priorität und Liefertermin orientierte Neu-Reihung für alle geeigneten, wartenden Aufträge als Entwurf vor, den du prüfst und bestätigst. Laufende Aufträge werden nie verändert; angeheftete Aufträge bleiben unangetastet, außer du erlaubst unten, sie zu überschreiben.',
     explain: {
       trigger: 'Erklären',
-      tooltip: 'Zeigen, wie der Planungsalgorithmus arbeitet',
-      // The prose lives in the handbook page
-      // features/handbook/content/*/production/auto-plan.md. Only these
-      // stay: the picker above reads the same per-algorithm labels.
-      selected: 'Ausgewählt',
-      facts: {
-        ordering: 'Reihung',
-        selection: 'Maschinenwahl',
-        bestFor: 'Gut geeignet für',
-        watchOut: 'Zu beachten',
-      },
+      tooltip: 'Zeigen, wie Auto-Plan arbeitet',
     },
     machines: 'Einzubeziehende Maschinen',
     assignMachines: 'Maschinenzuweisung erlauben',
@@ -170,11 +80,10 @@ export default {
     skippedTodaysPlanned:
       'Keine bereits für heute geplanten Aufträge unangetastet gelassen. | 1 bereits für heute geplanter Auftrag unangetastet gelassen. | {count} bereits für heute geplante Aufträge unangetastet gelassen.',
     redated: {
-      title: 'Vom Terminlauf neu datiert',
-      hint: 'Aufträge, die dieser Lauf nicht eingeplant hat, deren Tag sich aber im Terminlauf danach geändert hat.',
+      title: 'Durch diesen Entwurf neu datiert',
+      hint: 'Aufträge, die dieser Lauf nicht eingeplant hat, deren Tag sich aber ändert, sobald der Entwurf gespeichert ist.',
       kept: 'Alle anderen offenen Aufträge haben ihren Tag behalten. | 1 weiterer offener Auftrag hat seinen Tag behalten. | {count} weitere offene Aufträge haben ihren Tag behalten.',
-      none: 'Der Terminlauf hat keinen anderen Auftrag auf einen anderen Tag verschoben.',
-      walkFailed: 'Der Zeitplan konnte nach diesem Lauf nicht aktualisiert werden. Die Termine folgen mit dem nächsten Terminlauf.',
+      none: 'Kein anderer Auftrag wechselt auf einen anderen Tag.',
       filter: {
         all: 'Alle',
         earlier: 'Früher',
@@ -224,7 +133,7 @@ export default {
         frozen: 'Im fixierten Zeitraum',
         undated: 'Noch kein Termin',
         undatedDetail: 'Ein früherer Schritt oder das Rohmaterial hat noch keinen Termin.',
-        walkedMeanwhile: 'Von einem zwischenzeitlichen Terminlauf datiert',
+        walkedMeanwhile: 'Von einem zwischenzeitlichen Planerlauf datiert',
       },
     },
     skippedOrders: {
@@ -277,9 +186,6 @@ export default {
       finished: 'Der von {user} gestartete Lauf ist abgeschlossen.',
     },
     review: {
-      note: 'Dieser Lauf endet in einem Entwurf. Gespeichert wird erst, wenn du ihn nach der Prüfung bestätigst.',
-      badge: 'Experimentell',
-      badgeTooltip: 'Der experimentelle Planer plant und terminiert diesen Lauf.',
       intro: 'Prüfe den Entwurf. Noch ist nichts gespeichert.',
       expires: 'Der Entwurf verfällt um {time}.',
       changed:

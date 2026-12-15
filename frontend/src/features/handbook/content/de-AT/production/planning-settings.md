@@ -7,10 +7,10 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/admin_settings/update_planning_settings.py
   - backend/src/modules/fulfillment/application/use_cases/production_plan/record_plan_baseline.py
   - backend/src/modules/fulfillment/application/use_cases/production_plan/purge_expired_plans.py
-lastVerified: 2026-12-11
+lastVerified: 2026-12-15
 ---
 
-Der Reiter **Planung** unter Systemeinstellungen enthält die Einstellungen der Planungsfunktionen, die neben dem Planer laufen: die nächtliche Basislinie, die Buchungsqualität, die Terminzusage der Lose, die gelernten Schätzungen und den Planermodus. Alle, die die Einstellungen öffnen dürfen, können den Reiter lesen. Zum Ändern brauchst du **Einstellungen schreiben**, ohne diese Berechtigung sind alle Felder und **Speichern** deaktiviert und zeigen einen Tooltip. Jedes Speichern steht danach unter **Audit-Protokolle**.
+Der Reiter **Planung** unter Systemeinstellungen enthält die Einstellungen der Planungsfunktionen, die neben dem Planer laufen: die nächtliche Basislinie, die Buchungsqualität, die Terminzusage der Lose, die gelernten Schätzungen und den Planer. Alle, die die Einstellungen öffnen dürfen, können den Reiter lesen. Zum Ändern brauchst du **Einstellungen schreiben**, ohne diese Berechtigung sind alle Felder und **Speichern** deaktiviert und zeigen einen Tooltip. Jedes Speichern steht danach unter **Audit-Protokolle**.
 
 ## Basislinie und Aufbewahrung {#baseline}
 
@@ -32,9 +32,9 @@ Jede Nacht hält das System fest, welche Termine der Planer für jeden offenen A
 
 ## Planer {#scheduler}
 
-**Planer** bleibt auf **Aktuell**, außer du wählst **Schattenvergleich**, der dieselben Aufträge jede Nacht und nach jedem Auto-Plan-Lauf zusätzlich mit einer neuen Engine plant, diese Termine nie speichert und beide im Reiter KPIs vergleichen lässt. **Zeitbudget der Engine** begrenzt einen Lauf dieser Engine standardmäßig auf 10 Sekunden, erlaubt sind 1 bis 120.
+**Zeitbudget der Engine** begrenzt einen Lauf des Planers standardmäßig auf 10 Sekunden, erlaubt sind 1 bis 120. Ein längerer Lauf wird als fehlgeschlagen erfasst, die Plantermine des letzten erfolgreichen Laufs bleiben, und der Zeitplan gilt als veraltet, bis der nächste Lauf gelingt.
 
-**Mit Personen planen** ist standardmäßig eingeschaltet. Es gilt, sobald die neue Engine die Aufträge selbst terminiert: Eingeschaltet wartet die Engine auf Teammitglieder in Schicht, die noch Minuten frei haben, und ausgeschaltet terminiert sie nur nach den Maschinen. Der Schattenvergleich plant immer beides, dort ändert der Schalter also nichts.
+**Mit Personen planen** ist standardmäßig eingeschaltet. Eingeschaltet wartet der Planer auf Teammitglieder in Schicht, die noch Minuten frei haben, und ausgeschaltet terminiert er nur nach den Maschinen.
 
 ## Beispiele {#examples}
 

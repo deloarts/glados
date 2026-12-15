@@ -49,6 +49,7 @@ async def test_pool_assigned_unresolved_order_resolves_to_a_pool_member_by_defau
     auto_plan, order_repo = build_auto_plan([lot], [order], machines, [pool])
     cmd = AutoPlanCommand()  # planning_level defaults to "machines"
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert len(result.proposals) == 1
     assert order_repo.orders[1].machine_id in (1, 2)
@@ -87,6 +88,7 @@ async def test_pools_level_machine_resolved_order_is_an_anchor_never_moved(monke
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine])
     cmd = AutoPlanCommand(planning_level="pools")
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert order_repo.orders[1].machine_id == 1
@@ -110,6 +112,7 @@ async def test_pools_level_pool_only_order_is_reassigned_only_among_eligible_poo
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine1, machine2], [pool_a, pool_b])
     cmd = AutoPlanCommand(planning_level="pools")
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert order_repo.orders[1].machine_id is None
     assert order_repo.orders[1].machine_pool_id == 20
@@ -147,6 +150,7 @@ async def test_pools_level_truly_unassigned_order_gains_an_eligible_pool_with_re
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine], [pool])
     cmd = AutoPlanCommand(planning_level="pools")
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert len(result.proposals) == 1
     assert order_repo.orders[1].machine_id is None
@@ -165,6 +169,7 @@ async def test_pools_level_truly_unassigned_order_with_no_eligible_pool_is_left_
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine], [pool])
     cmd = AutoPlanCommand(planning_level="pools")
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert order_repo.orders[1].machine_id is None
@@ -187,6 +192,7 @@ async def test_pools_level_order_whose_eligible_pools_have_no_member_in_run_is_l
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine1, machine2], [pool])
     cmd = AutoPlanCommand(planning_level="pools", machine_ids=[2])
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert result.skipped == []
@@ -273,6 +279,7 @@ async def test_pools_level_unassigned_inspection_order_stays_machine_and_pool_le
     auto_plan, order_repo = build_auto_plan([lot], [order], machines, [pool])
     cmd = AutoPlanCommand(planning_level="pools")
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert order_repo.orders[1].machine_id is None
@@ -372,6 +379,7 @@ async def test_pools_level_machine_less_qa_order_is_not_reported_skipped_and_get
     )
     cmd = AutoPlanCommand(planning_level="pools")
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.skipped == []
     assert order_repo.orders[1].machine_id is None
@@ -421,7 +429,8 @@ async def test_pools_level_never_writes_machine_id_on_a_fabrication_order():
         [pool],
     )
     cmd = AutoPlanCommand(planning_level="pools")
-    await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert order_repo.orders[1].machine_id == 1  # the anchor, unchanged
     assert order_repo.orders[2].machine_id is None

@@ -616,11 +616,6 @@ class AutoPlanDraftUndatedError(ConflictError):
     kept."""
 
 
-class AutoPlanReviewRequiredError(ConflictError):
-    """In the experimental scheduler mode an Auto-Plan run ends in a draft
-    that a planner reviews, so a run that cannot keep a draft is refused."""
-
-
 # ── Attached files ────────────────────────────────────────────────────
 
 
@@ -696,8 +691,3 @@ class InvalidCrewMemberError(InvalidInputError):
 
 class InvalidPlanningValueError(InvalidInputError):
     """A share outside 0 to 100 percent, or minutes outside a day."""
-
-
-class SchedulerModeNotOfferedError(InvalidInputError):
-    """The scheduler mode cannot be chosen yet: the experimental engine dates
-    nothing on its own until its plan mode and its commitments exist."""

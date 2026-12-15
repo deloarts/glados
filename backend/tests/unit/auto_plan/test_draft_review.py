@@ -1,8 +1,7 @@
 """
-Auto-Plan in the experimental scheduler mode: the run ends in a draft that
-the engine dates and nothing writes, a confirm writes it when its queues are
-unchanged and refuses it when they changed, and a discard drops it. The
-refusal of the route without a stream, the permissions and an unknown draft
+Auto-Plan's draft: the run ends in a draft that the engine dates and nothing
+writes, a confirm writes it when its queues are unchanged and refuses it when
+they changed, and a discard drops it. The permissions and an unknown draft
 are covered over HTTP in test_api_auto_plan_draft.
 """
 
@@ -34,8 +33,6 @@ from src.modules.fulfillment.application.use_cases.production_schedule.engine_da
 from src.modules.fulfillment.domain.errors import AutoPlanDraftNotFoundError
 from src.modules.fulfillment.domain.errors import AutoPlanDraftStaleError
 from src.modules.fulfillment.domain.errors import AutoPlanDraftUndatedError
-from src.modules.fulfillment.domain.value_objects.auto_plan_algorithm import AutoPlanAlgorithm
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.promise_status import PromiseStatus
 from tests.unit._scheduling_clock import pin_scheduling_clock
@@ -74,7 +71,6 @@ def _rig(
     store: MemoryDraftStore,
     *,
     preview: OneLotTurns | None = None,
-    mode: SchedulerMode = SchedulerMode.EXPERIMENTAL,
 ) -> tuple[AutoPlan, FakeOrderRepo]:
     """Two machines and two orders queued on the first, so a run that may
     assign machines moves the second to the second machine."""
@@ -85,7 +81,6 @@ def _rig(
             make_order(2, lot_id=1, machine_id=1, queue_sequence=2, duration_minutes=240),
         ],
         [make_machine(1), make_machine(2)],
-        scheduler_mode=mode,
         draft_store=store,
         promise_preview=preview,
     )
@@ -95,7 +90,7 @@ def _queues(repo: FakeOrderRepo) -> dict[int, tuple[int | None, int]]:
     return {o.id: (o.machine_id, o.queue_sequence) for o in repo.orders.values()}
 
 
-_ASSIGN = AutoPlanCommand(assign_machines=True, algorithm="shortest_processing_time")
+_ASSIGN = AutoPlanCommand(assign_machines=True)
 
 
 async def test_a_run_ends_in_a_draft_and_writes_nothing(monkeypatch) -> None:
@@ -103,14 +98,6 @@ async def test_a_run_ends_in_a_draft_and_writes_nothing(monkeypatch) -> None:
     store = MemoryDraftStore()
     auto_plan, repo = _rig(store)
     before = _queues(repo)
-    commands: list[AutoPlanCommand] = []
-    load = auto_plan._load_machine_context
-
-    async def spy(cmd: AutoPlanCommand):  # type: ignore[no-untyped-def]
-        commands.append(cmd)
-        return await load(cmd)
-
-    monkeypatch.setattr(auto_plan, "_load_machine_context", spy)
 
     result = await auto_plan.execute(SYSTEM_ACTOR, _ASSIGN)
 
@@ -120,8 +107,6 @@ async def test_a_run_ends_in_a_draft_and_writes_nothing(monkeypatch) -> None:
     assert all(p.after_planned_start is not None for p in result.proposals)
     assert store.ttls[SYSTEM_ACTOR.id] == DRAFT_TTL_SECONDS
     assert AutoPlanDraftRecord.from_json(store.drafts[SYSTEM_ACTOR.id]).id == result.draft.id
-    # The draft places by the fixed order, whatever algorithm was asked for.
-    assert [c.algorithm for c in commands] == [AutoPlanAlgorithm.default().value]
 
 
 async def test_the_review_lists_the_promises_the_draft_turns(monkeypatch) -> None:
@@ -147,7 +132,7 @@ async def test_a_confirm_writes_the_draft(monkeypatch) -> None:
 
     result = await auto_plan.confirm(SYSTEM_ACTOR, drafted.draft.id)
 
-    assert (result.written, result.walk_failed) == (2, False)
+    assert result.written == 2
     assert repo.orders[2].machine_id == 2
     assert repo.orders[2].planned_start is not None
     assert SYSTEM_ACTOR.id not in store.drafts
@@ -212,11 +197,31 @@ async def test_a_plan_the_engine_cannot_date_keeps_no_draft(monkeypatch) -> None
     assert _queues(repo) == before
 
 
-async def test_the_current_mode_still_writes_at_once(monkeypatch) -> None:
+async def test_a_recompute_that_fails_after_a_confirm_keeps_the_draft_written(
+    monkeypatch, glados_caplog
+) -> None:
+    """The draft is committed before the recompute dates the schedule, so a
+    recompute that fails afterwards is logged and rolled back while the
+    confirm still answers with the placements written."""
     pin_scheduling_clock(monkeypatch, NOW)
-    auto_plan, repo = _rig(MemoryDraftStore(), mode=SchedulerMode.CURRENT)
+    store = MemoryDraftStore()
+    auto_plan, repo = _rig(store)
+    drafted = await auto_plan.execute(SYSTEM_ACTOR, _ASSIGN)
 
-    result = await auto_plan.execute(SYSTEM_ACTOR, _ASSIGN)
+    def failing(*_args: object) -> EngineDating:
+        return EngineDating(None, EngineFailure("deadlock", (1, 2)), 4)
 
-    assert result.draft is None
+    monkeypatch.setattr(recompute_machine_schedule, "date_with_engine", failing)
+    uow = auto_plan._uow  # type: ignore[attr-defined]
+    rollbacks = uow.rollbacks
+
+    result = await auto_plan.confirm(SYSTEM_ACTOR, drafted.draft.id)
+
+    assert result.written == 2
     assert repo.orders[2].machine_id == 2
+    assert SYSTEM_ACTOR.id not in store.drafts
+    assert uow.rollbacks == rollbacks + 1
+    assert any(
+        "Schedule recompute failed after a confirmed Auto-Plan draft" in r.getMessage()
+        for r in glados_caplog.records
+    )

@@ -7,10 +7,10 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/admin_settings/update_planning_settings.py
   - backend/src/modules/fulfillment/application/use_cases/production_plan/record_plan_baseline.py
   - backend/src/modules/fulfillment/application/use_cases/production_plan/purge_expired_plans.py
-lastVerified: 2026-12-11
+lastVerified: 2026-12-15
 ---
 
-The **Planning** tab under System Settings holds the settings of the planning features that work next to the scheduler: the nightly baseline, the booking quality view, the lot promise, learned estimates and the scheduler mode. Everyone who can open the settings can read the tab. Changing it needs **Write Settings**, and without it every field and **Save** show disabled with a tooltip. Every save is listed under **Audit Logs**.
+The **Planning** tab under System Settings holds the settings of the planning features that work next to the scheduler: the nightly baseline, the booking quality view, the lot promise, learned estimates and the scheduler. Everyone who can open the settings can read the tab. Changing it needs **Write Settings**, and without it every field and **Save** show disabled with a tooltip. Every save is listed under **Audit Logs**.
 
 ## Baseline and retention {#baseline}
 
@@ -32,9 +32,9 @@ Every night the system records the dates the scheduler has planned for every ope
 
 ## Scheduler {#scheduler}
 
-**Scheduler** stays on **Current** unless you choose **Shadow Comparison**, which also dates the same orders with a new engine every night and after each Auto-Plan run, never saves those dates, and lets the KPIs tab compare the two. **Engine Time Budget** limits one run of that engine to 10 seconds by default, between 1 and 120.
+**Engine Time Budget** limits one run of the scheduler to 10 seconds by default, between 1 and 120. A run that takes longer is recorded as failed, the planned dates of the last successful run stay, and the schedule shows as stale until the next run succeeds.
 
-**Plan with People** is on by default. It applies once the new engine dates the orders itself: switched on, the engine waits for crew members on shift with minutes left, and switched off it dates by the machines alone. The shadow comparison always dates both ways, so the switch changes nothing there.
+**Plan with People** is on by default. Switched on, the scheduler waits for crew members on shift with minutes left, and switched off it dates by the machines alone.
 
 ## Examples {#examples}
 

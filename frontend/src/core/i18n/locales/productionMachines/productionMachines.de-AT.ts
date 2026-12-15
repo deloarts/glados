@@ -78,10 +78,10 @@ export default {
     defaultUnattendedShareHint:
       'Der Teil der Bearbeitung, der ohne Personen läuft, wenn ein Losschritt nichts anderes sagt.',
     plannableShare: 'Planbarer Anteil',
-    laterHint: 'Wird nur vom experimentellen Planer gelesen, der später kommt.',
+    laterHint: 'Wird vom Planer gelesen, wenn er mit Personen plant.',
     unattendedHours: 'Zeiten ohne Bedienung',
     unattendedHoursHint:
-      'Wann die Maschine über ihren Kalender hinaus ohne anwesende Person laufen darf. Wird nur vom experimentellen Planer gelesen, der später kommt.',
+      'Wann die Maschine über ihren Kalender hinaus ohne anwesende Person laufen darf. Wird vom Planer gelesen, wenn er mit Personen plant.',
   },
   calendar: {
     manage: 'Kalender verwalten',

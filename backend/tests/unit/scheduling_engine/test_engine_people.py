@@ -1,6 +1,7 @@
 """
 The constructive engine with people (engine/people.py, people_run.py):
-with people who never run short it dates every order as the walk does;
+with people who never run short it dates every order as it does with
+people off; without people the planning inputs change no date;
 with few people the validator passes its phases and draws and two runs of
 one snapshot agree; a phase waits for its people and its machine waits
 with it; a step that needs two people waits for the second one; a step no
@@ -8,8 +9,7 @@ crew is qualified for draws nothing; a tending load of half lets one person
 run two machines; unattended processing runs on in the machine's
 unattended hours; the machine's plannable share stretches its orders; a
 kept window draws first and flags what its people lack; a crew without
-minutes leaves the order undated; the walk's windows are accounted so its
-people figures read like the engine's; and the validator names every rule
+minutes leaves the order undated; and the validator names every rule
 a broken run with people breaks.
 """
 
@@ -25,7 +25,6 @@ from src.modules.fulfillment.domain.services.crew_capacity import CrewDefinition
 from src.modules.fulfillment.domain.services.crew_capacity import PersonCapacity
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineSnapshot
-from src.modules.fulfillment.domain.services.scheduling.engine import account_schedule
 from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule
 from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule_with_people
 from src.modules.fulfillment.domain.services.scheduling.engine import score_people
@@ -43,7 +42,6 @@ from tests.unit.scheduling_engine._instances import NOW
 from tests.unit.scheduling_engine._instances import WEEK
 from tests.unit.scheduling_engine._instances import instances
 from tests.unit.scheduling_engine._instances import placements
-from tests.unit.scheduling_engine._instances import walk
 from tests.unit.scheduling_engine._people import METHOD
 from tests.unit.scheduling_engine._people import neutral_machine
 from tests.unit.scheduling_engine._people import with_ample_people
@@ -54,13 +52,13 @@ CALENDAR = build_machine_calendar(WEEK, None, {}, zone=UTC)
 
 
 @given(instances())
-def test_people_who_never_run_short_change_no_date_of_the_walk(snapshot) -> None:
+def test_people_who_never_run_short_change_no_date(snapshot) -> None:
     staffed = with_ample_people(snapshot)
 
     run = repair_schedule_with_people(staffed)
 
-    assert placements(run.result) == placements(walk(staffed))
-    assert run.result.machine_cursors == walk(staffed).machine_cursors
+    assert placements(run.result) == placements(repair_schedule(staffed))
+    assert run.result.machine_cursors == repair_schedule(staffed).machine_cursors
     assert validate_schedule(staffed, run.result, run.people) == []
     assert score_people(run.people).people_overload_minutes == 0
 
@@ -81,7 +79,9 @@ def test_with_few_people_every_phase_and_draw_keeps_the_rules(data) -> None:
 def test_without_people_the_planning_inputs_change_nothing(data) -> None:
     snapshot = data.draw(with_scarce_people(data.draw(instances())))
 
-    assert placements(repair_schedule(snapshot)) == placements(walk(snapshot))
+    assert placements(repair_schedule(snapshot)) == placements(
+        repair_schedule(replace(snapshot, planning=None))
+    )
 
 
 # ── small shops ──────────────────────────────────────────────────────────
@@ -282,7 +282,7 @@ def test_a_crew_without_minutes_leaves_the_order_undated() -> None:
 def test_manual_work_shares_its_crews_minutes() -> None:
     """Two manual orders of 180 minutes and one person with 240: the second
     gets the 60 minutes left that day and the rest the next morning, where
-    the walk runs both at once."""
+    the engine with people off runs both at once."""
     snapshot = _shop(
         {},
         {1: _step(180), 2: _step(180)},
@@ -294,23 +294,7 @@ def test_manual_work_shares_its_crews_minutes() -> None:
 
     assert _window(run.result, 1) == (_at(27, 10), _at(27, 13))
     assert _window(run.result, 2) == (_at(27, 10), _at(28, 10))
-    assert _window(walk(snapshot), 2) == (_at(27, 10), _at(27, 13))
-
-
-def test_the_walks_windows_are_accounted_like_the_engines() -> None:
-    """The walk runs both manual orders at once; accounted, the second lacks
-    the 120 minutes the one person does not have."""
-    snapshot = _shop(
-        {},
-        {1: _step(180), 2: _step(180)},
-        (_person(1, max_daily=240),),
-        manual=[_order(1, 180), _order(2, 180)],
-    )
-
-    record = account_schedule(snapshot, walk(snapshot))
-
-    assert score_people(record).people_overload_minutes == 120
-    assert score_people(record).people_overloaded_orders == 1
+    assert _window(repair_schedule(snapshot), 2) == (_at(27, 10), _at(27, 13))
 
 
 def test_a_running_order_draws_only_from_now_on_and_no_setup() -> None:

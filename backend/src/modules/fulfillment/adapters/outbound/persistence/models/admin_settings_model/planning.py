@@ -93,7 +93,8 @@ class AdminPlanningSettingsOrmModel(Base):
     learning_min_samples: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=str(DEFAULT_LEARNING_MIN_SAMPLES)
     )
-    # SchedulerMode
+    # TODO: unused since the engine became the only scheduler; drop it with
+    # the next migration of this table.
     scheduler_mode: Mapped[str] = mapped_column(String, nullable=False, server_default="current")
     engine_time_budget_seconds: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=str(DEFAULT_ENGINE_TIME_BUDGET_SECONDS)

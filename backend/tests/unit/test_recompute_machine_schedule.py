@@ -1,7 +1,7 @@
 """
-RecomputeMachineSchedule.execute_all() re-walks the entire schedule in one pass via
-scheduling.schedule_all, rather than one walk per machine. This
-suite covers the behaviors of that unified walk:
+RecomputeMachineSchedule.execute_all() dates the entire schedule in one
+engine run, rather than one run per machine. This suite covers the
+behaviours of that run:
 
   - a pool order floating onto a member machine is placed strictly after
     that machine's own machine-assigned commitments (the shared
@@ -13,8 +13,8 @@ suite covers the behaviors of that unified walk:
     reassign its orders) is still walked and dated, even though
     IProductionMachineRepository no longer resolves that id at all;
   - a pool id that can't be resolved degrades to the same
-    schedule_unassigned_orders treatment schedule_all's own docstring
-    describes (dateless, no NO_MACHINE_ASSIGNED flag);
+    schedule_unassigned_orders treatment (dateless, no NO_MACHINE_ASSIGNED
+    flag);
   - execute_all() commits exactly once regardless of how many
     machines/pools/buckets were touched.
 
@@ -230,7 +230,7 @@ async def test_floating_pool_order_placed_after_member_machine_queue_no_overlap(
     assert scheduled_b.planned_start >= scheduled_a.planned_end
     assert scheduled_b.trial_machine_id == 1
     # trial_machine_id is informational only; never written onto the
-    # order's own machine_id (scheduling.forward_walk._merge_pool_queues).
+    # order's own machine_id (scheduling.schedule_result._merge_pool_queues).
     assert order_repo.orders[2].machine_id is None
 
 

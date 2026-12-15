@@ -4,8 +4,8 @@ The score is one fixed set of terms until planners pick presets: the orders
 that end past their lot's target date, the days by which each lot's pieces
 are ready after its target date, summed over the lots, the orders left
 undated, and the windows that overlap another on their machine. Lower is
-better in every term. The comparison lines up the orders of two results by
-id, for the shadow run that sets the engine beside the walk.
+better in every term. The comparison lines up the orders of two results of
+one snapshot by id.
 """
 
 from dataclasses import dataclass
@@ -15,7 +15,7 @@ from datetime import datetime
 from src.modules.fulfillment.domain.policies.wait_after import ready_after_wait
 from src.modules.fulfillment.domain.services.scheduling._shared import day_of
 from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import EngineSnapshot
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import ScheduleWalkResult
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling.walk_context import ScheduledOrder
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason

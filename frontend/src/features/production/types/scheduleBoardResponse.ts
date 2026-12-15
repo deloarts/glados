@@ -27,19 +27,7 @@ export type CrewLoadWeekResponse = Schemas['CrewLoadWeekResponse']
 // docs/reference/scheduling.md.
 export type AutoPlanPlanningLevel = Schemas['AutoPlanRequest']['planning_level']
 
-export type AutoPlanAlgorithm =
-  | 'urgent_first'
-  | 'strict_deadline'
-  | 'fair_queue'
-  | 'balanced_load'
-  | 'critical_ratio'
-  | 'shortest_processing_time'
-
-// The backend takes any string and falls back to the default algorithm for
-// an unknown one, so the request narrows it to the algorithms the UI offers.
-export type AutoPlanRequest = Omit<Schemas['AutoPlanRequest'], 'algorithm'> & {
-  algorithm: AutoPlanAlgorithm
-}
+export type AutoPlanRequest = Schemas['AutoPlanRequest']
 
 export type AutoPlanOrderDiffResponse = Schemas['AutoPlanOrderDiffResponse']
 
@@ -51,8 +39,8 @@ export type AutoPlanSkippedOrderResponse = Schemas['AutoPlanSkippedOrderResponse
 
 export type AutoPlanResponse = Schemas['AutoPlanResponse']
 
-// A draft waiting for its review in the experimental scheduler mode, and how
-// it would change the promises of lots and projects.
+// A draft waiting for its review, and how it would change the promises of
+// lots and projects.
 export type AutoPlanDraftResponse = Schemas['AutoPlanDraftResponse']
 
 export type PromiseChangeResponse = Schemas['PromiseChangeResponse']

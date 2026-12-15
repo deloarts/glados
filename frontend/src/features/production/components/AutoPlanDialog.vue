@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // Auto-Plan dialog. Steps from the confirm form to the running view and the
-// results, or to an observer view while someone else's run is active. The
-// run itself lives in the run store, so a dialog opened mid-run attaches to it.
-// In the experimental scheduler mode a run ends in a draft: the review step
-// shows it, and only a confirm writes it.
+// review of the run's draft, or to an observer view while someone else's run
+// is active. The run itself lives in the run store, so a dialog opened mid-run
+// attaches to it. Only a confirm of the draft writes it.
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -35,7 +34,6 @@ import AutoPlanPromiseChanges from './AutoPlanPromiseChanges.vue'
 import type { RedatedOrder } from '../utils/autoPlanRedated'
 import type { MachinePoolResponse, ProductionMachineResponse } from '@/features/production-machines'
 import type {
-  AutoPlanAlgorithm,
   AutoPlanDraftResponse,
   AutoPlanOrderDiffResponse,
   AutoPlanPlanningLevel,
@@ -55,7 +53,7 @@ const runStore = useAutoPlanRunStore()
 const { missing } = useMissingPermission()
 const toast = useAppToast()
 
-type Step = 'confirm' | 'running' | 'observing' | 'results' | 'review'
+type Step = 'confirm' | 'running' | 'observing' | 'review'
 
 const step = ref<Step>('confirm')
 const machines = ref<ProductionMachineResponse[]>([])
@@ -80,9 +78,8 @@ const excludeTodaysPlanned = ref(true)
 // Pre-filled from the admin production setting on every fresh open and sent
 // as a per-run override without changing that standing default.
 const responseTimeDays = ref(1)
-const algorithm = ref<AutoPlanAlgorithm>('urgent_first')
 
-// Opens the handbook page with the picked algorithm highlighted.
+// Opens the handbook page on Auto-Plan.
 const explainVisible = ref(false)
 
 const running = ref(false)
@@ -97,11 +94,10 @@ const results = reactive<{
   // Orders the planner could not place, as opposed to the two counters of
   // orders deliberately left alone.
   skippedOrders: AutoPlanSkippedOrderResponse[]
-  // Orders the walk after the run moved to another day without the run
-  // placing them, and how many other open orders kept their day.
+  // Orders the draft would move to another day without placing them, and
+  // how many other open orders keep their day.
   redated: RedatedOrder[]
   keptDay: number
-  walkFailed: boolean
 }>({
   proposals: [],
   skipped: 0,
@@ -109,19 +105,14 @@ const results = reactive<{
   skippedOrders: [],
   redated: [],
   keptDay: 0,
-  walkFailed: false,
 })
 
 // True while this dialog's own onConfirm() runs, so the attach watcher does
 // not handle the outcome of a run this instance started.
 const ownRunActive = ref(false)
 
-// Whether a run ends in a draft, as the planning settings say. Only a hint:
-// the backend decides, and the answer's draft opens the review. The draft
-// under review, and whether a confirm or a discard of it is on its way.
-const reviewsDraft = computed(
-  () => adminSettingsStore.settings?.planning?.scheduler_mode === 'experimental',
-)
+// The draft under review, and whether a confirm or a discard of it is on
+// its way.
 const draft = ref<AutoPlanDraftResponse | null>(null)
 const settlingDraft = ref(false)
 // The tooltip of the disabled confirm, '' when the user may confirm.
@@ -144,7 +135,6 @@ function resetConfirmDefaults(): void {
   planningLevel.value = 'pools'
   overwritePinned.value = false
   excludeTodaysPlanned.value = true
-  algorithm.value = 'urgent_first'
 }
 
 function applyConfirmFormDefaults(): void {
@@ -159,16 +149,9 @@ function showResults(response: AutoPlanResponse): void {
   results.skippedOrders = response.skipped ?? []
   results.redated = response.redated ?? []
   results.keptDay = response.kept_day ?? 0
-  results.walkFailed = response.walk_failed ?? false
-  if (response.draft) {
-    // Nothing is written yet, so nothing is announced as applied.
-    draft.value = response.draft
-    step.value = 'review'
-    return
-  }
-  draft.value = null
-  step.value = 'results'
-  emit('applied')
+  // Nothing is written yet, so nothing is announced as applied.
+  draft.value = response.draft
+  step.value = 'review'
 }
 
 async function onConfirmDraft(): Promise<void> {
@@ -182,7 +165,6 @@ async function onConfirmDraft(): Promise<void> {
     emit('applied')
     visible.value = false
     toast.success(t('productionSchedule.autoPlan.review.confirmed', { count: result.written }))
-    if (result.walk_failed) toast.warn(t('productionSchedule.autoPlan.redated.walkFailed'))
   } catch (e) {
     if (extractApiErrorCode(e) === 'AutoPlanDraftStaleError') {
       // Nothing was written; a new run plans on the current queues.
@@ -324,7 +306,6 @@ async function onConfirm(): Promise<void> {
       planning_level: planningLevel.value,
       overwrite_pinned: overwritePinned.value,
       exclude_todays_planned: excludeTodaysPlanned.value,
-      algorithm: algorithm.value,
       response_time_days: responseTimeDays.value,
     })
     showResults(response)
@@ -375,16 +356,7 @@ function onClose(): void {
          left of the Dialog's own close icon. -->
     <template #header>
       <div class="autoplan-header">
-        <span class="autoplan-title">
-          <span class="p-dialog-title">{{ t('productionSchedule.autoPlan.title') }}</span>
-          <Tag
-            v-if="reviewsDraft"
-            severity="info"
-            :value="t('productionSchedule.autoPlan.review.badge')"
-            v-tooltip.bottom="t('productionSchedule.autoPlan.review.badgeTooltip')"
-            data-testid="autoplan-experimental-badge"
-          />
-        </span>
+        <span class="p-dialog-title">{{ t('productionSchedule.autoPlan.title') }}</span>
         <!-- Same shape as the Dialog's own close button it sits next to. -->
         <Button
           type="button"
@@ -403,14 +375,12 @@ function onClose(): void {
     <AutoPlanConfirmForm
       v-if="step === 'confirm'"
       v-model:planning-level="planningLevel"
-      v-model:algorithm="algorithm"
       v-model:response-time-days="responseTimeDays"
       v-model:selected-machines="selectedMachines"
       v-model:assign-machines="assignMachines"
       v-model:overwrite-pinned="overwritePinned"
       v-model:exclude-todays-planned="excludeTodaysPlanned"
       :machines="machines"
-      :reviews-draft="reviewsDraft"
       :error-message="errorMessage"
       :warn-message="warnMessage"
       :info-message="infoMessage"
@@ -423,13 +393,6 @@ function onClose(): void {
     />
 
     <AutoPlanObserverView v-else-if="step === 'observing'" />
-
-    <AutoPlanResultsView
-      v-else-if="step === 'results'"
-      :results="results"
-      :machine-name-by-id="machineNameById"
-      :pool-name-by-id="poolNameById"
-    />
 
     <div v-else-if="step === 'review' && draft" class="autoplan-review" data-testid="autoplan-review">
       <Message severity="info">
@@ -470,12 +433,6 @@ function onClose(): void {
         @click="onConfirm"
       />
       <Button
-        v-if="step === 'results'"
-        :label="t('common.close')"
-        severity="secondary"
-        @click="onClose"
-      />
-      <Button
         v-if="step === 'review'"
         :label="t('productionSchedule.autoPlan.review.discard')"
         severity="secondary"
@@ -496,11 +453,7 @@ function onClose(): void {
     </template>
   </Dialog>
 
-  <HelpDrawer
-    v-model:visible="explainVisible"
-    slug="production/auto-plan"
-    :context="{ algorithm }"
-  />
+  <HelpDrawer v-model:visible="explainVisible" slug="production/auto-plan" />
 </template>
 
 <style scoped lang="scss">
@@ -512,13 +465,6 @@ function onClose(): void {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  min-width: 0;
-}
-
-.autoplan-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }
 

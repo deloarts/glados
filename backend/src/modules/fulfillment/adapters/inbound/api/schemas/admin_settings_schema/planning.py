@@ -4,7 +4,6 @@ HTTP request and response schemas for the planning settings.
 
 from datetime import datetime
 from datetime import time
-from typing import Literal
 
 from pydantic import BaseModel
 from pydantic import Field
@@ -38,12 +37,7 @@ from src.modules.fulfillment.domain.entities.admin_settings.planning import (
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import MIN_PLAN_RETENTION_DAYS
 from src.modules.fulfillment.domain.value_objects.learning import LearningMode
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.platform.adapters.inbound.api.schemas.base import EntityResponse
-
-# The modes a planner may choose so far (SELECTABLE_SCHEDULER_MODES); the
-# web form offers exactly these.
-SelectableSchedulerMode = Literal["current", "shadow"]
 
 
 class UpdatePlanningSettingsRequest(BaseModel):
@@ -69,7 +63,6 @@ class UpdatePlanningSettingsRequest(BaseModel):
     )
     learning_revision_threshold: float | None = Field(default=None, ge=0, le=100)
     learning_min_samples: int | None = Field(default=None, ge=1, le=MAX_LEARNING_MIN_SAMPLES)
-    scheduler_mode: SelectableSchedulerMode | None = None
     engine_time_budget_seconds: int | None = Field(
         default=None, ge=MIN_ENGINE_TIME_BUDGET_SECONDS, le=MAX_ENGINE_TIME_BUDGET_SECONDS
     )
@@ -90,6 +83,5 @@ class AdminPlanningSettingsResponse(EntityResponse):
     learning_half_life_days: int
     learning_revision_threshold: float
     learning_min_samples: int
-    scheduler_mode: SchedulerMode
     engine_time_budget_seconds: int
     plan_with_people: bool

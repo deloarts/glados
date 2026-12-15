@@ -100,6 +100,6 @@ describe('HelpButton', () => {
     await vi.waitFor(() => {
       expect(document.querySelector('.handbook-prose')).not.toBeNull()
     })
-    expect(document.body.textContent).toContain('Reading the result')
+    expect(document.body.textContent).toContain('Reviewing the draft')
   })
 })

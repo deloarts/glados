@@ -17,12 +17,12 @@ from src.modules.fulfillment.domain.entities.production_order_completion import 
     ProductionOrderCompletion,
 )
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.services.scheduling import schedule_all
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import place_on_queue
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import place_on_queue
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import TUESDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
+from tests.unit.scheduling_service._helpers import date_queues
 from tests.unit.scheduling_service._helpers import make_context
 from tests.unit.test_response_time_days_buffer import build_repos
 from tests.unit.test_response_time_days_buffer import make_lot
@@ -106,7 +106,7 @@ def test_an_order_without_an_estimate_ends_now_while_it_runs():
 
 def test_the_next_order_on_the_machine_follows_the_stretched_end():
     queued = make_context(order_id=2, queue_sequence=2, estimated_duration_minutes=60)
-    result = schedule_all(
+    result = date_queues(
         machine_queues={1: [_running(pieces_processed=4.0), queued]},
         machine_calendars={1: CALENDAR},
         pool_queues={},

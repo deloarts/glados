@@ -1,16 +1,15 @@
 """
-The write protocol of a planned set of queues, shared by Auto-Plan's direct
-run and the confirm of an Auto-Plan draft.
+The write protocol of a planned set of queues, used by the confirm of an
+Auto-Plan draft.
 
 A plan is computed without a lock on copies of the orders read, so the
 queues may change before it is written. The write locks every queue the
 plan may write, in the one sorted order of queue_scope_locks, reads the
 orders of those queues again, locks the queued ones and compares each queue
-with the queue as the plan read it. A placement from or into a queue that
-changed is not written and is reported as changed while planning, so a
-start, a pin or a new order that committed meanwhile is never overwritten
-and never collides with a planned queue place. A write that lost a race
-with another transaction is rolled back and written once more.
+with the queue as the plan read it. When any queue changed, nothing is
+written, so a start, a pin or a new order that committed meanwhile is never
+overwritten and never collides with a planned queue place. A write that
+lost a race with another transaction is rolled back and written once more.
 
 QueuePlan holds everything the write reads and nothing else, as plain
 values, so a draft can keep it as JSON and a later request can write it.
@@ -231,13 +230,13 @@ class QueuePlanWriter:
             loaded = await self._orders.get_live_by_machine_ids(machine_scopes)
         return {o.id: o for o in loaded}
 
-    async def _write_once(self, plan: QueuePlan, *, all_or_nothing: bool = False) -> Settlement:
-        """One attempt. With `all_or_nothing`, a plan with any placement
-        whose queue changed writes nothing and rolls back, so its caller can
-        plan again on the current queues."""
+    async def _write_once(self, plan: QueuePlan) -> Settlement:
+        """One attempt. A plan with any placement whose queue changed writes
+        nothing and rolls back, so its caller can plan again on the current
+        queues."""
         await self._lock_queue_scopes(plan)
         settlement = settle(plan, await self._lock_queue_orders(plan))
-        if all_or_nothing and settlement.changed:
+        if settlement.changed:
             await self._uow.rollback()
             return settlement
         # Every order written is shifted to a disjoint negative queue_sequence
@@ -248,13 +247,13 @@ class QueuePlanWriter:
         await self._uow.commit()
         return settlement
 
-    async def write(self, plan: QueuePlan, *, all_or_nothing: bool = False) -> Settlement:
+    async def write(self, plan: QueuePlan) -> Settlement:
         """The write. A lost race rolls the attempt back and runs it once
         more after a short pause, matching the plan against the queues as
         they are then; a second lost race is raised."""
         for attempt in range(2):
             try:
-                return await self._write_once(plan, all_or_nothing=all_or_nothing)
+                return await self._write_once(plan)
             except Exception as exc:
                 if attempt or not self._retryable(exc):
                     raise

@@ -1,27 +1,17 @@
 """Auto-Plan's choice of the machine or pool a candidate order is placed on.
 
 Eligibility decides which machines and pools may take a candidate at all,
-by fabrication-method coverage and the QA gate. Each SelectionStrategy then
-picks one of them and advances its cursor through the forward walk's
-advance_machine_queue, the same placement step the walk itself uses.
+by fabrication-method coverage and the QA gate. The candidate then goes to
+the machine, or the pool member, that finishes it first, trialled through
+advance_machine_queue, the placement step the engine uses too.
 """
 
 from datetime import UTC
 from datetime import datetime
-from enum import Enum
 
-from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import OrderingStrategy
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import advance_machine_queue
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import advance_machine_queue
 from src.modules.fulfillment.domain.services.scheduling.walk_context import OrderSchedulingContext
-from src.modules.fulfillment.domain.value_objects.auto_plan_algorithm import AutoPlanAlgorithm
-
-
-class SelectionStrategy(str, Enum):
-    """Internal machine-selection strategy. See OrderingStrategy."""
-
-    EARLIEST_FINISH = "earliest_finish"
-    LEAST_LOADED = "least_loaded"
 
 
 def machine_covers_fabrication_methods(
@@ -282,141 +272,3 @@ def _best_pool_member_trial(
     if pool_best_member is None or pool_best_end is None:
         return None
     return pool_best_member, pool_best_end, pool_best_next_cursor
-
-
-def resolve_least_loaded_machine(
-    ctx: OrderSchedulingContext,
-    eligible_machine_ids: list[int],
-    machine_cursors: dict[int, datetime | None],
-    machine_booked_minutes: dict[int, int],
-    calendars: dict[int, MachineCalendar],
-    now: datetime,
-) -> tuple[int, datetime | None] | None:
-    """BALANCED_LOAD's machine choice: the eligible machine with the fewest
-    booked minutes, ties broken by id."""
-    if not eligible_machine_ids:
-        return None
-    best_machine_id = min(
-        eligible_machine_ids, key=lambda mid: (machine_booked_minutes.get(mid, 0), mid)
-    )
-    _, _, next_cursor = advance_machine_queue(
-        ctx, machine_cursors[best_machine_id], calendars[best_machine_id], now
-    )
-    return best_machine_id, next_cursor
-
-
-def resolve_least_loaded_pool(
-    ctx: OrderSchedulingContext,
-    eligible_pool_ids: list[int],
-    pool_machine_ids: dict[int, list[int]],
-    machine_cursors: dict[int, datetime | None],
-    machine_booked_minutes: dict[int, int],
-    calendars: dict[int, MachineCalendar],
-    now: datetime,
-) -> tuple[int, int, datetime | None] | None:
-    """BALANCED_LOAD's pool choice: the pool with the fewest booked minutes
-    summed over its members, ties broken by id. Within the winning pool the
-    earliest-finishing member supplies the slot."""
-    sentinel = datetime.max.replace(tzinfo=UTC)
-    scored = sorted(
-        (sum(machine_booked_minutes.get(mid, 0) for mid in pool_machine_ids.get(pid, [])), pid)
-        for pid in eligible_pool_ids
-    )
-    for _, pool_id in scored:
-        trial = _best_pool_member_trial(
-            ctx, pool_machine_ids.get(pool_id, []), machine_cursors, calendars, now, sentinel
-        )
-        if trial is not None:
-            member_id, _, next_cursor = trial
-            return pool_id, member_id, next_cursor
-    return None
-
-
-def resolve_machine_for_candidate(
-    strategy: str,
-    ctx: OrderSchedulingContext,
-    eligible_machine_ids: list[int],
-    machine_cursors: dict[int, datetime | None],
-    machine_booked_minutes: dict[int, int],
-    calendars: dict[int, MachineCalendar],
-    now: datetime,
-    machine_queue_lengths: dict[int, int] | None = None,
-) -> tuple[int, datetime | None] | None:
-    """Dispatches on a SelectionStrategy value, falling back to
-    EARLIEST_FINISH for unknown values."""
-    if strategy == SelectionStrategy.LEAST_LOADED.value:
-        return resolve_least_loaded_machine(
-            ctx, eligible_machine_ids, machine_cursors, machine_booked_minutes, calendars, now
-        )
-    return resolve_best_machine(
-        ctx, eligible_machine_ids, machine_cursors, calendars, now, machine_queue_lengths
-    )
-
-
-def resolve_pool_for_candidate(
-    strategy: str,
-    ctx: OrderSchedulingContext,
-    eligible_pool_ids: list[int],
-    pool_machine_ids: dict[int, list[int]],
-    machine_cursors: dict[int, datetime | None],
-    machine_booked_minutes: dict[int, int],
-    calendars: dict[int, MachineCalendar],
-    now: datetime,
-    pool_queue_lengths: dict[int, int] | None = None,
-) -> tuple[int, int, datetime | None] | None:
-    """Pool analog of resolve_machine_for_candidate."""
-    if strategy == SelectionStrategy.LEAST_LOADED.value:
-        return resolve_least_loaded_pool(
-            ctx,
-            eligible_pool_ids,
-            pool_machine_ids,
-            machine_cursors,
-            machine_booked_minutes,
-            calendars,
-            now,
-        )
-    return resolve_best_pool(
-        ctx,
-        eligible_pool_ids,
-        pool_machine_ids,
-        machine_cursors,
-        calendars,
-        now,
-        pool_queue_lengths,
-    )
-
-
-_ALGORITHM_STRATEGIES: dict[str, tuple[str, str]] = {
-    AutoPlanAlgorithm.URGENT_FIRST.value: (
-        OrderingStrategy.PRIORITY_EDD.value,
-        SelectionStrategy.EARLIEST_FINISH.value,
-    ),
-    AutoPlanAlgorithm.STRICT_DEADLINE.value: (
-        OrderingStrategy.EDD.value,
-        SelectionStrategy.EARLIEST_FINISH.value,
-    ),
-    AutoPlanAlgorithm.FAIR_QUEUE.value: (
-        OrderingStrategy.FIFO.value,
-        SelectionStrategy.EARLIEST_FINISH.value,
-    ),
-    AutoPlanAlgorithm.BALANCED_LOAD.value: (
-        OrderingStrategy.PRIORITY_EDD.value,
-        SelectionStrategy.LEAST_LOADED.value,
-    ),
-    AutoPlanAlgorithm.CRITICAL_RATIO.value: (
-        OrderingStrategy.CRITICAL_RATIO.value,
-        SelectionStrategy.EARLIEST_FINISH.value,
-    ),
-    AutoPlanAlgorithm.SHORTEST_PROCESSING_TIME.value: (
-        OrderingStrategy.SPT.value,
-        SelectionStrategy.EARLIEST_FINISH.value,
-    ),
-}
-
-
-def resolve_algorithm_strategies(algorithm: str) -> tuple[str, str]:
-    """Maps an AutoPlanAlgorithm value to (ordering, selection) strategies,
-    falling back to the default algorithm for unknown values."""
-    return _ALGORITHM_STRATEGIES.get(
-        algorithm, _ALGORITHM_STRATEGIES[AutoPlanAlgorithm.default().value]
-    )

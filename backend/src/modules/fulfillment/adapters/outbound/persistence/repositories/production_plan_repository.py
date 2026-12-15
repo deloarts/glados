@@ -25,7 +25,9 @@ from src.modules.fulfillment.domain.entities.production_plan import ProductionPl
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanLot
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanStatus
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
+
+# The value the unused scheduler_mode column gets on every new plan.
+_ENGINE_SCHEDULER_MODE = "experimental"
 
 
 def _plan_to_entity(
@@ -37,7 +39,6 @@ def _plan_to_entity(
         id=orm.id,
         public_id=orm.public_id,
         kind=PlanKind(orm.kind),
-        scheduler_mode=SchedulerMode(orm.scheduler_mode),
         engine=orm.engine,
         engine_version=orm.engine_version,
         plan_day=orm.plan_day,
@@ -45,9 +46,6 @@ def _plan_to_entity(
         status=PlanStatus(orm.status),
         entries=[_entry_to_entity(e) for e in entries],
         lots=[_lot_to_entity(lot) for lot in lots],
-        input_hash=orm.input_hash,
-        run_time_ms=orm.run_time_ms,
-        score=orm.score,
     )
 
 
@@ -89,15 +87,14 @@ class SqlAlchemyProductionPlanRepository:
         orm = ProductionPlanOrmModel(
             created=plan.created,
             kind=plan.kind.value,
-            scheduler_mode=plan.scheduler_mode.value,
+            # TODO: drop the column with the next migration of this table;
+            # only rows recorded before the engine became the only scheduler
+            # carry another value.
+            scheduler_mode=_ENGINE_SCHEDULER_MODE,
             engine=plan.engine,
             engine_version=plan.engine_version,
             plan_day=plan.plan_day,
             status=plan.status.value,
-            input_hash=plan.input_hash,
-            snapshot=plan.snapshot,
-            run_time_ms=plan.run_time_ms,
-            score=plan.score,
         )
         self._db.add(orm)
         await self._db.flush()

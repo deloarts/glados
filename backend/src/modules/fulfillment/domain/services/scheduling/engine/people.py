@@ -52,8 +52,7 @@ from src.modules.fulfillment.domain.value_objects.schedule_conflict import Sched
 from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
 from src.shared_kernel.domain.services.clock import as_utc
 
-# The engine's own flags, beside the walk's conflicts. They reach the board
-# once the engine dates the orders in the experimental mode.
+# The engine's own flags, beside the placement rules' conflicts.
 CREW_OVERLOAD = ScheduleConflictReason.CREW_OVERLOAD.value
 NO_CREW_HOURS = ScheduleConflictReason.NO_CREW_HOURS.value
 

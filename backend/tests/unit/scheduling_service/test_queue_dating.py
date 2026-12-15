@@ -1,6 +1,6 @@
 """
-Unit tests for schedule_all, the unified walk. No database, no HTTP, pure
-functions only.
+The engine dating machine, pool, manual and unassigned queues together. No
+database, no HTTP, pure functions only.
 """
 
 from datetime import UTC
@@ -12,17 +12,17 @@ import pytest
 from src.modules.fulfillment.domain.services.scheduling import ScheduledOrder
 from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.services.scheduling import schedule_all
 from src.modules.fulfillment.domain.services.scheduling import schedule_unassigned_orders
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
+from tests.unit.scheduling_service._helpers import date_queues
 from tests.unit.scheduling_service._helpers import make_context
 from tests.unit.scheduling_service._helpers import walk_machine_queue
 
 
-def test_schedule_all_machine_assigned_running_and_pinned_orders_push_the_pool_floater_later():
+def test_machine_assigned_running_and_pinned_orders_push_the_pool_floater_later():
     """A pool floater sharing a member with that member's own
     machine-assigned queue must never be placed as if that queue didn't
     exist. It has to queue behind both the running order (anchored to
@@ -48,7 +48,7 @@ def test_schedule_all_machine_assigned_running_and_pinned_orders_push_the_pool_f
     )
     floating_order = make_context(order_id=3, queue_sequence=1, estimated_duration_minutes=60)
 
-    result = schedule_all(
+    result = date_queues(
         machine_queues={1: [running_order, pinned_order]},
         machine_calendars={1: calendar},
         pool_queues={10: [floating_order]},
@@ -66,7 +66,7 @@ def test_schedule_all_machine_assigned_running_and_pinned_orders_push_the_pool_f
     assert result.machine_cursors[1] == floated.planned_end
 
 
-def test_schedule_all_paused_machine_order_leaves_the_cursor_free_for_the_pool_floater():
+def test_paused_machine_order_leaves_the_cursor_free_for_the_pool_floater():
     """A PAUSED machine-assigned order consumes no capacity. A pool
     floater sharing that member must still land at the top of the day, not
     behind a phantom reservation."""
@@ -80,7 +80,7 @@ def test_schedule_all_paused_machine_order_leaves_the_cursor_free_for_the_pool_f
     )
     floating_order = make_context(order_id=2, queue_sequence=1, estimated_duration_minutes=60)
 
-    result = schedule_all(
+    result = date_queues(
         machine_queues={1: [paused_order]},
         machine_calendars={1: calendar},
         pool_queues={10: [floating_order]},
@@ -96,7 +96,7 @@ def test_schedule_all_paused_machine_order_leaves_the_cursor_free_for_the_pool_f
     assert floated.planned_start.hour == 8  # not pushed by the paused order
 
 
-def test_schedule_all_two_pools_sharing_a_member_never_overlap_and_earliest_finish_goes_first():
+def test_two_pools_sharing_a_member_never_overlap_and_earliest_finish_goes_first():
     """Pool 2's head (30 minutes) finishes strictly earlier than pool 1's
     head (120 minutes) would, so the merge must commit pool 2 first and
     then place pool 1's order after it, never overlapping on their shared
@@ -106,7 +106,7 @@ def test_schedule_all_two_pools_sharing_a_member_never_overlap_and_earliest_fini
     pool_1_order = make_context(order_id=1, queue_sequence=1, estimated_duration_minutes=120)
     pool_2_order = make_context(order_id=2, queue_sequence=1, estimated_duration_minutes=30)
 
-    result = schedule_all(
+    result = date_queues(
         machine_queues={},
         machine_calendars={1: calendar},
         pool_queues={1: [pool_1_order], 2: [pool_2_order]},
@@ -127,7 +127,7 @@ def test_schedule_all_two_pools_sharing_a_member_never_overlap_and_earliest_fini
     assert result.machine_cursors[1] == pool_1_result.planned_end
 
 
-def test_schedule_all_dateless_pool_head_does_not_block_its_own_pool_or_the_other_one():
+def test_dateless_pool_head_does_not_block_its_own_pool_or_the_other_one():
     """A PAUSED head at the front of pool 1's queue must be committed
     immediately (dateless) without stalling pool 1's own next order, and
     without stalling pool 2's unrelated order either."""
@@ -143,7 +143,7 @@ def test_schedule_all_dateless_pool_head_does_not_block_its_own_pool_or_the_othe
     next_in_pool_1 = make_context(order_id=2, queue_sequence=2, estimated_duration_minutes=60)
     pool_2_order = make_context(order_id=3, queue_sequence=1, estimated_duration_minutes=30)
 
-    result = schedule_all(
+    result = date_queues(
         machine_queues={},
         machine_calendars={1: calendar_1, 2: calendar_2},
         pool_queues={1: [paused_head, next_in_pool_1], 2: [pool_2_order]},
@@ -163,9 +163,9 @@ def test_schedule_all_dateless_pool_head_does_not_block_its_own_pool_or_the_othe
     assert pool_2_result.planned_start.hour == 8  # unaffected by pool 1 entirely
 
 
-def test_schedule_all_pool_with_no_members_degrades_to_unassigned_flags():
+def test_pool_with_no_members_degrades_to_unassigned_flags():
     order = make_context(order_id=1, machine_pool_id=5)
-    result = schedule_all(
+    result = date_queues(
         machine_queues={},
         machine_calendars={},
         pool_queues={5: [order]},
@@ -181,14 +181,14 @@ def test_schedule_all_pool_with_no_members_degrades_to_unassigned_flags():
     assert ScheduleConflictReason.NO_MACHINE_ASSIGNED.value not in result.by_pool[5][0].conflicts
 
 
-def test_schedule_all_machine_cursor_equals_the_last_committed_planned_end():
+def test_machine_cursor_equals_the_last_committed_planned_end():
     calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
     now = datetime.combine(MONDAY, datetime.min.time())
     orders = [
         make_context(order_id=1, queue_sequence=1, estimated_duration_minutes=120),
         make_context(order_id=2, queue_sequence=2, estimated_duration_minutes=60),
     ]
-    result = schedule_all(
+    result = date_queues(
         machine_queues={1: orders},
         machine_calendars={1: calendar},
         pool_queues={},
@@ -201,17 +201,17 @@ def test_schedule_all_machine_cursor_equals_the_last_committed_planned_end():
     assert result.machine_cursors[1] == result.by_machine[1][-1].planned_end
 
 
-def test_schedule_all_tie_break_by_order_id_when_queue_sequence_matches():
+def test_tie_break_by_order_id_when_queue_sequence_matches():
     """Two machine-assigned orders sharing a queue_sequence must still
     place deterministically by order_id, regardless of input list order,
-    the determinism guard, exercised through schedule_all."""
+    the determinism guard, exercised through the engine."""
     calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
     now = datetime.combine(MONDAY, datetime.min.time())
     orders = [
         make_context(order_id=5, queue_sequence=1, estimated_duration_minutes=60),
         make_context(order_id=3, queue_sequence=1, estimated_duration_minutes=60),
     ]
-    result = schedule_all(
+    result = date_queues(
         machine_queues={1: orders},
         machine_calendars={1: calendar},
         pool_queues={},
@@ -226,10 +226,10 @@ def test_schedule_all_tie_break_by_order_id_when_queue_sequence_matches():
     assert results[5].planned_start == results[3].planned_end
 
 
-def test_schedule_all_raises_value_error_for_a_machine_queue_with_no_calendar():
+def test_raises_value_error_for_a_machine_queue_with_no_calendar():
     order = make_context(order_id=1)
     with pytest.raises(ValueError, match="99"):
-        schedule_all(
+        date_queues(
             machine_queues={99: [order]},
             machine_calendars={},
             pool_queues={},
@@ -241,7 +241,7 @@ def test_schedule_all_raises_value_error_for_a_machine_queue_with_no_calendar():
         )
 
 
-def test_schedule_all_manual_and_unassigned_match_their_standalone_functions():
+def test_manual_and_unassigned_match_their_standalone_functions():
     calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
     now = datetime.combine(MONDAY, datetime.min.time())
     manual_order = make_context(
@@ -249,7 +249,7 @@ def test_schedule_all_manual_and_unassigned_match_their_standalone_functions():
     )
     unassigned_order = make_context(order_id=2)
 
-    result = schedule_all(
+    result = date_queues(
         machine_queues={},
         machine_calendars={},
         pool_queues={},

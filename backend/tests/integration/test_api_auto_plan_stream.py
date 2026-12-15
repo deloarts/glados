@@ -1,14 +1,11 @@
 """
-HTTP-level coverage of POST /api/v1/web/production-schedule/auto-plan/stream:
-the SSE-streaming sibling of POST /auto-plan (see
-test_api_production_schedule.py). Proves the plain error paths
+HTTP-level coverage of POST /api/v1/web/production-schedule/auto-plan/stream,
+the one route that runs Auto-Plan. Proves the plain error paths
 (401/403/422) stay ordinary HTTP responses with no stream opened, that a
-zero-candidate run's terminal `result` frame is byte-identical to the
-plain endpoint's response body for the same state, and that a seeded
-candidate is actually placed and committed to the DB via the stream's
-worker thread, which opens its own SessionLocal() rather than reusing the
-request-scoped session so committed writes are visible once the thread
-finishes.
+zero-candidate run ends in a `result` frame with an empty draft, and that a
+seeded candidate is placed in a draft that writes nothing to the DB. The
+stream's worker thread opens its own SessionLocal() rather than reusing the
+request-scoped session.
 
 This stream is FINITE (ends right after its terminal frame), so plain
 TestClient.post(...) works fine and returns the whole SSE body as text;
@@ -18,15 +15,16 @@ needs it).
 
 This file also covers the app-wide "one run at a time" mutex: the
 409-on-second-run path, the
-GET .../auto-plan/status endpoint, mutex release after both a normal and
-a FAILING run, and the degraded-Redis path. Those new tests replace
+GET .../auto-plan/status endpoint, and mutex release after both a normal
+and a FAILING run. Those tests replace
 `get_async_redis_client()` in both the run-registry module and this endpoint
 module with an in-memory fake (extending the one test_autoplan_run_
 registry.py already built for the same purpose) rather than touching the
 real Redis instance test_api_login_lockout.py's module docstring notes
 the integration suite is designed to run without. A real server may
 happen to be reachable from wherever this runs, but nothing here may
-depend on that.
+depend on that. For the same reason every test keeps the run's draft in an
+in-memory store; a run cannot complete without a place for its draft.
 """
 
 import inspect
@@ -47,6 +45,7 @@ from src.modules.catalogue.adapters.outbound.persistence.repositories.made_item_
 from src.modules.catalogue.domain.entities.made_item import MadeItem
 from src.modules.catalogue.domain.value_objects.data_source import DataSource
 from src.modules.catalogue.domain.value_objects.made_item_status import MadeItemCatalogueStatus
+from src.modules.fulfillment.adapters.inbound.api.deps import production as production_deps
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     build_auto_plan_use_case as _real_build_auto_plan_use_case,
 )
@@ -81,6 +80,7 @@ from src.modules.workspace.adapters.outbound.persistence.repositories.project_re
     SqlAlchemyProjectRepository,
 )
 from src.modules.workspace.domain.entities.project import Project
+from tests.unit.auto_plan.fakes import MemoryDraftStore
 from tests.unit.test_autoplan_run_registry import FakeRedis as RegistryFakeRedis
 
 BASE = "/api/v1/web/production-schedule"
@@ -293,8 +293,8 @@ async def test_stream_requires_write_permission(auth_client) -> None:
 
 
 async def test_stream_rejects_unknown_field(auth_client) -> None:
-    """Mirrors test_auto_plan_rejects_unknown_field: 422 (schema
-    validation, AutoPlanRequest is extra='forbid') fires before the 403
+    """422 (schema validation, AutoPlanRequest is extra='forbid') fires
+    before the 403
     permission check would, so write:production_orders isolates the case
     under test."""
     client = await auth_client(permissions=["write:production_orders"])
@@ -303,18 +303,11 @@ async def test_stream_rejects_unknown_field(auth_client) -> None:
     assert not resp.headers.get("content-type", "").startswith("text/event-stream")
 
 
-# ── Zero-candidate run: stage frames + result identical to /auto-plan ──
+# ── Zero-candidate run: stage frames and an empty result ──
 
 
-async def test_stream_no_eligible_orders_matches_plain_endpoint(auth_client) -> None:
+async def test_stream_no_eligible_orders_ends_in_an_empty_result(auth_client) -> None:
     client = await auth_client(permissions=["write:production_orders"])
-
-    plain_resp = await client.post(f"{BASE}/auto-plan", json={})
-    assert plain_resp.status_code == 200
-    expected = plain_resp.json()
-    assert expected["proposals"] == []
-    assert expected["skipped_pinned_or_in_progress"] == 0
-    assert expected["skipped_todays_planned"] == 0
 
     stream_resp = await client.post(STREAM, json={})
     assert stream_resp.status_code == 200
@@ -345,13 +338,18 @@ async def test_stream_no_eligible_orders_matches_plain_endpoint(auth_client) -> 
 
     result_frames = [data for event, data in frames if event == "result"]
     assert len(result_frames) == 1
-    assert json.loads(result_frames[0]) == expected
+    result = json.loads(result_frames[0])
+    assert result["proposals"] == []
+    assert result["skipped"] == []
+    assert result["skipped_pinned_or_in_progress"] == 0
+    assert result["skipped_todays_planned"] == 0
+    assert result["draft"]["id"]
 
 
-# ── Seeded candidate: placing frame carries the order, DB is committed ──
+# ── Seeded candidate: placing frame carries the order, DB is untouched ──
 
 
-async def test_stream_seeded_candidate_places_and_commits(
+async def test_stream_seeded_candidate_is_placed_in_a_draft_that_writes_nothing(
     db: Session, auth_client, owner: User
 ) -> None:
     order, machine = await _seed_order_on_machine(db, owner.id)
@@ -394,7 +392,7 @@ async def test_stream_seeded_candidate_places_and_commits(
     refreshed = await SqlAlchemyProductionOrderRepository(db).get_by_id(order.id)
     assert refreshed is not None
     assert refreshed.machine_id == machine.id
-    assert refreshed.queue_sequence >= 1
+    assert refreshed.planned_start is None
 
 
 # ── Mutex + status ───────────────────────────────────────────────────────
@@ -412,8 +410,8 @@ class FakeRedis(RegistryFakeRedis):
     this endpoint module's own `_publish_run_signal` (the `auto-plan-run`
     live signal)."""
 
-    def __init__(self, fail: bool = False) -> None:
-        super().__init__(fail=fail)
+    def __init__(self) -> None:
+        super().__init__()
         self.published: list[tuple[str, str]] = []
 
     # The registry and this endpoint await every command on the async client.
@@ -449,6 +447,14 @@ def _run_signals(fake: FakeRedis) -> list[dict]:
     """Flattens every publish() call into one list of signal dicts, in
     order; mirrors test_change_tracking.py's own `_signals` helper."""
     return [signal for _channel, payload in fake.published for signal in json.loads(payload)]
+
+
+@pytest.fixture(autouse=True)
+def _drafts_in_memory(monkeypatch) -> MemoryDraftStore:
+    """Keeps every run's draft in memory instead of Redis."""
+    store = MemoryDraftStore()
+    monkeypatch.setattr(production_deps, "build_auto_plan_draft_store", lambda: store)
+    return store
 
 
 @pytest.fixture
@@ -577,23 +583,3 @@ async def test_mutex_released_after_a_failing_run(
     second_frames = _parse_sse_frames(second_resp.text)
     assert [f for f in second_frames if f[0] == "error"] == []
     assert len([f for f in second_frames if f[0] == "result"]) == 1
-
-
-# ── Redis unavailable: degrade to today's unguarded behaviour ───────────
-
-
-async def test_stream_runs_to_completion_when_redis_is_unreachable(
-    monkeypatch, auth_client
-) -> None:
-    fake = FakeRedis(fail=True)
-    monkeypatch.setattr(registry, "get_async_redis_client", lambda: fake)
-    monkeypatch.setattr(stream_module, "get_async_redis_client", lambda: fake)
-
-    client = await auth_client(permissions=["write:production_orders"])
-    resp = await client.post(STREAM, json={})
-
-    assert resp.status_code == 200
-    assert resp.headers["content-type"].startswith("text/event-stream")
-    frames = _parse_sse_frames(resp.text)
-    assert [f for f in frames if f[0] == "error"] == []
-    assert len([f for f in frames if f[0] == "result"]) == 1

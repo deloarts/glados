@@ -1,13 +1,12 @@
-"""The rules the forward walk places one order with, shared by the walk and
-the constructive engine (engine/repair.py), so both date an order the same
-way from the same inputs.
+"""The rules one order is placed with, read by the constructive engine
+(engine/repair.py) and by Auto-Plan's placement trials, so both date an
+order the same way from the same inputs.
 
-place_on_queue places one order against a known cursor. The queue walks
-(walk_machine_queue, walk_manual_orders) and the pool merge
-(seed_pool_walk_state, merge_pool_queues) are the walk's own loops over it;
-the conflict helpers turn a placement and an order's context into the flags
-the board shows. Every day compared here is a day of the tenant's timezone,
-which each context carries as `zone`.
+place_on_queue places one order against a known cursor, and
+best_member_placement picks a pool's member for it; the conflict helpers
+turn a placement and an order's context into the flags the board shows.
+Every day compared here is a day of the tenant's timezone, which each
+context carries as `zone`.
 """
 
 from dataclasses import dataclass
@@ -321,78 +320,6 @@ def placement_conflicts(placement: QueuePlacement) -> list[str]:
     return conflicts
 
 
-def walk_machine_queue(
-    orders: list[OrderSchedulingContext],
-    calendar: MachineCalendar,
-    now: datetime,
-) -> tuple[list[ScheduledOrder], datetime | None, int | None]:
-    """Walks one machine's non-terminal orders and returns the placements
-    plus the final cursor and the order whose end it is. Running orders come first, since the machine is
-    busy with them now wherever they sit in the queue (a pool start appends
-    the started order, and an operator may start one that is not at the
-    head); the others follow in queue order. order_id breaks ties, so the
-    walk never depends on fetch order."""
-    results: list[ScheduledOrder] = []
-    cursor: datetime | None = None
-
-    # The order whose end the cursor is, named by a placement it holds back.
-    cursor_order_id: int | None = None
-    for ctx in sorted(
-        orders, key=lambda o: (not is_running_order(o), o.queue_sequence, o.order_id)
-    ):
-        static_conflicts = static_order_conflicts(ctx)
-        placement = place_on_queue(ctx, cursor, calendar, now)
-        reason = placement.reason
-        if reason is not None and reason.kind == "queue":
-            reason = replace(reason, previous_order_id=cursor_order_id)
-        if placement.next_cursor != cursor:
-            cursor_order_id = ctx.order_id
-        cursor = placement.next_cursor
-        conflicts = with_waiting_and_target_flags(static_conflicts, ctx, placement.planned_end, now)
-        conflicts += placement_conflicts(placement)
-        results.append(
-            ScheduledOrder(
-                ctx.order_id,
-                placement.planned_start,
-                placement.planned_end,
-                conflicts,
-                reason=reason,
-            )
-        )
-
-    return results, cursor, cursor_order_id
-
-
-def walk_manual_orders(
-    orders: list[OrderSchedulingContext],
-    calendar: MachineCalendar,
-    now: datetime,
-) -> list[ScheduledOrder]:
-    """Places every manual order without a machine on its own against the
-    admin default calendar. There is no shared cursor, so one order never
-    waits for another and queue_sequence changes no date: each starts at
-    the latest of its earliest start, its predecessor's ready moment and
-    now. Running, pinned and frozen orders keep their anchor or window as
-    on a machine queue, without an overlap to flag."""
-    results: list[ScheduledOrder] = []
-    for ctx in sorted(orders, key=lambda o: o.order_id):
-        placement = place_on_queue(ctx, None, calendar, now)
-        conflicts = with_waiting_and_target_flags(
-            static_order_conflicts(ctx), ctx, placement.planned_end, now
-        )
-        conflicts += placement_conflicts(placement)
-        results.append(
-            ScheduledOrder(
-                ctx.order_id,
-                placement.planned_start,
-                placement.planned_end,
-                conflicts,
-                reason=placement.reason,
-            )
-        )
-    return results
-
-
 def schedule_unassigned_orders(orders: list[OrderSchedulingContext]) -> list[ScheduledOrder]:
     """Orders without a machine get no dates and are flagged
     NO_MACHINE_ASSIGNED, except pool-assigned ones (for example a pool
@@ -435,106 +362,9 @@ def best_member_placement(
     return best_member_id, best
 
 
-# (ctx, winning_member_id, placement) for one pool's queue head in
-# schedule_all's merge.
+# (ctx, winning_member_id, placement) for one pool's queue head in a
+# pool merge, as the engine trials them.
 PoolTrial = tuple[OrderSchedulingContext, int, QueuePlacement]
-
-
-def seed_pool_walk_state(
-    pool_queues: dict[int, list[OrderSchedulingContext]],
-    pool_members: dict[int, list[int]],
-    machine_calendars: dict[int, MachineCalendar],
-) -> tuple[
-    dict[int, list[ScheduledOrder]],
-    dict[int, dict[int, MachineCalendar]],
-    dict[int, list[OrderSchedulingContext]],
-    dict[int, int],
-]:
-    """Seeds the state merge_pool_queues consumes. A pool with no member
-    that has a calendar is resolved immediately as unassigned."""
-    by_pool: dict[int, list[ScheduledOrder]] = {}
-    pool_member_calendars: dict[int, dict[int, MachineCalendar]] = {}
-    pool_sorted_orders: dict[int, list[OrderSchedulingContext]] = {}
-    pool_heads: dict[int, int] = {}
-
-    for pool_id, orders in pool_queues.items():
-        members = [mid for mid in pool_members.get(pool_id, []) if mid in machine_calendars]
-        if not members:
-            by_pool[pool_id] = schedule_unassigned_orders(orders)
-            continue
-        by_pool[pool_id] = []
-        pool_member_calendars[pool_id] = {mid: machine_calendars[mid] for mid in members}
-        pool_sorted_orders[pool_id] = sorted(orders, key=lambda o: (o.queue_sequence, o.order_id))
-        pool_heads[pool_id] = 0
-
-    return by_pool, pool_member_calendars, pool_sorted_orders, pool_heads
-
-
-def merge_pool_queues(
-    by_pool: dict[int, list[ScheduledOrder]],
-    pool_member_calendars: dict[int, dict[int, MachineCalendar]],
-    pool_sorted_orders: dict[int, list[OrderSchedulingContext]],
-    pool_heads: dict[int, int],
-    machine_cursors: dict[int, datetime | None],
-    cursor_order_ids: dict[int, int | None],
-    now: datetime,
-) -> None:
-    """Earliest-finish merge of the pool queues (see schedule_all),
-    mutating by_pool, machine_cursors, cursor_order_ids and pool_heads in
-    place. A placement the member's cursor holds back names the order whose
-    end that cursor is. The winning
-    member is reported only as trial_machine_id and the order's machine_id
-    stays unset, because the concrete machine is chosen later by Auto-Plan
-    or the shop-floor Start dialog."""
-
-    def _remaining_pool_ids() -> list[int]:
-        return [pid for pid in pool_sorted_orders if pool_heads[pid] < len(pool_sorted_orders[pid])]
-
-    while _remaining_pool_ids():
-        trials: dict[int, PoolTrial] = {}
-        for pool_id in _remaining_pool_ids():
-            ctx = pool_sorted_orders[pool_id][pool_heads[pool_id]]
-            member_id, placement = best_member_placement(
-                ctx, pool_member_calendars[pool_id], machine_cursors, now
-            )
-            assert member_id is not None and placement is not None
-            trials[pool_id] = (ctx, member_id, placement)
-
-        dateless_pool_ids = [
-            pid for pid, (_, _, placement) in trials.items() if placement.planned_end is None
-        ]
-        if dateless_pool_ids:
-            for pool_id in dateless_pool_ids:
-                ctx, _member_id, placement = trials[pool_id]
-                static_conflicts = static_order_conflicts(ctx)
-                conflicts = with_waiting_and_target_flags(static_conflicts, ctx, None, now)
-                conflicts += placement_conflicts(placement)
-                by_pool[pool_id].append(ScheduledOrder(ctx.order_id, None, None, conflicts, None))
-                pool_heads[pool_id] += 1
-            continue
-
-        best_pool_id = min(trials, key=lambda pid: pool_finish_order(pid, trials[pid]))
-        ctx, member_id, placement = trials[best_pool_id]
-        static_conflicts = static_order_conflicts(ctx)
-        conflicts = with_waiting_and_target_flags(static_conflicts, ctx, placement.planned_end, now)
-        conflicts += placement_conflicts(placement)
-        reason = placement.reason
-        if reason is not None and reason.kind == "queue":
-            reason = replace(reason, previous_order_id=cursor_order_ids.get(member_id))
-        by_pool[best_pool_id].append(
-            ScheduledOrder(
-                ctx.order_id,
-                placement.planned_start,
-                placement.planned_end,
-                conflicts,
-                member_id,
-                reason=reason,
-            )
-        )
-        if placement.next_cursor != machine_cursors.get(member_id):
-            cursor_order_ids[member_id] = ctx.order_id
-        machine_cursors[member_id] = placement.next_cursor
-        pool_heads[best_pool_id] += 1
 
 
 def pool_finish_order(pool_id: int, trial: PoolTrial) -> tuple[datetime, int, int]:

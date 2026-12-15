@@ -9,6 +9,7 @@ from datetime import date
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanCommand
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgress
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgressOrder
+from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanResult
 from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan import AutoPlan
 from src.modules.fulfillment.domain.value_objects.auto_plan_skip_reason import AutoPlanSkipReason
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
@@ -151,6 +152,12 @@ async def test_progress_event_for_a_placed_pool_candidate_carries_after_machine_
     assert order_event.after_machine_id is None
 
 
+def _without_draft_identity(result: AutoPlanResult) -> dict[str, object]:
+    """The result without its draft's id and expiry, which every run draws
+    anew."""
+    return result.model_dump(exclude={"draft": {"id", "expires_at"}})
+
+
 async def test_raising_progress_callback_does_not_alter_the_result():
     """A callback that raises on every call must never break or
     alter a planning run: the result (and every order's final state) is
@@ -181,6 +188,7 @@ async def test_raising_progress_callback_does_not_alter_the_result():
     result_plain = await auto_plan_plain.execute(
         SYSTEM_ACTOR, AutoPlanCommand(assign_machines=False)
     )
+    await auto_plan_plain.confirm(SYSTEM_ACTOR, result_plain.draft.id)
 
     auto_plan_raising, repo_raising = build_scenario()
 
@@ -190,8 +198,9 @@ async def test_raising_progress_callback_does_not_alter_the_result():
     result_raising = await auto_plan_raising.execute(
         SYSTEM_ACTOR, AutoPlanCommand(assign_machines=False), progress=raising_callback
     )
+    await auto_plan_raising.confirm(SYSTEM_ACTOR, result_raising.draft.id)
 
-    assert result_raising == result_plain
+    assert _without_draft_identity(result_raising) == _without_draft_identity(result_plain)
     # public_id (Entity base) is a random uuid4() per construction, so
     # compare the fields the planner itself actually writes rather than
     # full dataclass equality.
@@ -224,13 +233,15 @@ async def test_progress_defaults_to_none_and_behaves_identically_to_explicit_non
     result_default = await auto_plan_default.execute(
         SYSTEM_ACTOR, AutoPlanCommand(assign_machines=False)
     )
+    await auto_plan_default.confirm(SYSTEM_ACTOR, result_default.draft.id)
 
     auto_plan_explicit, repo_explicit = build_scenario()
     result_explicit = await auto_plan_explicit.execute(
         SYSTEM_ACTOR, AutoPlanCommand(assign_machines=False), progress=None
     )
+    await auto_plan_explicit.confirm(SYSTEM_ACTOR, result_explicit.draft.id)
 
-    assert result_default == result_explicit
+    assert _without_draft_identity(result_default) == _without_draft_identity(result_explicit)
     # public_id (Entity base) is a random uuid4() per construction, so
     # compare the fields the planner itself actually writes rather than
     # full dataclass equality.
@@ -291,6 +302,7 @@ async def test_a_run_on_some_machines_leaves_other_teams_unassigned_orders_alone
         AutoPlanCommand(assign_machines=True, machine_ids=[1]),
         progress=events.append,
     )
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     streamed = _candidate_events(events)
     assert set(streamed) == {1, 3}
@@ -320,26 +332,3 @@ async def test_every_skipped_event_carries_the_reason_of_the_result():
     unplaced = {i: o.reason for i, o in _candidate_events(events).items() if not o.placed}
     assert unplaced == {s.order_id: s.reason for s in result.skipped}
     assert all(reason for reason in unplaced.values())
-
-
-async def test_the_log_counts_only_orders_whose_placement_changed(glados_caplog):
-    """A second run over a plan the first run made places the order where
-    it already runs, in the same window, so it is a proposal but no
-    move."""
-    fixed_not_before = date(2030, 1, 7)
-    machine = make_machine(1)
-    order = make_order(
-        1, lot_id=1, machine_id=None, duration_minutes=60, not_before=fixed_not_before
-    )
-    auto_plan, _ = build_auto_plan([make_lot(1)], [order], [machine])
-    cmd = AutoPlanCommand(assign_machines=True)
-
-    first = await auto_plan.execute(SYSTEM_ACTOR, cmd)
-    glados_caplog.clear()
-    second = await auto_plan.execute(SYSTEM_ACTOR, cmd)
-
-    assert [p.order_id for p in first.proposals] == [1]
-    assert [p.order_id for p in second.proposals] == [1]
-    summaries = [r.getMessage() for r in glados_caplog.records if "auto-planner" in r.getMessage()]
-    assert len(summaries) == 1
-    assert "0 order(s) moved" in summaries[0]

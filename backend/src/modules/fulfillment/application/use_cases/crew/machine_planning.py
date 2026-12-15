@@ -68,8 +68,7 @@ class SetMachinePlanning(_MachinePlanningBase):
         recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
         """`recompute_schedule` runs after the commit, since the engine
-        reads the machine's planning; the app wires one that runs only in
-        the experimental mode."""
+        reads the machine's planning."""
         super().__init__(machines, planning)
         self._uow = uow
         self._recompute = recompute_schedule

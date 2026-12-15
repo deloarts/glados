@@ -1,6 +1,6 @@
 """Groups a batch of production orders into the queues and calendars of one
-unified schedule_all walk, shared by the recompute and the schedule board
-so both build identical inputs."""
+dating run, shared by the recompute and the schedule board so both build
+identical inputs."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -180,7 +180,7 @@ async def _build_walk_calendars(
     holidays: frozenset[date],
 ) -> dict[int, MachineCalendar]:
     """Calendars for every machine with orders, every pool member and every
-    extra machine id, which is exactly the set schedule_all needs."""
+    extra machine id, which is exactly the set a dating run needs."""
     member_ids = {member_id for ids in pool_members.values() for member_id in ids}
     calendar_machine_ids = sorted(set(machine_queues) | member_ids | set(extra_machine_ids))
     return await build_machine_calendars(

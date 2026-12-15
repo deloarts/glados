@@ -80,8 +80,7 @@ class SaveShift:
         recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
         """`recompute_schedule` runs after the commit, since the engine
-        reads the people's shifts; the app wires one that runs only in the
-        experimental mode."""
+        reads the people's shifts."""
         self._shifts = shifts
         self._uow = uow
         self._recompute = recompute_schedule

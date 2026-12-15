@@ -12,10 +12,9 @@ import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
-import { AUTO_PLAN_ALGORITHMS, algorithmKey } from '../utils/autoPlanAlgorithms'
 
 import type { ProductionMachineResponse } from '@/features/production-machines'
-import type { AutoPlanAlgorithm, AutoPlanPlanningLevel } from '../types/scheduleBoardResponse'
+import type { AutoPlanPlanningLevel } from '../types/scheduleBoardResponse'
 import LabelTag from '@/shared/components/labels/LabelTag.vue'
 
 const props = defineProps<{
@@ -23,13 +22,9 @@ const props = defineProps<{
   errorMessage: string | null
   warnMessage: string | null
   infoMessage: string | null
-  // The run ends in a draft to review and places by one fixed order, so
-  // there is no algorithm to pick.
-  reviewsDraft?: boolean
 }>()
 
 const planningLevel = defineModel<AutoPlanPlanningLevel>('planningLevel', { required: true })
-const algorithm = defineModel<AutoPlanAlgorithm>('algorithm', { required: true })
 const responseTimeDays = defineModel<number>('responseTimeDays', { required: true })
 const selectedMachines = defineModel<ProductionMachineResponse[]>('selectedMachines', {
   required: true,
@@ -43,10 +38,6 @@ const { copyToClipboard } = useClipboard()
 
 // Archived machines stay listed, sorted last and tagged per row.
 const { sortedOptions: sortedMachines } = useArchivableOptions(toRef(props, 'machines'))
-
-const algorithmOptions = computed(() =>
-  AUTO_PLAN_ALGORITHMS.map((value) => ({ value, label: t(algorithmKey(value, 'label')) })),
-)
 
 const PLANNING_LEVELS: AutoPlanPlanningLevel[] = ['machines', 'pools']
 const planningLevelOptions = computed(() =>
@@ -79,12 +70,9 @@ const contextMenuItems = computed<MenuItem[]>(() => {
 <template>
   <div class="autoplan-confirm">
     <p>{{ t('productionSchedule.autoPlan.description') }}</p>
-    <Message v-if="reviewsDraft" severity="info" data-testid="autoplan-review-note">
-      {{ t('productionSchedule.autoPlan.review.note') }}
-    </Message>
 
-    <div class="algorithm-select">
-      <div class="algorithm-select-row">
+    <div class="run-options">
+      <div class="run-options-row">
         <div class="planning-level-field">
           <label for="autoplan-planning-level">{{
             t('productionSchedule.autoPlan.planningLevel')
@@ -96,18 +84,6 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             option-label="label"
             option-value="value"
             :allow-empty="false"
-          />
-        </div>
-        <div v-if="!reviewsDraft" class="algorithm-field">
-          <label id="autoplan-algorithm-label" for="autoplan-algorithm">{{ t('productionSchedule.autoPlan.algorithm') }}</label>
-          <Select
-            id="autoplan-algorithm"
-            aria-labelledby="autoplan-algorithm-label"
-            v-model="algorithm"
-            :options="algorithmOptions"
-            option-label="label"
-            option-value="value"
-            fluid
           />
         </div>
         <div class="response-time-field">
@@ -226,20 +202,19 @@ const contextMenuItems = computed<MenuItem[]>(() => {
   gap: var(--space-4);
 }
 
-.algorithm-select label {
+.run-options label {
   font-size: var(--font-size-sm);
   font-weight: 500;
 }
 
 // Bottom-aligned so the inputs stay on one line when a label wraps.
-.algorithm-select-row {
+.run-options-row {
   display: flex;
   align-items: flex-end;
   gap: var(--space-3);
 }
 
 .planning-level-field,
-.algorithm-field,
 .response-time-field {
   display: flex;
   flex-direction: column;
@@ -248,11 +223,6 @@ const contextMenuItems = computed<MenuItem[]>(() => {
 
 .planning-level-field {
   flex: 0 0 auto;
-}
-
-.algorithm-field {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .response-time-field {

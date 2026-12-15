@@ -1,28 +1,23 @@
 """
-HTTP-level coverage of Auto-Plan's review in the experimental scheduler
-mode: the stream ending in a draft that writes nothing, the route without a
-stream refusing, and the confirm and discard routes with their permissions.
+HTTP-level coverage of Auto-Plan's review: the stream ending in a draft
+that writes nothing, and the confirm and discard routes with their
+permissions.
 The draft store and the run registry are in-memory fakes, so nothing here
 needs a Redis server.
 """
 
 import json
-from dataclasses import replace
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.fulfillment.adapters.inbound.api.deps import production as production_deps
-from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
-    get_fulfillment_settings_repo,
-)
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import (
     production_schedule as stream_module,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
     SqlAlchemyProductionOrderRepository,
 )
-from src.modules.fulfillment.domain.value_objects.plan_kind import SchedulerMode
 from src.modules.fulfillment.infrastructure import autoplan_run_registry as registry
 from tests.integration.test_api_auto_plan_stream import FakeRedis
 from tests.integration.test_api_auto_plan_stream import _parse_sse_frames
@@ -45,14 +40,6 @@ def drafts(monkeypatch) -> MemoryDraftStore:
     return store
 
 
-async def _experimental(db: AsyncSession) -> None:
-    settings = get_fulfillment_settings_repo(db)
-    await settings.save_planning(
-        replace(await settings.get_planning(), scheduler_mode=SchedulerMode.EXPERIMENTAL)
-    )
-    await db.commit()
-
-
 async def _draft(client) -> dict:
     resp = await client.post(STREAM, json={})
     assert resp.status_code == 200
@@ -63,24 +50,11 @@ async def _draft(client) -> dict:
     return result
 
 
-async def test_the_route_without_a_stream_refuses_a_run_that_needs_a_review(
-    db: AsyncSession, auth_client, drafts: MemoryDraftStore
-) -> None:
-    await _experimental(db)
-    client = await auth_client(permissions=PLANNER)
-
-    resp = await client.post(f"{BASE}/auto-plan", json={})
-
-    assert resp.status_code == 409
-    assert resp.json()["code"] == "AutoPlanReviewRequiredError"
-
-
 async def test_a_draft_is_written_only_once_a_planner_confirms_it(
     db: AsyncSession, auth_client, create_user, drafts: MemoryDraftStore
 ) -> None:
     owner = await create_user(username="draft-owner", email="draft-owner@example.com")
     order, _machine = await _seed_order_on_machine(db, owner.id)
-    await _experimental(db)
     client = await auth_client(permissions=["write:production_orders"])
 
     result = await _draft(client)
@@ -98,7 +72,7 @@ async def test_a_draft_is_written_only_once_a_planner_confirms_it(
     confirmed = await client.post(f"{BASE}/auto-plan/drafts/{result['draft']['id']}/confirm")
 
     assert confirmed.status_code == 200
-    assert confirmed.json() == {"written": 1, "walk_failed": False}
+    assert confirmed.json() == {"written": 1}
     db.expire_all()
     stored = await SqlAlchemyProductionOrderRepository(db).get_by_id(order.id)
     assert stored is not None and stored.planned_start is not None
@@ -109,7 +83,6 @@ async def test_a_discarded_draft_cannot_be_confirmed(
 ) -> None:
     owner = await create_user(username="draft-owner", email="draft-owner@example.com")
     await _seed_order_on_machine(db, owner.id)
-    await _experimental(db)
     client = await auth_client(permissions=PLANNER)
     draft_id = (await _draft(client))["draft"]["id"]
 

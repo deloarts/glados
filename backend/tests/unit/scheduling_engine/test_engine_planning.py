@@ -1,18 +1,12 @@
 """
-The engine's planning inputs (domain/services/scheduling/engine/planning.py)
-and the snapshot's stored format: a step's times are whole minutes that add
-up to the order's stored duration; the planning part reads back from the
-stored form unchanged and is covered by the hash; and a stored format 1
-document, written before the format had a number, still reads back and
-dates as before.
+The engine's planning inputs (domain/services/scheduling/engine/planning.py):
+a step's times are whole minutes that add up to the order's stored duration,
+and the planning part changes no date while people are off.
 """
 
 from dataclasses import replace
 from datetime import UTC
 from datetime import date
-from pathlib import Path
-
-import pytest
 
 from src.modules.fulfillment.domain.services.crew_capacity import CrewDefinition
 from src.modules.fulfillment.domain.services.crew_capacity import PersonCapacity
@@ -20,9 +14,6 @@ from src.modules.fulfillment.domain.services.scheduling import PredecessorPositi
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineSnapshot
 from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule
-from src.modules.fulfillment.domain.services.scheduling.engine import snapshot_from_json
-from src.modules.fulfillment.domain.services.scheduling.engine import snapshot_hash
-from src.modules.fulfillment.domain.services.scheduling.engine import snapshot_to_json
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import MachinePlanningRow
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import OrderPlanning
@@ -33,10 +24,7 @@ from src.modules.fulfillment.domain.value_objects.work_interval import WorkInter
 from tests.unit.scheduling_engine._instances import NOW
 from tests.unit.scheduling_engine._instances import WEEK
 from tests.unit.scheduling_engine._instances import placements
-from tests.unit.scheduling_engine._instances import walk
 from tests.unit.scheduling_service._helpers import make_context
-
-_FORMAT_1 = Path(__file__).parent / "fixtures" / "snapshot_format_1.json"
 
 
 def _raw(setup: float, processing: float, unattended: float | None = None) -> RawStepTimes:
@@ -121,54 +109,7 @@ def _planning() -> EnginePlanning:
     )
 
 
-def test_the_planning_part_reads_back_from_its_stored_form() -> None:
-    snapshot = _snapshot(_planning())
-    document = snapshot_to_json(snapshot)
-
-    again = snapshot_from_json(document)
-
-    assert again.planning is not None
-    assert snapshot_to_json(again) == document
-    assert again.planning.orders == snapshot.planning.orders  # type: ignore[union-attr]
-    assert again.planning.machines == snapshot.planning.machines  # type: ignore[union-attr]
-    assert again.planning.absences == snapshot.planning.absences  # type: ignore[union-attr]
-    assert [p.user_id for p in again.planning.people] == [11, 12]
-    assert again.planning.people[0].shift_calendar == _planning().people[1].shift_calendar
-
-
-def test_the_hash_covers_the_planning_part() -> None:
-    planning = _planning()
-    other = replace(planning, absences={})
-
-    assert snapshot_hash(snapshot_to_json(_snapshot(planning))) != snapshot_hash(
-        snapshot_to_json(_snapshot(other))
-    )
-    assert snapshot_hash(snapshot_to_json(_snapshot(None))) != snapshot_hash(
-        snapshot_to_json(_snapshot(planning))
-    )
-
-
 def test_the_planning_part_changes_no_date_while_people_are_off() -> None:
     with_planning, without = _snapshot(_planning()), _snapshot(None)
 
     assert placements(repair_schedule(with_planning)) == placements(repair_schedule(without))
-    assert placements(repair_schedule(with_planning)) == placements(walk(without))
-
-
-def test_a_stored_format_1_document_reads_back_and_dates_as_before() -> None:
-    """The fixture was written in format 1, which had no format number and
-    no planning part, from a synthetic two-order chain."""
-    document = _FORMAT_1.read_bytes()
-
-    snapshot = snapshot_from_json(document)
-
-    assert snapshot.planning is None
-    assert placements(repair_schedule(snapshot)) == placements(walk(snapshot))
-    assert placements(repair_schedule(snapshot)) == placements(repair_schedule(_snapshot(None)))
-
-
-def test_an_unknown_format_is_refused() -> None:
-    document = snapshot_to_json(_snapshot(None)).replace(b'"format":2', b'"format":3')
-
-    with pytest.raises(ValueError, match="format 3"):
-        snapshot_from_json(document)

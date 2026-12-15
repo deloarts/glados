@@ -1,8 +1,8 @@
 """
 The crew load of the schedule board: loads the crews, the people, their
 shifts, absences and shift exceptions and the machines' planning rows before
-the walk, and after it turns the walk's dates into each order's people
-minutes and computes the load (crew_capacity.py). It reads the same dates the machine
+the dating, and after it turns the dates into each order's people minutes
+and computes the load (crew_capacity.py). It reads the same dates the machine
 rows show, so the two never disagree.
 """
 

@@ -1,4 +1,4 @@
-"""Why the forward walk placed an order where it did, for the planner.
+"""Why the scheduler placed an order where it did, for the planner.
 
 The walk places a queued order at the latest of the cursor its queue left,
 the start of its earliest start day, the moment its in-house predecessors'

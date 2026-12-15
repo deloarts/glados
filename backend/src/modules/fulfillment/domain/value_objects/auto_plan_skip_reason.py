@@ -16,7 +16,7 @@ from src.shared_kernel.domain.value_objects.value_enum import StrValueEnum
 @unique
 class AutoPlanSkipReason(StrValueEnum):
     # Same gate scheduling.is_unplannable_for_missing_material
-    # applies to the forward walk itself: a sequence-1 INTERNAL/MIXED
+    # applies to the scheduler itself: a sequence-1 INTERNAL/MIXED
     # candidate whose raw material has neither arrived nor has a delivery
     # forecast. Checked before any machine/pool resolution is even
     # trialed; there is no eligible-machine/eligible-pool concept that

@@ -108,6 +108,7 @@ async def test_inspection_order_is_assigned_only_to_a_qa_machine():
     auto_plan, order_repo = build_auto_plan([lot], [order], machines)
     cmd = AutoPlanCommand(assign_machines=True)
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert len(result.proposals) == 1
     assert order_repo.orders[1].machine_id == 2
@@ -124,6 +125,7 @@ async def test_fabrication_order_is_never_assigned_to_a_qa_machine():
     auto_plan, order_repo = build_auto_plan([lot], [order], [machine])
     cmd = AutoPlanCommand(assign_machines=True)
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert order_repo.orders[1].machine_id is None
@@ -199,6 +201,7 @@ async def test_unassigned_inspection_order_stays_machine_less_with_assign_machin
     auto_plan, order_repo = build_auto_plan([lot], [order], machines)
     cmd = AutoPlanCommand(assign_machines=False)
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert order_repo.orders[1].machine_id is None
@@ -267,6 +270,7 @@ async def test_unassigned_inspection_order_stays_machine_less_with_assign_machin
     auto_plan, order_repo = build_auto_plan([lot], [order], machines)
     cmd = AutoPlanCommand(assign_machines=True)
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.proposals == []
     assert order_repo.orders[1].machine_id is None
@@ -361,6 +365,7 @@ async def test_machines_level_machine_less_qa_order_is_not_reported_skipped_and_
     auto_plan, order_repo = build_auto_plan([qa_lot, fab_lot], [qa_order, fab_order], machines)
     cmd = AutoPlanCommand()  # planning_level='machines' default, assign_machines=False
     result = await auto_plan.execute(SYSTEM_ACTOR, cmd)
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
 
     assert result.skipped == []
     assert order_repo.orders[1].machine_id is None

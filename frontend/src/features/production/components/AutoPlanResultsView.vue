@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Results step of the Auto-Plan dialog: the before and after placement of
-// every moved order, the counts of orders left alone, the orders the
-// planner could not place, and the orders the walk after the run re-dated.
+// The results of an Auto-Plan draft under review: the before and after
+// placement of every moved order, the counts of orders left alone, the
+// orders the planner could not place, and the orders the draft re-dates.
 import { useI18n } from 'vue-i18n'
 
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
@@ -31,7 +31,6 @@ const props = defineProps<{
     skippedOrders: AutoPlanSkippedOrderResponse[]
     redated: RedatedOrder[]
     keptDay: number
-    walkFailed: boolean
   }
   machineNameById: Record<number, string>
   poolNameById: Record<number, string>
@@ -181,7 +180,6 @@ function poolChanged(row: AutoPlanOrderDiffResponse): boolean {
     <AutoPlanRedatedTable
       :rows="results.redated"
       :kept-day="results.keptDay"
-      :walk-failed="results.walkFailed"
       :machine-name-by-id="machineNameById"
       :pool-name-by-id="poolNameById"
     />

@@ -25,16 +25,15 @@ from src.modules.fulfillment.domain.policies.wait_after import position_wait_aft
 from src.modules.fulfillment.domain.services.scheduling import PredecessorPosition
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
 from src.modules.fulfillment.domain.services.scheduling import resolve_chain_external_forecasts
-from src.modules.fulfillment.domain.services.scheduling import schedule_all
-from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
 from src.modules.fulfillment.domain.services.scheduling.external_work import ExternalWorkChain
 from src.modules.fulfillment.domain.services.scheduling.external_work import latest_pickup_dates
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import place_on_queue
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import place_on_queue
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import TUESDAY
 from tests.unit.scheduling_service._helpers import WEEKDAY_HOURS
+from tests.unit.scheduling_service._helpers import date_queues
 from tests.unit.scheduling_service._helpers import make_context
 from tests.unit.test_response_time_days_buffer import build_repos
 from tests.unit.test_response_time_days_buffer import make_lot
@@ -83,7 +82,7 @@ def test_a_step_at_a_supplier_known_only_by_its_forecast_is_named_as_such():
         stored_internal_ready_at=None,
         lead_days=5,
     )
-    result, _ = schedule_all_propagated(
+    result = date_queues(
         machine_queues={1: [milling]},
         machine_calendars={1: CALENDAR},
         pool_queues={},
@@ -118,7 +117,7 @@ def test_a_line_that_arrived_names_its_arrival_day():
 def test_a_pool_order_held_by_its_member_names_the_order_ahead():
     on_machine = make_context(order_id=1, estimated_duration_minutes=120)
     pooled = make_context(order_id=2, estimated_duration_minutes=60, machine_pool_id=7)
-    result = schedule_all(
+    result = date_queues(
         machine_queues={1: [on_machine]},
         machine_calendars={1: CALENDAR},
         pool_queues={7: [pooled]},

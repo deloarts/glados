@@ -5,7 +5,7 @@ house with one or two orders on a machine, on a pool or as manual work, or
 external work with a typed, an actual or no date at all. Orders are queued,
 running (some resumed after a pause), paused, pinned or frozen, and may wait
 for raw material or for parts from the step before. Each instance is an
-EngineSnapshot, the input both the forward walk and the engine read.
+EngineSnapshot, the input the engine reads.
 """
 
 from dataclasses import dataclass
@@ -21,7 +21,6 @@ from src.modules.fulfillment.domain.services.scheduling import OrderSchedulingCo
 from src.modules.fulfillment.domain.services.scheduling import PredecessorPosition
 from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.services.scheduling import schedule_all_propagated
 from src.modules.fulfillment.domain.services.scheduling.engine import EngineSnapshot
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 
@@ -238,21 +237,6 @@ def instances(
 def _frozen(ctx: OrderSchedulingContext) -> OrderSchedulingContext:
     """A queued order inside the frozen window keeps its window unpinned."""
     return replace(ctx, frozen=ctx.status == "queued")
-
-
-def walk(snapshot: EngineSnapshot) -> ScheduleWalkResult:
-    """The forward walk over the snapshot, as the recompute runs it."""
-    result, _passes = schedule_all_propagated(
-        {key: list(queue) for key, queue in snapshot.machine_queues.items()},
-        dict(snapshot.machine_calendars),
-        {key: list(queue) for key, queue in snapshot.pool_queues.items()},
-        {key: list(ids) for key, ids in snapshot.pool_members.items()},
-        list(snapshot.manual_queue),
-        snapshot.manual_calendar,
-        list(snapshot.unassigned),
-        snapshot.now,
-    )
-    return result
 
 
 def placements(result: ScheduleWalkResult) -> dict[int, tuple[object, ...]]:

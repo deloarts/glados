@@ -111,7 +111,7 @@ describe('HandbookLayout', () => {
 
     const headings = right.findAll('.handbook-aside-link').map((link) => link.text())
     expect(headings).toContain('Running it')
-    expect(headings).toContain('The six algorithms')
+    expect(headings).toContain('In which order')
 
     // Anchors point at the doc's stable ids, so they survive translation.
     expect(right.findAll('a').map((a) => a.attributes('href'))).toContain('#run')

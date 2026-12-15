@@ -5,11 +5,11 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_schedule/get_schedule_board.py
   - backend/src/modules/fulfillment/domain/services/scheduling/capacity.py
   - backend/src/modules/fulfillment/domain/services/scheduling/machine_calendar.py
-  - backend/src/modules/fulfillment/domain/services/scheduling/forward_walk.py
+  - backend/src/modules/fulfillment/domain/services/scheduling/walk_rules.py
   - frontend/src/features/production/utils/capacityUtilization.ts
   - backend/src/modules/fulfillment/domain/services/crew_capacity.py
   - frontend/src/features/production/planning/components/CrewLoadTable.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-15
 ---
 
 Der Tab Kapazität zeigt denselben Produktionszeitplan wie die Warteschlange, nur anders gelesen. Statt einer Karte je Auftrag zeigt er verplante und verfügbare Stunden je Tag, damit du auf einen Blick siehst, welche Maschinen und Pools noch Luft haben und welche knapp sind. Die Tage wählst du mit **Zeitraum**, und [Auto-Planen](/handbook/production/auto-plan) startest du mit dem Button **Auto-Planen** in derselben Leiste.
@@ -34,7 +34,7 @@ Ein Poolauftrag, der noch keine Maschine hat, zeigt im Auftragsdialog neben sein
 
 Nach einer Änderung, die Plantermine verschiebt, arbeitet Glados die neuen Termine im Hintergrund in jeden Auftrag ein. Bis das fertig ist, sagt ein Hinweis, dass Änderungen seit einer bestimmten Uhrzeit noch in die gespeicherten Plantermine eingearbeitet werden. Die Übersicht selbst ist schon aktuell. Der Hinweis verschwindet, sobald alle gespeicherten Termine nachgezogen sind.
 
-Wenn die neue Engine die Aufträge terminiert, kann ein zweiter Hinweis erscheinen: Die neue Engine konnte diese Übersicht nicht terminieren, deshalb hat der aktuelle Planer sie terminiert. Die Tabellen sind vollständig, aber die gespeicherten Plantermine können von dem abweichen, was du siehst, weil sie so bleiben, wie die Engine sie zuletzt terminiert hat. Kommt der Hinweis immer wieder, sag es der Person, die die Planungseinstellungen betreut.
+Konnte der Planer die Übersicht nicht terminieren, sagt das ein zweiter Hinweis, und die Übersicht zeigt die Plantermine, die der letzte erfolgreiche Lauf gespeichert hat. Diese Termine können veraltet sein, bis der nächste Lauf gelingt. Kommt der Hinweis immer wieder, sag es der Person, die die Planungseinstellungen betreut.
 
 ## Warum ist ein Platz frei? {#free-slots}
 

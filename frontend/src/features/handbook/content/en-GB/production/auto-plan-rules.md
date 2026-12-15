@@ -5,7 +5,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_schedule/auto_plan.py
   - backend/src/modules/fulfillment/domain/services/scheduling/candidate_ordering.py
   - backend/src/modules/fulfillment/domain/services/scheduling/machine_selection.py
-lastVerified: 2026-11-26
+lastVerified: 2026-12-15
 ---
 
 [Auto-Plan](/handbook/production/auto-plan) works through the queued orders one at a time. Each order it places takes the earliest free time it can get, so the order in which it considers them decides who gets the early slots. Everything it may not move stays where it is and becomes a fixed point that the rest is planned around. The dates themselves come from the rules on [When an order can start](/handbook/production/auto-plan-timing).
@@ -20,16 +20,16 @@ The orders that stay keep their queue places, and the moved orders are appended 
 
 ## In which order {#ordering}
 
-A lot's target date belongs to its last step. Each earlier step is due when the next one has to start, counted back by a rough lead time. An internal step counts its estimated minutes in whole working days of eight hours, at least one. An external step counts the supplier's lead time, or the lead time of its fabrication methods, or the **Default External Lead Time (days)**. When the pieces of a step wait after it, such as for curing or a lab result, the step is due that many whole days earlier, so its wait still ends in time. A lot without a target date gives its steps no due date, and those sort last wherever the algorithm sorts by due date.
+A lot's target date belongs to its last step. Each earlier step is due when the next one has to start, counted back by a rough lead time. An internal step counts its estimated minutes in whole working days of eight hours, at least one. An external step counts the supplier's lead time, or the lead time of its fabrication methods, or the **Default External Lead Time (days)**. When the pieces of a step wait after it, such as for curing or a lab result, the step is due that many whole days earlier, so its wait still ends in time. A lot without a target date gives its steps no due date, and those come after every step with one.
 
-The algorithm then sorts the orders, and creation order breaks every tie. Whatever the algorithm, the steps of one lot keep their order, so a later step is never placed ahead of its own previous step.
+Auto-Plan then takes the more urgent orders first, among the same urgency the one due earlier, and creation order breaks every remaining tie. The steps of one lot keep their order, so a later step is never placed ahead of its own previous step.
 
 ## Which machine {#eligibility}
 
-A machine qualifies only when it covers every fabrication method the order needs. With **Allow assigning machines** off, the order stays on its own machine and only its queue place changes. With it on, every ticked machine that covers the order qualifies. Most algorithms pick the machine that finishes the order soonest. **Balanced Load** picks the machine with the fewest booked minutes so far. Each choice sees everything placed before it, so the run makes the best choice for each order in turn rather than searching for the best plan overall.
+A machine qualifies only when it covers every fabrication method the order needs. With **Allow assigning machines** off, the order stays on its own machine and only its queue place changes. With it on, every ticked machine that covers the order qualifies. The run picks the machine, or the pool member, that finishes the order soonest. Each choice sees everything placed before it, so the run makes the best choice for each order in turn rather than searching for the best plan overall.
 
 ## Examples {#examples}
 
-A lot is due on Friday and has two internal steps of six hours each. The last step is due on Friday, so the first step is due on Thursday, and with **Urgent First** that first step is considered before an order of the same urgency that is due next week.
+A lot is due on Friday and has two internal steps of six hours each. The last step is due on Friday, so the first step is due on Thursday, and that first step is considered before an order of the same urgency that is due next week.
 
-A machine has a pinned order in the middle of its queue and two queued orders behind it. With **Allow overwriting user-planned dates** off, the pinned order stays where it is and both queued orders are placed behind it, in the order the algorithm gives them.
+A machine has a pinned order in the middle of its queue and two queued orders behind it. With **Allow overwriting user-planned dates** off, the pinned order stays where it is and both queued orders are placed behind it, in the order Auto-Plan considers them.

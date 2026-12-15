@@ -7,7 +7,7 @@ are timezone-aware UTC, while every calendar day is a day of the tenant's
 timezone, which the caller passes in: a calendar's hours, readiness, target
 and not_before dates, and the day an instant falls on. machine_calendar resolves working time,
 earliest_start and walk_context derive when an order may start,
-forward_walk dates every queue, capacity sums the board's booked minutes,
+the engine dates every queue, schedule_result holds its result, capacity sums the board's booked minutes,
 and candidate_ordering and machine_selection hold Auto-Plan's ordering and
 placement choices. Every public name is re-exported here, so callers import
 from `src.modules.fulfillment.domain.services.scheduling`.
@@ -20,7 +20,6 @@ from src.modules.fulfillment.domain.policies.wait_after import ready_after_wait
 from src.modules.fulfillment.domain.policies.wait_after import step_waits
 from src.modules.fulfillment.domain.policies.wait_after import wait_days
 from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import AutoPlanCandidate
-from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import OrderingStrategy
 from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import (
     compute_position_due_dates,
 )
@@ -30,19 +29,7 @@ from src.modules.fulfillment.domain.services.scheduling.candidate_ordering impor
 )
 from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import sort_candidates
 from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import (
-    sort_candidates_by_critical_ratio,
-)
-from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import (
-    sort_candidates_by_edd,
-)
-from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import (
-    sort_candidates_by_fifo,
-)
-from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import (
     sort_candidates_by_priority,
-)
-from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import (
-    sort_candidates_by_spt,
 )
 from src.modules.fulfillment.domain.services.scheduling.capacity import compute_daily_capacity
 from src.modules.fulfillment.domain.services.scheduling.earliest_start import compute_earliest_start
@@ -57,22 +44,6 @@ from src.modules.fulfillment.domain.services.scheduling.earliest_start import (
 )
 from src.modules.fulfillment.domain.services.scheduling.earliest_start import (
     resolve_mixed_predecessor_ready_at,
-)
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import EarliestStartExplanation
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import EarliestStartReason
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import ScheduleWalkResult
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import advance_machine_queue
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import compute_order_conflicts
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import explain_earliest_start
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import (
-    is_unplannable_for_missing_material,
-)
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import placed_ends_by_position
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import propagation_pass_limit
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import schedule_all
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import schedule_all_propagated
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import (
-    schedule_unassigned_orders,
 )
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import apply_downtimes
@@ -90,12 +61,8 @@ from src.modules.fulfillment.domain.services.scheduling.machine_calendar import 
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import (
     validate_weekly_hours,
 )
-from src.modules.fulfillment.domain.services.scheduling.machine_selection import SelectionStrategy
 from src.modules.fulfillment.domain.services.scheduling.machine_selection import (
     machine_covers_fabrication_methods,
-)
-from src.modules.fulfillment.domain.services.scheduling.machine_selection import (
-    resolve_algorithm_strategies,
 )
 from src.modules.fulfillment.domain.services.scheduling.machine_selection import (
     resolve_best_machine,
@@ -107,19 +74,28 @@ from src.modules.fulfillment.domain.services.scheduling.machine_selection import
 from src.modules.fulfillment.domain.services.scheduling.machine_selection import (
     resolve_eligible_pool_ids,
 )
-from src.modules.fulfillment.domain.services.scheduling.machine_selection import (
-    resolve_least_loaded_machine,
-)
-from src.modules.fulfillment.domain.services.scheduling.machine_selection import (
-    resolve_least_loaded_pool,
-)
-from src.modules.fulfillment.domain.services.scheduling.machine_selection import (
-    resolve_machine_for_candidate,
-)
-from src.modules.fulfillment.domain.services.scheduling.machine_selection import (
-    resolve_pool_for_candidate,
-)
 from src.modules.fulfillment.domain.services.scheduling.placement_reason import PlacementReason
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    EarliestStartExplanation,
+)
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import EarliestStartReason
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import ScheduleWalkResult
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import advance_machine_queue
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    compute_order_conflicts,
+)
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    explain_earliest_start,
+)
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    is_unplannable_for_missing_material,
+)
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    placed_ends_by_position,
+)
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    schedule_unassigned_orders,
+)
 from src.modules.fulfillment.domain.services.scheduling.walk_context import ExternalForecast
 from src.modules.fulfillment.domain.services.scheduling.walk_context import LeadDaysSource
 from src.modules.fulfillment.domain.services.scheduling.walk_context import OrderSchedulingContext
@@ -167,13 +143,11 @@ __all__ = [
     "LeadDaysSource",
     "MachineCalendar",
     "OrderSchedulingContext",
-    "OrderingStrategy",
     "PlacementReason",
     "PredecessorPosition",
     "QueuePlacement",
     "ScheduleWalkResult",
     "ScheduledOrder",
-    "SelectionStrategy",
     "StepWait",
     "WorkInterval",
     "advance_machine_queue",
@@ -197,10 +171,8 @@ __all__ = [
     "position_wait_after_minutes",
     "predecessor_ready_moment",
     "production_order_touches_date",
-    "propagation_pass_limit",
     "ready_after_wait",
     "refresh_predecessor_readiness",
-    "resolve_algorithm_strategies",
     "resolve_best_machine",
     "resolve_best_pool",
     "resolve_chain_external_forecasts",
@@ -211,24 +183,14 @@ __all__ = [
     "resolve_external_predecessor_ready_at",
     "resolve_input_material_ready_at",
     "resolve_internal_predecessor_ready_at",
-    "resolve_least_loaded_machine",
-    "resolve_least_loaded_pool",
-    "resolve_machine_for_candidate",
     "resolve_mixed_predecessor_ready_at",
-    "resolve_pool_for_candidate",
     "resolve_position_lead_days",
     "resolve_position_lead_days_with_source",
     "resolve_weekly_minutes",
-    "schedule_all",
-    "schedule_all_propagated",
     "schedule_unassigned_orders",
     "snap_to_working_start",
     "sort_candidates",
-    "sort_candidates_by_critical_ratio",
-    "sort_candidates_by_edd",
-    "sort_candidates_by_fifo",
     "sort_candidates_by_priority",
-    "sort_candidates_by_spt",
     "stale_external_predecessor",
     "step_waits",
     "stored_predecessor_readiness",

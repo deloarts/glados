@@ -5,11 +5,10 @@ sequence.
 An order waits on the order before it on its machine and, unless it is
 paused, running or keeps its window, on every order of its lot's earlier
 open positions. Placing the orders in that order means each one reads its
-predecessors' final ends, so refresh_predecessor_readiness gives it exactly
-the readiness the forward walk only reaches after repeated passes, and one
-pass gives the walk's settled dates. Each order is placed with the walk's own
-rules (walk_rules.py), and the orders on a wait cycle are taken out first and
-come back undated, as in the walk.
+predecessors' final ends, so refresh_predecessor_readiness gives it its
+settled readiness in one pass. Each order is placed with the placement rules
+of walk_rules.py, and the orders on a wait cycle are taken out first and
+come back undated.
 
 A paused, running or kept order is dated from its machine alone, before its
 chain is known, and gets its flags from the final readiness once every
@@ -59,12 +58,14 @@ from src.modules.fulfillment.domain.services.scheduling.engine.people_run import
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import priority_rank
 from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import EngineSnapshot
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import ScheduleWalkResult
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import (
+from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import ScheduleWalkResult
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
     placed_end_moments_by_position,
 )
-from src.modules.fulfillment.domain.services.scheduling.forward_walk import placed_ends_by_position
-from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
+from src.modules.fulfillment.domain.services.scheduling.schedule_result import (
+    placed_ends_by_position,
+)
 from src.modules.fulfillment.domain.services.scheduling.walk_context import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling.walk_context import ScheduledOrder
 from src.modules.fulfillment.domain.services.scheduling.walk_context import (
@@ -88,7 +89,7 @@ from src.modules.fulfillment.domain.services.scheduling.walk_rules import (
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 
-# The engine's name and version on a stored plan, next to the forward walk's.
+# The engine's name and version on a stored plan.
 CONSTRUCTIVE_ENGINE = "constructive"
 CONSTRUCTIVE_ENGINE_VERSION = "3"
 
