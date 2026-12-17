@@ -57,6 +57,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_status_repository import (
     SqlAlchemyPromiseStatusRepository,
 )
+from src.modules.fulfillment.application.services.commitments import Commitments
 from src.modules.fulfillment.application.services.crew_load_service import CrewLoadReader
 from src.modules.fulfillment.application.services.lifecycle_actions import LifecycleActions
 from src.modules.fulfillment.application.services.lifecycle_lock_plan import LockPlan
@@ -75,6 +76,15 @@ from src.modules.fulfillment.application.use_cases.machine_pool.restore_pool imp
     RestoreMachinePool,
 )
 from src.modules.fulfillment.application.use_cases.machine_pool.update_pool import UpdateMachinePool
+from src.modules.fulfillment.application.use_cases.production_commitment.extend_commitment import (
+    ExtendCommitment,
+)
+from src.modules.fulfillment.application.use_cases.production_commitment.get_commitment_overview import (
+    GetCommitmentOverview,
+)
+from src.modules.fulfillment.application.use_cases.production_commitment.uncommit_production_order import (
+    UncommitProductionOrder,
+)
 from src.modules.fulfillment.application.use_cases.production_lot.create_lot import CreateLot
 from src.modules.fulfillment.application.use_cases.production_lot.get_planning_exceptions import (
     GetPlanningExceptions,
@@ -326,6 +336,34 @@ from src.modules.workspace.adapters.inbound.api.deps.repositories import get_pro
 from src.modules.workspace.ports.outbound.workspace_queries import IProjectQueries
 
 
+def build_commitments(db: AsyncSession) -> Commitments:
+    """The commitment writer on one session, for every use case that commits,
+    amends or uncommits orders."""
+    return Commitments(
+        SqlAlchemyProductionPlanRepository(db),
+        get_production_order_repo(db),
+        SqlAlchemyPromiseStatusRepository(db),
+        get_fulfillment_settings_repo(db),
+    )
+
+
+def get_commitments(db: AsyncSession = Depends(get_db, scope="function")) -> Commitments:
+    return build_commitments(db)
+
+
+def get_commitment_overview_use_case(
+    db: AsyncSession = Depends(get_db, scope="function"),
+) -> GetCommitmentOverview:
+    return GetCommitmentOverview(
+        get_production_order_repo(db),
+        SqlAlchemyProductionPlanRepository(db),
+        get_production_machine_repo(db),
+        get_machine_pool_repo(db),
+        get_fulfillment_settings_repo(db),
+        get_machine_calendar_repo(db),
+    )
+
+
 def get_scheduling_repos(
     order_repo: IProductionOrderRepository = Depends(get_production_order_repo),
     lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
@@ -365,7 +403,7 @@ def build_refresh_promises(db: AsyncSession) -> RefreshPromises:
     )
 
 
-def get_refresh_promises(db: AsyncSession = Depends(get_db)) -> RefreshPromises:
+def get_refresh_promises(db: AsyncSession = Depends(get_db, scope="function")) -> RefreshPromises:
     return build_refresh_promises(db)
 
 
@@ -530,6 +568,7 @@ def build_auto_plan_use_case(db: AsyncSession) -> AutoPlan:
         retryable=lost_race,
         draft_store=build_auto_plan_draft_store(),
         promise_preview=build_refresh_promises(db),
+        commitments=build_commitments(db),
     )
 
 
@@ -886,6 +925,7 @@ def get_update_production_order_use_case(
     settings_repo: IFulfillmentSettingsRepository = Depends(get_fulfillment_settings_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
     lock_plan: LockPlan = Depends(get_lifecycle_lock_plan),
+    commitments: Commitments = Depends(get_commitments),
 ) -> UpdateProductionOrder:
     return UpdateProductionOrder(
         order_repo=order_repo,
@@ -894,6 +934,7 @@ def get_update_production_order_use_case(
         settings_repo=settings_repo,
         uow=uow,
         lock_plan=lock_plan,
+        commitments=commitments,
     )
 
 
@@ -967,6 +1008,7 @@ def get_reorder_production_orders_use_case(
     event_bus: IEventBus = Depends(get_transactional_event_bus),
     uow: IUnitOfWork = Depends(get_unit_of_work),
     lock_plan: LockPlan = Depends(get_lifecycle_lock_plan),
+    commitments: Commitments = Depends(get_commitments),
 ) -> ReorderProductionOrders:
     return ReorderProductionOrders(
         order_repo=order_repo,
@@ -974,6 +1016,7 @@ def get_reorder_production_orders_use_case(
         event_bus=event_bus,
         uow=uow,
         lock_plan=lock_plan,
+        commitments=commitments,
     )
 
 
@@ -986,6 +1029,7 @@ def get_reassign_production_order_machine_use_case(
     recompute_schedule: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
     pool_repo: IMachinePoolRepository = Depends(get_machine_pool_repo),
     lock_plan: LockPlan = Depends(get_lifecycle_lock_plan),
+    commitments: Commitments = Depends(get_commitments),
 ) -> ReassignProductionOrderMachine:
     return ReassignProductionOrderMachine(
         order_repo=order_repo,
@@ -996,6 +1040,7 @@ def get_reassign_production_order_machine_use_case(
         recompute_schedule=recompute_schedule,
         pool_repo=pool_repo,
         lock_plan=lock_plan,
+        commitments=commitments,
     )
 
 
@@ -1441,3 +1486,28 @@ def build_purge_expired_plans(db: AsyncSession) -> PurgeExpiredPlans:
         get_fulfillment_settings_repo(db),
         uow=get_unit_of_work(db),
     )
+
+
+def get_extend_commitment_use_case(
+    db: AsyncSession = Depends(get_db, scope="function"),
+    commitments: Commitments = Depends(get_commitments),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
+) -> ExtendCommitment:
+    return ExtendCommitment(
+        get_production_order_repo(db),
+        get_fulfillment_settings_repo(db),
+        get_machine_calendar_repo(db),
+        commitments,
+        recompute,
+        uow=uow,
+    )
+
+
+def get_uncommit_production_order_use_case(
+    db: AsyncSession = Depends(get_db, scope="function"),
+    commitments: Commitments = Depends(get_commitments),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
+) -> UncommitProductionOrder:
+    return UncommitProductionOrder(get_production_order_repo(db), commitments, recompute, uow=uow)

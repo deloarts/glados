@@ -16,8 +16,8 @@ order is placed.
 
 The orders whose waits are placed form one ready queue across every machine
 and the manual work: each machine's next order and every ready manual
-order. It hands out kept windows first, then the earliest start, then the
-lot's priority, the target date and the order id. Without people the order
+order. It hands out kept windows first, then committed orders, then the
+earliest start, then the lot's priority, the target date and the order id. Without people the order
 of the queue changes no date, since each machine keeps its sequence and its
 own cursor, but it is the order in which people's minutes are drawn.
 
@@ -118,16 +118,25 @@ class EngineTimeBudgetError(EngineError):
 
 def keeps_its_dates(ctx: OrderSchedulingContext) -> bool:
     """Whether place_on_queue dates the order without reading its chain: it
-    is paused, running, or pinned or frozen with a window to keep."""
+    is paused, running, or pinned with a window to keep."""
     if ctx.status == ProductionOrderStatus.PAUSED:
         return True
     if ctx.status == ProductionOrderStatus.IN_PROGRESS and running_since_moment(ctx) is not None:
         return True
     return (
-        (ctx.pinned or ctx.frozen)
+        ctx.pinned
         and ctx.existing_planned_start is not None
         and ctx.existing_planned_end is not None
     )
+
+
+def _tier(ctx: OrderSchedulingContext) -> int:
+    """The first part of the ready queue's key: kept windows, then committed
+    orders, then the rest, so a commitment draws people's minutes before
+    any provisional order does."""
+    if keeps_its_dates(ctx):
+        return 0
+    return 1 if ctx.committed else 2
 
 
 @dataclass(frozen=True)
@@ -439,7 +448,7 @@ class _Repair:
         since pools merge only while the queue is empty."""
         trial = place_on_queue(self._readiness(ctx), cursor, calendar, self._now)
         key = (
-            0 if keeps_its_dates(ctx) else 1,
+            _tier(ctx),
             trial.planned_start or _LATEST,
             priority_rank(self._planning, ctx.order_id),
             ctx.target_date or date.max,

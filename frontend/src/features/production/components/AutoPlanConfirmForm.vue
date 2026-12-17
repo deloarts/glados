@@ -7,9 +7,11 @@ import { useI18n } from 'vue-i18n'
 import type { DataTableRowContextMenuEvent } from 'openvue/datatable'
 import type { MenuItem } from 'openvue/menuitem'
 
+import { Permission } from '@/core/auth/permissions'
 import { useClipboard } from '@/core/composables/useClipboard'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 
@@ -31,10 +33,16 @@ const selectedMachines = defineModel<ProductionMachineResponse[]>('selectedMachi
 })
 const assignMachines = defineModel<boolean>('assignMachines', { required: true })
 const overwritePinned = defineModel<boolean>('overwritePinned', { required: true })
+const replanCommitted = defineModel<boolean>('replanCommitted', { required: true })
 const excludeTodaysPlanned = defineModel<boolean>('excludeTodaysPlanned', { required: true })
 
 const { t } = useI18n()
 const { copyToClipboard } = useClipboard()
+const { missing } = useMissingPermission()
+
+// Re-planning committed orders breaks the floor's week, so it needs the
+// planning permission; '' when the user holds it.
+const replanBlocked = computed(() => missing(Permission.WRITE_PRODUCTION_PLAN))
 
 // Archived machines stay listed, sorted last and tagged per row.
 const { sortedOptions: sortedMachines } = useArchivableOptions(toRef(props, 'machines'))
@@ -85,6 +93,12 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             option-value="value"
             :allow-empty="false"
           />
+          <small
+            v-if="planningLevel === 'machines'"
+            class="field-hint"
+            data-testid="autoplan-machines-level-hint"
+            >{{ t('productionSchedule.autoPlan.machinesLevelHint') }}</small
+          >
         </div>
         <div class="response-time-field">
           <label for="autoplan-response-time-days">{{
@@ -173,6 +187,19 @@ const contextMenuItems = computed<MenuItem[]>(() => {
       </span>
     </label>
 
+    <label class="assign-machines-toggle" v-tooltip.top="replanBlocked || undefined">
+      <Checkbox
+        v-model="replanCommitted"
+        binary
+        :disabled="replanBlocked !== ''"
+        data-testid="autoplan-replan-committed"
+      />
+      <span>
+        {{ t('productionSchedule.autoPlan.replanCommitted') }}
+        <small class="field-hint">{{ t('productionSchedule.autoPlan.replanCommittedHint') }}</small>
+      </span>
+    </label>
+
     <label class="assign-machines-toggle">
       <Checkbox v-model="excludeTodaysPlanned" binary />
       <span>
@@ -223,6 +250,10 @@ const contextMenuItems = computed<MenuItem[]>(() => {
 
 .planning-level-field {
   flex: 0 0 auto;
+}
+
+.planning-level-field .field-hint {
+  max-width: 26rem;
 }
 
 .response-time-field {

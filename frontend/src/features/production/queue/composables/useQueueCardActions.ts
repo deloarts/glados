@@ -76,6 +76,12 @@ export function useQueueCardActions(options: QueueCardActionsOptions) {
     })
   }
 
+  async function onUncommit(order: ProductionOrderResponse): Promise<void> {
+    await withErrorToast(() => store.uncommit(order), {
+      summary: t('productionQueue.card.uncommitError'),
+    })
+  }
+
   async function onCardCancel(order: ProductionOrderResponse): Promise<void> {
     if (!(await confirmCancel(order))) return
     await withErrorToast(() => store.cancel(order.id, order.edit_version), {
@@ -119,6 +125,7 @@ export function useQueueCardActions(options: QueueCardActionsOptions) {
       onCancel: onCardCancel,
       onScrap: onCardScrap,
       onTogglePin,
+      onUncommit,
     }
   }
 

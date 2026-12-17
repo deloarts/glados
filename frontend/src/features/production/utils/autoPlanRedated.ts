@@ -141,8 +141,6 @@ export function redatedReasonText(reason: Reason | null | undefined): ReasonText
     }
     case 'pinned':
       return text('mdi-pin-outline', 'pinned')
-    case 'frozen':
-      return text('mdi-snowflake', 'frozen')
     case 'undated':
       return text('mdi-calendar-question', 'undated', {}, 'undatedDetail')
     default:

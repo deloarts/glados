@@ -4,10 +4,8 @@ identical inputs."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from dataclasses import replace
 from datetime import date
 from datetime import datetime
-from datetime import timedelta
 from datetime import tzinfo
 
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingPrefetch
@@ -24,7 +22,6 @@ from src.modules.fulfillment.domain.entities.production_order import ProductionO
 from src.modules.fulfillment.domain.services.scheduling import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_repository import (
     IMachineCalendarRepository,
 )
@@ -56,23 +53,6 @@ class ScheduleWalkInputs:
     orders_by_id: dict[int, ProductionOrder]
     # Everything the contexts were built from, the extra lots included.
     prefetch: SchedulingPrefetch
-
-
-def _freeze(
-    contexts: list[OrderSchedulingContext], now: datetime, until: datetime
-) -> list[OrderSchedulingContext]:
-    """The contexts with every queued order whose planned start lies between
-    now and `until` frozen, so the walk keeps its window."""
-    return [
-        replace(ctx, frozen=True)
-        if ctx.status == ProductionOrderStatus.QUEUED
-        and not ctx.pinned
-        and ctx.existing_planned_start is not None
-        and ctx.existing_planned_end is not None
-        and now <= as_utc(ctx.existing_planned_start) <= until
-        else ctx
-        for ctx in contexts
-    ]
 
 
 async def build_schedule_walk_inputs(
@@ -125,19 +105,6 @@ async def build_schedule_walk_inputs(
         machineless_orders, repos, pool_repo, response_time_days, settings, prefetch, zone
     )
     pool_members = _resolve_pool_members(pool_queues, pools, prefetch)
-    frozen_until = (
-        now + timedelta(hours=settings.frozen_window_hours)
-        if now is not None and settings.frozen_window_hours > 0
-        else None
-    )
-    if frozen_until is not None:
-        assert now is not None
-        machine_queues = {
-            mid: _freeze(queue, now, frozen_until) for mid, queue in machine_queues.items()
-        }
-        pool_queues = {pid: _freeze(queue, now, frozen_until) for pid, queue in pool_queues.items()}
-        manual_queue = _freeze(manual_queue, now, frozen_until)
-        unassigned = _freeze(unassigned, now, frozen_until)
 
     holidays = await holiday_dates(calendar_repo)
     machine_calendars = await _build_walk_calendars(

@@ -1,8 +1,9 @@
 """
-A recorded production plan: one version of the dates the active scheduler
-had for the orders inside the committed horizon, with one row per order and
-one per lot. The nightly baseline is one such version per day, the
-reference for how far the dates later moved.
+A recorded production plan: one version of the dates the scheduler had for
+a set of orders, with one row per order and one per lot. The nightly
+baseline is one such version per day, the reference for how far the dates
+later moved; a committed or amendment plan records what a planner committed
+(commitment_rules.py).
 
 The rows copy what identifies an order and a lot at recording time, so a
 plan still reads after the order or the lot is deleted; the references
@@ -31,7 +32,8 @@ class ProductionPlanEntry(Entity):
     machine_id: int | None
     machine_pool_id: int | None
     queue_sequence: int
-    planned_start: datetime
+    # None for an order a planner moved by hand before the next dating.
+    planned_start: datetime | None
     planned_end: datetime | None
     # The duration the order was dated with.
     duration_minutes: int

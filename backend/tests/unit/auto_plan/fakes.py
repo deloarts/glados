@@ -17,6 +17,7 @@ from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
+from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
 from src.modules.fulfillment.domain.services.scheduling import ExternalForecast
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
@@ -89,6 +90,10 @@ class FakeOrderRepo:
             order.planned_start = plan.planned_start
             order.planned_end = plan.planned_end
             order.planned_by_id = plan.planned_by_id
+
+    async def save_commitments(self, orders: list[ProductionOrder]) -> None:
+        for order in orders:
+            self.orders[order.id] = order
 
     async def lock_for_update(self, ids: list[int]) -> None:
         self.locked = sorted(ids)
@@ -380,3 +385,28 @@ class NoPromiseChanges:
 
     async def preview(self, outcome: WalkOutcome) -> PromisePreview:
         return PromisePreview(lots=[], projects=[])
+
+
+class MemoryPlanRepo:
+    """The plans recorded, in order, each given the next id."""
+
+    def __init__(self) -> None:
+        self.plans: list[ProductionPlan] = []
+
+    async def add(self, plan: ProductionPlan) -> ProductionPlan:
+        plan.id = len(self.plans) + 1
+        self.plans.append(plan)
+        return plan
+
+
+class MemoryPromiseRepo:
+    """The promise commits asked for, as (plan_id, lot_ids, overwrite)."""
+
+    def __init__(self) -> None:
+        self.commits: list[tuple[int, list[int] | None, bool]] = []
+
+    async def mark_lot_promises_committed(
+        self, plan_id: int, lot_ids: list[int] | None, *, overwrite: bool
+    ) -> int:
+        self.commits.append((plan_id, lot_ids, overwrite))
+        return len(lot_ids or [])

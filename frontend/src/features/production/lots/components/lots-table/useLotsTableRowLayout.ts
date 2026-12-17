@@ -31,13 +31,9 @@ export function useLotsTableRowLayout(isTableStripedEnabled: Ref<boolean>, showM
     LOT_PRIORITIES.map((p) => ({ label: t(`production.lots.priority.${p}`), value: p })),
   )
 
-  const visibleLots = computed(() =>
-    lotsStore.items.filter((lot) => {
-      if (filtersStore.hideCompleted && lot.status === 'completed') return false
-      if (filtersStore.hideCanceled && lot.status === 'canceled') return false
-      return true
-    }),
-  )
+  // Hide Completed and Hide Canceled filter on the server, so the page holds
+  // only the lots to show.
+  const visibleLots = computed(() => lotsStore.items)
 
   const groupedLots = computed(() => {
     if (filtersStore.groupBy === 'status') {

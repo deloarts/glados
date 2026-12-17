@@ -53,10 +53,18 @@ function makeResponse(overrides: Partial<AutoPlanResponse> = {}): AutoPlanRespon
     proposals: [],
     skipped_pinned_or_in_progress: 0,
     skipped_todays_planned: 0,
+    skipped_committed: 0,
     skipped: [],
     redated: [],
     kept_day: 0,
-    draft: { id: 'draft-1', expires_at: '2026-12-14T17:00:00Z', lots: [], projects: [] },
+    draft: {
+      id: 'draft-1',
+      expires_at: '2026-12-14T17:00:00Z',
+      lots: [],
+      projects: [],
+      shifted_commitments: [],
+      broken_commitments: [],
+    },
     ...overrides,
   }
 }

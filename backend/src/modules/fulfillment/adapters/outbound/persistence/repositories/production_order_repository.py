@@ -229,6 +229,8 @@ def order_orm_to_entity(orm: ProductionOrderOrmModel) -> ProductionOrder:
         started_operator_id=orm.started_operator_id,
         first_started_operator_id=orm.first_started_operator_id,
         planned_end_at_start=orm.planned_end_at_start,
+        committed_plan_id=orm.committed_plan_id,
+        committed_day=orm.committed_day,
         canceled_at=orm.canceled_at,
         edit_version=orm.edit_version,
         version=orm.version,
@@ -326,6 +328,8 @@ def _order_entity_to_dict(o: ProductionOrder) -> dict[str, Any]:
         "started_operator_id": o.started_operator_id,
         "first_started_operator_id": o.first_started_operator_id,
         "planned_end_at_start": o.planned_end_at_start,
+        "committed_plan_id": o.committed_plan_id,
+        "committed_day": o.committed_day,
         "canceled_at": o.canceled_at,
         "edit_version": o.edit_version,
     }
@@ -812,6 +816,38 @@ class SqlAlchemyProductionOrderRepository:
                 )
                 for order in orders
                 if order.id in rows_by_id
+            ),
+        )
+
+    async def save_commitments(self, orders: list[ProductionOrder]) -> None:
+        if not orders:
+            return
+        rows = (
+            await self._db.scalars(
+                lock_statement(
+                    ProductionOrderOrmModel,
+                    ProductionOrderOrmModel.id,
+                    [o.id for o in orders],
+                ).options(selectinload(ProductionOrderOrmModel.lot_position))
+            )
+        ).all()
+        rows_by_id = {row.id: row for row in rows}
+        await flush_grouped_attribute_writes(
+            self._db,
+            (
+                (
+                    rows_by_id[order.id],
+                    {
+                        "committed_plan_id": order.committed_plan_id,
+                        "committed_day": order.committed_day,
+                    },
+                )
+                for order in orders
+                if order.id in rows_by_id
+                and (
+                    order.committed_plan_id is None
+                    or rows_by_id[order.id].status not in TERMINAL_PRODUCTION_ORDER_STATUSES
+                )
             ),
         )
 

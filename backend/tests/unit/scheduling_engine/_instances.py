@@ -3,13 +3,12 @@ Generated scheduling instances for the engine's property tests: a few
 machines with working weeks, lots whose positions run in sequence, each in
 house with one or two orders on a machine, on a pool or as manual work, or
 external work with a typed, an actual or no date at all. Orders are queued,
-running (some resumed after a pause), paused, pinned or frozen, and may wait
+running (some resumed after a pause), paused, pinned or committed, and may wait
 for raw material or for parts from the step before. Each instance is an
 EngineSnapshot, the input the engine reads.
 """
 
 from dataclasses import dataclass
-from dataclasses import replace
 from datetime import UTC
 from datetime import date
 from datetime import datetime
@@ -114,8 +113,8 @@ def _context(
         status={"running": "in_progress", "resumed": "in_progress", "paused": "paused"}.get(
             kind, "queued"
         ),
-        pinned=kept and draw(st.booleans()),
-        frozen=False,
+        pinned=kept,
+        committed=draw(st.booleans()),
         estimated_duration_minutes=duration,
         not_before=draw(st.none() | _DAYS),
         actual_start=actual_start,
@@ -159,7 +158,7 @@ def instances(
     max_lots: int = 4,
 ) -> EngineSnapshot:
     """One snapshot. `pools` adds a pool over the first two machines;
-    `pinned` lets queued orders keep a window, pinned or frozen."""
+    `pinned` lets queued orders keep a pinned window."""
     machines = draw(st.integers(1, 3))
     response_time_days = draw(st.sampled_from([0, 0, 1, 2]))
     handoff_minutes = draw(st.sampled_from([0, 0, 30]))
@@ -201,8 +200,6 @@ def instances(
                     response_time_days=response_time_days,
                     handoff_minutes=handoff_minutes,
                 )
-                if ctx.existing_planned_start is not None and not ctx.pinned:
-                    ctx = _frozen(ctx)
                 placed.append((place, draw(st.integers(1, machines)), ctx))
                 next_order += 1
 
@@ -232,11 +229,6 @@ def instances(
         unassigned=[],
         now=NOW,
     )
-
-
-def _frozen(ctx: OrderSchedulingContext) -> OrderSchedulingContext:
-    """A queued order inside the frozen window keeps its window unpinned."""
-    return replace(ctx, frozen=ctx.status == "queued")
 
 
 def placements(result: ScheduleWalkResult) -> dict[int, tuple[object, ...]]:

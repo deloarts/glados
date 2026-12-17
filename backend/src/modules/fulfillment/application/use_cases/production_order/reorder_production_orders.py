@@ -9,7 +9,8 @@ touched orders therefore get a permutation of the values they already
 held, which cannot collide with an anchor. The rewrite first shifts them
 to negative values, because the unique indexes are not deferrable. A moved
 order loses its planned window, so the walk places it at its new place even
-where a frozen window would otherwise keep it.
+where its old window would otherwise show until then. A committed order
+that moved is amended and keeps its committed day.
 
 The queue's lock comes first, then the moved orders' rows through the
 request's lock plan, the order every writer of a queue follows
@@ -23,6 +24,7 @@ from src.modules.fulfillment.application.dto.production_order_dto import (
 from src.modules.fulfillment.application.mappers.production_order_mapper import (
     ProductionOrderMapper,
 )
+from src.modules.fulfillment.application.services.commitments import Commitments
 from src.modules.fulfillment.application.services.lifecycle_loader import AggregateIds
 from src.modules.fulfillment.application.services.lifecycle_lock_plan import LockPlan
 from src.modules.fulfillment.application.services.planned_window import drop_planned_window
@@ -50,6 +52,7 @@ from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
+from src.shared_kernel.domain.services.clock import now_utc
 
 
 class ReorderProductionOrders:
@@ -61,8 +64,10 @@ class ReorderProductionOrders:
         event_bus: IEventBus,
         uow: IUnitOfWork,
         lock_plan: LockPlan,
+        commitments: Commitments | None = None,
     ) -> None:
         self._lock_plan = lock_plan
+        self._commitments = commitments
         self._orders = order_repo
         self._recompute = recompute_schedule
         self._bus = event_bus
@@ -154,11 +159,20 @@ class ReorderProductionOrders:
         await self._orders.shift_queue_sequence(ordered_ids)
 
         saved_orders = []
+        moved = []
         for sequence, order_id in zip(final_values, ordered_ids, strict=True):
             order = existing[order_id]
+            changed_place = order.queue_sequence != sequence
             order.queue_sequence = sequence
             drop_planned_window(order)
-            saved_orders.append(await self._orders.save(order))
+            saved = await self._orders.save(order)
+            saved_orders.append(saved)
+            if changed_place:
+                moved.append(saved)
+        if self._commitments is not None:
+            # A committed order that moved keeps its committed day in its
+            # new place.
+            await self._commitments.amend(moved, now_utc())
 
         await self._uow.commit()
 

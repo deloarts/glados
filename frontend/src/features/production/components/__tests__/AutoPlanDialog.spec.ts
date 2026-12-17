@@ -63,6 +63,8 @@ function makeDraft(overrides: Partial<AutoPlanDraftResponse> = {}): AutoPlanDraf
       },
     ],
     projects: [],
+    shifted_commitments: [],
+    broken_commitments: [],
     ...overrides,
   }
 }
@@ -71,6 +73,7 @@ const emptyStreamResponse: AutoPlanResponse = {
   proposals: [],
   skipped_pinned_or_in_progress: 0,
   skipped_todays_planned: 0,
+  skipped_committed: 0,
   skipped: [],
   redated: [],
   kept_day: 0,
@@ -183,6 +186,7 @@ function makeResponse(overrides: Partial<AutoPlanResponse> = {}): AutoPlanRespon
     proposals: [],
     skipped_pinned_or_in_progress: 0,
     skipped_todays_planned: 0,
+    skipped_committed: 0,
     skipped: [],
     redated: [],
     kept_day: 0,
@@ -303,6 +307,18 @@ describe('AutoPlanDialog', () => {
     expect(vm.planningLevel).toBe('pools')
   })
 
+  it('warns about committed pool orders only at the machines level', async () => {
+    const w = await mountDialog()
+    const hint = () => document.querySelector('[data-testid="autoplan-machines-level-hint"]')
+    expect(hint()).toBeNull()
+
+    const vm = w.vm as unknown as { planningLevel: string }
+    vm.planningLevel = 'machines'
+    await flushPromises()
+
+    expect(hint()?.textContent).toContain('Committed orders that stay in their pool')
+  })
+
   it('submits planning_level in the request payload and never assign_pool_machines, for both selections', async () => {
     const w = await mountDialog()
 
@@ -366,6 +382,7 @@ describe('AutoPlanDialog', () => {
       ],
       skipped_pinned_or_in_progress: 0,
       skipped_todays_planned: 0,
+    skipped_committed: 0,
       skipped: [],
       redated: [],
       kept_day: 0,
@@ -548,7 +565,7 @@ describe('AutoPlanDialog', () => {
     it('opening while another user has a run active shows the observer view with that user\'s name and no feed', async () => {
       const pinia = createPinia()
       setActivePinia(pinia)
-      useCurrentUserStore().user = { id: 1 } as unknown as UserResponse
+      useCurrentUserStore().user = { id: 1, permissions: [] } as unknown as UserResponse
       const runStore = useAutoPlanRunStore()
       runStore.activeRun = makeRun({ user_name: 'Other User' })
 
@@ -563,7 +580,7 @@ describe('AutoPlanDialog', () => {
     it('marks the observer view stage text as a polite live region', async () => {
       const pinia = createPinia()
       setActivePinia(pinia)
-      useCurrentUserStore().user = { id: 1 } as unknown as UserResponse
+      useCurrentUserStore().user = { id: 1, permissions: [] } as unknown as UserResponse
       const runStore = useAutoPlanRunStore()
       runStore.activeRun = makeRun({ user_name: 'Other User' })
 
@@ -577,7 +594,7 @@ describe('AutoPlanDialog', () => {
     it('the run ending while observing switches to the confirm step with an info Message naming who finished it', async () => {
       const pinia = createPinia()
       setActivePinia(pinia)
-      useCurrentUserStore().user = { id: 1 } as unknown as UserResponse
+      useCurrentUserStore().user = { id: 1, permissions: [] } as unknown as UserResponse
       const runStore = useAutoPlanRunStore()
       runStore.activeRun = makeRun({ user_name: 'Jane Finisher' })
 
@@ -596,7 +613,7 @@ describe('AutoPlanDialog', () => {
     it('disables the Run button once another run becomes active while the dialog sits on the confirm step', async () => {
       const pinia = createPinia()
       setActivePinia(pinia)
-      useCurrentUserStore().user = { id: 1 } as unknown as UserResponse
+      useCurrentUserStore().user = { id: 1, permissions: [] } as unknown as UserResponse
       const runStore = useAutoPlanRunStore()
 
       const w = await mountDialog(pinia)
@@ -618,7 +635,7 @@ describe('AutoPlanDialog', () => {
     it('AutoPlanRunTakenError (409) switches from running straight to the observer view, with no error Message', async () => {
       const pinia = createPinia()
       setActivePinia(pinia)
-      useCurrentUserStore().user = { id: 1 } as unknown as UserResponse
+      useCurrentUserStore().user = { id: 1, permissions: [] } as unknown as UserResponse
 
       const w = await mountDialog(pinia)
       const vm = w.vm as unknown as { onConfirm: () => Promise<void> }
@@ -638,7 +655,7 @@ describe('AutoPlanDialog', () => {
     it('starts the 3s observer poll on entering the observing step and stops it on close', async () => {
       const pinia = createPinia()
       setActivePinia(pinia)
-      useCurrentUserStore().user = { id: 1 } as unknown as UserResponse
+      useCurrentUserStore().user = { id: 1, permissions: [] } as unknown as UserResponse
       const runStore = useAutoPlanRunStore()
       runStore.activeRun = makeRun()
 

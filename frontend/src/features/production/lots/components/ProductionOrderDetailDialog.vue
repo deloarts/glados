@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { formatISODateTime, formatPlanned } from '@/core/utils/dates'
+import { formatISODate, formatISODateTime, formatPlanned } from '@/core/utils/dates'
 import {
   conflictLabelKey,
   conflictSeverity,
@@ -184,6 +184,14 @@ watch(
             {{ order.queue_sequence }}
             <template v-if="order.pinned">
               · {{ t('production.lots.detail.record.execution.pinned') }}
+            </template>
+            <template v-if="order.committed && order.committed_day">
+              ·
+              {{
+                t('production.lots.detail.record.execution.committed', {
+                  date: formatISODate(order.committed_day),
+                })
+              }}
             </template>
           </span>
         </div>

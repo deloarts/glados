@@ -146,7 +146,7 @@ async def test_holiday_and_settings_writes_request_a_walk(planner, counter) -> N
     await _requests_one_walk(counter, await planner.delete(f"{HOLIDAYS}/{created.json()['id']}"))
 
     production = (await planner.get(f"{SETTINGS}/production")).json()
-    production["frozen_window_hours"] = 12
+    production["internal_handoff_minutes"] = 15
     await _requests_one_walk(counter, await planner.put(f"{SETTINGS}/production", json=production))
 
 

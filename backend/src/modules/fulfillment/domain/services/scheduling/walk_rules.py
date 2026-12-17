@@ -147,7 +147,7 @@ class QueuePlacement:
     """One order placed on its queue: the window, the cursor for the next
     order, and why the placement is flagged. `no_working_time` says the
     calendar holds no working time for the order; `overlap` says a pinned
-    or frozen window starts before the previous order ends, and
+    window starts before the previous order ends, and
     `before_predecessor` that it starts before its predecessor is ready."""
 
     planned_start: datetime | None
@@ -170,8 +170,8 @@ def place_on_queue(
 
     PAUSED orders consume no capacity. A running order anchors at its
     latest start or resume, which may lie in the past, and ends no earlier
-    than its progress forecasts (running_window), and a pinned or
-    frozen order keeps its window, and so does a running order its anchor;
+    than its progress forecasts (running_window), and a pinned order keeps
+    its window, and so does a running order its anchor;
     neither moves the cursor backwards, and one that starts before the
     cursor is flagged as an overlap. An order whose predecessor chain is unknown (with nothing
     waiting at its step), or a sequence-1 order with neither raw material
@@ -206,7 +206,7 @@ def place_on_queue(
         )
 
     if (
-        (ctx.pinned or ctx.frozen)
+        ctx.pinned
         and ctx.existing_planned_start is not None
         and ctx.existing_planned_end is not None
     ):
@@ -214,7 +214,7 @@ def place_on_queue(
         pinned_end = as_utc(ctx.existing_planned_end)
         ready = predecessor_ready_floor(ctx)
         early = ready is not None and pinned_start < ready
-        kept = PlacementReason(kind="pinned" if ctx.pinned else "frozen", moment=pinned_start)
+        kept = PlacementReason(kind="pinned", moment=pinned_start)
         if cursor is None:
             return QueuePlacement(
                 pinned_start, pinned_end, pinned_end, before_predecessor=early, reason=kept

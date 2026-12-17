@@ -28,6 +28,8 @@ const writeBlocked = computed(() => (canWrite ? undefined : t('adminSettings.pla
 
 interface Form {
   commit_horizon_working_days: number
+  commit_stale_working_days: number
+  dispatch_tolerance: number
   plan_retention_days: number
   buffer_margin_working_days: number
   promise_hysteresis_minutes: number
@@ -48,6 +50,8 @@ type LearningMode = 'off' | 'show_only'
 
 const form = reactive<Form>({
   commit_horizon_working_days: 5,
+  commit_stale_working_days: 2,
+  dispatch_tolerance: 3,
   plan_retention_days: 400,
   buffer_margin_working_days: 2,
   promise_hysteresis_minutes: 120,
@@ -88,6 +92,8 @@ watch(
   (p) => {
     if (!p) return
     form.commit_horizon_working_days = p.commit_horizon_working_days
+    form.commit_stale_working_days = p.commit_stale_working_days
+    form.dispatch_tolerance = p.dispatch_tolerance
     form.plan_retention_days = p.plan_retention_days
     form.buffer_margin_working_days = p.buffer_margin_working_days
     form.promise_hysteresis_minutes = p.promise_hysteresis_minutes
@@ -142,6 +148,34 @@ defineExpose({ form })
         <InputNumber
           v-model="form.commit_horizon_working_days"
           :input-id="`${uid}-commit-horizon`"
+          :disabled="!canWrite"
+          :min="1"
+          :max="20"
+          :use-grouping="false"
+        />
+      </div>
+      <div v-tooltip.top="writeBlocked" class="field-row">
+        <label :for="`${uid}-commit-stale`">
+          {{ t('adminSettings.planning.commitStaleWorkingDays') }}
+          <small class="hint">{{ t('adminSettings.planning.commitStaleHint') }}</small>
+        </label>
+        <InputNumber
+          v-model="form.commit_stale_working_days"
+          :input-id="`${uid}-commit-stale`"
+          :disabled="!canWrite"
+          :min="1"
+          :max="20"
+          :use-grouping="false"
+        />
+      </div>
+      <div v-tooltip.top="writeBlocked" class="field-row">
+        <label :for="`${uid}-dispatch-tolerance`">
+          {{ t('adminSettings.planning.dispatchTolerance') }}
+          <small class="hint">{{ t('adminSettings.planning.dispatchToleranceHint') }}</small>
+        </label>
+        <InputNumber
+          v-model="form.dispatch_tolerance"
+          :input-id="`${uid}-dispatch-tolerance`"
           :disabled="!canWrite"
           :min="1"
           :max="20"

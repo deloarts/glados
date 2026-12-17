@@ -57,11 +57,11 @@ class ScheduleConflictReason(StrValueEnum):
     # such as a week of zero hours or a downtime that never ends. Only that
     # machine's queue stays undated; a machine may be out of service.
     NO_WORKING_TIME = "no_working_time"
-    # A pinned or frozen window starts before the previous order on its
+    # A pinned window starts before the previous order on its
     # queue ends. The window is kept, as a pin asks, and the next order
     # starts after both.
     WINDOW_OVERLAP = "window_overlap"
-    # A pinned or frozen window starts before the previous step of its lot is
+    # A pinned window starts before the previous step of its lot is
     # ready, so its pieces cannot be there yet. The window is kept, as a pin
     # asks; the next step still waits for this one's end.
     WINDOW_BEFORE_PREDECESSOR = "window_before_predecessor"
@@ -70,7 +70,7 @@ class ScheduleConflictReason(StrValueEnum):
     # until someone reorders the queue, since every date would run away.
     CHAIN_CYCLE = "chain_cycle"
     # Only the constructive engine sets the next two, when it dates with
-    # people. A pinned or frozen window keeps its place although its crew has
+    # people. A pinned window keeps its place although its crew has
     # fewer minutes left that day than its steps draw.
     CREW_OVERLOAD = "crew_overload"
     # A phase found no minute of its qualified people within the search

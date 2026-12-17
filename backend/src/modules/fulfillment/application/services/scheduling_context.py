@@ -1095,6 +1095,7 @@ async def build_order_context(
         queue_sequence=order.queue_sequence,
         status=order.status,
         pinned=order.pinned,
+        committed=order.committed_plan_id is not None,
         estimated_duration_minutes=order.estimated_duration_minutes,
         not_before=order.not_before,
         actual_start=order.actual_start,

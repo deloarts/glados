@@ -7,7 +7,9 @@ inserts one.
 from typing import Any
 
 from sqlalchemy import delete
+from sqlalchemy import func
 from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
@@ -169,6 +171,31 @@ class SqlAlchemyPromiseStatusRepository:
             for key, value in values.items():
                 setattr(orm, key, value)
         await self._db.flush()
+
+    async def mark_lot_promises_committed(
+        self, plan_id: int, lot_ids: list[int] | None, *, overwrite: bool
+    ) -> int:
+        if lot_ids is not None and not lot_ids:
+            return 0
+        row = LotPromiseStatusOrmModel
+        conditions = [row.frozen_at.is_(None), row.forecast_finish.is_not(None)]
+        if lot_ids is not None:
+            conditions.append(row.lot_id.in_(lot_ids))
+        if not overwrite:
+            conditions.append(row.committed_finish.is_(None))
+        result = await self._db.execute(
+            update(row)
+            .where(*conditions)
+            .values(
+                committed_finish=row.forecast_finish,
+                first_committed_finish=func.coalesce(
+                    row.first_committed_finish, row.forecast_finish
+                ),
+                committed_plan_id=plan_id,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
 
     async def save_project_statuses(self, statuses: list[ProjectPromiseStatus]) -> None:
         if not statuses:

@@ -27,6 +27,8 @@ export function makeProductionOrderResponse(
     status: 'queued',
     priority: 'normal',
     pinned: false,
+    committed: false,
+    committed_day: null,
     queue_sequence: 1,
     quantity: 10,
     quantity_completed: 0,

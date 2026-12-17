@@ -254,11 +254,11 @@ const productionOrderDetailAssessment = computed(() =>
         >
 
         <span class="field-label">{{
-          t('production.lots.detail.record.execution.uncommitted')
+          t('production.lots.detail.record.execution.unorderedQty')
         }}</span>
         <span
           class="position-progress"
-          v-tooltip.top="t('production.lots.detail.record.execution.uncommittedTooltip')"
+          v-tooltip.top="t('production.lots.detail.record.execution.unorderedQtyTooltip')"
           >{{ formatDecimal(position.quantity_remaining) }}</span
         >
       </div>

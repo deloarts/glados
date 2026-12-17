@@ -15,7 +15,12 @@ from or into a queue that changed while planning is dropped and reported as
 changed, in the result and in a progress event after the one that streamed
 it as placed. The engine dates the rest without a write, and the draft is
 kept for its review (auto_plan_review). Confirming it writes the plan all or
-nothing through queue_plan_writer.
+nothing through queue_plan_writer, dates the schedule and commits every
+placed order that now starts inside the committed horizon
+(commitment_rules.py).
+
+A committed order is an anchor like a pinned one unless the run re-plans
+the committed horizon, so new orders go behind it on its machine.
 """
 
 from collections.abc import Callable
@@ -39,6 +44,8 @@ from src.modules.fulfillment.application.dto.production_schedule_dto import Auto
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgressOrder
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanSkippedOrder
+from src.modules.fulfillment.application.services.commitments import Commitments
+from src.modules.fulfillment.application.services.commitments import commit_horizon
 from src.modules.fulfillment.application.services.planned_window import drop_planned_window
 from src.modules.fulfillment.application.services.promise_service import IPromisePreview
 from src.modules.fulfillment.application.services.queue_plan_writer import PlannedPlacement
@@ -84,6 +91,8 @@ from src.modules.fulfillment.domain.entities.production_order import ProductionO
 from src.modules.fulfillment.domain.errors import AutoPlanDraftNotFoundError
 from src.modules.fulfillment.domain.errors import AutoPlanDraftStaleError
 from src.modules.fulfillment.domain.errors import AutoPlanDraftUndatedError
+from src.modules.fulfillment.domain.services.commitment_rules import day_of
+from src.modules.fulfillment.domain.services.commitment_rules import is_open
 from src.modules.fulfillment.domain.services.production_order_rules import ProductionOrderRules
 from src.modules.fulfillment.domain.services.production_order_rules import (
     position_requires_qa_machine,
@@ -107,6 +116,7 @@ from src.modules.fulfillment.domain.services.scheduling import step_waits
 from src.modules.fulfillment.domain.services.scheduling import wait_days
 from src.modules.fulfillment.domain.value_objects.auto_plan_skip_reason import AutoPlanSkipReason
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
+from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.fulfillment.ports.outbound.auto_plan_draft_port import IAutoPlanDraftStore
@@ -129,6 +139,7 @@ from src.modules.platform.application.services.tenant_timezone import tenant_zon
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
+from src.shared_kernel.domain.services.clock import as_utc
 from src.shared_kernel.domain.services.clock import now_utc
 
 _URGENCY_RANK = {u.value: i for i, u in enumerate(UrgencyClass)}
@@ -166,6 +177,7 @@ class _AutoPlanState:
     candidate_orders: list[ProductionOrder] = field(default_factory=list)
     skipped: int = 0
     skipped_todays_planned: int = 0
+    skipped_committed: int = 0
     # Candidates the loop declined to place, unlike `skipped`, which counts
     # anchors.
     skipped_orders: list[AutoPlanSkippedOrder] = field(default_factory=list)
@@ -351,7 +363,7 @@ def _assign_pool(
     order.queue_sequence = new_sequence
     if order.pinned:
         order.pinned = False
-    # The walk would keep a window inside the frozen window where it was.
+    # The old window is stale until the next walk dates the new place.
     drop_planned_window(order)
 
 
@@ -393,7 +405,7 @@ def _assign_machine(
     order.queue_sequence = new_sequence
     if order.pinned:
         order.pinned = False
-    # The walk would keep a window inside the frozen window where it was.
+    # The old window is stale until the next walk dates the new place.
     drop_planned_window(order)
 
 
@@ -412,11 +424,13 @@ class AutoPlan:
         draft_store: IAutoPlanDraftStore,
         promise_preview: IPromisePreview,
         retryable: Callable[[BaseException], bool] = never_retry,
+        commitments: Commitments | None = None,
     ) -> None:
         """`retryable` tells a database error that lost a race, after which
         a confirm writes once more. A run ends in a draft kept in
         `draft_store`, and `promise_preview` shows the promises it would
-        change."""
+        change. Without `commitments` a confirm writes the queues and
+        commits nothing."""
         self._repos = repos
         self._machines = machine_repo
         self._calendars = calendar_repo
@@ -428,6 +442,7 @@ class AutoPlan:
         self._retryable = retryable
         self._drafts = draft_store
         self._promise_preview = promise_preview
+        self._commitments = commitments
 
     def _lot_position_due_dates(
         self,
@@ -599,6 +614,7 @@ class AutoPlan:
         candidate_orders: list[ProductionOrder] = []
         skipped = 0
         skipped_todays_planned = 0
+        skipped_committed = 0
         # Anchor counts and highest anchor sequence per pool; candidates are
         # excluded because they are re-placed.
         pool_queue_lengths: dict[int, int] = {}
@@ -621,10 +637,18 @@ class AutoPlan:
                 skipped += 1
             elif in_scope and order.status == ProductionOrderStatus.QUEUED and todays_planned:
                 skipped_todays_planned += 1
+            elif (
+                in_scope
+                and order.status == ProductionOrderStatus.QUEUED
+                and order.committed_plan_id is not None
+                and not cmd.replan_committed
+            ):
+                skipped_committed += 1
             self._record_anchor(state, order, pool_queue_lengths, pool_anchor_max_sequence)
         state.candidate_orders = candidate_orders
         state.skipped = skipped
         state.skipped_todays_planned = skipped_todays_planned
+        state.skipped_committed = skipped_committed
         state.pool_queue_lengths = pool_queue_lengths
         state.pool_next_sequence = {
             pid: pool_anchor_max_sequence.get(pid, 0) + 1 for pid in state.candidate_pool_ids
@@ -634,12 +658,13 @@ class AutoPlan:
         self, cmd: AutoPlanCommand, order: ProductionOrder, in_scope: bool, todays_planned: bool
     ) -> bool:
         """True for a QUEUED in-scope order that is not pinned (unless
-        overwrite_pinned), not excluded as today's, and at the pools level
-        not machine-resolved."""
+        overwrite_pinned), not committed (unless replan_committed), not
+        excluded as today's, and at the pools level not machine-resolved."""
         return (
             in_scope
             and order.status == ProductionOrderStatus.QUEUED
             and (not order.pinned or cmd.overwrite_pinned)
+            and (order.committed_plan_id is None or cmd.replan_committed)
             and not todays_planned
             and not (cmd.planning_level == "pools" and order.machine_id is not None)
         )
@@ -1037,16 +1062,46 @@ class AutoPlan:
         }
         state.skipped_orders.extend(settlement.changed)
 
-    async def _recompute_after_confirm(self, response_time_days: int) -> None:
-        """Dates the schedule once the draft is written. The draft is
-        committed by then, so a failure is logged and rolled back rather
-        than answered as an error; the schedule stays marked stale and the
-        next recompute dates it."""
+    async def _recompute_after_confirm(self, response_time_days: int) -> bool:
+        """Dates the schedule once the draft is written and says whether it
+        did. The draft is committed by then, so a failure is logged and
+        rolled back rather than answered as an error; the schedule stays
+        marked stale and the next recompute dates it."""
         try:
             await self._recompute.execute_all(response_time_days=response_time_days)
         except Exception:
             log.exception("Schedule recompute failed after a confirmed Auto-Plan draft.")
             await self._uow.rollback()
+            return False
+        return True
+
+    async def _commit_placed(self, order_ids: frozenset[int]) -> None:
+        """Commits the written placements that start inside the committed
+        horizon for their new day, and uncommits a re-planned committed
+        order the run moved beyond it; the promises of their lots are
+        committed anew, since the review listed them. The orders are read
+        again, since a concurrent walk that covered the confirm's request
+        dated them on another session."""
+        assert self._commitments is not None
+        horizon = await commit_horizon(self._settings, self._calendars, now_utc())
+        placed = await self._repos.orders.get_by_ids(sorted(order_ids), refresh=True)
+        orders = [o for o in placed if is_open(o)]
+        inside = [
+            o
+            for o in orders
+            if o.planned_start is not None and as_utc(o.planned_start) < horizon.end
+        ]
+        days = {o.id: day_of(o.planned_start, horizon.zone) for o in inside if o.planned_start}
+        plan_id = await self._commitments.record(PlanKind.COMMITTED, inside, days, horizon.now)
+        inside_ids = {o.id for o in inside}
+        dropped = [o for o in orders if o.id not in inside_ids and o.committed_plan_id is not None]
+        await self._commitments.uncommit(dropped)
+        if plan_id is not None:
+            await self._commitments.commit_promises(
+                plan_id, sorted({o.lot_id for o in [*inside, *dropped]}), overwrite=True
+            )
+        await self._uow.commit()
+        log.info(f"Committed {len(inside)} order(s) of a confirmed Auto-Plan draft.")
 
     async def execute(
         self,
@@ -1058,6 +1113,8 @@ class AutoPlan:
         once a planner confirms it. `progress` is an optional live-progress
         callback (see _emit)."""
         ProductionOrderRules.assert_can_assign(actor)
+        if cmd.replan_committed:
+            ProductionOrderRules.assert_can_confirm_plan(actor)
         state = await self._load_machine_context(cmd)
         state.progress = progress
         # One clock read for the run, so the calendars, the contexts and the
@@ -1120,6 +1177,7 @@ class AutoPlan:
             proposals=review.proposals,
             skipped_pinned_or_in_progress=state.skipped,
             skipped_todays_planned=state.skipped_todays_planned,
+            skipped_committed=state.skipped_committed,
             skipped=state.skipped_orders,
             redated=review.redated,
             kept_day=review.kept_day,
@@ -1128,6 +1186,8 @@ class AutoPlan:
                 expires_at=now_utc() + timedelta(seconds=DRAFT_TTL_SECONDS),
                 lots=review.lots,
                 projects=review.projects,
+                shifted_commitments=review.shifted_commitments,
+                broken_commitments=review.broken_commitments,
             ),
         )
 
@@ -1146,13 +1206,17 @@ class AutoPlan:
                 "Run Auto-Plan again."
             )
         log.info(f"Confirmed an Auto-Plan draft: {len(settlement.kept)} placement(s) written.")
-        await self._recompute_after_confirm(draft.response_time_days)
+        dated = await self._recompute_after_confirm(draft.response_time_days)
+        if dated and self._commitments is not None and settlement.kept:
+            await self._commit_placed(settlement.kept)
         return AutoPlanConfirmResult(written=len(settlement.kept))
 
     async def discard(self, actor: User, draft_id: str) -> None:
-        """Drops the user's draft; a draft that is gone already is fine."""
+        """Drops the user's draft, and one stored in an older shape; a
+        draft that is gone already is fine."""
         payload = await self._drafts.load(actor.id)
-        if payload is not None and AutoPlanDraftRecord.from_json(payload).id == draft_id:
+        draft = AutoPlanDraftRecord.from_json(payload) if payload is not None else None
+        if payload is not None and (draft is None or draft.id == draft_id):
             await self._drafts.delete(actor.id)
 
     async def _own_draft(self, actor: User, draft_id: str) -> AutoPlanDraftRecord:

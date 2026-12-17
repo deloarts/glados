@@ -3,6 +3,7 @@ Read scenarios for production lots, production orders and the machines
 they run on. See the package docstring for how the scenarios work.
 """
 
+from dataclasses import replace
 from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
@@ -195,43 +196,44 @@ async def _interruptions(g: Graph, r: Any) -> None:
 @SCENARIOS.register(SqlAlchemyProductionPlanRepository)
 async def _plans(g: Graph, r: Any) -> None:
     order = await g.production_order()
-    await r.add(
-        ProductionPlan(
-            id=0,
-            kind=PlanKind.BASELINE,
-            engine="forward_walk",
-            engine_version="1",
-            plan_day=TODAY,
-            created=NOW,
-            status=PlanStatus.RECORDED,
-            entries=[
-                ProductionPlanEntry(
-                    id=0,
-                    production_order_id=order.id,
-                    lot_position_id=order.lot_position_id,
-                    lot_id=order.lot_id,
-                    position_sequence=1,
-                    production_order_number=order.production_order_number,
-                    machine_id=order.machine_id,
-                    machine_pool_id=order.machine_pool_id,
-                    queue_sequence=order.queue_sequence,
-                    planned_start=NOW,
-                    planned_end=NOW,
-                    duration_minutes=30,
-                )
-            ],
-            lots=[
-                ProductionPlanLot(
-                    id=0,
-                    lot_id=order.lot_id,
-                    lot_number=order.lot_number,
-                    target_date=TODAY,
-                    planned_finish=NOW,
-                )
-            ],
-        )
+    plan = ProductionPlan(
+        id=0,
+        kind=PlanKind.BASELINE,
+        engine="forward_walk",
+        engine_version="1",
+        plan_day=TODAY,
+        created=NOW,
+        status=PlanStatus.RECORDED,
+        entries=[
+            ProductionPlanEntry(
+                id=0,
+                production_order_id=order.id,
+                lot_position_id=order.lot_position_id,
+                lot_id=order.lot_id,
+                position_sequence=1,
+                production_order_number=order.production_order_number,
+                machine_id=order.machine_id,
+                machine_pool_id=order.machine_pool_id,
+                queue_sequence=order.queue_sequence,
+                planned_start=NOW,
+                planned_end=NOW,
+                duration_minutes=30,
+            )
+        ],
+        lots=[
+            ProductionPlanLot(
+                id=0,
+                lot_id=order.lot_id,
+                lot_number=order.lot_number,
+                target_date=TODAY,
+                planned_finish=NOW,
+            )
+        ],
     )
+    await r.add(plan)
+    await r.add(replace(plan, kind=PlanKind.COMMITTED))
     await g.db.commit()
+    await r.last_commits()
     await r.get_by_day(PlanKind.BASELINE, TODAY)
     await r.exists_for(PlanKind.BASELINE, TODAY)
     await r.get_latest(PlanKind.BASELINE)

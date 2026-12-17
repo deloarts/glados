@@ -27,9 +27,8 @@ The target queue is locked first, then the order row through the request's
 lock plan, and the guards run again on the order read under both locks; an
 order that moved in between, so that its target queue is not the one
 locked, is refused with ConcurrentModificationError
-(queue_scope_locks.py). The moved order loses its planned window, so the
-walk places it on its new queue even where a frozen window would otherwise
-keep it.
+(queue_scope_locks.py). The moved order loses its planned window until the
+walk places it on its new queue.
 """
 
 from src.modules.catalogue.domain.errors import ProductionMachineNotFoundError
@@ -40,6 +39,7 @@ from src.modules.fulfillment.application.dto.production_order_dto import (
 from src.modules.fulfillment.application.mappers.production_order_mapper import (
     ProductionOrderMapper,
 )
+from src.modules.fulfillment.application.services.commitments import Commitments
 from src.modules.fulfillment.application.services.lifecycle_loader import AggregateIds
 from src.modules.fulfillment.application.services.lifecycle_lock_plan import LockPlan
 from src.modules.fulfillment.application.services.planned_window import drop_planned_window
@@ -99,8 +99,10 @@ class ReassignProductionOrderMachine:
         recompute_schedule: RecomputeMachineSchedule | None = None,
         pool_repo: IMachinePoolRepository | None = None,
         lock_plan: LockPlan,
+        commitments: Commitments | None = None,
     ) -> None:
         self._lock_plan = lock_plan
+        self._commitments = commitments
         self._orders = order_repo
         self._lots = lot_repo
         self._machines = machine_repo
@@ -186,6 +188,9 @@ class ReassignProductionOrderMachine:
         order.changed = now
         order.changes = append_changelog(order.changes, actor.full_name, note)
         saved_order = await self._orders.save(order)
+        if self._commitments is not None:
+            # A committed order keeps its committed day on its new queue.
+            await self._commitments.amend([saved_order], now)
 
         # A machine, a pool and a queue place feed no lifecycle status, so
         # nothing is reconciled.

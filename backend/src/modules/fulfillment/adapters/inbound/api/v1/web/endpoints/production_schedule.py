@@ -1,5 +1,6 @@
 """Deep scheduling: read-only schedule board + capacity, the manual
-auto-planner trigger, and its live-progress SSE sibling.
+auto-planner trigger, its live-progress SSE sibling, and the commitment of
+the floor's week.
 """
 
 import asyncio
@@ -13,7 +14,22 @@ from sse_starlette.sse import EventSourceResponse
 
 from src.modules.fulfillment.adapters.inbound.api.deps.production import build_auto_plan_use_case
 from src.modules.fulfillment.adapters.inbound.api.deps.production import get_auto_plan_use_case
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    get_commitment_overview_use_case,
+)
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    get_extend_commitment_use_case,
+)
 from src.modules.fulfillment.adapters.inbound.api.deps.production import get_schedule_board_use_case
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_commitment_schema import (
+    CommitmentOverviewResponse,
+)
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_commitment_schema import (
+    ExtendCommitmentRequest,
+)
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_commitment_schema import (
+    ExtendCommitmentResponse,
+)
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
     AutoPlanConfirmResponse,
 )
@@ -35,10 +51,23 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_sc
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
     ScheduleBoardResponse,
 )
+from src.modules.fulfillment.application.dto.production_commitment_dto import (
+    CommitmentOverviewResult,
+)
+from src.modules.fulfillment.application.dto.production_commitment_dto import (
+    ExtendCommitmentCommand,
+)
+from src.modules.fulfillment.application.dto.production_commitment_dto import ExtendCommitmentResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanCommand
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanConfirmResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgress
 from src.modules.fulfillment.application.dto.production_schedule_dto import ScheduleBoardResult
+from src.modules.fulfillment.application.use_cases.production_commitment.extend_commitment import (
+    ExtendCommitment,
+)
+from src.modules.fulfillment.application.use_cases.production_commitment.get_commitment_overview import (
+    GetCommitmentOverview,
+)
 from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan import AutoPlan
 from src.modules.fulfillment.application.use_cases.production_schedule.get_schedule_board import (
     GetScheduleBoard,
@@ -112,6 +141,8 @@ async def auto_plan_stream(
     # The permission check happens BEFORE the response starts, so a
     # forbidden caller gets a plain 403; no stream is ever opened for them.
     ProductionOrderRules.assert_can_assign(actor)
+    if body.replan_committed:
+        ProductionOrderRules.assert_can_confirm_plan(actor)
     cmd = AutoPlanCommand(**body.model_dump())
 
     run: StreamedRun[AutoPlanProgress] = StreamedRun(
@@ -182,3 +213,25 @@ async def auto_plan_status(
         else None
     )
     return AutoPlanRunStatusResponse(running=run is not None, run=run)
+
+
+@router.get("/commitments", response_model=CommitmentOverviewResponse)
+async def read_commitment_overview(
+    _: User = Depends(get_current_active_user),
+    use_case: GetCommitmentOverview = Depends(get_commitment_overview_use_case),
+) -> CommitmentOverviewResult:
+    """Where the commitment stands per machine, pool and the manual work,
+    and what extending it would commit."""
+    return await use_case.execute()
+
+
+@router.post("/commitments/extend", response_model=ExtendCommitmentResponse)
+async def extend_commitment(
+    body: ExtendCommitmentRequest,
+    actor: User = Depends(get_current_active_user),
+    use_case: ExtendCommitment = Depends(get_extend_commitment_use_case),
+) -> ExtendCommitmentResult:
+    """Commits every open order that starts before the committed horizon
+    ends; with `redate`, every committed order also takes its forecast day.
+    Needs write:production_plan."""
+    return await use_case.execute(actor, ExtendCommitmentCommand(**body.model_dump()))

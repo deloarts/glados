@@ -8,9 +8,6 @@ from pydantic import Field
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_machine_schema import (
     WorkIntervalSchema,
 )
-from src.modules.fulfillment.domain.entities.admin_settings.production import (
-    MAX_FROZEN_WINDOW_HOURS,
-)
 from src.modules.platform.adapters.inbound.api.schemas.base import EntityResponse
 
 
@@ -23,7 +20,6 @@ class UpdateProductionSettingsRequest(BaseModel):
     internal_handoff_minutes: int | None = Field(default=None, ge=0)
     external_safety_margin_days: int | None = Field(default=None, ge=0)
     require_qa: bool | None = None
-    frozen_window_hours: int | None = Field(default=None, ge=0, le=MAX_FROZEN_WINDOW_HOURS)
     default_inspection_method_id: int | None = None
     require_source_item_approval: bool | None = None
     assign_approved_material_to_item: bool | None = None
@@ -39,7 +35,6 @@ class AdminProductionSettingsResponse(EntityResponse):
     internal_handoff_minutes: int
     external_safety_margin_days: int
     require_qa: bool
-    frozen_window_hours: int
     default_inspection_method_id: int | None = None
     require_source_item_approval: bool
     assign_approved_material_to_item: bool

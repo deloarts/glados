@@ -30,6 +30,7 @@ import AutoPlanRunningView from './AutoPlanRunningView.vue'
 import AutoPlanObserverView from './AutoPlanObserverView.vue'
 import AutoPlanResultsView from './AutoPlanResultsView.vue'
 import AutoPlanPromiseChanges from './AutoPlanPromiseChanges.vue'
+import AutoPlanCommitmentChanges from './AutoPlanCommitmentChanges.vue'
 
 import type { RedatedOrder } from '../utils/autoPlanRedated'
 import type { MachinePoolResponse, ProductionMachineResponse } from '@/features/production-machines'
@@ -74,6 +75,7 @@ const selectedMachines = ref<ProductionMachineResponse[]>([])
 const assignMachines = ref(false)
 const planningLevel = ref<AutoPlanPlanningLevel>('pools')
 const overwritePinned = ref(false)
+const replanCommitted = ref(false)
 const excludeTodaysPlanned = ref(true)
 // Pre-filled from the admin production setting on every fresh open and sent
 // as a per-run override without changing that standing default.
@@ -91,6 +93,7 @@ const results = reactive<{
   proposals: AutoPlanOrderDiffResponse[]
   skipped: number
   skippedTodaysPlanned: number
+  skippedCommitted: number
   // Orders the planner could not place, as opposed to the two counters of
   // orders deliberately left alone.
   skippedOrders: AutoPlanSkippedOrderResponse[]
@@ -102,6 +105,7 @@ const results = reactive<{
   proposals: [],
   skipped: 0,
   skippedTodaysPlanned: 0,
+  skippedCommitted: 0,
   skippedOrders: [],
   redated: [],
   keptDay: 0,
@@ -134,6 +138,7 @@ function resetConfirmDefaults(): void {
   assignMachines.value = false
   planningLevel.value = 'pools'
   overwritePinned.value = false
+  replanCommitted.value = false
   excludeTodaysPlanned.value = true
 }
 
@@ -146,6 +151,7 @@ function showResults(response: AutoPlanResponse): void {
   results.proposals = response.proposals ?? []
   results.skipped = response.skipped_pinned_or_in_progress
   results.skippedTodaysPlanned = response.skipped_todays_planned
+  results.skippedCommitted = response.skipped_committed
   results.skippedOrders = response.skipped ?? []
   results.redated = response.redated ?? []
   results.keptDay = response.kept_day ?? 0
@@ -305,6 +311,7 @@ async function onConfirm(): Promise<void> {
       assign_machines: assignMachines.value,
       planning_level: planningLevel.value,
       overwrite_pinned: overwritePinned.value,
+      replan_committed: replanCommitted.value,
       exclude_todays_planned: excludeTodaysPlanned.value,
       response_time_days: responseTimeDays.value,
     })
@@ -379,6 +386,7 @@ function onClose(): void {
       v-model:selected-machines="selectedMachines"
       v-model:assign-machines="assignMachines"
       v-model:overwrite-pinned="overwritePinned"
+      v-model:replan-committed="replanCommitted"
       v-model:exclude-todays-planned="excludeTodaysPlanned"
       :machines="machines"
       :error-message="errorMessage"
@@ -405,6 +413,10 @@ function onClose(): void {
       <Message v-if="errorMessage" severity="error" data-testid="autoplan-review-error">
         {{ errorMessage }}
       </Message>
+      <AutoPlanCommitmentChanges
+        :broken="draft.broken_commitments"
+        :shifted="draft.shifted_commitments"
+      />
       <AutoPlanResultsView
         :results="results"
         :machine-name-by-id="machineNameById"

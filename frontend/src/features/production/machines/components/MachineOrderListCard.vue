@@ -25,6 +25,7 @@ defineProps<{
     onComplete: (order: ProductionOrderResponse) => void
     onCancel: (order: ProductionOrderResponse) => void
     onTogglePin: (order: ProductionOrderResponse) => void
+    onUncommit: (order: ProductionOrderResponse) => void
   }
 }>()
 </script>

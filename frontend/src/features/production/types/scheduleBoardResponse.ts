@@ -76,3 +76,17 @@ export interface AutoPlanProgressEvent {
 export type AutoPlanRun = Schemas['AutoPlanRunResponse']
 
 export type AutoPlanRunStatus = Schemas['AutoPlanRunStatusResponse']
+
+// A committed order the draft shifts within its commitment or breaks.
+export type CommitmentChangeResponse = Schemas['CommitmentChangeResponse']
+
+// Where the floor's commitment stands per resource, and the extension.
+export type CommitmentOverviewResponse = Schemas['CommitmentOverviewResponse']
+
+export type ResourceCommitmentResponse = Schemas['ResourceCommitmentResponse']
+
+export type CommitmentShiftResponse = Schemas['CommitmentShiftResponse']
+
+export type ExtendCommitmentRequest = Schemas['ExtendCommitmentRequest']
+
+export type ExtendCommitmentResponse = Schemas['ExtendCommitmentResponse']

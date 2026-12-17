@@ -154,6 +154,14 @@ class IProductionOrderRepository(Protocol):
         updated, and ids that no longer exist are skipped."""
         ...
 
+    async def save_commitments(self, orders: list[ProductionOrder]) -> None:
+        """Writes committed_plan_id and committed_day of persisted orders and
+        flushes, nothing else of them. The rows are locked and re-read in
+        ascending id order first, so the write skips the version check. A
+        commitment is not written to an order that turned terminal since
+        it was read, since nothing would clear it again."""
+        ...
+
     async def save_planning_fields(self, plans: list[ProductionOrderPlanningFields]) -> None:
         """Writes planned_start, planned_end and planned_by_id of persisted
         orders and flushes, for the schedule recompute, which reads every order

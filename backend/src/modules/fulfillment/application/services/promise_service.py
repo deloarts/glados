@@ -95,7 +95,6 @@ _SCHEDULER_REASONS = {
     "not_before": PromiseReason.NOT_BEFORE,
     "in_progress": PromiseReason.IN_PROGRESS,
     "pinned": PromiseReason.PINNED,
-    "frozen": PromiseReason.FROZEN,
 }
 
 

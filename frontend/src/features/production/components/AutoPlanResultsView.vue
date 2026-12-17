@@ -28,6 +28,7 @@ const props = defineProps<{
     proposals: AutoPlanOrderDiffResponse[]
     skipped: number
     skippedTodaysPlanned: number
+    skippedCommitted: number
     skippedOrders: AutoPlanSkippedOrderResponse[]
     redated: RedatedOrder[]
     keptDay: number
@@ -157,6 +158,9 @@ function poolChanged(row: AutoPlanOrderDiffResponse): boolean {
           count: results.skippedTodaysPlanned,
         })
       }}
+    </p>
+    <p v-if="results.skippedCommitted > 0" class="skipped-note" data-testid="autoplan-skipped-committed">
+      {{ t('productionSchedule.autoPlan.skippedCommitted', { count: results.skippedCommitted }) }}
     </p>
 
     <div v-if="results.skippedOrders.length > 0" class="skipped-orders">

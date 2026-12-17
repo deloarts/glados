@@ -44,9 +44,10 @@ from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 RETRY_DELAY_SECONDS = (0.05, 0.25)
 
 # What a queue's plan depends on, per order of the queue: its id, status,
-# pin and queue place. An order whose entry changes, or one that enters or
-# leaves the queue, makes the queue's plan stale.
-QueueEntry = tuple[int, str, bool, int | None, int | None, int]
+# pin, queue place and commitment. An order whose entry changes, or one that
+# enters or leaves the queue, makes the queue's plan stale, so another
+# planner's extension, uncommit or amendment is never overwritten.
+QueueEntry = tuple[int, str, bool, int | None, int | None, int, int | None]
 
 
 def never_retry(_exc: BaseException) -> bool:
@@ -55,7 +56,15 @@ def never_retry(_exc: BaseException) -> bool:
 
 def queue_entries(orders: Iterable[ProductionOrder]) -> frozenset[QueueEntry]:
     return frozenset(
-        (o.id, o.status, o.pinned, o.machine_id, o.machine_pool_id, o.queue_sequence)
+        (
+            o.id,
+            o.status,
+            o.pinned,
+            o.machine_id,
+            o.machine_pool_id,
+            o.queue_sequence,
+            o.committed_plan_id,
+        )
         for o in orders
     )
 

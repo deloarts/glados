@@ -15,6 +15,10 @@ from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     MAX_COMMIT_HORIZON_WORKING_DAYS,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import (
+    MAX_COMMIT_STALE_WORKING_DAYS,
+)
+from src.modules.fulfillment.domain.entities.admin_settings.planning import MAX_DISPATCH_TOLERANCE
+from src.modules.fulfillment.domain.entities.admin_settings.planning import (
     MAX_ENGINE_TIME_BUDGET_SECONDS,
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import (
@@ -67,6 +71,10 @@ class UpdatePlanningSettingsRequest(BaseModel):
         default=None, ge=MIN_ENGINE_TIME_BUDGET_SECONDS, le=MAX_ENGINE_TIME_BUDGET_SECONDS
     )
     plan_with_people: bool | None = None
+    commit_stale_working_days: int | None = Field(
+        default=None, ge=1, le=MAX_COMMIT_STALE_WORKING_DAYS
+    )
+    dispatch_tolerance: int | None = Field(default=None, ge=1, le=MAX_DISPATCH_TOLERANCE)
 
 
 class AdminPlanningSettingsResponse(EntityResponse):
@@ -85,3 +93,5 @@ class AdminPlanningSettingsResponse(EntityResponse):
     learning_min_samples: int
     engine_time_budget_seconds: int
     plan_with_people: bool
+    commit_stale_working_days: int
+    dispatch_tolerance: int

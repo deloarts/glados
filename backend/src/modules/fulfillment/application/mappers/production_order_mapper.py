@@ -92,6 +92,8 @@ class ProductionOrderMapper:
                 else None
             ),
             planned_end_at_start=entity.planned_end_at_start,
+            committed=entity.committed_plan_id is not None,
+            committed_day=entity.committed_day,
             machine_id=entity.machine_id,
             machine_internal_name=entity.machine_internal_name,
             machine_pool_id=entity.machine_pool_id,

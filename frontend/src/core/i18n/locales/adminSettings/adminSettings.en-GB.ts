@@ -757,7 +757,13 @@ export default {
     writeBlocked: 'Changing the planning settings needs the permission Write Settings.',
     commitHorizonWorkingDays: 'Committed Horizon (working days)',
     commitHorizonHint:
-      'How many working days from today the nightly baseline records. Later it is also the horizon planners commit.',
+      'How many working days from today the nightly baseline records and an extension of the commitment commits.',
+    commitStaleWorkingDays: 'Commitment Goes Stale After (working days)',
+    commitStaleHint:
+      "A machine's commitment is marked stale once its last commit is this many working days old, so planners see when the committed week runs out.",
+    dispatchTolerance: 'Dispatch Tolerance (orders)',
+    dispatchToleranceHint:
+      "The floor starts an order in sequence while it is among the first this many of its machine's dispatch list.",
     planRetentionDays: 'Plan Retention (days)',
     planRetentionHint: 'Recorded plans, the nightly baseline among them, are deleted after this many days.',
     bookingQualitySince: 'Booking Quality Since',
@@ -1147,9 +1153,6 @@ export default {
     externalSafetyMarginDays: 'Safety Margin for External Work (days)',
     externalSafetyMarginDaysHint:
       "These days stay free before a lot's target date when the latest send-out day of its external work is counted back. The count knows no waiting at the machines, and the margin absorbs it.",
-    frozenWindowHours: 'Frozen Window (hours)',
-    frozenWindowHoursHint:
-      'A schedule recompute keeps the planned window of a queued order that starts within this many hours from now, so the next hours on the shop floor do not shift. Auto-Plan and manual changes still move it. 0 freezes nothing.',
     qualitySection: 'Quality',
     requireQa: 'Require QA Inspection',
     requireQaHint:

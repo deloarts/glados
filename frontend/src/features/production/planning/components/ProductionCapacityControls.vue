@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Permission } from '@/core/auth/permissions'
 import AutoPlanDialog from '../../components/AutoPlanDialog.vue'
+import ExtendCommitmentDialog from './ExtendCommitmentDialog.vue'
 import { useAutoPlanRunStore } from '../../stores/autoPlanRunStore'
 import ControlsBar from '@/shared/components/resource-view/ControlsBar.vue'
 import { HelpButton } from '@/shared/help'
@@ -23,6 +24,10 @@ const autoPlanRunStore = useAutoPlanRunStore()
 const autoPlanBlocked = computed(() => missing(Permission.WRITE_PRODUCTION_ORDERS))
 
 const showAutoPlan = ref(false)
+
+// Committing the floor's week needs the planning permission.
+const commitBlocked = computed(() => missing(Permission.WRITE_PRODUCTION_PLAN))
+const showExtend = ref(false)
 </script>
 
 <template>
@@ -55,6 +60,17 @@ const showAutoPlan = ref(false)
           @click="showAutoPlan = true"
         />
       </span>
+      <span v-tooltip="commitBlocked || undefined">
+        <Button
+          :label="t('productionSchedule.commitment.trigger')"
+          icon="mdi mdi-calendar-check"
+          severity="contrast"
+          text
+          :disabled="commitBlocked !== ''"
+          data-testid="extend-commitment"
+          @click="showExtend = true"
+        />
+      </span>
     </template>
     <template #handbook>
       <HelpButton rounded />
@@ -62,4 +78,5 @@ const showAutoPlan = ref(false)
   </ControlsBar>
 
   <AutoPlanDialog v-model:visible="showAutoPlan" @applied="emit('applied')" />
+  <ExtendCommitmentDialog v-model:visible="showExtend" @extended="emit('applied')" />
 </template>

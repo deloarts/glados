@@ -85,25 +85,6 @@ def test_walk_keeps_a_pinned_window_that_overlaps_and_flags_it() -> None:
     assert third.planned_start >= first.planned_end
 
 
-def test_walk_flags_a_frozen_window_that_overlaps_too() -> None:
-    long_order = make_context(order_id=1, queue_sequence=1, estimated_duration_minutes=240)
-    start = _NOW + timedelta(hours=1)
-    frozen = dataclasses.replace(
-        make_context(
-            order_id=2,
-            queue_sequence=2,
-            existing_planned_start=start,
-            existing_planned_end=start + timedelta(minutes=30),
-        ),
-        frozen=True,
-    )
-
-    _, kept = walk_machine_queue([long_order, frozen], _calendar(), _NOW)
-
-    assert kept.planned_start == start
-    assert _OVERLAP in kept.conflicts
-
-
 def test_walk_leaves_only_the_idle_machine_undated() -> None:
     idle = build_machine_calendar(_IDLE_WEEK, None, {})
     result = date_queues(
@@ -227,20 +208,3 @@ def test_walk_keeps_a_pinned_window_before_its_predecessor_and_flags_it() -> Non
     assert kept.planned_start == start
     assert _BEFORE_PREDECESSOR in kept.conflicts
     assert _BEFORE_PREDECESSOR not in ready.conflicts
-
-
-def test_walk_flags_a_frozen_window_before_its_predecessor_ready_day() -> None:
-    start = _NOW + timedelta(hours=1)
-    frozen = dataclasses.replace(
-        make_context(
-            existing_planned_start=start,
-            existing_planned_end=start + timedelta(minutes=30),
-            predecessor_ready_at=(_NOW + timedelta(days=1)).date(),
-        ),
-        frozen=True,
-    )
-
-    [kept] = walk_machine_queue([frozen], _calendar(), _NOW)
-
-    assert kept.planned_start == start
-    assert _BEFORE_PREDECESSOR in kept.conflicts

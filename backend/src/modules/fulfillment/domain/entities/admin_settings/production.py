@@ -5,10 +5,6 @@ from dataclasses import dataclass
 from src.modules.fulfillment.domain.value_objects.work_interval import DayHours
 from src.shared_kernel.domain.entities.base import Entity
 
-# A frozen window of a month at most; a longer one would stop the schedule
-# from following any change.
-MAX_FROZEN_WINDOW_HOURS = 24 * 31
-
 
 @dataclass
 class AdminProductionSettings(Entity):
@@ -48,10 +44,6 @@ class AdminProductionSettings(Entity):
     # Required while require_qa is on, so QA is never skipped for want of
     # a configured method.
     default_inspection_method_id: int | None = None
-    # A schedule walk keeps the window of a queued order whose planned start
-    # lies within this many hours from now, so the shop floor's next hours
-    # do not shift under it; 0 freezes nothing.
-    frozen_window_hours: int = 0
     # Days kept free before a lot's target date when the latest send-out day
     # of its external work is counted back, since that count assumes no
     # waiting at the machines.

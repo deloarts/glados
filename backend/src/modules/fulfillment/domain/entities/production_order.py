@@ -82,6 +82,13 @@ class ProductionOrder(Entity):
     # adherence, since the live planned_end keeps moving.
     planned_end_at_start: datetime | None = None
 
+    # The order's commitment (commitment_rules.py): the plan that committed
+    # it, None while it is provisional, and the tenant day the floor was
+    # told it runs. Its machine or pool and its place in the sequence are
+    # the plan's entry; its times keep following the forecast.
+    committed_plan_id: int | None = None
+    committed_day: date | None = None
+
     # When the order was canceled, None until then: the intent the order's
     # derived status reads (src/modules/fulfillment/domain/services/lifecycle/production_order.py).
     canceled_at: datetime | None = None

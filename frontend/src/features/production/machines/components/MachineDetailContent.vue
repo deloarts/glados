@@ -201,6 +201,7 @@ function cardBindings(order: ProductionOrderResponse) {
     onCancel: onCardCancel,
     onScrap: onCardScrap,
     onTogglePin,
+    onUncommit,
   }
 }
 
@@ -286,6 +287,12 @@ const completionSteps = computed(() =>
 async function onTogglePin(order: ProductionOrderResponse): Promise<void> {
   await withErrorToast(() => store.togglePinned(order), {
     summary: t('productionQueue.card.pinError'),
+  })
+}
+
+async function onUncommit(order: ProductionOrderResponse): Promise<void> {
+  await withErrorToast(() => store.uncommit(order), {
+    summary: t('productionQueue.card.uncommitError'),
   })
 }
 

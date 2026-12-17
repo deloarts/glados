@@ -32,6 +32,8 @@ def to_entity(o: AdminPlanningSettingsOrmModel) -> AdminPlanningSettings:
         learning_min_samples=o.learning_min_samples,
         engine_time_budget_seconds=o.engine_time_budget_seconds,
         plan_with_people=o.plan_with_people,
+        commit_stale_working_days=o.commit_stale_working_days,
+        dispatch_tolerance=o.dispatch_tolerance,
     )
 
 
@@ -52,4 +54,6 @@ def to_dict(s: AdminPlanningSettings) -> dict[str, Any]:
         "learning_min_samples": s.learning_min_samples,
         "engine_time_budget_seconds": s.engine_time_budget_seconds,
         "plan_with_people": s.plan_with_people,
+        "commit_stale_working_days": s.commit_stale_working_days,
+        "dispatch_tolerance": s.dispatch_tolerance,
     }

@@ -30,7 +30,6 @@ class ProductionSettingsMapper:
             internal_handoff_minutes=e.internal_handoff_minutes,
             external_safety_margin_days=e.external_safety_margin_days,
             require_qa=e.require_qa,
-            frozen_window_hours=e.frozen_window_hours,
             default_inspection_method_id=e.default_inspection_method_id,
             require_source_item_approval=e.require_source_item_approval,
             assign_approved_material_to_item=e.assign_approved_material_to_item,

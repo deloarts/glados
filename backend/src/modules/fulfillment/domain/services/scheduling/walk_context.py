@@ -181,9 +181,9 @@ class OrderSchedulingContext:
     uncategorized_step: bool
     position_not_fully_queued: bool
     time_estimate_source: str  # "measured" | "budget" | "missing" | "not_applicable"
-    # A queued order inside the frozen window keeps its planned window like
-    # a pinned one, without being pinned (AdminProductionSettings).
-    frozen: bool = False
+    # A planner committed the order (commitment_rules.py): it draws people's
+    # minutes right after the kept windows.
+    committed: bool = False
     # Every step's fabrication method needs no machine, so the order is
     # walked against the admin default calendar instead of being flagged
     # NO_MACHINE_ASSIGNED.

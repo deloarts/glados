@@ -53,9 +53,6 @@ class AdminProductionSettingsOrmModel(Base):
     require_qa: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
-    frozen_window_hours: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0, server_default="0"
-    )
     require_source_item_approval: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )

@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-15T11:22:41.931Z
+ * Generated: 2026-12-16T12:31:22.011Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -8779,6 +8779,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/production-orders/{production_order_id}/commitment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Uncommit Production Order
+         * @description Makes a committed order provisional again. Needs write:production_plan.
+         */
+        delete: operations["uncommit_production_order_api_v1_web_production_orders__production_order_id__commitment_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/production-orders/{production_order_id}/completions": {
         parameters: {
             query?: never;
@@ -9057,6 +9077,49 @@ export interface paths {
          *     still keeps its draft.
          */
         post: operations["auto_plan_stream_api_v1_web_production_schedule_auto_plan_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-schedule/commitments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Commitment Overview
+         * @description Where the commitment stands per machine, pool and the manual work,
+         *     and what extending it would commit.
+         */
+        get: operations["read_commitment_overview_api_v1_web_production_schedule_commitments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-schedule/commitments/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extend Commitment
+         * @description Commits every open order that starts before the committed horizon
+         *     ends; with `redate`, every committed order also takes its forecast day.
+         *     Needs write:production_plan.
+         */
+        post: operations["extend_commitment_api_v1_web_production_schedule_commitments_extend_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13060,6 +13123,8 @@ export interface components {
             buffer_margin_working_days: number;
             /** Commit Horizon Working Days */
             commit_horizon_working_days: number;
+            /** Commit Stale Working Days */
+            commit_stale_working_days: number;
             /** Default Material Lead Days */
             default_material_lead_days: number;
             /** Digest Mail Enabled */
@@ -13069,6 +13134,8 @@ export interface components {
              * Format: time
              */
             digest_time: string;
+            /** Dispatch Tolerance */
+            dispatch_tolerance: number;
             /** Engine Time Budget Seconds */
             engine_time_budget_seconds: number;
             /** Id */
@@ -13112,8 +13179,6 @@ export interface components {
             external_first_step_needs_no_material: boolean;
             /** External Safety Margin Days */
             external_safety_margin_days: number;
-            /** Frozen Window Hours */
-            frozen_window_hours: number;
             /** Id */
             id: number;
             /** Internal Handoff Minutes */
@@ -13866,6 +13931,8 @@ export interface components {
          *     is confirmed.
          */
         AutoPlanDraftResponse: {
+            /** Broken Commitments */
+            broken_commitments: components["schemas"]["CommitmentChangeResponse"][];
             /**
              * Expires At
              * Format: date-time
@@ -13877,6 +13944,8 @@ export interface components {
             lots: components["schemas"]["PromiseChangeResponse"][];
             /** Projects */
             projects: components["schemas"]["PromiseChangeResponse"][];
+            /** Shifted Commitments */
+            shifted_commitments: components["schemas"]["CommitmentChangeResponse"][];
         };
         /** AutoPlanOrderDiffResponse */
         AutoPlanOrderDiffResponse: {
@@ -13940,6 +14009,11 @@ export interface components {
              * @enum {string}
              */
             planning_level: "machines" | "pools";
+            /**
+             * Replan Committed
+             * @default false
+             */
+            replan_committed: boolean;
             /** Response Time Days */
             response_time_days?: number | null;
         };
@@ -13957,6 +14031,11 @@ export interface components {
             redated: components["schemas"]["RedatedOrderResponse"][];
             /** Skipped */
             skipped: components["schemas"]["AutoPlanSkippedOrderResponse"][];
+            /**
+             * Skipped Committed
+             * @default 0
+             */
+            skipped_committed: number;
             /**
              * Skipped Pinned Or In Progress
              * @default 0
@@ -15749,6 +15828,69 @@ export interface components {
             /** Created Demand Ids */
             created_demand_ids: number[];
         };
+        /**
+         * CommitmentChangeResponse
+         * @description A committed order whose forecast the draft changes. `moved` marks a
+         *     move to another machine or pool.
+         */
+        CommitmentChangeResponse: {
+            /** After Planned Start */
+            after_planned_start: string | null;
+            /** Before Planned Start */
+            before_planned_start: string | null;
+            /**
+             * Committed Day
+             * Format: date
+             */
+            committed_day: string;
+            /** Lot Number */
+            lot_number: string;
+            /** Moved */
+            moved: boolean;
+            /** Order Id */
+            order_id: number;
+            /** Production Order Number */
+            production_order_number: string;
+        };
+        /**
+         * CommitmentOverviewResponse
+         * @description Where the commitment stands and what extending it would commit.
+         */
+        CommitmentOverviewResponse: {
+            /**
+             * Committed Through
+             * Format: date
+             */
+            committed_through: string;
+            /** Horizon Working Days */
+            horizon_working_days: number;
+            /** Resources */
+            resources: components["schemas"]["ResourceCommitmentResponse"][];
+            /** Shifted */
+            shifted: components["schemas"]["CommitmentShiftResponse"][];
+        };
+        /**
+         * CommitmentShiftResponse
+         * @description A committed order whose forecast day is not its committed day.
+         */
+        CommitmentShiftResponse: {
+            /**
+             * Committed Day
+             * Format: date
+             */
+            committed_day: string;
+            /**
+             * Forecast Day
+             * Format: date
+             */
+            forecast_day: string;
+            /** Lot Number */
+            lot_number: string;
+            /** Order Id */
+            order_id: number;
+            /** Production Order Number */
+            production_order_number: string;
+        };
         /** CompleteLotRequest */
         CompleteLotRequest: {
             /** Expected Edit Version */
@@ -17049,6 +17191,28 @@ export interface components {
          * @enum {string}
          */
         ExportColumnSource: "tag_name" | "tag_table" | "data_type" | "address" | "comment" | "device_name" | "device_name_ascii" | "signal_type" | "safety" | "constant";
+        /** ExtendCommitmentRequest */
+        ExtendCommitmentRequest: {
+            /**
+             * Redate
+             * @default false
+             */
+            redate: boolean;
+        };
+        /** ExtendCommitmentResponse */
+        ExtendCommitmentResponse: {
+            /** Committed */
+            committed: number;
+            /**
+             * Committed Through
+             * Format: date
+             */
+            committed_through: string;
+            /** Promises */
+            promises: number;
+            /** Redated */
+            redated: number;
+        };
         /**
          * ExternalWorkAlert
          * @description Why a position of external work needs attention in the procurement
@@ -26916,6 +27080,13 @@ export interface components {
             changed_by: components["schemas"]["PublicUserResponse"] | null;
             /** Changed By Id */
             changed_by_id: number | null;
+            /**
+             * Committed
+             * @default false
+             */
+            committed: boolean;
+            /** Committed Day */
+            committed_day: string | null;
             /** Completions */
             completions: components["schemas"]["ProductionOrderCompletionResponse"][];
             /** Conflicts */
@@ -27380,7 +27551,7 @@ export interface components {
          *     and from what keeps a lot from having a forecast.
          * @enum {string}
          */
-        PromiseReason: "ready_now" | "queue" | "predecessor" | "order_line" | "raw_material" | "not_before" | "in_progress" | "pinned" | "frozen" | "completed" | "estimated" | "estimated_without_order" | "paused_estimate" | "external_forecast" | "material_date_assumed" | "on_hold" | "chain_cycle" | "no_time_estimate" | "no_working_time" | "no_positions";
+        PromiseReason: "ready_now" | "queue" | "predecessor" | "order_line" | "raw_material" | "not_before" | "in_progress" | "pinned" | "completed" | "estimated" | "estimated_without_order" | "paused_estimate" | "external_forecast" | "material_date_assumed" | "on_hold" | "chain_cycle" | "no_time_estimate" | "no_working_time" | "no_positions";
         /**
          * PromiseStatus
          * @description Buffer status of a lot or a project promise.
@@ -28106,7 +28277,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ready_now" | "queue" | "predecessor" | "order_line" | "raw_material" | "not_before" | "in_progress" | "pinned" | "frozen" | "undated";
+            kind: "ready_now" | "queue" | "predecessor" | "order_line" | "raw_material" | "not_before" | "in_progress" | "pinned" | "undated";
             /** Late */
             late: boolean;
             /** Method Name */
@@ -28362,6 +28533,26 @@ export interface components {
             /** Resource */
             resource: string;
         };
+        /**
+         * ResourceCommitmentResponse
+         * @description One machine, pool or the manual work, when both ids are empty.
+         */
+        ResourceCommitmentResponse: {
+            /** Committed Through */
+            committed_through: string | null;
+            /** Last Commit */
+            last_commit: string | null;
+            /** Machine Id */
+            machine_id: number | null;
+            /** Machine Pool Id */
+            machine_pool_id: number | null;
+            /** Name */
+            name: string;
+            /** New Orders */
+            new_orders: number;
+            /** Stale */
+            stale: boolean;
+        };
         /** RestoreFilesRequest */
         RestoreFilesRequest: {
             /** Snapshot Key */
@@ -28543,6 +28734,8 @@ export interface components {
         };
         /** ScheduleBoardOrderResponse */
         ScheduleBoardOrderResponse: {
+            /** Committed Day */
+            committed_day: string | null;
             /** Conflicts */
             conflicts: components["schemas"]["ScheduleConflictReason"][];
             /**
@@ -31893,12 +32086,16 @@ export interface components {
             buffer_margin_working_days?: number | null;
             /** Commit Horizon Working Days */
             commit_horizon_working_days?: number | null;
+            /** Commit Stale Working Days */
+            commit_stale_working_days?: number | null;
             /** Default Material Lead Days */
             default_material_lead_days?: number | null;
             /** Digest Mail Enabled */
             digest_mail_enabled?: boolean | null;
             /** Digest Time */
             digest_time?: string | null;
+            /** Dispatch Tolerance */
+            dispatch_tolerance?: number | null;
             /** Engine Time Budget Seconds */
             engine_time_budget_seconds?: number | null;
             /** Learning Anchor Weight */
@@ -31956,8 +32153,6 @@ export interface components {
             external_first_step_needs_no_material?: boolean | null;
             /** External Safety Margin Days */
             external_safety_margin_days?: number | null;
-            /** Frozen Window Hours */
-            frozen_window_hours?: number | null;
             /** Internal Handoff Minutes */
             internal_handoff_minutes?: number | null;
             /** Overwrite Item Material On Approval */
@@ -51301,6 +51496,37 @@ export interface operations {
             };
         };
     };
+    uncommit_production_order_api_v1_web_production_orders__production_order_id__commitment_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                production_order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     record_production_order_completion_api_v1_web_production_orders__production_order_id__completions_post: {
         parameters: {
             query?: never;
@@ -51766,6 +51992,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutoPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_commitment_overview_api_v1_web_production_schedule_commitments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentOverviewResponse"];
+                };
+            };
+        };
+    };
+    extend_commitment_api_v1_web_production_schedule_commitments_extend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtendCommitmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtendCommitmentResponse"];
                 };
             };
             /** @description Validation Error */

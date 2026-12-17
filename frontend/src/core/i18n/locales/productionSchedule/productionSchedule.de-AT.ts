@@ -43,6 +43,36 @@ export default {
     step: 'Schritt',
     window: 'Zeitfenster',
     conflicts: 'Konflikte',
+    committed: 'Zugesagt',
+  },
+  commitment: {
+    trigger: 'Zusage verlängern',
+    title: 'Zusage verlängern',
+    intro:
+      'Sagt die Maschine, den Platz in der Warteschlange und den Tag jedes offenen Auftrags zu, der bis {date} beginnt, {days} Arbeitstage ab heute. Danach arbeitet die Fertigung nach diesem Plan.',
+    columns: {
+      resource: 'Ressource',
+      committedThrough: 'Zugesagt bis',
+      lastCommit: 'Letzte Zusage',
+      status: 'Status',
+      newOrders: 'Neue Aufträge',
+      forecastDay: 'Prognostizierter Tag',
+    },
+    manualWork: 'Handarbeit',
+    current: 'Aktuell',
+    stale: 'Veraltet',
+    empty: 'Keine offenen Aufträge zum Zusagen.',
+    summary:
+      'Noch kein Auftrag zum Zusagen. | 1 Auftrag zum Zusagen auf {resources} Ressourcen. | {count} Aufträge zum Zusagen auf {resources} Ressourcen.',
+    shifted:
+      'Für 1 zugesagten Auftrag ist ein anderer Tag als der zugesagte prognostiziert. | Für {count} zugesagte Aufträge ist ein anderer Tag als der zugesagte prognostiziert.',
+    redate: 'Neu datieren, Reihenfolge behalten',
+    redateHint:
+      'Sagt diese Aufträge für ihren prognostizierten Tag zu. Es verschiebt sich nichts; ohne diese Option behalten sie den Tag, der der Fertigung zugesagt wurde.',
+    extend: 'Zusage verlängern',
+    extended: 'Zugesagt bis {date}. Neue Aufträge: {committed}, neu datiert: {redated}.',
+    loadFailed: 'Die Zusage konnte nicht geladen werden.',
+    extendFailed: 'Die Zusage konnte nicht verlängert werden.',
   },
   autoPlan: {
     trigger: 'Auto-Planen',
@@ -62,9 +92,14 @@ export default {
       machines: 'Maschinen',
       pools: 'Pools',
     },
+    machinesLevelHint:
+      'Holt Pool-Aufträge auf einzelne Maschinen. Zugesagte Aufträge, die in ihrem Pool bleiben, warten dann dahinter. Plane deshalb nach Pools, wenn die Fertigung die Maschine wählt.',
     overwritePinned: 'Überschreiben von manuell geplanten Terminen erlauben',
     overwritePinnedHint:
       'Standardmäßig deaktiviert: ein manuell angehefteter Auftrag wird nicht verändert und dient als fester Ankerpunkt. Wenn aktiviert, wird er ebenfalls zum Kandidaten, und ein tatsächlich verschobener angehefteter Auftrag wird dabei gelöst und wieder zu einem normalen, automatisch verwalteten Auftrag.',
+    replanCommitted: 'Auch den zugesagten Zeitraum neu planen',
+    replanCommittedHint:
+      'Standardmäßig deaktiviert: ein zugesagter Auftrag bleibt auf seiner Maschine, an seinem Platz und an seinem Tag, und neue Aufträge kommen dahinter. Wenn aktiviert, werden auch zugesagte Aufträge zu Kandidaten, und die Prüfung zeigt dir jede Zusage, die der Entwurf brechen würde. Dafür brauchst du die Planungsberechtigung.',
     excludeTodaysPlanned: 'Heute geplante Aufträge ausschließen',
     excludeTodaysPlannedHint:
       'Standardmäßig aktiviert: ein Auftrag, der bereits für heute geplant ist, bleibt unangetastet, auch wenn er noch nicht begonnen hat, so wird die Warteschlange der Werkstatt für heute nicht durcheinandergebracht. Deaktivieren, um auch die heutige Warteschlange neu zu planen.',
@@ -79,6 +114,8 @@ export default {
       'Keine angehefteten oder laufenden Aufträge übersprungen. | 1 angehefteter oder laufender Auftrag übersprungen. | {count} angeheftete oder laufende Aufträge übersprungen.',
     skippedTodaysPlanned:
       'Keine bereits für heute geplanten Aufträge unangetastet gelassen. | 1 bereits für heute geplanter Auftrag unangetastet gelassen. | {count} bereits für heute geplante Aufträge unangetastet gelassen.',
+    skippedCommitted:
+      '1 zugesagter Auftrag bleibt, wo er ist. | {count} zugesagte Aufträge bleiben, wo sie sind.',
     redated: {
       title: 'Durch diesen Entwurf neu datiert',
       hint: 'Aufträge, die dieser Lauf nicht eingeplant hat, deren Tag sich aber ändert, sobald der Entwurf gespeichert ist.',
@@ -130,7 +167,6 @@ export default {
         runningDetail: '{processed} von {quantity} gemeldet.',
         runningOverrunDetail: 'Überzieht: {processed} von {quantity} gemeldet, {left} offen.',
         pinned: 'Angeheftet',
-        frozen: 'Im fixierten Zeitraum',
         undated: 'Noch kein Termin',
         undatedDetail: 'Ein früherer Schritt oder das Rohmaterial hat noch keinen Termin.',
         walkedMeanwhile: 'Von einem zwischenzeitlichen Planerlauf datiert',
@@ -193,6 +229,14 @@ export default {
       confirmed:
         'Entwurf gespeichert. | Entwurf gespeichert: 1 Platzierung. | Entwurf gespeichert: {count} Platzierungen.',
       confirm: 'Entwurf bestätigen',
+      commitments: {
+        broken: 'Bricht 1 Zusage | Bricht {count} Zusagen',
+        brokenHint:
+          'Diese zugesagten Aufträge wechseln die Maschine oder verlassen den Tag, der der Fertigung zugesagt wurde. Wenn du bestätigst, wird ein Auftrag, den Auto-Plan neu plant, für seinen neuen Tag neu zugesagt, oder er wird vorläufig, wenn er jetzt nach dem Horizont beginnt. Jeder andere behält seinen zugesagten Tag, bis du ihn mit „Zusage verlängern“ neu datierst.',
+        shifted: 'Verschiebt 1 zugesagten Auftrag | Verschiebt {count} zugesagte Aufträge',
+        committedDay: 'Zugesagter Tag',
+        moved: 'Andere Maschine',
+      },
       discard: 'Entwurf verwerfen',
       promises: {
         title: 'Terminzusagen',

@@ -263,6 +263,9 @@ class ProductionOrderResult(ResultBase):
     started_operator: PublicUserResult | None = None
     # planned_end frozen at the first start.
     planned_end_at_start: datetime | None = None
+    # Whether a planner committed the order, and the day the floor was told.
+    committed: bool = False
+    committed_day: date | None = None
     machine_id: int | None
     machine_internal_name: str
     machine_pool_id: int | None = None

@@ -427,7 +427,6 @@ export default {
         queue: 'Durch die Maschinenwarteschlange verschoben, frühestmöglicher Start war {date}.',
         unknownChain: 'Der Start ist unbekannt, bis der vorherige Schritt geplant ist.',
         missingMaterial: 'Der Start ist unbekannt, bis das Rohmaterial ein Lieferdatum hat.',
-        frozen: 'Bleibt am {date}: der Auftrag beginnt im fixierten Planungszeitraum.',
       },
       attribution: {
         externalTyped: 'Aus Bestellung {order}, Position von {person}.',
@@ -820,8 +819,8 @@ export default {
           source: 'Quelle',
           status: 'Status',
           qty: 'Menge',
-          uncommitted: 'Nicht vergeben',
-          uncommittedTooltip:
+          unorderedQty: 'Nicht vergeben',
+          unorderedQtyTooltip:
             'Menge, die noch keiner Bestellung und keinem Fertigungsauftrag zugeordnet ist, nicht die noch zu fertigende Menge.',
           steps: 'Arbeitsschritte',
           step: 'Schritt',
@@ -839,6 +838,7 @@ export default {
           estimated: 'Geschätzt',
           queuePosition: 'Warteschlangenposition',
           pinned: 'Angeheftet',
+          committed: 'Zugesagt für {date}',
           notBefore: 'Nicht vor',
           note: 'Notiz',
           assessment: 'Gemessene Ist-Werte',
@@ -1248,7 +1248,6 @@ export default {
       not_before: 'Ein Frühestens-Termin bestimmt den Termin.',
       in_progress: 'Ein laufender Auftrag bestimmt den Termin.',
       pinned: 'Ein von Hand geplantes Zeitfenster bestimmt den Termin.',
-      frozen: 'Ein für heute gehaltenes Zeitfenster bestimmt den Termin.',
       completed: 'Alle Teile des letzten Schritts sind fertig.',
       estimated: 'Ein Auftrag ohne Termin der Planung wird geschätzt.',
       estimated_without_order: 'Ein Schritt ohne Auftrag wird aus seinen Zeiten geschätzt.',
