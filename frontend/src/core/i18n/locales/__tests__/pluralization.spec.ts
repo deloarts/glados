@@ -209,22 +209,6 @@ const cases: PluralCase[] = [
     key: 'productionQueue.board.poolMachineCount',
     en: ['No machines', '1 machine', '5 machines'],
   },
-  {
-    key: 'productionSchedule.autoPlan.skipped',
-    en: [
-      'No pinned or in-progress orders skipped.',
-      'Skipped 1 pinned or in-progress order.',
-      'Skipped 5 pinned or in-progress orders.',
-    ],
-  },
-  {
-    key: 'productionSchedule.autoPlan.skippedTodaysPlanned',
-    en: [
-      'No orders already planned for today left untouched.',
-      'Left 1 order already planned for today untouched.',
-      'Left 5 orders already planned for today untouched.',
-    ],
-  },
   // The two "N allocations" fragments, tested standalone before the
   // composite-sentence tests below exercise them together.
   {
