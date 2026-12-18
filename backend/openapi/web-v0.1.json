@@ -1698,6 +1698,10 @@
             "title": "Commit Horizon Working Days",
             "type": "integer"
           },
+          "commit_stale_working_days": {
+            "title": "Commit Stale Working Days",
+            "type": "integer"
+          },
           "default_material_lead_days": {
             "title": "Default Material Lead Days",
             "type": "integer"
@@ -1710,6 +1714,10 @@
             "format": "time",
             "title": "Digest Time",
             "type": "string"
+          },
+          "dispatch_tolerance": {
+            "title": "Dispatch Tolerance",
+            "type": "integer"
           },
           "engine_time_budget_seconds": {
             "title": "Engine Time Budget Seconds",
@@ -1773,7 +1781,9 @@
           "learning_revision_threshold",
           "learning_min_samples",
           "engine_time_budget_seconds",
-          "plan_with_people"
+          "plan_with_people",
+          "commit_stale_working_days",
+          "dispatch_tolerance"
         ],
         "title": "AdminPlanningSettingsResponse",
         "type": "object"
@@ -1821,10 +1831,6 @@
             "title": "External Safety Margin Days",
             "type": "integer"
           },
-          "frozen_window_hours": {
-            "title": "Frozen Window Hours",
-            "type": "integer"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -1869,7 +1875,6 @@
           "internal_handoff_minutes",
           "external_safety_margin_days",
           "require_qa",
-          "frozen_window_hours",
           "default_inspection_method_id",
           "require_source_item_approval",
           "assign_approved_material_to_item",
@@ -3952,6 +3957,13 @@
       "AutoPlanDraftResponse": {
         "description": "A draft waiting for its review; nothing of it is written until it\nis confirmed.",
         "properties": {
+          "broken_commitments": {
+            "items": {
+              "$ref": "#/components/schemas/CommitmentChangeResponse"
+            },
+            "title": "Broken Commitments",
+            "type": "array"
+          },
           "expires_at": {
             "format": "date-time",
             "title": "Expires At",
@@ -3974,13 +3986,22 @@
             },
             "title": "Projects",
             "type": "array"
+          },
+          "shifted_commitments": {
+            "items": {
+              "$ref": "#/components/schemas/CommitmentChangeResponse"
+            },
+            "title": "Shifted Commitments",
+            "type": "array"
           }
         },
         "required": [
           "id",
           "expires_at",
           "lots",
-          "projects"
+          "projects",
+          "shifted_commitments",
+          "broken_commitments"
         ],
         "title": "AutoPlanDraftResponse",
         "type": "object"
@@ -4189,6 +4210,11 @@
             "title": "Planning Level",
             "type": "string"
           },
+          "replan_committed": {
+            "default": false,
+            "title": "Replan Committed",
+            "type": "boolean"
+          },
           "response_time_days": {
             "anyOf": [
               {
@@ -4236,6 +4262,11 @@
             "title": "Skipped",
             "type": "array"
           },
+          "skipped_committed": {
+            "default": 0,
+            "title": "Skipped Committed",
+            "type": "integer"
+          },
           "skipped_pinned_or_in_progress": {
             "default": 0,
             "title": "Skipped Pinned Or In Progress",
@@ -4251,6 +4282,7 @@
           "proposals",
           "skipped_pinned_or_in_progress",
           "skipped_todays_planned",
+          "skipped_committed",
           "skipped",
           "redated",
           "kept_day",
@@ -4371,6 +4403,18 @@
       },
       "AutoPlanSkippedOrderResponse": {
         "properties": {
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "made_item_part_number": {
+            "title": "Made Item Part Number",
+            "type": "string"
+          },
+          "made_item_revision": {
+            "title": "Made Item Revision",
+            "type": "string"
+          },
           "order_id": {
             "title": "Order Id",
             "type": "integer"
@@ -4386,6 +4430,9 @@
         "required": [
           "order_id",
           "production_order_number",
+          "lot_number",
+          "made_item_part_number",
+          "made_item_revision",
           "reason"
         ],
         "title": "AutoPlanSkippedOrderResponse",
@@ -10388,6 +10435,149 @@
         "title": "CommitBatchMadeItemDemandsResponse",
         "type": "object"
       },
+      "CommitmentChangeResponse": {
+        "description": "A committed order whose forecast the draft changes. `moved` marks a\nmove to another machine or pool.",
+        "properties": {
+          "after_planned_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Planned Start"
+          },
+          "before_planned_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Planned Start"
+          },
+          "committed_day": {
+            "format": "date",
+            "title": "Committed Day",
+            "type": "string"
+          },
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "made_item_part_number": {
+            "title": "Made Item Part Number",
+            "type": "string"
+          },
+          "made_item_revision": {
+            "title": "Made Item Revision",
+            "type": "string"
+          },
+          "moved": {
+            "title": "Moved",
+            "type": "boolean"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer"
+          },
+          "production_order_number": {
+            "title": "Production Order Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "production_order_number",
+          "lot_number",
+          "made_item_part_number",
+          "made_item_revision",
+          "committed_day",
+          "before_planned_start",
+          "after_planned_start",
+          "moved"
+        ],
+        "title": "CommitmentChangeResponse",
+        "type": "object"
+      },
+      "CommitmentOverviewResponse": {
+        "description": "Where the commitment stands and what extending it would commit.",
+        "properties": {
+          "committed_through": {
+            "format": "date",
+            "title": "Committed Through",
+            "type": "string"
+          },
+          "horizon_working_days": {
+            "title": "Horizon Working Days",
+            "type": "integer"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/ResourceCommitmentResponse"
+            },
+            "title": "Resources",
+            "type": "array"
+          },
+          "shifted": {
+            "items": {
+              "$ref": "#/components/schemas/CommitmentShiftResponse"
+            },
+            "title": "Shifted",
+            "type": "array"
+          }
+        },
+        "required": [
+          "horizon_working_days",
+          "committed_through",
+          "resources",
+          "shifted"
+        ],
+        "title": "CommitmentOverviewResponse",
+        "type": "object"
+      },
+      "CommitmentShiftResponse": {
+        "description": "A committed order whose forecast day is not its committed day.",
+        "properties": {
+          "committed_day": {
+            "format": "date",
+            "title": "Committed Day",
+            "type": "string"
+          },
+          "forecast_day": {
+            "format": "date",
+            "title": "Forecast Day",
+            "type": "string"
+          },
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "integer"
+          },
+          "production_order_number": {
+            "title": "Production Order Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "production_order_number",
+          "lot_number",
+          "committed_day",
+          "forecast_day"
+        ],
+        "title": "CommitmentShiftResponse",
+        "type": "object"
+      },
       "CompleteLotRequest": {
         "properties": {
           "expected_edit_version": {
@@ -14335,6 +14525,47 @@
         ],
         "title": "ExportColumnSource",
         "type": "string"
+      },
+      "ExtendCommitmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "redate": {
+            "default": false,
+            "title": "Redate",
+            "type": "boolean"
+          }
+        },
+        "title": "ExtendCommitmentRequest",
+        "type": "object"
+      },
+      "ExtendCommitmentResponse": {
+        "properties": {
+          "committed": {
+            "title": "Committed",
+            "type": "integer"
+          },
+          "committed_through": {
+            "format": "date",
+            "title": "Committed Through",
+            "type": "string"
+          },
+          "promises": {
+            "title": "Promises",
+            "type": "integer"
+          },
+          "redated": {
+            "title": "Redated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "committed",
+          "redated",
+          "promises",
+          "committed_through"
+        ],
+        "title": "ExtendCommitmentResponse",
+        "type": "object"
       },
       "ExternalWorkAlert": {
         "description": "Why a position of external work needs attention in the procurement\nlist. NOT_READY_IN_TIME and OVERDUE are critical, NO_TARGET_DATE only\nexplains a missing latest pickup.",
@@ -45534,6 +45765,23 @@
             ],
             "title": "Changed By Id"
           },
+          "committed": {
+            "default": false,
+            "title": "Committed",
+            "type": "boolean"
+          },
+          "committed_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed Day"
+          },
           "completions": {
             "items": {
               "$ref": "#/components/schemas/ProductionOrderCompletionResponse"
@@ -45869,6 +46117,8 @@
           "started_operator_id",
           "started_operator",
           "planned_end_at_start",
+          "committed",
+          "committed_day",
           "machine_id",
           "machine_internal_name",
           "machine_pool_id",
@@ -47049,6 +47299,17 @@
             "title": "Number",
             "type": "string"
           },
+          "project_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
+          },
           "target_date": {
             "anyOf": [
               {
@@ -47074,6 +47335,7 @@
           "after_status",
           "before_finish",
           "after_finish",
+          "project_number",
           "turns"
         ],
         "title": "PromiseChangeResponse",
@@ -47090,7 +47352,6 @@
           "not_before",
           "in_progress",
           "pinned",
-          "frozen",
           "completed",
           "estimated",
           "estimated_without_order",
@@ -49512,7 +49773,6 @@
               "not_before",
               "in_progress",
               "pinned",
-              "frozen",
               "undated"
             ],
             "title": "Kind",
@@ -50369,6 +50629,80 @@
         "title": "ResolvePublicIdResult",
         "type": "object"
       },
+      "ResourceCommitmentResponse": {
+        "description": "One machine, pool or the manual work, when both ids are empty.",
+        "properties": {
+          "committed_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed Through"
+          },
+          "last_commit": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Commit"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
+          },
+          "machine_pool_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Pool Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "new_orders": {
+            "title": "New Orders",
+            "type": "integer"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "machine_id",
+          "machine_pool_id",
+          "name",
+          "committed_through",
+          "last_commit",
+          "stale",
+          "new_orders"
+        ],
+        "title": "ResourceCommitmentResponse",
+        "type": "object"
+      },
       "RestoreFilesRequest": {
         "properties": {
           "snapshot_key": {
@@ -50832,6 +51166,18 @@
       },
       "ScheduleBoardOrderResponse": {
         "properties": {
+          "committed_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed Day"
+          },
           "conflicts": {
             "items": {
               "$ref": "#/components/schemas/ScheduleConflictReason"
@@ -50966,7 +51312,8 @@
           "conflicts",
           "machine_pool_id",
           "is_floating",
-          "trial_machine_id"
+          "trial_machine_id",
+          "committed_day"
         ],
         "title": "ScheduleBoardOrderResponse",
         "type": "object"
@@ -61977,6 +62324,19 @@
             ],
             "title": "Commit Horizon Working Days"
           },
+          "commit_stale_working_days": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit Stale Working Days"
+          },
           "default_material_lead_days": {
             "anyOf": [
               {
@@ -62012,6 +62372,19 @@
               }
             ],
             "title": "Digest Time"
+          },
+          "dispatch_tolerance": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch Tolerance"
           },
           "engine_time_budget_seconds": {
             "anyOf": [
@@ -62302,19 +62675,6 @@
               }
             ],
             "title": "External Safety Margin Days"
-          },
-          "frozen_window_hours": {
-            "anyOf": [
-              {
-                "maximum": 744.0,
-                "minimum": 0.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Frozen Window Hours"
           },
           "internal_handoff_minutes": {
             "anyOf": [
@@ -101969,6 +102329,54 @@
         ]
       }
     },
+    "/api/v1/web/production-orders/{production_order_id}/commitment": {
+      "delete": {
+        "description": "Makes a committed order provisional again. Needs write:production_plan.",
+        "operationId": "uncommit_production_order_api_v1_web_production_orders__production_order_id__commitment_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "production_order_id",
+            "required": true,
+            "schema": {
+              "title": "Production Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Uncommit Production Order",
+        "tags": [
+          "web/production-orders"
+        ]
+      }
+    },
     "/api/v1/web/production-orders/{production_order_id}/completions": {
       "post": {
         "description": "Books a completion. With an Idempotency-Key, a retry is answered with\nthe order and the lots its disposition created instead of booking the\ncompletion again.",
@@ -103067,6 +103475,80 @@
           }
         ],
         "summary": "Auto Plan Stream",
+        "tags": [
+          "web/production-schedule"
+        ]
+      }
+    },
+    "/api/v1/web/production-schedule/commitments": {
+      "get": {
+        "description": "Where the commitment stands per machine, pool and the manual work,\nand what extending it would commit.",
+        "operationId": "read_commitment_overview_api_v1_web_production_schedule_commitments_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitmentOverviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Commitment Overview",
+        "tags": [
+          "web/production-schedule"
+        ]
+      }
+    },
+    "/api/v1/web/production-schedule/commitments/extend": {
+      "post": {
+        "description": "Commits every open order that starts before the committed horizon\nends; with `redate`, every committed order also takes its forecast day.\nNeeds write:production_plan.",
+        "operationId": "extend_commitment_api_v1_web_production_schedule_commitments_extend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendCommitmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtendCommitmentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Extend Commitment",
         "tags": [
           "web/production-schedule"
         ]

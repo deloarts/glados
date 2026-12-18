@@ -6,9 +6,6 @@ from pydantic import BaseModel
 from pydantic import Field
 
 from src.modules.fulfillment.application.dto.machine_calendar_dto import WorkIntervalDto
-from src.modules.fulfillment.domain.entities.admin_settings.production import (
-    MAX_FROZEN_WINDOW_HOURS,
-)
 from src.modules.platform.application.dto.base import ResultBase
 
 
@@ -21,7 +18,6 @@ class UpdateProductionSettingsCommand(BaseModel):
     internal_handoff_minutes: int | None = Field(default=None, ge=0)
     external_safety_margin_days: int | None = Field(default=None, ge=0)
     require_qa: bool | None = None
-    frozen_window_hours: int | None = Field(default=None, ge=0, le=MAX_FROZEN_WINDOW_HOURS)
     # None = leave unchanged, like every field above. There is no supported
     # way to clear an already-set default back to null through this
     # command; harmless, since it's only validated while require_qa=True.
@@ -47,7 +43,6 @@ class AdminProductionSettingsResult(ResultBase):
     internal_handoff_minutes: int
     external_safety_margin_days: int
     require_qa: bool
-    frozen_window_hours: int
     default_inspection_method_id: int | None = None
     require_source_item_approval: bool
     assign_approved_material_to_item: bool

@@ -108,11 +108,6 @@ class UpdateProductionSettings:
             else current.external_safety_margin_days
         )
         require_qa = cmd.require_qa if cmd.require_qa is not None else current.require_qa
-        frozen_window_hours = (
-            cmd.frozen_window_hours
-            if cmd.frozen_window_hours is not None
-            else current.frozen_window_hours
-        )
         default_inspection_method_id = (
             cmd.default_inspection_method_id
             if cmd.default_inspection_method_id is not None
@@ -172,7 +167,6 @@ class UpdateProductionSettings:
             assign_approved_material_to_item=assign_approved_material_to_item,
             overwrite_item_material_on_approval=overwrite_item_material_on_approval,
             external_first_step_needs_no_material=external_first_step_needs_no_material,
-            frozen_window_hours=frozen_window_hours,
         )
 
         # The backfill and the settings save commit together below (see this

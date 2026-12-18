@@ -4,10 +4,12 @@ lot rows. A plan is written once and read or purged as a whole.
 """
 
 from datetime import date
+from datetime import datetime
 from typing import Protocol
 from typing import runtime_checkable
 
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
+from src.modules.fulfillment.domain.services.commitment_rules import Resource
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 
 
@@ -30,7 +32,16 @@ class IProductionPlanRepository(Protocol):
         snapshot, or None."""
         ...
 
+    async def last_commits(self) -> dict[Resource, datetime]:
+        """When a committed plan last recorded an order on each machine or
+        pool, or of manual work, the newest commit per resource. An amendment
+        records one edited order and rolls nothing forward, so it does not
+        count."""
+        ...
+
     async def delete_before(self, plan_day: date) -> int:
         """Deletes every plan of a day before `plan_day` with its rows and
-        returns how many plans it deleted."""
+        returns how many plans it deleted. A plan an open order is still
+        committed under is kept, since the order reads its commitment there;
+        a lot promise only loses its reference."""
         ...

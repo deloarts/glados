@@ -165,7 +165,6 @@ export default {
       pinned: 'Manually pinned',
       unknown_chain: 'Predecessor not yet resolved',
       missing_material: 'Missing material',
-      frozen: 'Frozen planning window',
       none: 'No constraint',
       queue: 'Machine queue',
       not_before: 'Not-before date',

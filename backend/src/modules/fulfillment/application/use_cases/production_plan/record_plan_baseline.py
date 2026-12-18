@@ -14,23 +14,19 @@ two ever race.
 from datetime import datetime
 from datetime import time
 
+from src.modules.fulfillment.application.services.commitments import commit_horizon
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.services.scheduling_context import (
     describe_lot_target_dates,
 )
-from src.modules.fulfillment.application.services.scheduling_context import holiday_dates
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanLot
 from src.modules.fulfillment.domain.policies.wait_after import position_wait_after_minutes
 from src.modules.fulfillment.domain.policies.wait_after import step_waits
 from src.modules.fulfillment.domain.services.plan_baseline import baseline_entries
-from src.modules.fulfillment.domain.services.plan_baseline import commit_horizon_end
 from src.modules.fulfillment.domain.services.plan_baseline import lot_planned_finishes
 from src.modules.fulfillment.domain.services.scheduling.engine import CONSTRUCTIVE_ENGINE
 from src.modules.fulfillment.domain.services.scheduling.engine import CONSTRUCTIVE_ENGINE_VERSION
-from src.modules.fulfillment.domain.services.scheduling.machine_calendar import (
-    build_machine_calendar,
-)
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanStatus
 from src.modules.fulfillment.ports.outbound.repositories.machine_calendar_repository import (
@@ -80,16 +76,7 @@ class RecordPlanBaseline:
         if await self._plans.exists_for(PlanKind.BASELINE, today):
             return None
 
-        planning = await self._repos.settings.get_planning()
-        production = await self._repos.settings.get_production()
-        calendar = build_machine_calendar(
-            production.default_weekly_hours,
-            None,
-            {},
-            zone=zone,
-            holidays=await holiday_dates(self._calendars),
-        )
-        horizon_end = commit_horizon_end(today, planning.commit_horizon_working_days, calendar)
+        horizon_end = (await commit_horizon(self._repos.settings, self._calendars, local_now)).end
 
         orders = await self._repos.orders.get_all_non_terminal()
         lot_ids = sorted({order.lot_id for order in orders if order.lot_id})

@@ -38,7 +38,7 @@ When the scheduler could not date the board, a second banner says so, and the bo
 
 ## Why is a slot free? {#free-slots}
 
-A free day is not first come, first served. Each machine's queue is planned in its fixed order, and every order starts at the earliest point its own turn allows, so a later order never jumps into a gap an earlier one left. A gap also stays empty when the next order waits for its previous step, for a delivery plus the response time, or for its raw material, or when an order within the frozen planning window keeps its place. The rules are on [When an order can start](/handbook/production/auto-plan-timing).
+A free day is not first come, first served. Each machine's queue is planned in its fixed order, and every order starts at the earliest point its own turn allows, so a later order never jumps into a gap an earlier one left. A gap also stays empty when the next order waits for its previous step, for a delivery plus the response time, or for its raw material, or when a pinned order keeps its window. The rules are on [When an order can start](/handbook/production/auto-plan-timing).
 
 For example, a lathe shows Wednesday free although an order is queued on it. Its previous step, a hardening step at a supplier, is expected back on Wednesday, and with one day of response time the turning order cannot start before Thursday.
 

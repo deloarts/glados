@@ -423,7 +423,6 @@ export default {
         queue: 'Pushed by the machine queue, earliest possible start was {date}.',
         unknownChain: 'Start is unknown until the previous step is planned.',
         missingMaterial: 'Start is unknown until the raw material has a delivery date.',
-        frozen: 'Kept at {date}: it starts within the frozen planning window.',
       },
       attribution: {
         externalTyped: 'From order {order}, line by {person}.',
@@ -810,9 +809,9 @@ export default {
           source: 'Source',
           status: 'Status',
           qty: 'Qty',
-          uncommitted: 'Uncommitted',
-          uncommittedTooltip:
-            'Quantity not yet committed to a supplier order or a production order, not the amount left to produce.',
+          unorderedQty: 'Not yet ordered',
+          unorderedQtyTooltip:
+            'Quantity no supplier order or production order covers yet, not the amount left to produce.',
           steps: 'Steps',
           step: 'Step',
           setup: 'Setup',
@@ -829,6 +828,7 @@ export default {
           estimated: 'Estimated',
           queuePosition: 'Queue position',
           pinned: 'Pinned',
+          committed: 'Committed for {date}',
           notBefore: 'Not before',
           note: 'Note',
           assessment: 'Measured Actuals',
@@ -1240,7 +1240,6 @@ export default {
       not_before: 'A not-before date sets the date.',
       in_progress: 'A running order sets the date.',
       pinned: 'A window planned by hand sets the date.',
-      frozen: 'A window kept for today sets the date.',
       completed: 'Every piece of the last step is done.',
       estimated: 'An order the scheduler has not dated is estimated.',
       estimated_without_order: 'A step without an order is estimated from its times.',

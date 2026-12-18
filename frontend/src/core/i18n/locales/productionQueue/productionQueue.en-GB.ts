@@ -47,6 +47,8 @@ export default {
     printDocketSent: 'Sent to the printer.',
     printDocketFailed: 'Could not print the docket.',
     pinError: 'Failed to update the pin.',
+    committed: 'Committed for {date}',
+    uncommitError: 'Failed to uncommit the order.',
     cancelError: 'Failed to cancel the order.',
     cancelConfirm: {
       header: 'Cancel Production Order',
@@ -96,6 +98,7 @@ export default {
       merge: 'Merge',
       scrap: 'Scrap Pieces',
       cancel: 'Cancel',
+      uncommit: 'Uncommit',
       more: 'More actions',
     },
   },
@@ -132,10 +135,10 @@ export default {
       "This order's machine has no working time in its calendar, so the order has no dates.",
     window_overlap: 'Overlapping window',
     window_overlapTooltip:
-      'This order keeps its pinned window or the one in the frozen planning period, and it starts before the order ahead of it on the machine ends.',
+      'This order keeps its pinned window, and it starts before the order ahead of it on the machine ends.',
     window_before_predecessor: 'Window before its predecessor',
     window_before_predecessorTooltip:
-      'This order keeps its pinned window or the one in the frozen planning period, and it starts before the previous step of its lot is ready.',
+      'This order keeps its pinned window, and it starts before the previous step of its lot is ready.',
     chain_cycle: 'Queued before its predecessor',
     chain_cycleTooltip:
       'A step of this lot waits for a step queued behind it on the same machine, so neither can be dated. Move the earlier step ahead of the later one in the queue.',

@@ -1,6 +1,8 @@
 import { dateToParam } from '@/core/utils/dates'
 import type { SourceItemDemandStatus } from '@/features/source-items'
 
+import { LOT_STATUSES } from '../../utils/lotStatus'
+
 import type { LotPriority, LotStatus } from '../../types/productionLotsResponse'
 import type {
   LotCoverageFilter,
@@ -31,6 +33,8 @@ export interface LotFilterFieldValues {
   changedTo: Date | null
   needsAssignmentOnly: boolean
   needsApprovalOnly: boolean
+  hideCompleted?: boolean
+  hideCanceled?: boolean
   lotNumber: string
   targetDateFrom: Date | null
   targetDateTo: Date | null
@@ -113,6 +117,24 @@ function num(value: number | null): number | undefined {
   return value ?? undefined
 }
 
+// The lot statuses a request asks for. Needs Assignment and the status
+// dropdown pick them; otherwise Hide Completed and Hide Canceled leave their
+// status out on the server, so the pages and the total hold only the lots
+// shown. A status picked in the dropdown wins over the hide toggles.
+export function lotStatusParams(
+  fields: Pick<LotFilterFieldValues, 'statusFilter' | 'needsAssignmentOnly' | 'hideCompleted' | 'hideCanceled'>,
+): Pick<LotFilterParams, 'status' | 'statuses'> {
+  if (fields.needsAssignmentOnly) return { statuses: NEEDS_ASSIGNMENT_STATUSES }
+  if (fields.statusFilter) return { status: fields.statusFilter }
+  if (!fields.hideCompleted && !fields.hideCanceled) return {}
+  return {
+    statuses: LOT_STATUSES.filter(
+      (status) =>
+        !(fields.hideCompleted && status === 'completed') && !(fields.hideCanceled && status === 'canceled'),
+    ),
+  }
+}
+
 export function buildLotFilterParams(
   fields: LotFilterFieldValues,
   ctx: LotFilterContext,
@@ -152,11 +174,7 @@ export function buildLotFilterParams(
     step_delivery_from: day(fields.stepDeliveryFrom),
     step_delivery_to: day(fields.stepDeliveryTo),
     step_note: text(fields.stepNote),
-    ...(fields.needsAssignmentOnly
-      ? { statuses: NEEDS_ASSIGNMENT_STATUSES }
-      : fields.statusFilter
-        ? { status: fields.statusFilter }
-        : {}),
+    ...lotStatusParams(fields),
     ...(fields.needsApprovalOnly ? { source_approval_status: 'pending' as const } : {}),
     ...actionableForParam(ctx),
     ...coverageFilterParams(ctx),

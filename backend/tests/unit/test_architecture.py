@@ -589,6 +589,12 @@ NON_LIFECYCLE_COMMITS = {
     # Dating a draft only reads; the commit ends its read transaction.
     "src/modules/fulfillment/application/use_cases/production_schedule/recompute_machine_schedule.py:"
     "RecomputeMachineSchedule.date_scenario",
+    # Commitments: which plan an order and a lot promise are committed to,
+    # and for which day; no derivation reads them.
+    "src/modules/fulfillment/application/use_cases/production_commitment/extend_commitment.py:"
+    "ExtendCommitment.execute",
+    "src/modules/fulfillment/application/use_cases/production_commitment/uncommit_production_order.py:"
+    "UncommitProductionOrder.execute",
     # Auto-Plan's write of machines, pools and queue places.
     "src/modules/fulfillment/application/services/queue_plan_writer.py:QueuePlanWriter._write_once",
 }

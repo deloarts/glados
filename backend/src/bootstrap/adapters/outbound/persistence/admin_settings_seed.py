@@ -472,7 +472,6 @@ ADMIN_SETTINGS_SEEDS: tuple[AdminSettingsSeed[Any], ...] = (
             internal_handoff_minutes=0,
             external_safety_margin_days=2,
             require_qa=False,
-            frozen_window_hours=0,
             require_source_item_approval=False,
             assign_approved_material_to_item=False,
             overwrite_item_material_on_approval=False,

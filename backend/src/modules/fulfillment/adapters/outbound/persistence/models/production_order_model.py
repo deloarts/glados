@@ -215,6 +215,18 @@ class ProductionOrderOrmModel(ChangedByColumns, Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # The order's commitment: the plan that committed it and the day the
+    # floor was told it runs. Its machine or pool and its place in the
+    # sequence are the plan's entry. The purge never deletes a plan a live
+    # order references, so the key has no delete rule.
+    committed_plan_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("production_plan_table.id", name="fk_production_order_committed_plan_id"),
+        nullable=True,
+        index=True,
+    )
+    committed_day: Mapped[date | None] = mapped_column(Date, nullable=True)
+
     machine_id: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("production_machine_table.id", name="fk_production_order_machine_id"),

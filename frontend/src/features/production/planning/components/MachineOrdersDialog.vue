@@ -95,6 +95,11 @@ function floatingTooltip(order: ScheduleBoardOrderResponse): string {
           </span>
         </template>
       </Column>
+      <Column :header="t('productionSchedule.columns.committed')">
+        <template #body="{ data }">
+          {{ formatDateOrDash((data as ScheduleBoardOrderResponse).committed_day ?? null) }}
+        </template>
+      </Column>
       <Column :header="t('productionSchedule.columns.conflicts')">
         <template #body="{ data }">
           <div class="conflict-tags">

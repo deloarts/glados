@@ -43,6 +43,36 @@ export default {
     step: 'Step',
     window: 'Window',
     conflicts: 'Conflicts',
+    committed: 'Committed',
+  },
+  commitment: {
+    trigger: 'Extend Commitment',
+    title: 'Extend Commitment',
+    intro:
+      'Commits the machine, the place in the queue and the day of every open order that starts up to {date}, {days} working days from today. The shop floor then works from that.',
+    columns: {
+      resource: 'Resource',
+      committedThrough: 'Committed Through',
+      lastCommit: 'Last Commit',
+      status: 'Status',
+      newOrders: 'New Orders',
+      forecastDay: 'Forecast Day',
+    },
+    manualWork: 'Manual work',
+    current: 'Current',
+    stale: 'Stale',
+    empty: 'No open orders to commit.',
+    summary:
+      'No order to commit yet. | 1 order to commit on {resources} resources. | {count} orders to commit on {resources} resources.',
+    shifted:
+      '1 committed order is forecast on another day than the one committed. | {count} committed orders are forecast on another day than the one committed.',
+    redate: 'Re-date, keep the sequence',
+    redateHint:
+      'Commits these orders for their forecast day. Nothing moves; without it they keep the day the floor was told.',
+    extend: 'Extend Commitment',
+    extended: 'Committed through {date}. New orders: {committed}, re-dated: {redated}.',
+    loadFailed: 'The commitment could not be loaded.',
+    extendFailed: 'The commitment could not be extended.',
   },
   autoPlan: {
     trigger: 'Auto-Plan',
@@ -62,9 +92,14 @@ export default {
       machines: 'Machines',
       pools: 'Pools',
     },
+    machinesLevelHint:
+      'Pulls pool orders onto single machines. Committed orders that stay in their pool then wait behind them, so plan by pools when the floor picks the machine.',
     overwritePinned: 'Allow overwriting user-planned dates',
     overwritePinnedHint:
       'Off by default: a manually pinned order is left untouched, acting as a fixed anchor. When enabled, it becomes a candidate too, and any pinned order actually moved is unpinned, which turns it back into a normal auto-managed order.',
+    replanCommitted: 'Also re-plan the committed horizon',
+    replanCommittedHint:
+      'Off by default: a committed order stays on its machine, at its place and on its day, and new orders go behind it. When enabled, committed orders become candidates too, and the review lists every commitment the draft would break. Needs the planning permission.',
     excludeTodaysPlanned: "Exclude today's planned items",
     excludeTodaysPlannedHint:
       "On by default: an order already planned to run today is left untouched, even if it hasn't started yet, so the shop floor's queue for today doesn't get reshuffled. Turn off to let Auto-Plan reconsider today's queue too.",
@@ -75,12 +110,7 @@ export default {
     before: 'Before',
     after: 'After',
     noProposals: 'No orders needed re-planning.',
-    skipped:
-      'No pinned or in-progress orders skipped. | Skipped 1 pinned or in-progress order. | Skipped {count} pinned or in-progress orders.',
-    skippedTodaysPlanned:
-      'No orders already planned for today left untouched. | Left 1 order already planned for today untouched. | Left {count} orders already planned for today untouched.',
     redated: {
-      title: 'Re-dated by This Draft',
       hint: "Orders this run didn't place, but whose day changes once the draft is written.",
       kept: 'Every other open order kept its day. | 1 other open order kept its day. | {count} other open orders kept their day.',
       none: 'No other order moves to another day.',
@@ -130,14 +160,32 @@ export default {
         runningDetail: '{processed} of {quantity} reported.',
         runningOverrunDetail: 'Overrunning: {processed} of {quantity} reported, {left} left.',
         pinned: 'Pinned',
-        frozen: 'Inside the frozen window',
         undated: 'No date yet',
         undatedDetail: "An earlier step or the raw material has no date yet.",
         walkedMeanwhile: 'Dated by a scheduler run in the meantime',
       },
     },
+    placed: {
+      filter: {
+        all: 'All ({count})',
+        later: 'Later ({count})',
+        earlier: 'Earlier ({count})',
+        moved: 'Other Machine ({count})',
+      },
+      columns: {
+        where: 'Where',
+        starts: 'Starts',
+        shift: 'Shift',
+      },
+      sameDay: 'Same day',
+      window: 'Before: {before}. After: {after}.',
+      becomesLate: 'Becomes late',
+      becomesLateTooltip: "This order ends after its lot's target date, and only this draft makes the lot late.",
+      lateBefore: 'Late before',
+      lateBeforeTooltip: "This order's lot was past its target date before this run already.",
+    },
     skippedOrders: {
-      title: '1 order could not be placed: | {count} orders could not be placed:',
+      title: 'Could Not Be Placed: 1 Order | Could Not Be Placed: {count} Orders',
       reasons: {
         waiting_on_material: 'Waiting on material',
         waiting_on_materialTooltip:
@@ -170,7 +218,13 @@ export default {
       finalizing: 'Preparing results…',
       counter: '{current} / {total}',
       skippedTag: 'skipped',
-      backgroundHint: 'The run continues in the background if you close this dialog.',
+      placedTag: 'Placed',
+      feedEmpty: 'No order handled yet.',
+      columns: {
+        outcome: 'Outcome',
+      },
+      backgroundHint:
+        'You can close this dialog: the run continues, and its draft opens for review once it is ready.',
     },
     errors: {
       unknown: 'Something went wrong. Please try again.',
@@ -192,11 +246,41 @@ export default {
       confirmed: 'Draft written. | Draft written: 1 placement. | Draft written: {count} placements.',
       confirm: 'Confirm Draft',
       discard: 'Discard Draft',
+      ready: 'Your Auto-Plan draft is ready. Open Auto-Plan to review it.',
+      leftAlone:
+        'Left alone: {pinned} pinned or running, {today} planned for today, {committed} committed in place.',
+      tabs: {
+        attention: 'Needs Attention',
+        placed: 'Placed',
+        redated: 'Re-dated',
+        promises: 'Promises',
+      },
+      attention: {
+        none: 'Nothing needs your attention.',
+        late: 'Becomes Late: 1 Order | Becomes Late: {count} Orders',
+        ends: 'Ends',
+        reason: 'Reason',
+      },
+      summary: {
+        keeping: 'Confirm writes {placements} and re-dates {orders}.',
+        breaking: 'Confirm writes {placements}, re-dates {orders} and breaks {commitments}.',
+        placements: 'no placement | 1 placement | {count} placements',
+        orders: 'no order | 1 order | {count} orders',
+        commitments: 'no commitment | 1 commitment | {count} commitments',
+      },
+      commitments: {
+        broken: 'Breaks 1 Commitment | Breaks {count} Commitments',
+        brokenHint:
+          'These committed orders move to another machine or off the day the floor was told. When you confirm, an order Auto-Plan re-plans is committed anew for its new day, or turns provisional if it now starts beyond the horizon. Every other one keeps its committed day until you re-date it with Extend Commitment.',
+        shifted: 'Shifts 1 Committed Order | Shifts {count} Committed Orders',
+        committedDay: 'Committed Day',
+        moved: 'Other machine',
+      },
       promises: {
-        title: 'Promises',
+        project: 'Project',
+        projectPromise: 'Project Promise',
+        lot: 'Lot',
         none: 'The draft changes no promise.',
-        lots: 'Lots',
-        projects: 'Projects',
         target: 'Target date',
         before: 'Now',
         after: 'With the draft',

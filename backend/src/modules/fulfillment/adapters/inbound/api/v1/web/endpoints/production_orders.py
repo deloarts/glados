@@ -59,6 +59,9 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_start_production_order_use_case,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    get_uncommit_production_order_use_case,
+)
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_update_production_order_use_case,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_lot_schema import (
@@ -146,6 +149,9 @@ from src.modules.fulfillment.application.services.replay_reads import PRODUCTION
 from src.modules.fulfillment.application.services.replay_reads import ReplayReads
 from src.modules.fulfillment.application.services.replay_reads import created_lot_refs
 from src.modules.fulfillment.application.services.replay_reads import scrap_refs
+from src.modules.fulfillment.application.use_cases.production_commitment.uncommit_production_order import (
+    UncommitProductionOrder,
+)
 from src.modules.fulfillment.application.use_cases.production_order.get_manufacturing_assessment import (
     GetManufacturingAssessment,
 )
@@ -330,6 +336,19 @@ async def start_production_order(
 ) -> ProductionOrderResult:
     cmd = StartProductionOrderCommand(**body.model_dump())
     result = await use_case.execute(actor=actor, production_order_id=production_order_id, cmd=cmd)
+    await actions.production_orders([result], actor)
+    return result
+
+
+@router.delete("/{production_order_id}/commitment", response_model=ProductionOrderResponse)
+async def uncommit_production_order(
+    production_order_id: int,
+    actor: User = Depends(get_current_active_user),
+    use_case: UncommitProductionOrder = Depends(get_uncommit_production_order_use_case),
+    actions: LifecycleActions = Depends(get_lifecycle_actions),
+) -> ProductionOrderResult:
+    """Makes a committed order provisional again. Needs write:production_plan."""
+    result = await use_case.execute(actor, production_order_id)
     await actions.production_orders([result], actor)
     return result
 

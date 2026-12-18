@@ -7,6 +7,7 @@ import { getProductionMachines } from '@/features/production-machines'
 import { getMachinePools } from '@/features/production-machines'
 import { getProductionOrders } from '../api/getProductionOrders'
 import { updateProductionOrder } from '../api/updateProductionOrder'
+import { uncommitProductionOrder } from '../api/uncommitProductionOrder'
 import { splitProductionOrder } from '../api/splitProductionOrder'
 import { mergeProductionOrders } from '../api/mergeProductionOrders'
 import { reorderProductionOrders } from '../api/reorderProductionOrders'
@@ -261,6 +262,13 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
     )
   }
 
+  // Makes a committed order provisional again.
+  async function uncommit(order: ProductionOrderResponse): Promise<void> {
+    await once(`uncommit:${order.id}`, () =>
+      withMutation(() => uncommitProductionOrder(order.id), applyOrder),
+    )
+  }
+
   async function split(id: number, payload: SplitProductionOrderRequest): Promise<void> {
     // The response holds every touched order, so no refetch is needed.
     await withMutation(() => splitProductionOrder(id, payload), applyOrders)
@@ -397,6 +405,7 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
     refreshLive,
     update,
     togglePinned,
+    uncommit,
     split,
     merge,
     reorder,

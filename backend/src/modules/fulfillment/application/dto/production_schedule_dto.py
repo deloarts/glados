@@ -40,6 +40,8 @@ class ScheduleBoardOrderResult(BaseModel):
     is_floating: bool = False
     # A forecast only, never persisted onto the order.
     trial_machine_id: int | None = None
+    # The day the floor was told; None while the order is provisional.
+    committed_day: date | None = None
 
 
 class MachineCapacityDayResult(BaseModel):
@@ -133,6 +135,9 @@ class AutoPlanCommand(BaseModel):
     planning_level: Literal["machines", "pools"] = "machines"
     overwrite_pinned: bool = False
     exclude_todays_planned: bool = True
+    # Lets the run move committed orders too; the review lists every
+    # commitment it breaks.
+    replan_committed: bool = False
     # Overrides the global response-time buffer for this run only.
     response_time_days: int | None = Field(default=None, ge=0)
 
@@ -166,6 +171,9 @@ class AutoPlanSkippedOrder(BaseModel):
 
     order_id: int
     production_order_number: str
+    lot_number: str
+    made_item_part_number: str
+    made_item_revision: str
     reason: str  # AutoPlanSkipReason
 
 
@@ -239,7 +247,25 @@ class PromiseChangeDto(BaseModel):
     after_status: str
     before_finish: datetime | None
     after_finish: datetime | None
+    # The project of a lot's change; None on a project's own change.
+    project_number: str | None
     turns: bool
+
+
+class CommitmentChangeDto(BaseModel):
+    """A committed order whose forecast the draft changes: its committed
+    day, its start before and after, and whether the draft moves it to
+    another machine or pool."""
+
+    order_id: int
+    production_order_number: str
+    lot_number: str
+    made_item_part_number: str
+    made_item_revision: str
+    committed_day: date
+    before_planned_start: datetime | None
+    after_planned_start: datetime | None
+    moved: bool
 
 
 class AutoPlanDraftDto(BaseModel):
@@ -251,12 +277,19 @@ class AutoPlanDraftDto(BaseModel):
     expires_at: datetime
     lots: list[PromiseChangeDto] = Field(default_factory=list)
     projects: list[PromiseChangeDto] = Field(default_factory=list)
+    # The committed orders the draft shifts within their committed day,
+    # and those whose commitment it breaks.
+    shifted_commitments: list[CommitmentChangeDto] = Field(default_factory=list)
+    broken_commitments: list[CommitmentChangeDto] = Field(default_factory=list)
 
 
 class AutoPlanResult(BaseModel):
     proposals: list[AutoPlanOrderDiff] = Field(default_factory=list)
     skipped_pinned_or_in_progress: int = 0
     skipped_todays_planned: int = 0
+    # Committed orders the run left in place, since it does not re-plan
+    # the committed horizon.
+    skipped_committed: int = 0
     skipped: list[AutoPlanSkippedOrder] = Field(default_factory=list)
     # The orders the draft would move to another day without placing them,
     # and how many other open orders keep their day.

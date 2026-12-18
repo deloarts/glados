@@ -47,6 +47,8 @@ export default {
     printDocketSent: 'An den Drucker gesendet.',
     printDocketFailed: 'Der Laufzettel konnte nicht gedruckt werden.',
     pinError: 'Anheften konnte nicht aktualisiert werden.',
+    committed: 'Zugesagt für {date}',
+    uncommitError: 'Die Zusage konnte nicht aufgehoben werden.',
     cancelError: 'Auftrag konnte nicht storniert werden.',
     cancelConfirm: {
       header: 'Fertigungsauftrag stornieren',
@@ -97,6 +99,7 @@ export default {
       merge: 'Zusammenführen',
       scrap: 'Teile verschrotten',
       cancel: 'Stornieren',
+      uncommit: 'Zusage aufheben',
       more: 'Weitere Aktionen',
     },
   },
@@ -137,10 +140,10 @@ export default {
       'Die Maschine dieses Auftrags hat in ihrem Kalender keine Arbeitszeit, deshalb hat der Auftrag keine Termine.',
     window_overlap: 'Überlappendes Zeitfenster',
     window_overlapTooltip:
-      'Dieser Auftrag behält sein angeheftetes Zeitfenster oder das im fixierten Planungszeitraum, und es beginnt, bevor der Auftrag davor auf der Maschine endet.',
+      'Dieser Auftrag behält sein angeheftetes Zeitfenster, und es beginnt, bevor der Auftrag davor auf der Maschine endet.',
     window_before_predecessor: 'Zeitfenster vor dem Vorgänger',
     window_before_predecessorTooltip:
-      'Dieser Auftrag behält sein angeheftetes Zeitfenster oder das im fixierten Planungszeitraum, und es beginnt, bevor der vorige Schritt seines Loses fertig ist.',
+      'Dieser Auftrag behält sein angeheftetes Zeitfenster, und es beginnt, bevor der vorige Schritt seines Loses fertig ist.',
     chain_cycle: 'Vor dem Vorgänger eingereiht',
     chain_cycleTooltip:
       'Ein Schritt dieses Loses wartet auf einen Schritt, der auf derselben Maschine dahinter eingereiht ist, deshalb kann keiner von beiden terminiert werden. Reih den früheren Schritt in der Warteschlange vor den späteren.',

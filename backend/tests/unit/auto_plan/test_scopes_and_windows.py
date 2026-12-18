@@ -1,7 +1,6 @@
 """
 What Auto-Plan writes besides its placements: an order it places loses its
-old planned window, so the walk places it at its new slot even inside the
-frozen window; a candidate it cannot place keeps its queue place when no
+old planned window until the walk dates its new slot; a candidate it cannot place keeps its queue place when no
 placement went into that queue, also for a pool that has been archived; and
 a run that places nothing changes no queue.
 """
@@ -68,8 +67,6 @@ async def test_a_placed_order_loses_its_old_planned_window(monkeypatch) -> None:
         queue_sequence=1,
     )
     auto_plan, repo = build_auto_plan([make_lot(1)], [order], [make_machine(1)])
-    settings = auto_plan._settings  # type: ignore[attr-defined]
-    settings.settings = replace(settings.settings, frozen_window_hours=48)
 
     result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand(planning_level="machines"))
     await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)

@@ -10,7 +10,8 @@ check for orders this actor doesn't have MANAGE rights over).
 Setting planned_start/planned_end auto-pins the order unless `pinned` is
 explicitly provided in the same request, because a manual schedule
 override with nothing pinning it in place would just get silently
-reshuffled by a queue reorder or by the auto-planner.
+reshuffled by a queue reorder or by the auto-planner. A new window of a
+committed order amends its commitment to the window's day.
 
 A change of the pin or the planned window takes the order's queue lock
 first, the lock Auto-Plan holds for its whole run while it writes the pins
@@ -30,6 +31,7 @@ from src.modules.fulfillment.application.dto.production_order_dto import (
 from src.modules.fulfillment.application.mappers.production_order_mapper import (
     ProductionOrderMapper,
 )
+from src.modules.fulfillment.application.services.commitments import Commitments
 from src.modules.fulfillment.application.services.lifecycle_loader import AggregateIds
 from src.modules.fulfillment.application.services.lifecycle_lock_plan import LockPlan
 from src.modules.fulfillment.application.services.queue_scope_locks import assert_queue_scope_held
@@ -82,8 +84,10 @@ class UpdateProductionOrder:
         *,
         uow: IUnitOfWork,
         lock_plan: LockPlan,
+        commitments: Commitments | None = None,
     ) -> None:
         self._orders = order_repo
+        self._commitments = commitments
         self._uow = uow
         self._lock_plan = lock_plan
         self._recompute = recompute_schedule
@@ -155,6 +159,9 @@ class UpdateProductionOrder:
             order.changes, actor.full_name, "Updated: " + ", ".join(changed_fields)
         )
         saved = await self._orders.save(order)
+        if cmd.planned_start is not None and self._commitments is not None:
+            # A committed order is committed for the day of its new window.
+            await self._commitments.amend([saved], now_utc(), redate=True)
         # Committed before the schedule recompute below, which only reads
         # committed rows.
         await self._uow.commit()

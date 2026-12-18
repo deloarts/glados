@@ -27,6 +27,7 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     production_order_number: 'PO-1',
     lot_id: 1,
     lot_number: 'LOT-1',
+    committed_day: null,
     project_number: 'P-1',
     made_item_id: 1,
     made_item_part_number: 'PN-1',

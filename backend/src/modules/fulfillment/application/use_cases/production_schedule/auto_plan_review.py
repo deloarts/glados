@@ -3,8 +3,9 @@ The Auto-Plan draft and its review. A draft keeps the plan as the write
 reads it (queue_plan_writer.QueuePlan) and the response time it was dated
 with, for DRAFT_TTL_SECONDS, one per user. Its review shows every placed
 order before and after with the engine's dates and flags, the open orders
-the draft would move to another day without placing them, and the lots and
-projects whose promise it would change. Everything here reads the engine's
+the draft would move to another day without placing them, the committed
+orders it shifts or whose commitment it breaks (commitment_rules.py), and
+the lots and projects whose promise it would change. Everything here reads the engine's
 dating of the draft (RecomputeMachineSchedule.date_scenario); nothing is
 written.
 """
@@ -15,8 +16,10 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from pydantic import TypeAdapter
+from pydantic import ValidationError
 
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanOrderDiff
+from src.modules.fulfillment.application.dto.production_schedule_dto import CommitmentChangeDto
 from src.modules.fulfillment.application.dto.production_schedule_dto import PromiseChangeDto
 from src.modules.fulfillment.application.dto.production_schedule_dto import RedatedOrder
 from src.modules.fulfillment.application.services.promise_service import IPromisePreview
@@ -31,6 +34,8 @@ from src.modules.fulfillment.application.use_cases.production_schedule.recompute
     ScenarioDating,
 )
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
+from src.modules.fulfillment.domain.services.commitment_rules import CommitmentChange
+from src.modules.fulfillment.domain.services.commitment_rules import commitment_changes
 from src.modules.fulfillment.domain.services.scheduling import ScheduledOrder
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     IProductionLotRepository,
@@ -54,8 +59,13 @@ class AutoPlanDraftRecord:
         return _RECORD.dump_json(self).decode()
 
     @classmethod
-    def from_json(cls, payload: str) -> "AutoPlanDraftRecord":
-        return _RECORD.validate_json(payload)
+    def from_json(cls, payload: str) -> "AutoPlanDraftRecord | None":
+        """The stored draft, or None for one stored in an older shape, which
+        a release in between may leave behind until it expires."""
+        try:
+            return _RECORD.validate_json(payload)
+        except ValidationError:
+            return None
 
 
 _RECORD = TypeAdapter(AutoPlanDraftRecord)
@@ -68,6 +78,22 @@ class DraftReview:
     kept_day: int
     lots: list[PromiseChangeDto]
     projects: list[PromiseChangeDto]
+    shifted_commitments: list[CommitmentChangeDto]
+    broken_commitments: list[CommitmentChangeDto]
+
+
+def _commitment(change: CommitmentChange) -> CommitmentChangeDto:
+    return CommitmentChangeDto(
+        order_id=change.order_id,
+        production_order_number=change.production_order_number,
+        lot_number=change.lot_number,
+        made_item_part_number=change.made_item_part_number,
+        made_item_revision=change.made_item_revision,
+        committed_day=change.committed_day,
+        before_planned_start=change.start_before,
+        after_planned_start=change.start_after,
+        moved=change.moved,
+    )
 
 
 def proposals(
@@ -121,6 +147,7 @@ def _change(change: PromiseChange) -> PromiseChangeDto:
         after_status=change.after_status.value,
         before_finish=change.before_finish,
         after_finish=change.after_finish,
+        project_number=change.project_number,
         turns=change.turns,
     )
 
@@ -150,10 +177,13 @@ async def draft_review(
         windows, after, set(before), result, lots, scenario.zone
     )
     promises = await preview.preview(walk_outcome(result, scenario.now, scenario.cycle_order_ids))
+    shifted, broken = commitment_changes(scenario.stored, {o.id: o for o in after}, scenario.zone)
     return DraftReview(
         proposals=proposals(before, planned, dated),
         redated=redated,
         kept_day=kept_day,
         lots=[_change(c) for c in promises.lots],
         projects=[_change(c) for c in promises.projects],
+        shifted_commitments=[_commitment(c) for c in shifted],
+        broken_commitments=[_commitment(c) for c in broken],
     )

@@ -5,12 +5,17 @@ relationship, so a plan read never loads them by accident.
 """
 
 from datetime import date
+from datetime import datetime
 
 from sqlalchemy import delete
 from sqlalchemy import func
 from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_model import (
+    ProductionOrderOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_plan_model import (
     ProductionPlanEntryOrmModel,
 )
@@ -20,9 +25,13 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.production_pla
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_plan_model import (
     ProductionPlanOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.promise_status_model import (
+    LotPromiseStatusOrmModel,
+)
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanEntry
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanLot
+from src.modules.fulfillment.domain.services.commitment_rules import Resource
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanStatus
 
@@ -176,18 +185,45 @@ class SqlAlchemyProductionPlanRepository:
         )
         return bool(count)
 
+    async def last_commits(self) -> dict[Resource, datetime]:
+        entry = ProductionPlanEntryOrmModel
+        plan = ProductionPlanOrmModel
+        rows = await self._db.execute(
+            select(entry.machine_id, entry.machine_pool_id, func.max(plan.created))
+            .join(plan, plan.id == entry.plan_id)
+            .where(plan.kind == PlanKind.COMMITTED.value)
+            .group_by(entry.machine_id, entry.machine_pool_id)
+        )
+        last: dict[Resource, datetime] = {}
+        for machine_id, pool_id, created in rows.all():
+            # An entry on a machine keeps the pool the order came from; the
+            # floor sees it on the machine.
+            resource: Resource = (machine_id, None) if machine_id is not None else (None, pool_id)
+            last[resource] = max(last.get(resource, created), created)
+        return last
+
     async def delete_before(self, plan_day: date) -> int:
+        referenced = select(ProductionOrderOrmModel.committed_plan_id).where(
+            ProductionOrderOrmModel.committed_plan_id.is_not(None)
+        )
         plan_ids = list(
             (
                 await self._db.scalars(
                     select(ProductionPlanOrmModel.id).where(
-                        ProductionPlanOrmModel.plan_day < plan_day
+                        ProductionPlanOrmModel.plan_day < plan_day,
+                        ProductionPlanOrmModel.id.not_in(referenced),
                     )
                 )
             ).all()
         )
         if not plan_ids:
             return 0
+        await self._db.execute(
+            update(LotPromiseStatusOrmModel)
+            .where(LotPromiseStatusOrmModel.committed_plan_id.in_(plan_ids))
+            .values(committed_plan_id=None)
+            .execution_options(synchronize_session=False)
+        )
         # Deleted explicitly, since SQLite does not cascade without its
         # foreign key pragma.
         await self._db.execute(

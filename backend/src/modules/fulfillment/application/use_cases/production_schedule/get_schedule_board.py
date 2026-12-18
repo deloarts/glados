@@ -154,6 +154,7 @@ def _to_order_result(scheduled: ScheduledOrder, order: ProductionOrder) -> Sched
         machine_pool_id=order.machine_pool_id,
         is_floating=order.machine_id is None and order.machine_pool_id is not None,
         trial_machine_id=scheduled.trial_machine_id,
+        committed_day=order.committed_day,
     )
 
 

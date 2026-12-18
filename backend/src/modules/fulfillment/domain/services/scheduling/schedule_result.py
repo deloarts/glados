@@ -62,7 +62,6 @@ def compute_order_conflicts(
 EarliestStartReason = Literal[
     "in_progress",
     "pinned",
-    "frozen",
     "not_before",
     "predecessor",
     "material",
@@ -99,13 +98,11 @@ def explain_earliest_start(
     if running_since is not None:
         return EarliestStartExplanation("in_progress", day_of(running_since, ctx.zone))
     if (
-        (ctx.pinned or ctx.frozen)
+        ctx.pinned
         and ctx.existing_planned_start is not None
         and ctx.existing_planned_end is not None
     ):
-        return EarliestStartExplanation(
-            "pinned" if ctx.pinned else "frozen", day_of(ctx.existing_planned_start, ctx.zone)
-        )
+        return EarliestStartExplanation("pinned", day_of(ctx.existing_planned_start, ctx.zone))
     if (
         ctx.predecessor_chain_unknown
         and not ctx.upstream_input_available

@@ -771,7 +771,13 @@ export default {
     writeBlocked: 'Zum Ändern der Planungseinstellungen brauchst du die Berechtigung Einstellungen schreiben.',
     commitHorizonWorkingDays: 'Festgelegter Horizont (Arbeitstage)',
     commitHorizonHint:
-      'So viele Arbeitstage ab heute hält die nächtliche Basislinie fest. Später ist es auch der Horizont, für den die Planung Aufträge festlegt.',
+      'So viele Arbeitstage ab heute hält die nächtliche Basislinie fest, und so weit sagt eine Verlängerung der Zusage Aufträge zu.',
+    commitStaleWorkingDays: 'Zusage veraltet nach (Arbeitstagen)',
+    commitStaleHint:
+      'Die Zusage einer Maschine gilt als veraltet, sobald ihre letzte Zusage so viele Arbeitstage zurückliegt, damit du siehst, wann die zugesagte Woche ausläuft.',
+    dispatchTolerance: 'Toleranz der Abarbeitung (Aufträge)',
+    dispatchToleranceHint:
+      'Die Fertigung startet einen Auftrag in Reihenfolge, solange er unter den ersten so vielen der Abarbeitungsliste seiner Maschine ist.',
     planRetentionDays: 'Aufbewahrung der Pläne (Tage)',
     planRetentionHint:
       'Gespeicherte Pläne, darunter die nächtliche Basislinie, werden nach so vielen Tagen gelöscht.',
@@ -1174,9 +1180,6 @@ export default {
     externalSafetyMarginDays: 'Sicherheitsabstand für Fremdbearbeitung (Tage)',
     externalSafetyMarginDaysHint:
       'So viele Tage bleiben vor dem Zieltermin eines Loses frei, wenn der späteste Versandtag seiner Fremdbearbeitung zurückgerechnet wird. Die Rechnung kennt keine Wartezeit an den Maschinen, der Abstand fängt sie auf.',
-    frozenWindowHours: 'Fixierter Zeitraum (Stunden)',
-    frozenWindowHoursHint:
-      'Eine Neuberechnung des Zeitplans behält das geplante Zeitfenster eines eingereihten Auftrags, der innerhalb so vieler Stunden ab jetzt beginnt, damit sich die nächsten Stunden in der Fertigung nicht verschieben. Auto-Plan und manuelle Änderungen verschieben ihn trotzdem. Bei 0 wird nichts fixiert.',
     qualitySection: 'Qualität',
     requireQa: 'Qualitätsprüfung erforderlich',
     requireQaHint:

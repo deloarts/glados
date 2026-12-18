@@ -1,6 +1,6 @@
 # scheduling
 
-The exact behaviour of the scheduler and of Auto-Plan: how an order's window is placed, which windows are kept, when the walk runs, how Auto-Plan reads, places and writes, the tenant timezone, machine calendars, machine capability, the nightly baseline of the dates, the lot promise, the crew load, learned estimates and the constructive engine that dates the shop. The concept is in [CONTRIBUTING.md section 11](../CONTRIBUTING.md#11-scheduling-and-auto-plan).
+The exact behaviour of the scheduler and of Auto-Plan: how an order's window is placed, which windows are kept, when the walk runs, how Auto-Plan reads, places and writes, the tenant timezone, machine calendars, machine capability, the nightly baseline of the dates, the lot promise, the crew load, learned estimates, the constructive engine that dates the shop and the commitment the floor works from. The concept is in [CONTRIBUTING.md section 11](../CONTRIBUTING.md#11-scheduling-and-auto-plan).
 
 - [1 placing an order](#1-placing-an-order)
   - [1.1 where an order starts](#11-where-an-order-starts)
@@ -39,6 +39,11 @@ The exact behaviour of the scheduler and of Auto-Plan: how an order's window is 
   - [12.4 validator and score](#124-validator-and-score)
   - [12.5 dating the shop](#125-dating-the-shop)
   - [12.6 Auto-Plan's draft](#126-auto-plans-draft)
+- [13 the commitment](#13-the-commitment)
+  - [13.1 what is committed](#131-what-is-committed)
+  - [13.2 extending and uncommitting](#132-extending-and-uncommitting)
+  - [13.3 Auto-Plan and manual edits](#133-auto-plan-and-manual-edits)
+  - [13.4 where it stands](#134-where-it-stands)
 
 ## 1 placing an order
 
@@ -62,9 +67,9 @@ The constructive engine (section 12) dates the schedule; one such dating run of 
 - Running orders come first on their machine, wherever they sit in the queue, since the machine is busy with them now.
 - A running order anchors at its latest start or resume, which may lie in the past: the end of its latest closed interruption, or else `actual_start`, because `actual_start` keeps the first start for the net work time.
 - A running order ends at the later of its original end and what its progress forecasts (`running_window` in `walk_rules.py`). The original end is the start plus the estimate, or after a resume with pieces processed by then (the completions recorded before the resume), the resume plus the pieces left at the resume. With pieces processed (accepted and rejected, a reversal netted out) the forecast is now plus the pieces left at the minutes per piece of `resolve_effective_per_piece_minutes`, without setup; without any, or without minutes per piece, it is now. Both are placed on the machine calendar, so an overrun outside working time ends when work resumes, and the orders after it follow the stretched end.
-- Pinned orders keep their window.
-- A queued order whose planned start lies within the production setting `frozen_window_hours` from now keeps its window too. Its context is `frozen` and its earliest start is explained as `frozen`, so a recompute does not shift the shop floor's next hours.
-- Auto-Plan and manual edits still move a frozen order, since a placement, a reassign or a reorder drops the moved order's window for the walk to place it again.
+- Pinned orders keep their window, and pinning is the only manual lock on a window.
+- A committed order keeps its machine, its place and its day, not its window: its times follow the forecast like any queued order's (section 13).
+- A placement, a reassign or a reorder drops the moved order's window, so the order shows no stale dates until the walk places it again.
 - A kept window or a running anchor never moves the next order's start back.
 - A kept window or running anchor that begins before the previous order on its queue ends, a second running order on one machine included, is flagged `window_overlap`.
 - A kept window that begins before the previous step of its lot is ready (the same moment a queued order would wait for) is flagged `window_before_predecessor` and kept too.
@@ -128,7 +133,7 @@ Auto-Plan lives in `src/modules/fulfillment/application/use_cases/production_sch
 - A start takes its machine's queue lock before its row locks, like every queue writer, so it waits only for Auto-Plan's short write.
 - The write, its locks, the check of each queue and the retry live in `QueuePlanWriter` (`application/services/queue_plan_writer.py`). It takes a `QueuePlan`, the queues the run read and the placements it made, and writes it all or nothing: when any queue changed, nothing is written. `settle` matches a plan against queues without writing, which a draft uses to drop the placements a changed queue would refuse.
 - Its draft reads every open order's window before and after the engine dated it, and answers with the orders the engine moved to another tenant day without the run placing them (`_redated.py`), and with how many kept their day. A move within the same day is only counted.
-- Each re-dated order carries the reason its placement got (`placement_reason.py`): the order ahead on its queue, an in-house predecessor and its wait, an order line and whether it is late, the raw material, `not_before` or nothing beyond now, and for a running, pinned, frozen or undated order a reason of its own. The reason names the floor `place_on_queue` took, so it always agrees with the dates.
+- Each re-dated order carries the reason its placement got (`placement_reason.py`): the order ahead on its queue, an in-house predecessor and its wait, an order line and whether it is late, the raw material, `not_before` or nothing beyond now, and for a running, pinned or undated order a reason of its own. The reason names the floor `place_on_queue` took, so it always agrees with the dates.
 
 ### 4.2 candidates and anchors
 
@@ -142,11 +147,12 @@ Auto-Plan lives in `src/modules/fulfillment/application/use_cases/production_sch
 - A candidate Auto-Plan cannot place keeps its queue place unless a placement of the run went into that queue, so a run that places nothing, or a candidate of an archived pool, changes no queue.
 - Machines that are down right now are never trial-placed, and Auto-Plan excludes them from its run.
 - `overwrite_pinned` makes pinned orders movable and clears the pin of any order it moves.
+- Committed orders are anchors too, so new orders go behind them, and the result counts them as `skipped_committed`. `replan_committed` makes them candidates; it needs `write:production_plan` when the run starts, since it may break the floor's week (section 13.3).
 
 ### 4.3 planning levels
 
 - Without `assign_machines` a candidate is only re-sequenced on the machine it already has.
-- Pool-assigned orders are always resolved to a capable pool member at the `machines` planning level.
+- Pool-assigned orders are always resolved to a capable pool member at the `machines` planning level. A committed order that stays in its pool is then dated behind those members' queues, since the engine draws a pool order only when no dedicated order is ready (section 12.2), so a shop whose floor picks the machine plans at the `pools` level, which the dialog defaults to.
 - At the `pools` level Auto-Plan never writes `machine_id` and treats machine-resolved orders as anchors.
 - Manual and inspection positions are never pool-assigned, and Auto-Plan never invents a machine for an inspection step.
 
@@ -185,12 +191,12 @@ Auto-Plan lives in `src/modules/fulfillment/application/use_cases/production_sch
 - Once per tenant day the baseline records the dates the scheduler persisted, so the dates of later days can be compared with the plan as the floor saw it that morning (`record_plan_baseline.py`). It never dates anything itself.
 - It is recorded from 00:30 tenant time, which leaves the walk after midnight time to date the new day. A job in every worker checks every 15 minutes whether the day still needs its baseline (`PLAN_BASELINE_TICK_SECONDS` in `main.py`).
 - The job holds the `PLAN_BASELINE` advisory lock as a try-lock, so one worker records and the others skip. A partial unique index allows one baseline per plan day (`uq_production_plan_baseline_day`), should two ever race.
-- A plan is one row of `production_plan_table` with its kind, the engine and its version, the plan day and its status. A baseline is stamped with the constructive engine and `CONSTRUCTIVE_ENGINE_VERSION`. The table's `scheduler_mode` column, the `shadow` plan kind and the shadow columns hold the history of a scheduler comparison that no longer runs; old rows still read, and new rows store the engine's mode.
+- A plan is one row of `production_plan_table` with its kind (`baseline`, or `committed` and `amendment` for the commitment of section 13), the engine and its version, the plan day and its status. A baseline is stamped with the constructive engine and `CONSTRUCTIVE_ENGINE_VERSION`. The table's `scheduler_mode` column, the `shadow` plan kind and the shadow columns hold the history of a scheduler comparison that no longer runs; old rows still read, and new rows store the engine's mode.
 - Its entries are the open orders whose planned start lies before the end of the committed horizon: the start of the local day after the `commit_horizon_working_days`-th working day from today, today included when it is one. A working day is a day the admin default calendar gives working time, holidays excluded (`plan_baseline.py`). An undated order has no entry.
 - Each entry copies the order's number, lot, position sequence, machine, pool, queue sequence, window and duration, so it still reads after the order is deleted, when its references turn empty.
 - Every lot with an open order gets one lot row with its target date and its planned finish: the latest planned end of its open orders plus the wait after their position, and a completed order's actual end plus that wait while the wait still runs, as the late checks compute it. The row also copies the lot promise's forecast finish (section 9), which covers the positions the scheduler left undated too.
 - The pool member a pool's queue would land on is never persisted, so a baseline records only the order's machine and pool.
-- The same job then purges every plan whose plan day lies more than `plan_retention_days` before today, with its rows (`purge_expired_plans.py`).
+- The same job then purges every plan whose plan day lies more than `plan_retention_days` before today, with its rows (`purge_expired_plans.py`). A plan an open order is still committed to stays, and a lot promise committed by a purged plan loses only the reference.
 - Both settings live in `admin_planning_settings`, the Planning tab of the admin settings: the committed horizon of 1 to 20 working days (default 5) and the retention of 30 to 3650 days (default 400).
 
 ## 9 the lot promise
@@ -322,7 +328,7 @@ The constructive engine (`domain/services/scheduling/engine/`) dates the schedul
 - `repair_schedule` keeps every machine's sequence and dates the snapshot in one pass in dependency order, through one ready queue across every machine and the manual work: an order waits for the order before it on its machine and, unless it is paused, running or keeps its window, for every order of its lot's earlier open positions. With those placed, `refresh_predecessor_readiness` gives it the final readiness of its predecessors.
 - A paused, running or kept order has the same dates whatever its machine's cursor, so its position settles from those dates before anything is placed; it gets its flags from the final readiness at the end.
 - Wait cycles are found with `chain_cycles.py` first and their orders come back undated and flagged `chain_cycle` (section 2).
-- The ready queue holds each machine's next order and every manual order whose waits are placed, and hands out kept windows first, then the earliest start, then the lot's priority (critical, high, normal, low), the target date and the order id. Without people its order changes no date, since each machine keeps its own sequence and cursor; with people it is the order in which people's minutes are drawn (section 12.3).
+- The ready queue holds each machine's next order and every manual order whose waits are placed, and hands out kept windows first, then committed orders, then the rest, each by the earliest start, then the lot's priority (critical, high, normal, low), the target date and the order id. Without people its order changes no date, since each machine keeps its own sequence and cursor; with people it is the order in which people's minutes are drawn (section 12.3).
 - Pool orders are placed only while the ready queue is empty, so a member's dedicated orders go first wherever they are ready, and the pools merge by earliest finish. A pool hands over its first ready order in its sequence rather than strictly its head. No wait can then block the run: where an order waits, through its chain, on a pool order, the engine places the pool order first against the members' current cursors and the waiting order follows. `EngineDeadlockError` remains only as the guard of a broken invariant.
 - A run stops with `EngineTimeBudgetError` once it takes longer than `engine_time_budget_seconds` (Planning settings, default 10). A failed run never dates anything: the last persisted dates stay (section 12.5).
 
@@ -333,7 +339,7 @@ The constructive engine (`domain/services/scheduling/engine/`) dates the schedul
 - A phase that needs people runs only in its machine's working time, or the plant calendar for manual work, while enough qualified people are on shift with minutes left in their bucket of that day (section 10.2, `bucket_minutes`, rounded down to whole minutes). The setup draws its minutes in full from each of its `persons_required` people, the attended processing draws them times the machine's tending load, and unattended processing draws nothing and runs in the machine's working time together with its unattended hours. People are drawn in a fixed order: the qualified person in the fewest crews first, ties by user id. A step that needs two people draws from two distinct people at every moment. When a person's bucket runs out the next qualified person on shift takes over.
 - A bucket is minutes per day, not a place at a machine: a person may draw for two phases at the same moment as long as their day holds the minutes.
 - Where too few people have minutes, the phase waits for the next time they do, and its machine waits with it, since the repair mode keeps every sequence; the order is marked as having waited. A phase that finds no minutes of its people over 60 of its machine's working days in a row leaves its order undated with the flag `no_crew_hours`. A step whose method no crew is qualified for draws nothing and runs as it would without people, and so does an order without steps.
-- A kept window (running, pinned or frozen) is not placed but accounted before anything else draws: its phases are laid over its working time in step order, scaled to fill it, a running order's without its setup, and for the part from now on the people on shift give what their buckets hold. What they lack is the window's overload and flags it `crew_overload`; no bucket goes below zero. Both flags are values of `ScheduleConflictReason` and reach the board's conflicts.
+- A kept window (running or pinned) is not placed but accounted before anything else draws: its phases are laid over its working time in step order, scaled to fill it, a running order's without its setup, and for the part from now on the people on shift give what their buckets hold. What they lack is the window's overload and flags it `crew_overload`; no bucket goes below zero. Both flags are values of `ScheduleConflictReason` and reach the board's conflicts.
 
 ### 12.4 validator and score
 
@@ -358,5 +364,42 @@ The constructive engine (`domain/services/scheduling/engine/`) dates the schedul
 - When the engine cannot date the draft, no draft is kept and the run fails with 409 `AutoPlanDraftUndatedError`.
 - The draft lives in Redis under `glados:autoplan:draft:{user_id}` for 60 minutes (`DRAFT_TTL_SECONDS`), one per user, so a new run replaces the last one. It holds the `QueuePlan` and the response time it was dated with, as JSON (`AutoPlanDraftRecord`). Closing the dialog keeps it until it expires.
 - `POST /production-schedule/auto-plan/drafts/{draft_id}/confirm` writes it with `QueuePlanWriter`. When any queue of the draft changed since the run read it, nothing is written, the draft is dropped and the answer is 409 `AutoPlanDraftStaleError`; the dialog then starts a new run with the same options and shows its draft. Otherwise the closing recompute dates the schedule (section 3) and the answer says how many placements were written. The confirm needs `write:production_plan` besides `write:production_orders`.
+- The draft also lists the committed orders it touches: `broken_commitments` when it moves one to another machine or pool, or to another day than its committed one where it was not on that day already, and `shifted_commitments` for one it brings back to its committed day. Only the day is committed, so a move within the same day on the same resource is listed in neither. A confirmed draft commits its placements as section 13.3 says.
+- A draft stored before a change of its shape reads as gone, so its confirm answers as for an expired draft and its discard simply drops it.
 - `DELETE /production-schedule/auto-plan/drafts/{draft_id}` drops the draft. A draft that expired, was replaced or belongs to someone else answers 404 `AutoPlanDraftNotFoundError` on confirm and nothing on discard.
 - Auto-Plan runs only as the streamed run (`POST /production-schedule/auto-plan/stream`); no MCP tool runs it.
+
+## 13 the commitment
+
+A planner commits the floor's next working days, so the floor works from a fixed sequence while the forecast keeps moving. The rules are in `domain/services/commitment_rules.py`, the writes in `application/services/commitments.py`.
+
+### 13.1 what is committed
+
+- An order is committed while `committed_plan_id` is set. It names the plan of kind `committed` or `amendment` that recorded the order's machine or pool, its queue sequence and the forecast it had, and `committed_day` is the tenant day the floor was told.
+- A pool order commits to its pool, since the floor picks the machine when it starts. An order without either commits to the manual work.
+- The order's times are not committed: they follow the forecast, so a committed order shows when it will really run and the plan entry shows what was told.
+- A lot promise is committed by copying its forecast finish into `committed_finish` with the committing plan; `first_committed_finish` keeps the first one.
+- A completed or canceled order loses its commitment with the status (`stored.py`).
+- The committed horizon is `commit_horizon_working_days` working days of the default calendar, holidays excluded, as the nightly baseline counts it (section 8).
+- The engine draws people's minutes for committed orders before provisional ones (section 12.2), and the planned window stays the only manual lock.
+
+### 13.2 extending and uncommitting
+
+- `POST /production-schedule/commitments/extend` commits every open, provisional, dated order whose forecast start lies before the horizon ends, for its forecast day, and records every committed order again under the same new plan, so the plan holds the whole committed week. A committed order keeps its day unless `redate` is set, which gives every committed order its forecast day without moving anything.
+- It commits the promise of every open lot that has none yet, reads the dates the last recompute stored and requests a recompute after its commit.
+- `DELETE /production-orders/{id}/commitment` makes one order provisional again; its plan keeps the record.
+- Both need `write:production_plan`.
+
+### 13.3 Auto-Plan and manual edits
+
+- Auto-Plan leaves committed orders where they are unless `replan_committed` is set (section 4.2).
+- A confirmed draft whose recompute succeeded commits every written placement that starts inside the horizon for its new day, uncommits a re-planned committed order that moved beyond it, and commits the promises of their lots anew.
+- Manual edits amend only committed orders, under a plan of kind `amendment`: a reorder amends the orders that changed place and a reassign the moved order, both keeping the committed day, and a window a planner sets commits the order for the window's day. A provisional order stays provisional.
+- Each queue entry of a draft carries the order's commitment, so a commit or uncommit by another planner makes the draft stale.
+
+### 13.4 where it stands
+
+- `GET /production-schedule/commitments` answers per machine, pool and the manual work with open orders: the latest committed day of its open orders, the day of its newest commit (an extension or a confirmed Auto-Plan draft; an amendment rolls nothing forward and does not count), whether it is stale, and how many orders an extension would commit. It also lists the committed orders whose forecast day is not their committed day, the ones "re-date" would change.
+- A resource with orders to commit is stale while it has no commit yet or once its newest commit is `commit_stale_working_days` working days old (Planning settings, default 2); one with nothing to commit is not stale for its age. A resource is stale too when every committed day of its open orders lies before today.
+- `dispatch_tolerance` (Planning settings, default 3) is how many of a machine's first dispatch list entries the floor may start in sequence.
+

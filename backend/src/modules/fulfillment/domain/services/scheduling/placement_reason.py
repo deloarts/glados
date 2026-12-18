@@ -6,7 +6,7 @@ pieces are ready and now, snapped into working time. The reason names the
 one of these that set the start, with the facts a planner needs to follow
 it: the order ahead on the queue, the predecessor and its wait after, the
 order line of an external step and whether it is late, or the raw material.
-A running, pinned or frozen order and an undated one get a reason of their
+A running or pinned order and an undated one get a reason of their
 own. The walk attaches the reason to every placement, so it always agrees
 with the dates.
 """
@@ -42,7 +42,6 @@ PlacementReasonKind = Literal[
     # when its progress stretched the end past the estimate.
     "in_progress",
     "pinned",
-    "frozen",
     # No date: an earlier position or the raw material has none, or the
     # calendar holds no working time.
     "undated",

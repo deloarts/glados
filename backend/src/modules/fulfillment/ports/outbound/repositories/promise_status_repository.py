@@ -37,6 +37,15 @@ class IPromiseStatusRepository(Protocol):
         """Inserts or updates each row by its lot, without commit."""
         ...
 
+    async def mark_lot_promises_committed(
+        self, plan_id: int, lot_ids: list[int] | None, *, overwrite: bool
+    ) -> int:
+        """Commits the current forecast finish of the open lots' rows, every
+        open row for `lot_ids` None, under `plan_id`, and returns how many it
+        committed. Without `overwrite` a row with a committed promise keeps it;
+        the first committed promise is never overwritten. Without commit."""
+        ...
+
     async def save_project_statuses(self, statuses: list[ProjectPromiseStatus]) -> None:
         """Inserts or updates each row by its project, without commit."""
         ...

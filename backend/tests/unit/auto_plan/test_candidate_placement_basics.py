@@ -205,6 +205,22 @@ async def test_candidate_with_unknown_material_is_skipped_and_reported():
     assert result.skipped[0].reason == AutoPlanSkipReason.WAITING_ON_MATERIAL.value
 
 
+async def test_a_skipped_candidate_names_its_lot_and_item():
+    """The review lists an order it could not place with its lot and item."""
+    lot = make_lot(1, material_arrived=False)
+    order = make_order(1, lot_id=1, machine_id=1, duration_minutes=60, queue_sequence=1)
+
+    auto_plan, _ = build_auto_plan([lot], [order], [make_machine(1)])
+    result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand())
+
+    [skipped] = result.skipped
+    assert (skipped.lot_number, skipped.made_item_part_number, skipped.made_item_revision) == (
+        order.lot_number,
+        order.made_item_part_number,
+        order.made_item_revision,
+    )
+
+
 async def test_candidate_with_no_capable_machine_is_skipped_and_reported():
     """The order is already on machine 1, but machine 1 doesn't cover the
     position's required fabrication method: resolve_eligible_machine_ids'

@@ -5,6 +5,12 @@ import type { Schemas } from '@/core/api/generated'
 export type RedatedOrder = Schemas['RedatedOrderResponse']
 type Reason = Schemas['RedatedOrderReasonResponse']
 
+// The two windows a shift is measured between, of a re-dated or a placed order.
+type ShiftWindows = Pick<
+  RedatedOrder,
+  'before_planned_start' | 'before_planned_end' | 'after_planned_start' | 'after_planned_end'
+>
+
 export type RedatedShiftKind = 'earlier' | 'later' | 'dated' | 'undated'
 
 export interface RedatedShift {
@@ -22,7 +28,7 @@ function localDay(iso: string): number {
 
 // The walk lists an order once the day of its start or of its end changed,
 // so the start counts when it moved and the end otherwise.
-export function redatedShift(row: RedatedOrder): RedatedShift {
+export function redatedShift(row: ShiftWindows): RedatedShift {
   const before = row.before_planned_start ?? row.before_planned_end
   const after = row.after_planned_start ?? row.after_planned_end
   if (!before) return { kind: 'dated', days: 0 }
@@ -141,8 +147,6 @@ export function redatedReasonText(reason: Reason | null | undefined): ReasonText
     }
     case 'pinned':
       return text('mdi-pin-outline', 'pinned')
-    case 'frozen':
-      return text('mdi-snowflake', 'frozen')
     case 'undated':
       return text('mdi-calendar-question', 'undated', {}, 'undatedDetail')
     default:

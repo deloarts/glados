@@ -28,6 +28,8 @@ function makePlanningSettings(
     id: 1,
     public_id: '11111111-1111-1111-1111-111111111111',
     commit_horizon_working_days: 5,
+    commit_stale_working_days: 2,
+    dispatch_tolerance: 3,
     plan_retention_days: 400,
     booking_quality_since: '2026-11-27T08:00:00Z',
     buffer_margin_working_days: 2,
@@ -103,6 +105,8 @@ describe('AdminSettingsTabPlanning', () => {
 
     expect(putMock).toHaveBeenCalledWith('/admin/settings/planning', {
       commit_horizon_working_days: 10,
+      commit_stale_working_days: 2,
+      dispatch_tolerance: 3,
       plan_retention_days: 400,
       buffer_margin_working_days: 2,
       promise_hysteresis_minutes: 120,

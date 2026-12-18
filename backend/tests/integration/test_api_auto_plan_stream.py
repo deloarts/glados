@@ -292,6 +292,15 @@ async def test_stream_requires_write_permission(auth_client) -> None:
     assert not resp.headers.get("content-type", "").startswith("text/event-stream")
 
 
+async def test_re_planning_the_committed_horizon_is_refused_before_any_stream(
+    auth_client,
+) -> None:
+    client = await auth_client(permissions=["write:production_orders"])
+    resp = await client.post(STREAM, json={"replan_committed": True})
+    assert resp.status_code == 403
+    assert not resp.headers.get("content-type", "").startswith("text/event-stream")
+
+
 async def test_stream_rejects_unknown_field(auth_client) -> None:
     """422 (schema validation, AutoPlanRequest is extra='forbid') fires
     before the 403

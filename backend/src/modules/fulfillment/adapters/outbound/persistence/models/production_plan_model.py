@@ -102,7 +102,8 @@ class ProductionPlanEntryOrmModel(Base):
     machine_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     machine_pool_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     queue_sequence: Mapped[int] = mapped_column(Integer, nullable=False)
-    planned_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Empty for an order a planner moved by hand before the next dating.
+    planned_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     planned_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
 

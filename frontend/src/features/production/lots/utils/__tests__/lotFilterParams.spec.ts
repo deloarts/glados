@@ -210,6 +210,21 @@ describe('buildLotFilterParams', () => {
     ).toEqual({ statuses: ['draft', 'partially_planned'] })
   })
 
+  it('leaves completed and canceled lots out on the server when they are hidden', () => {
+    expect(buildLotFilterParams(fields({ hideCompleted: true }), ctx())).toEqual({
+      statuses: ['draft', 'partially_planned', 'planned', 'in_progress', 'on_hold', 'canceled', 'scrapped'],
+    })
+    expect(buildLotFilterParams(fields({ hideCompleted: true, hideCanceled: true }), ctx())).toEqual({
+      statuses: ['draft', 'partially_planned', 'planned', 'in_progress', 'on_hold', 'scrapped'],
+    })
+  })
+
+  it('lets a status picked in the dropdown win over the hide toggles', () => {
+    expect(buildLotFilterParams(fields({ hideCompleted: true, statusFilter: 'completed' }), ctx())).toEqual({
+      status: 'completed',
+    })
+  })
+
   it('sends needsApprovalOnly as the pending source approval status', () => {
     expect(buildLotFilterParams(fields({ needsApprovalOnly: true }), ctx())).toEqual({
       source_approval_status: 'pending',

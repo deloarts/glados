@@ -7,6 +7,8 @@ import Tooltip from 'openvue/tooltip'
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import { userWithPermissions } from '@/test-utils/factories'
 import { i18n } from '@/core/i18n'
+import { Permission } from '@/core/auth/permissions'
+import { permissionLabel } from '@/shared/utils/permissionLabels'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { useAutoPlanRunStore } from '../../../stores/autoPlanRunStore'
 
@@ -220,6 +222,22 @@ describe('ProductionCapacityControls', () => {
       | (HTMLElement & { $_ptooltipValue?: string })
       | null
     expect(span?.$_ptooltipValue).toBe('This needs the permission Write Production Orders.')
+
+    wrapper.unmount()
+  })
+
+  it('disables Extend Commitment without write:production_plan and names the permission', async () => {
+    const wrapper = await mountControls(['write:production_orders'])
+    await flushPromises()
+
+    const button = document.querySelector('[data-testid="extend-commitment"]') as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    const span = button.parentElement as (HTMLElement & { $_ptooltipValue?: string }) | null
+    expect(span?.$_ptooltipValue).toBe(
+      i18n.global.t('common.permissionMissing', {
+        permission: permissionLabel(i18n.global.t, Permission.WRITE_PRODUCTION_PLAN),
+      }),
+    )
 
     wrapper.unmount()
   })

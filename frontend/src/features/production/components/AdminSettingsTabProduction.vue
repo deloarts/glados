@@ -41,7 +41,6 @@ interface ProductionForm {
   response_time_days: number
   internal_handoff_minutes: number
   external_safety_margin_days: number
-  frozen_window_hours: number
   require_qa: boolean
   default_inspection_method_id: number | null
   require_source_item_approval: boolean
@@ -57,7 +56,6 @@ const form = reactive<ProductionForm>({
   response_time_days: 1,
   internal_handoff_minutes: 0,
   external_safety_margin_days: 2,
-  frozen_window_hours: 0,
   require_qa: false,
   default_inspection_method_id: null,
   require_source_item_approval: false,
@@ -76,7 +74,6 @@ watch(
     form.response_time_days = s.response_time_days
     form.internal_handoff_minutes = s.internal_handoff_minutes
     form.external_safety_margin_days = s.external_safety_margin_days
-    form.frozen_window_hours = s.frozen_window_hours
     form.require_qa = s.require_qa
     form.default_inspection_method_id = s.default_inspection_method_id
     form.require_source_item_approval = s.require_source_item_approval
@@ -105,7 +102,6 @@ const { saving, onSave } = useSettingsSave(async () => {
     response_time_days: form.response_time_days,
     internal_handoff_minutes: form.internal_handoff_minutes,
     external_safety_margin_days: form.external_safety_margin_days,
-    frozen_window_hours: form.frozen_window_hours,
     require_qa: form.require_qa,
     default_inspection_method_id: form.default_inspection_method_id,
     require_source_item_approval: form.require_source_item_approval,
@@ -196,21 +192,6 @@ const { saving, onSave } = useSettingsSave(async () => {
           :input-id="`${uid}-external-safety-margin-days`"
           :disabled="!canWrite"
           :min="0"
-          :use-grouping="false"
-        />
-      </div>
-
-      <div class="field-row">
-        <label :for="`${uid}-frozen-window-hours`">
-          {{ t('adminSettings.production.frozenWindowHours') }}
-          <span class="hint">{{ t('adminSettings.production.frozenWindowHoursHint') }}</span>
-        </label>
-        <InputNumber
-          v-model="form.frozen_window_hours"
-          :input-id="`${uid}-frozen-window-hours`"
-          :disabled="!canWrite"
-          :min="0"
-          :max="744"
           :use-grouping="false"
         />
       </div>

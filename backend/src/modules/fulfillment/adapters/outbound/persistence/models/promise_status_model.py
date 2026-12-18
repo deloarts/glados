@@ -56,6 +56,25 @@ class LotPromiseStatusOrmModel(Base):
     walk_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     frozen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The forecast finish a planner committed to, the first one ever
+    # committed, which is never overwritten, and the plan that committed it.
+    # The status walk never writes them.
+    committed_finish: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    first_committed_finish: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    committed_plan_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey(
+            "production_plan_table.id",
+            name="fk_lot_promise_status_committed_plan_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        index=True,
+    )
 
 
 class ProjectPromiseStatusOrmModel(Base):

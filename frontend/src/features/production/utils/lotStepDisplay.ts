@@ -147,7 +147,6 @@ const EARLIEST_START_REASON_KEYS: Record<string, string> = {
   not_before: 'production.lots.tooltips.earliestStart.notBefore',
   queue: 'production.lots.tooltips.earliestStart.queue',
   unknown_chain: 'production.lots.tooltips.earliestStart.unknownChain',
-  frozen: 'production.lots.tooltips.earliestStart.frozen',
   missing_material: 'production.lots.tooltips.earliestStart.missingMaterial',
 }
 

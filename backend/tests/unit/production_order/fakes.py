@@ -302,6 +302,10 @@ class FakeProductionOrderRepository:
             if order.id in self._orders:
                 self._orders[order.id] = order
 
+    async def save_commitments(self, orders: list[ProductionOrder]) -> None:
+        for order in orders:
+            self._orders[order.id] = order
+
     async def next_production_order_number(self, template: str) -> str:
         n = self._next_number
         self._next_number += 1

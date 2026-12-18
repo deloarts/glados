@@ -7,9 +7,11 @@ import { useI18n } from 'vue-i18n'
 import type { DataTableRowContextMenuEvent } from 'openvue/datatable'
 import type { MenuItem } from 'openvue/menuitem'
 
+import { Permission } from '@/core/auth/permissions'
 import { useClipboard } from '@/core/composables/useClipboard'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 
@@ -31,10 +33,16 @@ const selectedMachines = defineModel<ProductionMachineResponse[]>('selectedMachi
 })
 const assignMachines = defineModel<boolean>('assignMachines', { required: true })
 const overwritePinned = defineModel<boolean>('overwritePinned', { required: true })
+const replanCommitted = defineModel<boolean>('replanCommitted', { required: true })
 const excludeTodaysPlanned = defineModel<boolean>('excludeTodaysPlanned', { required: true })
 
 const { t } = useI18n()
 const { copyToClipboard } = useClipboard()
+const { missing } = useMissingPermission()
+
+// Re-planning committed orders breaks the floor's week, so it needs the
+// planning permission; '' when the user holds it.
+const replanBlocked = computed(() => missing(Permission.WRITE_PRODUCTION_PLAN))
 
 // Archived machines stay listed, sorted last and tagged per row.
 const { sortedOptions: sortedMachines } = useArchivableOptions(toRef(props, 'machines'))
@@ -85,6 +93,12 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             option-value="value"
             :allow-empty="false"
           />
+          <small
+            v-if="planningLevel === 'machines'"
+            class="field-hint"
+            data-testid="autoplan-machines-level-hint"
+            >{{ t('productionSchedule.autoPlan.machinesLevelHint') }}</small
+          >
         </div>
         <div class="response-time-field">
           <label for="autoplan-response-time-days">{{
@@ -110,7 +124,8 @@ const contextMenuItems = computed<MenuItem[]>(() => {
         data-key="id"
         size="small"
         scrollable
-        scroll-height="12rem"
+        scroll-height="flex"
+        class="machine-table"
         @row-contextmenu="onRowContextMenu"
       >
         <Column selection-mode="multiple" header-style="width: 3rem" />
@@ -157,31 +172,46 @@ const contextMenuItems = computed<MenuItem[]>(() => {
       <ContextMenu ref="cm" :model="contextMenuItems" @hide="contextMenuItem = null" />
     </div>
 
-    <label class="assign-machines-toggle">
-      <Checkbox v-model="assignMachines" binary />
-      <span>
-        {{ t('productionSchedule.autoPlan.assignMachines') }}
-        <small class="field-hint">{{ t('productionSchedule.autoPlan.assignMachinesHint') }}</small>
-      </span>
-    </label>
+    <div class="run-toggles">
+      <label class="assign-machines-toggle">
+        <Checkbox v-model="assignMachines" binary />
+        <span>
+          {{ t('productionSchedule.autoPlan.assignMachines') }}
+          <small class="field-hint">{{ t('productionSchedule.autoPlan.assignMachinesHint') }}</small>
+        </span>
+      </label>
 
-    <label class="assign-machines-toggle">
-      <Checkbox v-model="overwritePinned" binary />
-      <span>
-        {{ t('productionSchedule.autoPlan.overwritePinned') }}
-        <small class="field-hint">{{ t('productionSchedule.autoPlan.overwritePinnedHint') }}</small>
-      </span>
-    </label>
+      <label class="assign-machines-toggle">
+        <Checkbox v-model="overwritePinned" binary />
+        <span>
+          {{ t('productionSchedule.autoPlan.overwritePinned') }}
+          <small class="field-hint">{{ t('productionSchedule.autoPlan.overwritePinnedHint') }}</small>
+        </span>
+      </label>
 
-    <label class="assign-machines-toggle">
-      <Checkbox v-model="excludeTodaysPlanned" binary />
-      <span>
-        {{ t('productionSchedule.autoPlan.excludeTodaysPlanned') }}
-        <small class="field-hint">{{
-          t('productionSchedule.autoPlan.excludeTodaysPlannedHint')
-        }}</small>
-      </span>
-    </label>
+      <label class="assign-machines-toggle" v-tooltip.top="replanBlocked || undefined">
+        <Checkbox
+          v-model="replanCommitted"
+          binary
+          :disabled="replanBlocked !== ''"
+          data-testid="autoplan-replan-committed"
+        />
+        <span>
+          {{ t('productionSchedule.autoPlan.replanCommitted') }}
+          <small class="field-hint">{{ t('productionSchedule.autoPlan.replanCommittedHint') }}</small>
+        </span>
+      </label>
+
+      <label class="assign-machines-toggle">
+        <Checkbox v-model="excludeTodaysPlanned" binary />
+        <span>
+          {{ t('productionSchedule.autoPlan.excludeTodaysPlanned') }}
+          <small class="field-hint">{{
+            t('productionSchedule.autoPlan.excludeTodaysPlannedHint')
+          }}</small>
+        </span>
+      </label>
+    </div>
 
     <Message v-if="errorMessage" severity="error" data-testid="autoplan-error-message">
       {{ errorMessage }}
@@ -196,10 +226,14 @@ const contextMenuItems = computed<MenuItem[]>(() => {
 </template>
 
 <style scoped lang="scss">
+// Fills the dialog: the machine table takes the height left, so the
+// options below it sit at the bottom of the dialog.
 .autoplan-confirm {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-4);
+  min-height: 0;
 }
 
 .run-options label {
@@ -225,14 +259,31 @@ const contextMenuItems = computed<MenuItem[]>(() => {
   flex: 0 0 auto;
 }
 
+.planning-level-field .field-hint {
+  max-width: 26rem;
+}
+
 .response-time-field {
   flex: 0 0 11rem;
 }
 
 .machine-select {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-1);
+  min-height: 12rem;
+}
+
+.machine-table {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.run-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .machine-select-label {

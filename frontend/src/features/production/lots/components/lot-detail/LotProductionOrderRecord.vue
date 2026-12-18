@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Permission } from '@/core/auth/permissions'
 import { usePermissions } from '@/core/composables/usePermissions'
-import { formatISODateTime, formatPlanned } from '@/core/utils/dates'
+import { formatISODate, formatISODateTime, formatPlanned } from '@/core/utils/dates'
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { formatDecimal } from '@/core/utils/numbers'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
@@ -176,6 +176,14 @@ function diffClass(minutes: number | null): string {
         {{ row.order.queue_sequence }}
         <template v-if="row.order.pinned">
           · {{ t('production.lots.detail.record.execution.pinned') }}
+        </template>
+        <template v-if="row.order.committed && row.order.committed_day">
+          ·
+          {{
+            t('production.lots.detail.record.execution.committed', {
+              date: formatISODate(row.order.committed_day),
+            })
+          }}
         </template>
       </span>
       <span v-if="row.order.not_before" class="field-sublabel">

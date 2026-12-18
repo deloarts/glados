@@ -454,7 +454,6 @@ function makeProductionSettings(
   overrides: Partial<AdminProductionSettings> = {},
 ): AdminProductionSettings {
   return {
-    frozen_window_hours: 0,
     id: 1,
     public_id: '11111111-1111-1111-1111-111111111111',
     production_order_number_format: 'PON-{yy}-{seq:05d}',
@@ -540,6 +539,8 @@ function makePlanningSettings(overrides: Partial<AdminPlanningSettings> = {}): A
     id: 1,
     public_id: '00000000-0000-0000-0000-000000000031',
     commit_horizon_working_days: 5,
+    commit_stale_working_days: 2,
+    dispatch_tolerance: 3,
     plan_retention_days: 400,
     booking_quality_since: '2026-11-27T08:00:00Z',
     buffer_margin_working_days: 2,

@@ -1,7 +1,7 @@
 """Domain entity for the planning settings singleton: how far ahead the
-committed horizon reaches, how long recorded plans are kept, from when the
-booking quality view counts bookings, and how the lot promise measures and
-reports its buffer status."""
+committed horizon reaches and when a commitment counts as stale, how long
+recorded plans are kept, from when the booking quality view counts bookings,
+and how the lot promise measures and reports its buffer status."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -14,6 +14,16 @@ from src.shared_kernel.domain.entities.base import Entity
 # month would commit work nobody can foresee.
 DEFAULT_COMMIT_HORIZON_WORKING_DAYS = 5
 MAX_COMMIT_HORIZON_WORKING_DAYS = 20
+
+# A resource's commitment is stale once its newest commit is this many
+# working days old, so a planner sees that the committed week is running out.
+DEFAULT_COMMIT_STALE_WORKING_DAYS = 2
+MAX_COMMIT_STALE_WORKING_DAYS = 20
+
+# The floor starts an order in sequence when it is among the first this many
+# of its machine's dispatch list.
+DEFAULT_DISPATCH_TOLERANCE = 3
+MAX_DISPATCH_TOLERANCE = 20
 
 # How long recorded plans, the nightly baseline among them, are kept. A
 # year and a bit keeps one full year of daily adherence comparable.
@@ -64,8 +74,7 @@ class AdminPlanningSettings(Entity):
     """Settings of the planning features that work next to the scheduler:
     the nightly baseline, its retention and the booking quality view."""
 
-    # Working days from today the baseline records, and later the horizon a
-    # planner commits.
+    # Working days from today the baseline records and a planner commits.
     commit_horizon_working_days: int
     # Recorded plans whose plan day is older than this many days are purged.
     plan_retention_days: int
@@ -89,3 +98,5 @@ class AdminPlanningSettings(Entity):
     engine_time_budget_seconds: int = DEFAULT_ENGINE_TIME_BUDGET_SECONDS
     # Whether the engine draws the people's minutes when it dates the orders.
     plan_with_people: bool = True
+    commit_stale_working_days: int = DEFAULT_COMMIT_STALE_WORKING_DAYS
+    dispatch_tolerance: int = DEFAULT_DISPATCH_TOLERANCE

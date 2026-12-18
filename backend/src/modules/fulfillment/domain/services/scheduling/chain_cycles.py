@@ -11,7 +11,7 @@ their machine are placed as usual, and a later step of their lot stays
 undated by the walk's own rule for a predecessor without a date.
 
 Only waits that move a date count. A running order keeps its anchor and a
-pinned or frozen order its window, so nothing they wait on moves them, and
+pinned order its window, so nothing they wait on moves them, and
 a paused order takes no capacity, so the next order does not wait on it.
 Pool queues are left out, since a pool places each order on whichever
 member finishes it first rather than behind a fixed predecessor. Manual
@@ -58,7 +58,7 @@ def _moves(ctx: OrderSchedulingContext) -> bool:
     if ctx.status != ProductionOrderStatus.QUEUED:
         return False
     keeps_window = ctx.existing_planned_start is not None and ctx.existing_planned_end is not None
-    return not ((ctx.pinned or ctx.frozen) and keeps_window)
+    return not (ctx.pinned and keeps_window)
 
 
 def _walk_order(ctx: OrderSchedulingContext) -> tuple[bool, int, int]:

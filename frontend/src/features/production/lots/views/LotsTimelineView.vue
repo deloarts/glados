@@ -6,6 +6,7 @@ import { useProductionLotsStore } from '../../stores/productionLotsStore'
 import { useProductionLotsFiltersStore } from '../stores/productionLotsFiltersStore'
 import { getLotsBulk } from '../../api/getLotsBulk'
 import { buildLotGanttTasks } from '../utils/lotsGanttTasks'
+import { lotStatusParams } from '../utils/lotFilterParams'
 import { useMadeItemLabel } from '@/features/made-items'
 import type { LotWithSchedule, ResolvedPositionSchedule } from '../utils/lotsGanttTasks'
 import type { LotPositionResponse, LotResponse } from '../../types/productionLotsResponse'
@@ -66,7 +67,17 @@ function resolveLotSchedule(lot: LotResponse): LotWithSchedule {
 async function fetchTimeline(): Promise<void> {
   loading.value = true
   try {
-    await lotsStore.refresh({ limit: LOTS_TIMELINE_LIMIT })
+    // The hide toggles go to the server too, so the newest lots the limit
+    // keeps are lots the timeline shows.
+    await lotsStore.refresh({
+      limit: LOTS_TIMELINE_LIMIT,
+      ...lotStatusParams({
+        statusFilter: null,
+        needsAssignmentOnly: false,
+        hideCompleted: filtersStore.hideCompleted,
+        hideCanceled: filtersStore.hideCanceled,
+      }),
+    })
     const relevant = lotsStore.items.filter((lot) => {
       if (filtersStore.hideCompleted && lot.status === 'completed') return false
       if (filtersStore.hideCanceled && lot.status === 'canceled') return false

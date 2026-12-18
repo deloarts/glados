@@ -57,6 +57,7 @@ const emit = defineEmits<{
   complete: [order: ProductionOrderResponse]
   scrap: [order: ProductionOrderResponse]
   'toggle-pin': [order: ProductionOrderResponse]
+  uncommit: [order: ProductionOrderResponse]
 }>()
 
 const { t } = useI18n()
@@ -222,6 +223,18 @@ const moreMenuItems = computed<MenuItem[]>(() => {
     })
   }
   if (items.length > 0) items.push({ separator: true })
+  if (props.order.committed) {
+    // Uncommitting changes the floor's week, so it needs the planning
+    // permission; a menu item carries no tooltip, so its title says so.
+    const blocked = missing(Permission.WRITE_PRODUCTION_PLAN)
+    items.push({
+      label: t('productionQueue.card.actions.uncommit'),
+      icon: 'mdi mdi-calendar-remove',
+      disabled: blocked !== '',
+      title: blocked || undefined,
+      command: () => emit('uncommit', props.order),
+    })
+  }
   if (hasAction(props.order, 'scrap')) {
     items.push({
       label: t('productionQueue.card.actions.scrap'),
@@ -277,6 +290,13 @@ function toggleMoreMenu(event: Event): void {
           >· Pos {{ order.lot_position_sequence }}/{{ order.lot_position_count }}</span
         >
       </span>
+      <i
+        v-if="order.committed && order.committed_day"
+        class="mdi mdi-calendar-check committed-mark"
+        :aria-label="t('productionQueue.card.committed', { date: formatISODate(order.committed_day) })"
+        v-tooltip.top="t('productionQueue.card.committed', { date: formatISODate(order.committed_day) })"
+        data-testid="order-card-committed"
+      />
       <Button
         icon="mdi mdi-tag-outline"
         text
@@ -544,6 +564,10 @@ function toggleMoreMenu(event: Event): void {
   font-weight: 600;
   font-size: var(--font-size-md);
   flex: 1 1 auto;
+}
+
+.committed-mark {
+  color: var(--p-primary-color);
 }
 
 .position-suffix {

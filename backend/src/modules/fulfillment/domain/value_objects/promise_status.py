@@ -43,7 +43,6 @@ class PromiseReason(StrValueEnum):
     NOT_BEFORE = "not_before"
     IN_PROGRESS = "in_progress"
     PINNED = "pinned"
-    FROZEN = "frozen"
     # Every piece of the deciding position is done.
     COMPLETED = "completed"
     # An open order the scheduler left undated, estimated from its minutes.

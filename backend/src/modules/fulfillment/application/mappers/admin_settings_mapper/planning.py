@@ -29,4 +29,6 @@ class PlanningSettingsMapper:
             learning_min_samples=e.learning_min_samples,
             engine_time_budget_seconds=e.engine_time_budget_seconds,
             plan_with_people=e.plan_with_people,
+            commit_stale_working_days=e.commit_stale_working_days,
+            dispatch_tolerance=e.dispatch_tolerance,
         )

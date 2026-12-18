@@ -488,6 +488,12 @@ class ProductionOrderRules:
         )
 
     @staticmethod
+    def assert_can_commit(actor: User) -> None:
+        """Extending, re-dating or uncommitting the floor's committed week
+        needs the planning permission, which floor staff do not hold."""
+        assert_has_permission(actor, Permission.WRITE_PRODUCTION_PLAN, "commit", "production plans")
+
+    @staticmethod
     def assert_can_update(actor: User, order: ProductionOrder) -> None:
         assert_has_permission(
             actor, Permission.WRITE_PRODUCTION_ORDERS, "update", "production orders"

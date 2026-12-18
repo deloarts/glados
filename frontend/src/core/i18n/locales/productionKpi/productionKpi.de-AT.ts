@@ -165,7 +165,6 @@ export default {
       pinned: 'Manuell angeheftet',
       unknown_chain: 'Vorgänger noch nicht aufgelöst',
       missing_material: 'Material fehlt',
-      frozen: 'Fixierter Planungszeitraum',
       none: 'Keine Einschränkung',
       queue: 'Warteschlange der Maschine',
       not_before: 'Frühester Starttermin',

@@ -38,7 +38,7 @@ Konnte der Planer die Übersicht nicht terminieren, sagt das ein zweiter Hinweis
 
 ## Warum ist ein Platz frei? {#free-slots}
 
-Ein freier Tag heißt nicht, wer zuerst kommt, mahlt zuerst. Die Warteschlange jeder Maschine wird in ihrer festen Reihenfolge geplant, und jeder Auftrag startet zum frühesten Zeitpunkt, den seine eigene Reihe erlaubt, ein späterer Auftrag springt also nie in eine Lücke, die ein früherer gelassen hat. Eine Lücke bleibt auch leer, wenn der nächste Auftrag auf seinen vorherigen Schritt, auf eine Lieferung plus die Reaktionszeit oder auf sein Rohmaterial wartet, oder wenn ein Auftrag im fixierten Zeitraum seinen Platz behält. Die Regeln stehen unter [Wann ein Auftrag starten kann](/handbook/production/auto-plan-timing).
+Ein freier Tag heißt nicht, wer zuerst kommt, mahlt zuerst. Die Warteschlange jeder Maschine wird in ihrer festen Reihenfolge geplant, und jeder Auftrag startet zum frühesten Zeitpunkt, den seine eigene Reihe erlaubt, ein späterer Auftrag springt also nie in eine Lücke, die ein früherer gelassen hat. Eine Lücke bleibt auch leer, wenn der nächste Auftrag auf seinen vorherigen Schritt, auf eine Lieferung plus die Reaktionszeit oder auf sein Rohmaterial wartet, oder wenn ein angehefteter Auftrag sein Zeitfenster behält. Die Regeln stehen unter [Wann ein Auftrag starten kann](/handbook/production/auto-plan-timing).
 
 Ein Beispiel: Eine Drehmaschine zeigt den Mittwoch frei, obwohl ein Auftrag auf ihr wartet. Sein vorheriger Schritt, ein Härteschritt bei einem Lieferanten, wird am Mittwoch zurückerwartet, und mit einem Tag Reaktionszeit kann der Drehauftrag nicht vor Donnerstag starten.
 

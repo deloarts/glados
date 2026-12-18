@@ -44,9 +44,10 @@ from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 RETRY_DELAY_SECONDS = (0.05, 0.25)
 
 # What a queue's plan depends on, per order of the queue: its id, status,
-# pin and queue place. An order whose entry changes, or one that enters or
-# leaves the queue, makes the queue's plan stale.
-QueueEntry = tuple[int, str, bool, int | None, int | None, int]
+# pin, queue place and commitment. An order whose entry changes, or one that
+# enters or leaves the queue, makes the queue's plan stale, so another
+# planner's extension, uncommit or amendment is never overwritten.
+QueueEntry = tuple[int, str, bool, int | None, int | None, int, int | None]
 
 
 def never_retry(_exc: BaseException) -> bool:
@@ -55,7 +56,15 @@ def never_retry(_exc: BaseException) -> bool:
 
 def queue_entries(orders: Iterable[ProductionOrder]) -> frozenset[QueueEntry]:
     return frozenset(
-        (o.id, o.status, o.pinned, o.machine_id, o.machine_pool_id, o.queue_sequence)
+        (
+            o.id,
+            o.status,
+            o.pinned,
+            o.machine_id,
+            o.machine_pool_id,
+            o.queue_sequence,
+            o.committed_plan_id,
+        )
         for o in orders
     )
 
@@ -69,10 +78,14 @@ def _by_queue(entries: Iterable[QueueEntry]) -> dict[QueueScope, frozenset[Queue
 
 @dataclass(frozen=True)
 class PlannedPlacement:
-    """Where the plan puts one order: its queue, its place and its pin."""
+    """Where the plan puts one order: its queue, its place and its pin, and
+    the order's lot and item to name it when its placement is dropped."""
 
     order_id: int
     production_order_number: str
+    lot_number: str
+    made_item_part_number: str
+    made_item_revision: str
     machine_id: int | None
     machine_pool_id: int | None
     queue_sequence: int
@@ -140,6 +153,9 @@ def settle(plan: QueuePlan, current: Mapping[int, ProductionOrder]) -> Settlemen
                 AutoPlanSkippedOrder(
                     order_id=order_id,
                     production_order_number=planned.production_order_number,
+                    lot_number=planned.lot_number,
+                    made_item_part_number=planned.made_item_part_number,
+                    made_item_revision=planned.made_item_revision,
                     reason=AutoPlanSkipReason.CHANGED_WHILE_PLANNING.value,
                 )
             )

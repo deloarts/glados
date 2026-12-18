@@ -67,6 +67,8 @@ class ScheduleBoardOrderResponse(ResponseModel):
     # held against: a scheduling forecast, never persisted onto the
     # order. None for machine-assigned/manual/unassigned orders.
     trial_machine_id: int | None = None
+    # The day the floor was told; None while the order is provisional.
+    committed_day: date | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -160,6 +162,8 @@ class AutoPlanRequest(BaseModel):
     planning_level: Literal["machines", "pools"] = "machines"
     overwrite_pinned: bool = False
     exclude_todays_planned: bool = True
+    # Moves committed orders too, which needs write:production_plan.
+    replan_committed: bool = False
     response_time_days: int | None = Field(default=None, ge=0)
 
 
@@ -187,6 +191,9 @@ class AutoPlanOrderDiffResponse(ResponseModel):
 class AutoPlanSkippedOrderResponse(ResponseModel):
     order_id: int
     production_order_number: str
+    lot_number: str
+    made_item_part_number: str
+    made_item_revision: str
     reason: AutoPlanSkipReason
 
     model_config = ConfigDict(from_attributes=True)
@@ -250,7 +257,26 @@ class PromiseChangeResponse(ResponseModel):
     after_status: PromiseStatus
     before_finish: datetime | None
     after_finish: datetime | None
+    # The project of a lot's change; None on a project's own change.
+    project_number: str | None
     turns: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CommitmentChangeResponse(ResponseModel):
+    """A committed order whose forecast the draft changes. `moved` marks a
+    move to another machine or pool."""
+
+    order_id: int
+    production_order_number: str
+    lot_number: str
+    made_item_part_number: str
+    made_item_revision: str
+    committed_day: date
+    before_planned_start: datetime | None
+    after_planned_start: datetime | None
+    moved: bool
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -263,6 +289,8 @@ class AutoPlanDraftResponse(ResponseModel):
     expires_at: datetime
     lots: list[PromiseChangeResponse]
     projects: list[PromiseChangeResponse]
+    shifted_commitments: list[CommitmentChangeResponse] = Field(default_factory=list)
+    broken_commitments: list[CommitmentChangeResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -271,6 +299,7 @@ class AutoPlanResponse(ResponseModel):
     proposals: list[AutoPlanOrderDiffResponse] = Field(default_factory=list)
     skipped_pinned_or_in_progress: int = 0
     skipped_todays_planned: int = 0
+    skipped_committed: int = 0
     skipped: list[AutoPlanSkippedOrderResponse] = Field(default_factory=list)
     redated: list[RedatedOrderResponse] = Field(default_factory=list)
     kept_day: int = 0

@@ -97,10 +97,7 @@ function onRowClick(event: { data: RedatedOrder }): void {
 
 <template>
   <section class="redated" data-testid="autoplan-redated">
-    <div class="redated-head">
-      <p class="redated-title">{{ t('productionSchedule.autoPlan.redated.title') }}</p>
-      <p class="hint">{{ t('productionSchedule.autoPlan.redated.hint') }}</p>
-    </div>
+    <p class="hint">{{ t('productionSchedule.autoPlan.redated.hint') }}</p>
 
     <SelectButton
       v-if="rows.length > 0"
@@ -125,6 +122,8 @@ function onRowClick(event: { data: RedatedOrder }): void {
       paginator
       always-show-paginator
       :rows-per-page-options="TABLE_ROWS_PER_PAGE_OPTIONS"
+      scrollable
+      scroll-height="flex"
       size="small"
       :show-gridlines="isTableGridlinesEnabled"
       :striped-rows="isTableStripedEnabled"
@@ -189,12 +188,10 @@ function onRowClick(event: { data: RedatedOrder }): void {
 <style scoped lang="scss">
 .redated {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.redated-title {
-  font-weight: 600;
+  min-height: 0;
 }
 
 .before {

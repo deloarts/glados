@@ -57,6 +57,10 @@ export const useAutoPlanRunStore = defineStore('autoPlanRun', () => {
   const errorDetail = ref<string | null>(null)
   const connectionLost = ref(false)
 
+  // How many Auto-Plan dialogs are mounted. A run that ends while none is
+  // mounted is announced instead, since no dialog can open its draft.
+  const dialogHosts = ref(0)
+
   // The app-wide run, from fetchStatus(); `status` covers only this tab's.
   const activeRun = ref<AutoPlanRun | null>(null)
 
@@ -66,9 +70,10 @@ export const useAutoPlanRunStore = defineStore('autoPlanRun', () => {
   let observerPollHandle: ReturnType<typeof setInterval> | null = null
   let safetyPollHandle: ReturnType<typeof setInterval> | null = null
 
-  // null means indeterminate.
+  // null means indeterminate. Only the placing counts: the recompute after it
+  // is a single step, and its own count would send the bar back to zero.
   const percent = computed<number | null>(() => {
-    if (stage.value !== 'placing' && stage.value !== 'recomputing') return null
+    if (stage.value !== 'placing') return null
     if (current.value === null || total.value === null || total.value === 0) return null
     return Math.min(100, Math.max(0, (current.value / total.value) * 100))
   })
@@ -91,6 +96,19 @@ export const useAutoPlanRunStore = defineStore('autoPlanRun', () => {
     result.value = null
     errorDetail.value = null
     connectionLost.value = false
+  }
+
+  // The result of this tab's last run while its draft can still be reviewed:
+  // not confirmed, not discarded and not expired.
+  function pendingResult(): AutoPlanResponse | null {
+    const response = result.value
+    if (!response || Date.parse(response.draft.expires_at) <= Date.now()) return null
+    return response
+  }
+
+  // The draft was confirmed or discarded, so there is nothing left to review.
+  function clearResult(): void {
+    result.value = null
   }
 
   function onProgress(event: AutoPlanProgressEvent): void {
@@ -196,6 +214,9 @@ export const useAutoPlanRunStore = defineStore('autoPlanRun', () => {
     errorDetail,
     connectionLost,
     activeRun,
+    dialogHosts,
+    pendingResult,
+    clearResult,
     isMine,
     anyRunActive,
     fetchStatus,

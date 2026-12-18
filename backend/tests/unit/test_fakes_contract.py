@@ -112,6 +112,12 @@ from src.modules.fulfillment.ports.outbound.repositories.production_order_interr
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     IProductionOrderRepository,
 )
+from src.modules.fulfillment.ports.outbound.repositories.production_plan_repository import (
+    IProductionPlanRepository,
+)
+from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
+    IPromiseStatusRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.source_item_demand_repository import (
     ISourceItemAllocationRepository,
 )
@@ -219,6 +225,8 @@ CONTRACTS: list[Contract] = [
     _contract(auto_plan_fakes.FakeSettingsRepo, IAdminSettingsRepository, partial=True),
     _contract(auto_plan_fakes.MemoryDraftStore, IAutoPlanDraftStore),
     _contract(auto_plan_fakes.NoPromiseChanges, IPromisePreview),
+    _contract(auto_plan_fakes.MemoryPlanRepo, IProductionPlanRepository, partial=True),
+    _contract(auto_plan_fakes.MemoryPromiseRepo, IPromiseStatusRepository, partial=True),
     # tests/unit/ingest_pdm_file/fakes.py
     _contract(ingest_fakes.FakeMadeItemRepository, IMadeItemRepository, partial=True),
     _contract(ingest_fakes.FakeBoughtItemRepository, IBoughtItemRepository, partial=True),

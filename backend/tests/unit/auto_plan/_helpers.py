@@ -6,6 +6,7 @@ and the build_auto_plan() rig builder shared by the auto_plan test modules.
 from datetime import date
 from datetime import datetime
 
+from src.modules.fulfillment.application.services.commitments import Commitments
 from src.modules.fulfillment.application.services.promise_service import IPromisePreview
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan import AutoPlan
@@ -45,6 +46,8 @@ from tests.unit.auto_plan.fakes import FakeOrderRepo
 from tests.unit.auto_plan.fakes import FakePoolRepo
 from tests.unit.auto_plan.fakes import FakeSettingsRepo
 from tests.unit.auto_plan.fakes import MemoryDraftStore
+from tests.unit.auto_plan.fakes import MemoryPlanRepo
+from tests.unit.auto_plan.fakes import MemoryPromiseRepo
 from tests.unit.auto_plan.fakes import NoPromiseChanges
 from tests.unit.fakes import FakeUnitOfWork
 
@@ -238,6 +241,7 @@ def build_auto_plan(
     *,
     draft_store: IAutoPlanDraftStore | None = None,
     promise_preview: IPromisePreview | None = None,
+    with_commitments: bool = False,
 ) -> tuple[AutoPlan, FakeOrderRepo]:
     order_repo = FakeOrderRepo(orders)
     repos = SchedulingRepos(
@@ -284,5 +288,10 @@ def build_auto_plan(
         uow=uow,  # type: ignore[arg-type]
         draft_store=draft_store or MemoryDraftStore(),
         promise_preview=promise_preview or NoPromiseChanges(),
+        commitments=(
+            Commitments(MemoryPlanRepo(), order_repo, MemoryPromiseRepo(), settings_repo)  # type: ignore[arg-type]
+            if with_commitments
+            else None
+        ),
     )
     return auto_plan, order_repo

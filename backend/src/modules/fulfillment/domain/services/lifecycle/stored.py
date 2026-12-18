@@ -404,11 +404,15 @@ def apply_production_order_changes(order: ProductionOrder, changes: Iterable[Fie
             order.status = ProductionOrderStatus(_text(change))
             if order.status in TERMINAL_PRODUCTION_ORDER_STATUSES:
                 # A completed or canceled order no longer holds its machine,
-                # so its planned window would overlap the next order there;
-                # its actual window and planned_end_at_start remain.
+                # so its planned window would overlap the next order there,
+                # and its commitment is fulfilled; the committing plan keeps
+                # the record. Its actual window and planned_end_at_start
+                # remain.
                 order.planned_start = None
                 order.planned_end = None
                 order.planned_by_id = None
+                order.committed_plan_id = None
+                order.committed_day = None
         elif change.field is LifecycleField.ACTUAL_END:
             order.actual_end = _moment(change)
         elif change.field is LifecycleField.QUANTITY_COMPLETED:

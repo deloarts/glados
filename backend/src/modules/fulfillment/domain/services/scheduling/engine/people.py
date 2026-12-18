@@ -21,7 +21,7 @@ have no minutes within a search horizon leaves its order undated. A method
 no crew is qualified for draws nothing, and its phases run as the walk
 places them.
 
-Windows the engine keeps (running, pinned or frozen) are not placed but
+Windows the engine keeps (running or pinned) are not placed but
 accounted: their phases are laid over the window, the minutes their people
 have are drawn, and what they lack is overload. The walk's windows are
 accounted the same way, so both schedulers' people figures read alike.

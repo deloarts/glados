@@ -94,7 +94,6 @@ function makeProductionSettings(
   overrides: Partial<AdminProductionSettings> = {},
 ): AdminProductionSettings {
   return {
-    frozen_window_hours: 0,
     id: 1,
     public_id: '11111111-1111-1111-1111-111111111111',
     production_order_number_format: 'PON-{yy}-{seq:05d}',
