@@ -145,6 +145,8 @@ class CommitmentChange:
     order_id: int
     production_order_number: str
     lot_number: str
+    made_item_part_number: str
+    made_item_revision: str
     committed_day: date
     start_before: datetime | None
     start_after: datetime | None
@@ -180,6 +182,8 @@ def commitment_changes(
             order_id=before.id,
             production_order_number=before.production_order_number,
             lot_number=before.lot_number,
+            made_item_part_number=before.made_item_part_number,
+            made_item_revision=before.made_item_revision,
             committed_day=before.committed_day,
             start_before=start_before,
             start_after=start_after,

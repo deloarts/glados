@@ -4,9 +4,13 @@
 // those it only shifts within their day. Shown only when there are any.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { storeToRefs } from 'pinia'
+
+import { useLayoutStore } from '@/core/stores/layoutStore'
 
 import { formatISODate, formatISODateTime } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import { useMadeItemLabel } from '@/features/made-items'
 
 import type { CommitmentChangeResponse } from '../types/scheduleBoardResponse'
 
@@ -16,6 +20,8 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { format: madeItemLabel } = useMadeItemLabel()
+const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
 
 const groups = computed(() =>
   [
@@ -38,16 +44,32 @@ function moment(value: string | null | undefined): string {
       <Message v-if="group.key === 'broken'" severity="warn" :closable="false">
         {{ t('productionSchedule.autoPlan.review.commitments.brokenHint') }}
       </Message>
-      <DataTable :value="group.rows" size="small" data-key="order_id" :data-testid="`autoplan-commitments-${group.key}`">
-        <Column field="production_order_number" :header="t('productionSchedule.columns.order')" />
-        <Column field="lot_number" :header="t('productionSchedule.columns.lot')" />
-        <Column :header="t('productionSchedule.autoPlan.review.commitments.committedDay')">
+      <DataTable
+        :value="group.rows"
+        size="small"
+        data-key="order_id"
+        :show-gridlines="isTableGridlinesEnabled"
+        :striped-rows="isTableStripedEnabled"
+        class="sticky-header-table"
+        :data-testid="`autoplan-commitments-${group.key}`"
+      >
+        <Column header="#" class="column-fit" body-class="row-number">
+          <template #body="{ index }">{{ index + 1 }}</template>
+        </Column>
+        <Column class="column-fit" field="production_order_number" :header="t('productionSchedule.columns.order')" />
+        <Column class="column-fit" field="lot_number" :header="t('productionSchedule.columns.lot')" />
+        <Column class="column-fit" :header="t('productionSchedule.columns.item')">
+          <template #body="{ data }: { data: CommitmentChangeResponse }">
+            {{ madeItemLabel(data.made_item_part_number, data.made_item_revision) }}
+          </template>
+        </Column>
+        <Column class="column-fit" :header="t('productionSchedule.autoPlan.review.commitments.committedDay')">
           <template #body="{ data }">{{ formatISODate((data as CommitmentChangeResponse).committed_day) }}</template>
         </Column>
-        <Column :header="t('productionSchedule.autoPlan.before')">
+        <Column class="column-fit" :header="t('productionSchedule.autoPlan.before')">
           <template #body="{ data }">{{ moment((data as CommitmentChangeResponse).before_planned_start) }}</template>
         </Column>
-        <Column :header="t('productionSchedule.autoPlan.after')">
+        <Column class="column-fit" :header="t('productionSchedule.autoPlan.after')">
           <template #body="{ data }">
             {{ moment((data as CommitmentChangeResponse).after_planned_start) }}
             <Tag
@@ -58,6 +80,7 @@ function moment(value: string | null | undefined): string {
             />
           </template>
         </Column>
+        <Column />
       </DataTable>
     </template>
   </section>

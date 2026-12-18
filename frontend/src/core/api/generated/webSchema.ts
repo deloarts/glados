@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-16T12:31:22.011Z
+ * Generated: 2026-12-18T07:49:18.030Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -14088,6 +14088,12 @@ export interface components {
         AutoPlanSkipReason: "waiting_on_material" | "no_eligible_machine" | "no_eligible_pool" | "no_eligible_pool_member" | "machine_down" | "changed_while_planning";
         /** AutoPlanSkippedOrderResponse */
         AutoPlanSkippedOrderResponse: {
+            /** Lot Number */
+            lot_number: string;
+            /** Made Item Part Number */
+            made_item_part_number: string;
+            /** Made Item Revision */
+            made_item_revision: string;
             /** Order Id */
             order_id: number;
             /** Production Order Number */
@@ -15845,6 +15851,10 @@ export interface components {
             committed_day: string;
             /** Lot Number */
             lot_number: string;
+            /** Made Item Part Number */
+            made_item_part_number: string;
+            /** Made Item Revision */
+            made_item_revision: string;
             /** Moved */
             moved: boolean;
             /** Order Id */
@@ -27539,6 +27549,8 @@ export interface components {
             id: number;
             /** Number */
             number: string;
+            /** Project Number */
+            project_number: string | null;
             /** Target Date */
             target_date: string | null;
             /** Turns */

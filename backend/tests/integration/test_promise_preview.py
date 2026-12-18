@@ -56,6 +56,22 @@ async def test_the_preview_shows_a_promise_turning_without_saving_it(db: AsyncSe
     assert not await _events(db, "LotPromiseChanged")
 
 
+async def test_a_lot_change_names_its_project_and_a_project_change_none(
+    db: AsyncSession,
+) -> None:
+    project = await _project(db, made=TARGET)
+    _, order_id = await _lot_with_order(db, project, target=TARGET)
+    await build_refresh_promises(db).execute(_outcome(order_id, MONDAY + timedelta(hours=2)))
+
+    preview = await build_refresh_promises(db).preview(
+        _outcome(order_id, LATE, MONDAY + timedelta(hours=1))
+    )
+
+    [lot] = preview.lots
+    [project_change] = preview.projects
+    assert (lot.project_number, project_change.project_number) == (project.project_number, None)
+
+
 async def test_the_preview_leaves_out_what_does_not_change(db: AsyncSession) -> None:
     project = await _project(db)
     _lot_id, order_id = await _lot_with_order(db, project)

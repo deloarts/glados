@@ -87,6 +87,8 @@ def _commitment(change: CommitmentChange) -> CommitmentChangeDto:
         order_id=change.order_id,
         production_order_number=change.production_order_number,
         lot_number=change.lot_number,
+        made_item_part_number=change.made_item_part_number,
+        made_item_revision=change.made_item_revision,
         committed_day=change.committed_day,
         before_planned_start=change.start_before,
         after_planned_start=change.start_after,
@@ -145,6 +147,7 @@ def _change(change: PromiseChange) -> PromiseChangeDto:
         after_status=change.after_status.value,
         before_finish=change.before_finish,
         after_finish=change.after_finish,
+        project_number=change.project_number,
         turns=change.turns,
     )
 

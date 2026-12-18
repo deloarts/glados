@@ -124,7 +124,8 @@ const contextMenuItems = computed<MenuItem[]>(() => {
         data-key="id"
         size="small"
         scrollable
-        scroll-height="12rem"
+        scroll-height="flex"
+        class="machine-table"
         @row-contextmenu="onRowContextMenu"
       >
         <Column selection-mode="multiple" header-style="width: 3rem" />
@@ -171,44 +172,46 @@ const contextMenuItems = computed<MenuItem[]>(() => {
       <ContextMenu ref="cm" :model="contextMenuItems" @hide="contextMenuItem = null" />
     </div>
 
-    <label class="assign-machines-toggle">
-      <Checkbox v-model="assignMachines" binary />
-      <span>
-        {{ t('productionSchedule.autoPlan.assignMachines') }}
-        <small class="field-hint">{{ t('productionSchedule.autoPlan.assignMachinesHint') }}</small>
-      </span>
-    </label>
+    <div class="run-toggles">
+      <label class="assign-machines-toggle">
+        <Checkbox v-model="assignMachines" binary />
+        <span>
+          {{ t('productionSchedule.autoPlan.assignMachines') }}
+          <small class="field-hint">{{ t('productionSchedule.autoPlan.assignMachinesHint') }}</small>
+        </span>
+      </label>
 
-    <label class="assign-machines-toggle">
-      <Checkbox v-model="overwritePinned" binary />
-      <span>
-        {{ t('productionSchedule.autoPlan.overwritePinned') }}
-        <small class="field-hint">{{ t('productionSchedule.autoPlan.overwritePinnedHint') }}</small>
-      </span>
-    </label>
+      <label class="assign-machines-toggle">
+        <Checkbox v-model="overwritePinned" binary />
+        <span>
+          {{ t('productionSchedule.autoPlan.overwritePinned') }}
+          <small class="field-hint">{{ t('productionSchedule.autoPlan.overwritePinnedHint') }}</small>
+        </span>
+      </label>
 
-    <label class="assign-machines-toggle" v-tooltip.top="replanBlocked || undefined">
-      <Checkbox
-        v-model="replanCommitted"
-        binary
-        :disabled="replanBlocked !== ''"
-        data-testid="autoplan-replan-committed"
-      />
-      <span>
-        {{ t('productionSchedule.autoPlan.replanCommitted') }}
-        <small class="field-hint">{{ t('productionSchedule.autoPlan.replanCommittedHint') }}</small>
-      </span>
-    </label>
+      <label class="assign-machines-toggle" v-tooltip.top="replanBlocked || undefined">
+        <Checkbox
+          v-model="replanCommitted"
+          binary
+          :disabled="replanBlocked !== ''"
+          data-testid="autoplan-replan-committed"
+        />
+        <span>
+          {{ t('productionSchedule.autoPlan.replanCommitted') }}
+          <small class="field-hint">{{ t('productionSchedule.autoPlan.replanCommittedHint') }}</small>
+        </span>
+      </label>
 
-    <label class="assign-machines-toggle">
-      <Checkbox v-model="excludeTodaysPlanned" binary />
-      <span>
-        {{ t('productionSchedule.autoPlan.excludeTodaysPlanned') }}
-        <small class="field-hint">{{
-          t('productionSchedule.autoPlan.excludeTodaysPlannedHint')
-        }}</small>
-      </span>
-    </label>
+      <label class="assign-machines-toggle">
+        <Checkbox v-model="excludeTodaysPlanned" binary />
+        <span>
+          {{ t('productionSchedule.autoPlan.excludeTodaysPlanned') }}
+          <small class="field-hint">{{
+            t('productionSchedule.autoPlan.excludeTodaysPlannedHint')
+          }}</small>
+        </span>
+      </label>
+    </div>
 
     <Message v-if="errorMessage" severity="error" data-testid="autoplan-error-message">
       {{ errorMessage }}
@@ -223,10 +226,14 @@ const contextMenuItems = computed<MenuItem[]>(() => {
 </template>
 
 <style scoped lang="scss">
+// Fills the dialog: the machine table takes the height left, so the
+// options below it sit at the bottom of the dialog.
 .autoplan-confirm {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-4);
+  min-height: 0;
 }
 
 .run-options label {
@@ -262,8 +269,21 @@ const contextMenuItems = computed<MenuItem[]>(() => {
 
 .machine-select {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-1);
+  min-height: 12rem;
+}
+
+.machine-table {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.run-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .machine-select-label {

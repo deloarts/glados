@@ -4403,6 +4403,18 @@
       },
       "AutoPlanSkippedOrderResponse": {
         "properties": {
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "made_item_part_number": {
+            "title": "Made Item Part Number",
+            "type": "string"
+          },
+          "made_item_revision": {
+            "title": "Made Item Revision",
+            "type": "string"
+          },
           "order_id": {
             "title": "Order Id",
             "type": "integer"
@@ -4418,6 +4430,9 @@
         "required": [
           "order_id",
           "production_order_number",
+          "lot_number",
+          "made_item_part_number",
+          "made_item_revision",
           "reason"
         ],
         "title": "AutoPlanSkippedOrderResponse",
@@ -10456,6 +10471,14 @@
             "title": "Lot Number",
             "type": "string"
           },
+          "made_item_part_number": {
+            "title": "Made Item Part Number",
+            "type": "string"
+          },
+          "made_item_revision": {
+            "title": "Made Item Revision",
+            "type": "string"
+          },
           "moved": {
             "title": "Moved",
             "type": "boolean"
@@ -10473,6 +10496,8 @@
           "order_id",
           "production_order_number",
           "lot_number",
+          "made_item_part_number",
+          "made_item_revision",
           "committed_day",
           "before_planned_start",
           "after_planned_start",
@@ -47274,6 +47299,17 @@
             "title": "Number",
             "type": "string"
           },
+          "project_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
+          },
           "target_date": {
             "anyOf": [
               {
@@ -47299,6 +47335,7 @@
           "after_status",
           "before_finish",
           "after_finish",
+          "project_number",
           "turns"
         ],
         "title": "PromiseChangeResponse",

@@ -59,6 +59,7 @@ function makeDraft(overrides: Partial<AutoPlanDraftResponse> = {}): AutoPlanDraf
         before_finish: '2026-12-18T10:00:00Z',
         after_status: 'yellow',
         after_finish: '2026-12-21T10:00:00Z',
+        project_number: null,
         turns: true,
       },
     ],
@@ -412,7 +413,7 @@ describe('AutoPlanDialog', () => {
     expect(document.querySelector('.autoplan-running')).not.toBeNull()
     expect(document.querySelector('[role="progressbar"]')).not.toBeNull()
     expect(document.body.textContent).toContain(
-      'The run continues in the background if you close this dialog.',
+      i18n.global.t('productionSchedule.autoPlan.progress.backgroundHint'),
     )
     // Footer has no buttons while running.
     expect(document.querySelector('[data-testid="autoplan-dialog-footer"]')?.children.length).toBe(0)
@@ -464,8 +465,8 @@ describe('AutoPlanDialog', () => {
       streamAutoPlanScheduleMock.mockResolvedValueOnce(
         makeResponse({
           skipped: [
-            { order_id: 101, production_order_number: 'PO-101', reason: 'waiting_on_material' },
-            { order_id: 102, production_order_number: 'PO-102', reason: 'no_eligible_machine' },
+            { order_id: 101, production_order_number: 'PO-101', lot_number: 'LOT-1', made_item_part_number: 'PN-1', made_item_revision: 'A', reason: 'waiting_on_material' },
+            { order_id: 102, production_order_number: 'PO-102', lot_number: 'LOT-1', made_item_part_number: 'PN-1', made_item_revision: 'A', reason: 'no_eligible_machine' },
           ],
         }),
       )
@@ -488,7 +489,7 @@ describe('AutoPlanDialog', () => {
       const unknownReason = 'some_future_reason' as unknown as AutoPlanSkippedOrderResponse['reason']
       streamAutoPlanScheduleMock.mockResolvedValueOnce(
         makeResponse({
-          skipped: [{ order_id: 201, production_order_number: 'PO-201', reason: unknownReason }],
+          skipped: [{ order_id: 201, production_order_number: 'PO-201', lot_number: 'LOT-1', made_item_part_number: 'PN-1', made_item_revision: 'A', reason: unknownReason }],
         }),
       )
 
@@ -559,6 +560,92 @@ describe('AutoPlanDialog', () => {
     expect(document.querySelector('[data-testid="autoplan-review"]')).not.toBeNull()
     expect(document.body.textContent).toContain('PO-77')
     expect(w.emitted('applied')).toBeUndefined()
+  })
+
+  describe('draft of a run that ends while the dialog is closed', () => {
+    const future = new Date(Date.now() + 60 * 60 * 1000).toISOString()
+
+    // Mounts with the parent's side of v-model, so a dialog that opens
+    // itself really becomes visible.
+    function mountLinked(pinia: Pinia, visible: boolean) {
+      wrapper = mountWithApp(AutoPlanDialog, {
+        pinia,
+        props: {
+          visible,
+          'onUpdate:visible': (value: boolean) => wrapper?.setProps({ visible: value }),
+        },
+        global: { plugins: [router] },
+        attachTo: document.body,
+      })
+      return wrapper
+    }
+
+    it('opens on the review once the run this dialog started ends after it was closed', async () => {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      const w = mountLinked(pinia, false)
+      await w.setProps({ visible: true })
+      await flushPromises()
+      const { promise, resolve } = deferred<AutoPlanResponse>()
+      streamAutoPlanScheduleMock.mockImplementationOnce(async () => promise)
+
+      const running = (w.vm as unknown as { onConfirm: () => Promise<void> }).onConfirm()
+      await flushPromises()
+      await w.setProps({ visible: false })
+      await flushPromises()
+      resolve(
+        makeResponse({
+          proposals: [orderDiff({ production_order_number: 'PO-88' })],
+          draft: makeDraft({ expires_at: future }),
+        }),
+      )
+      await running
+      await flushPromises()
+
+      expect((w.props() as { visible: boolean }).visible).toBe(true)
+      expect(document.querySelector('[data-testid="autoplan-review"]')?.textContent).toContain('PO-88')
+    })
+
+    it('opens a hidden dialog on the review when a run it never showed ends', async () => {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      const runStore = useAutoPlanRunStore()
+      const { promise, resolve } = deferred<AutoPlanResponse>()
+      streamAutoPlanScheduleMock.mockImplementationOnce(async () => promise)
+      const w = mountLinked(pinia, false)
+      await flushPromises()
+
+      const runPromise = runStore.run({} as AutoPlanRequest)
+      resolve(makeResponse({ draft: makeDraft({ expires_at: future }) }))
+      await runPromise
+      await flushPromises()
+
+      expect((w.props() as { visible: boolean }).visible).toBe(true)
+      expect(document.querySelector('[data-testid="autoplan-review"]')).not.toBeNull()
+    })
+
+    it('returns to the open draft on every open until it is discarded', async () => {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      const w = mountLinked(pinia, false)
+      await w.setProps({ visible: true })
+      await flushPromises()
+      streamAutoPlanScheduleMock.mockResolvedValueOnce(makeResponse({ draft: makeDraft({ expires_at: future }) }))
+      await (w.vm as unknown as { onConfirm: () => Promise<void> }).onConfirm()
+      await flushPromises()
+
+      await w.setProps({ visible: false })
+      await w.setProps({ visible: true })
+      await flushPromises()
+      expect(document.querySelector('[data-testid="autoplan-review"]')).not.toBeNull()
+
+      ;(document.querySelector('[data-testid="autoplan-discard"]') as HTMLButtonElement).click()
+      await flushPromises()
+      await w.setProps({ visible: true })
+      await flushPromises()
+      expect(document.querySelector('[data-testid="autoplan-review"]')).toBeNull()
+      runButton()
+    })
   })
 
   describe('observer view', () => {
@@ -790,6 +877,84 @@ describe('AutoPlanDialog', () => {
       expect(discardAutoPlanDraftMock).toHaveBeenCalledWith('draft-1')
       expect(w.emitted('update:visible')?.at(-1)).toEqual([false])
       expect(applied()).toBe(0)
+    })
+
+    it('opens on what needs attention and marks only the lateness the draft causes', async () => {
+      const pinia = reviewing()
+      const w = await mountDialog(pinia)
+      streamAutoPlanScheduleMock.mockResolvedValueOnce(
+        makeResponse({
+          proposals: [
+            orderDiff({ order_id: 1, production_order_number: 'PO-1', lot_number: 'LOT-1', conflicts: ['past_target_date'] }),
+            orderDiff({ order_id: 2, production_order_number: 'PO-2', lot_number: 'LOT-2', conflicts: ['past_target_date'] }),
+          ],
+          draft: makeDraft({
+            lots: [
+              {
+                id: 1,
+                number: 'LOT-1',
+                target_date: '2026-12-20',
+                before_status: 'green',
+                before_finish: '2026-12-18T10:00:00Z',
+                after_status: 'red',
+                after_finish: '2026-12-22T10:00:00Z',
+                project_number: null,
+                turns: true,
+              },
+            ],
+          }),
+        }),
+      )
+      await (w.vm as unknown as { onConfirm: () => Promise<void> }).onConfirm()
+      await flushPromises()
+
+      const attentionTab = document.querySelector('[data-testid="autoplan-tab-attention"]')
+      expect(attentionTab?.getAttribute('aria-selected')).toBe('true')
+      expect(attentionTab?.textContent).toContain('1')
+      const late = document.querySelector('[data-testid="autoplan-attention-late"]')
+      expect(late?.textContent).toContain('PO-1')
+      expect(late?.textContent).not.toContain('PO-2')
+
+      const placed = document.querySelector('[data-testid="autoplan-placed"]')
+      expect(placed?.textContent).toContain(i18n.global.t('productionSchedule.autoPlan.placed.becomesLate'))
+      expect(placed?.textContent).toContain(i18n.global.t('productionSchedule.autoPlan.placed.lateBefore'))
+    })
+
+    it('opens on the placed orders when nothing needs attention', async () => {
+      await runToDraft(reviewing())
+
+      expect(document.querySelector('[data-testid="autoplan-tab-placed"]')?.getAttribute('aria-selected')).toBe('true')
+    })
+
+    it('says next to the confirm what it writes and which commitments it breaks', async () => {
+      await runToDraft(
+        reviewing(),
+        makeDraft({
+          broken_commitments: [
+            {
+              order_id: 1,
+              production_order_number: 'PO-1',
+              lot_number: 'LOT-1',
+              made_item_part_number: 'PN-1',
+              made_item_revision: 'A',
+              committed_day: '2026-12-15',
+              before_planned_start: '2026-12-15T07:00:00Z',
+              after_planned_start: '2026-12-16T07:00:00Z',
+              moved: false,
+            },
+          ],
+        }),
+      )
+
+      const summary = document.querySelector('[data-testid="autoplan-confirm-summary"]')
+      expect(summary?.closest('[data-testid="autoplan-dialog-footer"]')).not.toBeNull()
+      expect(summary?.textContent?.trim()).toBe(
+        i18n.global.t('productionSchedule.autoPlan.review.summary.breaking', {
+          placements: i18n.global.t('productionSchedule.autoPlan.review.summary.placements', 1),
+          orders: i18n.global.t('productionSchedule.autoPlan.review.summary.orders', 0),
+          commitments: i18n.global.t('productionSchedule.autoPlan.review.summary.commitments', 1),
+        }),
+      )
     })
 
     it('disables the confirm without the production plan permission', async () => {

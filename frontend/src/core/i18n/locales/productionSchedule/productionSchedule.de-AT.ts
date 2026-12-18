@@ -110,14 +110,7 @@ export default {
     before: 'Vorher',
     after: 'Nachher',
     noProposals: 'Keine Aufträge mussten neu geplant werden.',
-    skipped:
-      'Keine angehefteten oder laufenden Aufträge übersprungen. | 1 angehefteter oder laufender Auftrag übersprungen. | {count} angeheftete oder laufende Aufträge übersprungen.',
-    skippedTodaysPlanned:
-      'Keine bereits für heute geplanten Aufträge unangetastet gelassen. | 1 bereits für heute geplanter Auftrag unangetastet gelassen. | {count} bereits für heute geplante Aufträge unangetastet gelassen.',
-    skippedCommitted:
-      '1 zugesagter Auftrag bleibt, wo er ist. | {count} zugesagte Aufträge bleiben, wo sie sind.',
     redated: {
-      title: 'Durch diesen Entwurf neu datiert',
       hint: 'Aufträge, die dieser Lauf nicht eingeplant hat, deren Tag sich aber ändert, sobald der Entwurf gespeichert ist.',
       kept: 'Alle anderen offenen Aufträge haben ihren Tag behalten. | 1 weiterer offener Auftrag hat seinen Tag behalten. | {count} weitere offene Aufträge haben ihren Tag behalten.',
       none: 'Kein anderer Auftrag wechselt auf einen anderen Tag.',
@@ -172,9 +165,27 @@ export default {
         walkedMeanwhile: 'Von einem zwischenzeitlichen Planerlauf datiert',
       },
     },
+    placed: {
+      filter: {
+        all: 'Alle ({count})',
+        later: 'Später ({count})',
+        earlier: 'Früher ({count})',
+        moved: 'Andere Maschine ({count})',
+      },
+      columns: {
+        where: 'Wo',
+        starts: 'Beginn',
+        shift: 'Verschiebung',
+      },
+      sameDay: 'Gleicher Tag',
+      window: 'Vorher: {before}. Nachher: {after}.',
+      becomesLate: 'Wird verspätet',
+      becomesLateTooltip: 'Dieser Auftrag endet nach dem Zieltermin seines Loses, und erst dieser Entwurf macht das Los verspätet.',
+      lateBefore: 'Schon verspätet',
+      lateBeforeTooltip: 'Das Los dieses Auftrags lag schon vor diesem Lauf nach seinem Zieltermin.',
+    },
     skippedOrders: {
-      title:
-        '1 Auftrag konnte nicht eingeplant werden: | {count} Aufträge konnten nicht eingeplant werden:',
+      title: 'Nicht eingeplant: 1 Auftrag | Nicht eingeplant: {count} Aufträge',
       reasons: {
         waiting_on_material: 'Wartet auf Material',
         waiting_on_materialTooltip:
@@ -207,7 +218,13 @@ export default {
       finalizing: 'Ergebnis wird erstellt…',
       counter: '{current} / {total}',
       skippedTag: 'übersprungen',
-      backgroundHint: 'Der Lauf läuft im Hintergrund weiter, wenn du diesen Dialog schließt.',
+      placedTag: 'Eingeplant',
+      feedEmpty: 'Noch kein Auftrag bearbeitet.',
+      columns: {
+        outcome: 'Ergebnis',
+      },
+      backgroundHint:
+        'Du kannst den Dialog schließen: Der Lauf geht weiter, und sein Entwurf öffnet sich zur Prüfung, sobald er fertig ist.',
     },
     errors: {
       unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
@@ -238,11 +255,33 @@ export default {
         moved: 'Andere Maschine',
       },
       discard: 'Entwurf verwerfen',
+      ready: 'Dein Auto-Plan-Entwurf ist fertig. Öffne Auto-Plan, um ihn zu prüfen.',
+      leftAlone:
+        'Unberührt: {pinned} angeheftet oder laufend, {today} für heute geplant, {committed} zugesagt an ihrem Platz.',
+      tabs: {
+        attention: 'Zu prüfen',
+        placed: 'Eingeplant',
+        redated: 'Umdatiert',
+        promises: 'Terminzusagen',
+      },
+      attention: {
+        none: 'Nichts muss geprüft werden.',
+        late: 'Wird verspätet: 1 Auftrag | Wird verspätet: {count} Aufträge',
+        ends: 'Ende',
+        reason: 'Grund',
+      },
+      summary: {
+        keeping: 'Bestätigen schreibt {placements} und datiert {orders} um.',
+        breaking: 'Bestätigen schreibt {placements}, datiert {orders} um und bricht {commitments}.',
+        placements: 'keine Einplanung | 1 Einplanung | {count} Einplanungen',
+        orders: 'keinen Auftrag | einen Auftrag | {count} Aufträge',
+        commitments: 'keine Zusage | eine Zusage | {count} Zusagen',
+      },
       promises: {
-        title: 'Terminzusagen',
+        project: 'Projekt',
+        projectPromise: 'Terminzusage des Projekts',
+        lot: 'Los',
         none: 'Der Entwurf ändert keine Terminzusage.',
-        lots: 'Lose',
-        projects: 'Projekte',
         target: 'Zieltermin',
         before: 'Jetzt',
         after: 'Mit dem Entwurf',

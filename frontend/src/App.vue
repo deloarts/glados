@@ -33,6 +33,8 @@ import {
 // LiveConnectionHandler (which must stay feature-free).
 // eslint-disable-next-line no-restricted-imports -- composable only, see above
 import { useAutoPlanRunLiveSync } from '@/features/production/composables/useAutoPlanRunLiveSync'
+// eslint-disable-next-line no-restricted-imports -- composable only, see above
+import { useAutoPlanDraftNotice } from '@/features/production/composables/useAutoPlanDraftNotice'
 
 /**
  * What to fall back to when aperture mode is switched off and the user has no
@@ -110,6 +112,7 @@ useOpenVueLocale()
 // AutoPlanDialog/trigger-button instance so anyRunActive/activeRun stay
 // correct app-wide even with no dialog mounted anywhere.
 useAutoPlanRunLiveSync()
+useAutoPlanDraftNotice()
 
 onBeforeUnmount(() => {
   void release()

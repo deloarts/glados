@@ -60,4 +60,40 @@ describe('AutoPlanRunningView', () => {
     expect(wrapper.find('.feed-row-skipped').exists()).toBe(false)
     expect(wrapper.find('.feed-skip-reason').exists()).toBe(false)
   })
+
+  it('names where an order lands and its old place only when it changed', () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAutoPlanRunStore().feed.push(
+      entry({ order_id: 1, placed: true, before_machine_id: null, after_machine_id: null, before_machine_pool_id: 3, after_machine_pool_id: 3 }),
+      entry({ order_id: 2, placed: true, before_machine_id: null, after_machine_id: 5, before_machine_pool_id: 3, after_machine_pool_id: null }),
+    )
+    const wrapper = mountWithApp(AutoPlanRunningView, {
+      pinia,
+      props: { machineNameById: { 5: 'Mill 5' }, poolNameById: { 3: 'Pool A' } },
+      global: { directives: { tooltip: {} } },
+    })
+
+    const rows = wrapper.findAll('.feed-row')
+    const stays = rows[0]!
+    const moves = rows[1]!
+    const pool = i18n.global.t('productionQueue.card.poolTag', { pool: 'Pool A' })
+    expect(stays.text()).toContain(pool)
+    expect(stays.text().split(pool)).toHaveLength(2)
+    expect(moves.text()).toContain(pool)
+    expect(moves.text()).toContain('Mill 5')
+    expect(wrapper.text()).not.toContain(i18n.global.t('productionPlanning.noAssignment'))
+  })
+
+  it('shows no counter while the schedules are recalculated', () => {
+    const wrapper = mountWithFeed([])
+    const store = useAutoPlanRunStore()
+    store.stage = 'recomputing'
+    store.current = 0
+    store.total = 1
+
+    return wrapper.vm.$nextTick().then(() => {
+      expect(wrapper.find('.counter-line').exists()).toBe(false)
+    })
+  })
 })

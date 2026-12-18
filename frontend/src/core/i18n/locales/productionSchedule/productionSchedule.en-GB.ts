@@ -110,14 +110,7 @@ export default {
     before: 'Before',
     after: 'After',
     noProposals: 'No orders needed re-planning.',
-    skipped:
-      'No pinned or in-progress orders skipped. | Skipped 1 pinned or in-progress order. | Skipped {count} pinned or in-progress orders.',
-    skippedTodaysPlanned:
-      'No orders already planned for today left untouched. | Left 1 order already planned for today untouched. | Left {count} orders already planned for today untouched.',
-    skippedCommitted:
-      'Left 1 committed order in place. | Left {count} committed orders in place.',
     redated: {
-      title: 'Re-dated by This Draft',
       hint: "Orders this run didn't place, but whose day changes once the draft is written.",
       kept: 'Every other open order kept its day. | 1 other open order kept its day. | {count} other open orders kept their day.',
       none: 'No other order moves to another day.',
@@ -172,8 +165,27 @@ export default {
         walkedMeanwhile: 'Dated by a scheduler run in the meantime',
       },
     },
+    placed: {
+      filter: {
+        all: 'All ({count})',
+        later: 'Later ({count})',
+        earlier: 'Earlier ({count})',
+        moved: 'Other Machine ({count})',
+      },
+      columns: {
+        where: 'Where',
+        starts: 'Starts',
+        shift: 'Shift',
+      },
+      sameDay: 'Same day',
+      window: 'Before: {before}. After: {after}.',
+      becomesLate: 'Becomes late',
+      becomesLateTooltip: "This order ends after its lot's target date, and only this draft makes the lot late.",
+      lateBefore: 'Late before',
+      lateBeforeTooltip: "This order's lot was past its target date before this run already.",
+    },
     skippedOrders: {
-      title: '1 order could not be placed: | {count} orders could not be placed:',
+      title: 'Could Not Be Placed: 1 Order | Could Not Be Placed: {count} Orders',
       reasons: {
         waiting_on_material: 'Waiting on material',
         waiting_on_materialTooltip:
@@ -206,7 +218,13 @@ export default {
       finalizing: 'Preparing results…',
       counter: '{current} / {total}',
       skippedTag: 'skipped',
-      backgroundHint: 'The run continues in the background if you close this dialog.',
+      placedTag: 'Placed',
+      feedEmpty: 'No order handled yet.',
+      columns: {
+        outcome: 'Outcome',
+      },
+      backgroundHint:
+        'You can close this dialog: the run continues, and its draft opens for review once it is ready.',
     },
     errors: {
       unknown: 'Something went wrong. Please try again.',
@@ -228,6 +246,28 @@ export default {
       confirmed: 'Draft written. | Draft written: 1 placement. | Draft written: {count} placements.',
       confirm: 'Confirm Draft',
       discard: 'Discard Draft',
+      ready: 'Your Auto-Plan draft is ready. Open Auto-Plan to review it.',
+      leftAlone:
+        'Left alone: {pinned} pinned or running, {today} planned for today, {committed} committed in place.',
+      tabs: {
+        attention: 'Needs Attention',
+        placed: 'Placed',
+        redated: 'Re-dated',
+        promises: 'Promises',
+      },
+      attention: {
+        none: 'Nothing needs your attention.',
+        late: 'Becomes Late: 1 Order | Becomes Late: {count} Orders',
+        ends: 'Ends',
+        reason: 'Reason',
+      },
+      summary: {
+        keeping: 'Confirm writes {placements} and re-dates {orders}.',
+        breaking: 'Confirm writes {placements}, re-dates {orders} and breaks {commitments}.',
+        placements: 'no placement | 1 placement | {count} placements',
+        orders: 'no order | 1 order | {count} orders',
+        commitments: 'no commitment | 1 commitment | {count} commitments',
+      },
       commitments: {
         broken: 'Breaks 1 Commitment | Breaks {count} Commitments',
         brokenHint:
@@ -237,10 +277,10 @@ export default {
         moved: 'Other machine',
       },
       promises: {
-        title: 'Promises',
+        project: 'Project',
+        projectPromise: 'Project Promise',
+        lot: 'Lot',
         none: 'The draft changes no promise.',
-        lots: 'Lots',
-        projects: 'Projects',
         target: 'Target date',
         before: 'Now',
         after: 'With the draft',

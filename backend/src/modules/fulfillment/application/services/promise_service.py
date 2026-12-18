@@ -136,7 +136,8 @@ def walk_outcome(
 class PromiseChange:
     """How a lot's or a project's promise would change: its stored status
     and forecast finish against the ones a scheduler run would give. The
-    status after is the computed one, before the hysteresis holds it."""
+    status after is the computed one, before the hysteresis holds it. A
+    lot's change names its project, a project's own change does not."""
 
     id: int
     number: str
@@ -145,6 +146,7 @@ class PromiseChange:
     after_status: PromiseStatus
     before_finish: datetime | None
     after_finish: datetime | None
+    project_number: str | None = None
 
     @property
     def turns(self) -> bool:
@@ -171,6 +173,7 @@ def _promise_change(
     status: PromiseStatus,
     finish: datetime | None,
     zone: tzinfo,
+    project_number: str | None = None,
 ) -> PromiseChange | None:
     """The change of one promise, None while its status and the tenant day
     of its forecast finish stay, since a finish that moves by minutes reads
@@ -193,6 +196,7 @@ def _promise_change(
         after_status=status,
         before_finish=before_finish,
         after_finish=finish,
+        project_number=project_number,
     )
 
 
@@ -353,6 +357,7 @@ class RefreshPromises:
                 status,
                 forecast.finish,
                 ctx.zone,
+                project.project_number if project is not None else None,
             )
             if change is not None:
                 lots.append(change)

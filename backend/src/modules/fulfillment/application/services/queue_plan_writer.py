@@ -78,10 +78,14 @@ def _by_queue(entries: Iterable[QueueEntry]) -> dict[QueueScope, frozenset[Queue
 
 @dataclass(frozen=True)
 class PlannedPlacement:
-    """Where the plan puts one order: its queue, its place and its pin."""
+    """Where the plan puts one order: its queue, its place and its pin, and
+    the order's lot and item to name it when its placement is dropped."""
 
     order_id: int
     production_order_number: str
+    lot_number: str
+    made_item_part_number: str
+    made_item_revision: str
     machine_id: int | None
     machine_pool_id: int | None
     queue_sequence: int
@@ -149,6 +153,9 @@ def settle(plan: QueuePlan, current: Mapping[int, ProductionOrder]) -> Settlemen
                 AutoPlanSkippedOrder(
                     order_id=order_id,
                     production_order_number=planned.production_order_number,
+                    lot_number=planned.lot_number,
+                    made_item_part_number=planned.made_item_part_number,
+                    made_item_revision=planned.made_item_revision,
                     reason=AutoPlanSkipReason.CHANGED_WHILE_PLANNING.value,
                 )
             )

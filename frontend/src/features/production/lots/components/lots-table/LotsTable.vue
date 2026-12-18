@@ -868,7 +868,7 @@ const { cm, contextMenuItem, onRowContextMenu, contextMenuItems } = useLotsTable
   background: color-mix(in srgb, var(--p-primary-color) 10%, transparent) !important;
 }
 
-// Merged cells anchor to the top so alignMergedCells' padding places them
+// Merged cells anchor to the top so useMergedCellAlignment's padding places them
 // against the first step row; other cells keep the normal centring.
 :deep(.lots-table--column-mode .p-datatable-tbody > tr > td[rowspan]) {
   vertical-align: top;

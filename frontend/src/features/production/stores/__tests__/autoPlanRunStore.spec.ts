@@ -128,7 +128,7 @@ describe('useAutoPlanRunStore', () => {
     expect(store.percent).toBeNull()
   })
 
-  it('percent is indeterminate before totals are known, tracks current/total within placing, and resets when recomputing starts its own count', async () => {
+  it('percent is indeterminate before totals are known, tracks current/total within placing, and stays indeterminate while recomputing', async () => {
     let onProgress!: OnProgress
     const { promise, resolve } = deferred<AutoPlanResponse>()
     streamAutoPlanScheduleMock.mockImplementation(async (_payload, progress) => {
@@ -150,13 +150,10 @@ describe('useAutoPlanRunStore', () => {
     onProgress(progressEvent({ stage: 'placing', current: 2, total: 4 }))
     expect(store.percent).toBe(50)
 
-    // recomputing starts its own current/total pair, independent of
-    // placing's, so percent must reset to that stage's own 0-100 range.
-    onProgress(progressEvent({ stage: 'recomputing', current: 0, total: 2 }))
-    expect(store.percent).toBe(0)
-
-    onProgress(progressEvent({ stage: 'recomputing', current: 1, total: 2 }))
-    expect(store.percent).toBe(50)
+    // recomputing is one step with a count of its own, which would send
+    // the bar back to zero after placing filled it.
+    onProgress(progressEvent({ stage: 'recomputing', current: 0, total: 1 }))
+    expect(store.percent).toBeNull()
 
     onProgress(progressEvent({ stage: 'finalizing' }))
     expect(store.percent).toBeNull()

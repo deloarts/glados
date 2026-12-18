@@ -267,6 +267,9 @@ def _record_unplaced(
         AutoPlanSkippedOrder(
             order_id=order.id,
             production_order_number=order.production_order_number,
+            lot_number=order.lot_number,
+            made_item_part_number=order.made_item_part_number,
+            made_item_revision=order.made_item_revision,
             reason=skip_reason,
         )
     )
@@ -1026,6 +1029,9 @@ class AutoPlan:
                 PlannedPlacement(
                     order_id=order_id,
                     production_order_number=state.orders_by_id[order_id].production_order_number,
+                    lot_number=state.orders_by_id[order_id].lot_number,
+                    made_item_part_number=state.orders_by_id[order_id].made_item_part_number,
+                    made_item_revision=state.orders_by_id[order_id].made_item_revision,
                     machine_id=state.orders_by_id[order_id].machine_id,
                     machine_pool_id=state.orders_by_id[order_id].machine_pool_id,
                     queue_sequence=state.orders_by_id[order_id].queue_sequence,

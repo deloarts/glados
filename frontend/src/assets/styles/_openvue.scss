@@ -167,6 +167,23 @@
   }
 }
 
+// A table that does not scroll on its own inside an area that does, such as
+// one of several tables in a tab: its header sticks to the top of that area
+// while the table passes. The theme gives the table container an inline
+// overflow, which would make the header stick to the container instead. Put
+// it on the DataTable.
+.sticky-header-table {
+  .p-datatable-table-container {
+    overflow: visible !important;
+  }
+
+  .p-datatable-thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+
 // A table inside an expansion row of a clickable table. The theme's hover
 // rule for the outer table is a descendant selector that also greys these
 // rows, so they keep their own background and only the shared row tint
@@ -333,6 +350,14 @@
 .fill-tabs--column > .p-tabpanels > .p-tabpanel {
   display: flex;
   flex-direction: column;
+}
+
+// One panel whose content is one block that fills it and scrolls on its own,
+// such as a table under a pinned header, while the other panels scroll.
+.fill-tabs > .p-tabpanels > .p-tabpanel.fill-tabs-panel--contained {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 // ─── Drawers ────────────────────────────────────────────────────────────────

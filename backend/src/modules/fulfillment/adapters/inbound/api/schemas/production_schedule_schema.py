@@ -191,6 +191,9 @@ class AutoPlanOrderDiffResponse(ResponseModel):
 class AutoPlanSkippedOrderResponse(ResponseModel):
     order_id: int
     production_order_number: str
+    lot_number: str
+    made_item_part_number: str
+    made_item_revision: str
     reason: AutoPlanSkipReason
 
     model_config = ConfigDict(from_attributes=True)
@@ -254,6 +257,8 @@ class PromiseChangeResponse(ResponseModel):
     after_status: PromiseStatus
     before_finish: datetime | None
     after_finish: datetime | None
+    # The project of a lot's change; None on a project's own change.
+    project_number: str | None
     turns: bool
 
     model_config = ConfigDict(from_attributes=True)
@@ -266,6 +271,8 @@ class CommitmentChangeResponse(ResponseModel):
     order_id: int
     production_order_number: str
     lot_number: str
+    made_item_part_number: str
+    made_item_revision: str
     committed_day: date
     before_planned_start: datetime | None
     after_planned_start: datetime | None

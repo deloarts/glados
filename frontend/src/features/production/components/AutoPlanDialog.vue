@@ -3,7 +3,7 @@
 // review of the run's draft, or to an observer view while someone else's run
 // is active. The run itself lives in the run store, so a dialog opened mid-run
 // attaches to it. Only a confirm of the draft writes it.
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Permission } from '@/core/auth/permissions'
@@ -28,9 +28,7 @@ import {
 import AutoPlanConfirmForm from './AutoPlanConfirmForm.vue'
 import AutoPlanRunningView from './AutoPlanRunningView.vue'
 import AutoPlanObserverView from './AutoPlanObserverView.vue'
-import AutoPlanResultsView from './AutoPlanResultsView.vue'
-import AutoPlanPromiseChanges from './AutoPlanPromiseChanges.vue'
-import AutoPlanCommitmentChanges from './AutoPlanCommitmentChanges.vue'
+import AutoPlanReviewTabs from './AutoPlanReviewTabs.vue'
 
 import type { RedatedOrder } from '../utils/autoPlanRedated'
 import type { MachinePoolResponse, ProductionMachineResponse } from '@/features/production-machines'
@@ -124,6 +122,26 @@ const confirmBlocked = computed(() =>
   missing(Permission.WRITE_PRODUCTION_ORDERS, Permission.WRITE_PRODUCTION_PLAN),
 )
 
+// Every step shares one size, the widest with a fixed height, so the dialog
+// neither grows when the review opens nor jumps between the review's tabs.
+const dialogStyle = { width: 'var(--dialog-width-full)', maxWidth: '1400px', height: '85vh' }
+
+// What a confirm writes, next to the button that writes it.
+const confirmSummary = computed(() => {
+  if (!draft.value) return ''
+  const params = {
+    placements: t('productionSchedule.autoPlan.review.summary.placements', results.proposals.length),
+    orders: t('productionSchedule.autoPlan.review.summary.orders', results.redated.length),
+    commitments: t(
+      'productionSchedule.autoPlan.review.summary.commitments',
+      draft.value.broken_commitments.length,
+    ),
+  }
+  return draft.value.broken_commitments.length > 0
+    ? t('productionSchedule.autoPlan.review.summary.breaking', params)
+    : t('productionSchedule.autoPlan.review.summary.keeping', params)
+})
+
 const machineNameById = computed<Record<number, string>>(() =>
   Object.fromEntries(machines.value.map((m) => [m.id, m.internal_name])),
 )
@@ -168,6 +186,7 @@ async function onConfirmDraft(): Promise<void> {
   try {
     const result = await confirmAutoPlanDraft(draft.value.id)
     draft.value = null
+    runStore.clearResult()
     emit('applied')
     visible.value = false
     toast.success(t('productionSchedule.autoPlan.review.confirmed', { count: result.written }))
@@ -188,6 +207,7 @@ async function onConfirmDraft(): Promise<void> {
 async function onDiscardDraft(): Promise<void> {
   const current = draft.value
   draft.value = null
+  runStore.clearResult()
   visible.value = false
   if (!current) return
   try {
@@ -209,9 +229,11 @@ watch(visible, async (isVisible) => {
 
   // A run of this user already in flight (started from another mounted
   // instance) attaches to the running view; someone else's run opens the
-  // observer view. Otherwise the confirm form starts fresh.
+  // observer view. A draft of this user's last run that is still open is
+  // reviewed. Otherwise the confirm form starts fresh.
   const attaching = runStore.status === 'running'
   const observingOther = !attaching && runStore.anyRunActive && !runStore.isMine
+  const pending = attaching || observingOther ? null : runStore.pendingResult()
   if (attaching) {
     step.value = 'running'
   } else if (observingOther) {
@@ -219,6 +241,8 @@ watch(visible, async (isVisible) => {
     // Reopening on the same run leaves `step` unchanged, so the step watcher
     // would not start the poll.
     runStore.startObserverPolling()
+  } else if (pending) {
+    showResults(pending)
   } else {
     step.value = 'confirm'
     resetConfirmDefaults()
@@ -247,7 +271,7 @@ watch(visible, async (isVisible) => {
   }
   if (!adminSettingsStore.settings) await adminSettingsStore.fetch()
 
-  if (!attaching && !observingOther) {
+  if (step.value === 'confirm') {
     applyConfirmFormDefaults()
   }
 })
@@ -277,16 +301,28 @@ watch(
   },
 )
 
+onMounted(() => {
+  runStore.dialogHosts += 1
+})
+
 onBeforeUnmount(() => {
+  runStore.dialogHosts -= 1
   runStore.stopObserverPolling()
 })
 
 // A dialog that attached to a running run picks up its outcome from the
-// store. The run this instance started is handled in onConfirm instead.
+// store. The run this instance started is handled in onConfirm instead. A
+// run that ends while the dialog is closed opens it on the review, which
+// the open watcher shows from the store.
 watch(
   () => [runStore.result, runStore.errorDetail, runStore.connectionLost] as const,
   ([result, errorDetail, connectionLost]) => {
-    if (ownRunActive.value || !visible.value || step.value !== 'running') return
+    if (ownRunActive.value) return
+    if (result && !visible.value) {
+      visible.value = true
+      return
+    }
+    if (!visible.value || step.value !== 'running') return
     if (result) {
       showResults(result)
     } else if (connectionLost) {
@@ -316,6 +352,8 @@ async function onConfirm(): Promise<void> {
       response_time_days: responseTimeDays.value,
     })
     showResults(response)
+    // Closed during the run, the dialog opens again on the review.
+    visible.value = true
   } catch (e) {
     if (e instanceof AutoPlanAlreadyRunningError) {
       // A stale confirm view; the run is live, so attach to it.
@@ -353,7 +391,8 @@ function onClose(): void {
   <Dialog
     v-model:visible="visible"
     modal
-    :style="{ width: 'var(--dialog-width-lg)' }"
+    :style="dialogStyle"
+    :content-style="{ display: 'flex', flexDirection: 'column', minHeight: '0' }"
     :pt="{
       header: { 'data-testid': 'autoplan-dialog-header' },
       footer: { 'data-testid': 'autoplan-dialog-footer' },
@@ -403,26 +442,22 @@ function onClose(): void {
     <AutoPlanObserverView v-else-if="step === 'observing'" />
 
     <div v-else-if="step === 'review' && draft" class="autoplan-review" data-testid="autoplan-review">
-      <Message severity="info">
+      <p class="review-intro">
         {{ t('productionSchedule.autoPlan.review.intro') }}
         {{ t('productionSchedule.autoPlan.review.expires', { time: formatISODateTime(draft.expires_at) }) }}
-      </Message>
+      </p>
       <Message v-if="warnMessage" severity="warn" data-testid="autoplan-review-warn">
         {{ warnMessage }}
       </Message>
       <Message v-if="errorMessage" severity="error" data-testid="autoplan-review-error">
         {{ errorMessage }}
       </Message>
-      <AutoPlanCommitmentChanges
-        :broken="draft.broken_commitments"
-        :shifted="draft.shifted_commitments"
-      />
-      <AutoPlanResultsView
+      <AutoPlanReviewTabs
+        :draft="draft"
         :results="results"
         :machine-name-by-id="machineNameById"
         :pool-name-by-id="poolNameById"
       />
-      <AutoPlanPromiseChanges :lots="draft.lots" :projects="draft.projects" />
     </div>
 
     <template #footer>
@@ -444,6 +479,9 @@ function onClose(): void {
         "
         @click="onConfirm"
       />
+      <span v-if="step === 'review'" class="confirm-summary" data-testid="autoplan-confirm-summary">
+        {{ confirmSummary }}
+      </span>
       <Button
         v-if="step === 'review'"
         :label="t('productionSchedule.autoPlan.review.discard')"
@@ -469,6 +507,17 @@ function onClose(): void {
 </template>
 
 <style scoped lang="scss">
+/* stylelint-disable selector-disallowed-list -- the cells of every table in the dialog, which must outrank the theme's padding for small tables */
+// Every table of the dialog has columns only as wide as their content, so a
+// little more room on either side keeps them from reading as one block. The
+// selector repeats the theme's own for small tables, which the scope
+// attribute then outranks.
+:deep(.p-datatable.p-datatable-sm .p-datatable-thead > tr > th),
+:deep(.p-datatable.p-datatable-sm .p-datatable-tbody > tr > td) {
+  padding-inline: var(--space-3);
+}
+/* stylelint-enable selector-disallowed-list */
+
 // Fills the header row so the explain button lands right before the
 // Dialog's own close icon.
 .autoplan-header {
@@ -482,8 +531,23 @@ function onClose(): void {
 
 .autoplan-review {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-3);
+  min-height: 0;
+}
+
+.review-intro {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--p-text-muted-color);
+}
+
+// Pushes the buttons right, so the summary reads left of what it describes.
+.confirm-summary {
+  margin-right: auto;
+  font-size: var(--font-size-sm);
+  color: var(--p-text-muted-color);
 }
 
 // Matches the close button's 14px icon instead of the icon font's default.

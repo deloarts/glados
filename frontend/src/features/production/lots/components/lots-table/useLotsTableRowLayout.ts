@@ -1,8 +1,10 @@
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FilterMatchMode } from '@openvue/core/api'
 
 import { groupRowsByLabel } from '@/core/utils/tableRowGrouping'
+import { useMergedCellAlignment } from '@/shared/composables/useMergedCellAlignment'
+import { useRowGroupHover } from '@/shared/composables/useRowGroupHover'
 import { useProductionLotsStore } from '../../../stores/productionLotsStore'
 import { useProductionLotsFiltersStore } from '../../stores/productionLotsFiltersStore'
 import { useProductionLotsEditStore } from '../../stores/productionLotsEditStore'
@@ -107,31 +109,11 @@ export function useLotsTableRowLayout(isTableStripedEnabled: Ref<boolean>, showM
   // OpenVue stripes and hovers per <tr>, which is wrong when a lot spans
   // several rows, so both are driven off the lot via :rowClass.
 
-  const lotStripeParity = computed<Map<number, number>>(() => {
-    const parity = new Map<number, number>()
-    visibleLots.value.forEach((lot, index) => parity.set(lot.id, index % 2))
-    return parity
-  })
-
-  const hoveredLotId = ref<number | null>(null)
-
-  // DataTable emits no row-enter event, so the hovered lot is resolved by
-  // delegation through each row's data-p-index.
-  function onTableMouseOver(event: Event): void {
-    if (!isColumnModeActive.value) return
-    const row = (event.target as HTMLElement | null)?.closest?.('tr[data-p-index]')
-    const index = row ? Number(row.getAttribute('data-p-index')) : Number.NaN
-    hoveredLotId.value = Number.isNaN(index) ? null : (flatPositionRows.value[index]?.lotId ?? null)
-  }
-
-  // The row under the mouse or holding keyboard focus is highlighted alike,
-  // so the card binds both pairs of events with one v-on.
-  const rowHoverListeners = {
-    mouseover: onTableMouseOver,
-    focusin: onTableMouseOver,
-    mouseleave: () => (hoveredLotId.value = null),
-    focusout: () => (hoveredLotId.value = null),
-  }
+  const {
+    hoveredGroup: hoveredLotId,
+    groupParity: lotStripeParity,
+    rowHoverListeners,
+  } = useRowGroupHover(flatPositionRows, (row) => row.lotId, isColumnModeActive)
 
   function rowClass(data: unknown): string[] | undefined {
     if (!isColumnModeActive.value) return undefined
@@ -144,48 +126,8 @@ export function useLotsTableRowLayout(isTableStripedEnabled: Ref<boolean>, showM
     ]
   }
 
-  // Merged cells are centred against the lot's first row rather than the
-  // whole block. CSS cannot express that offset, so it is measured per
-  // render and applied as padding.
   const cardEl = ref<HTMLElement | null>(null)
-
-  function alignMergedCells(): void {
-    const merged = cardEl.value?.querySelectorAll<HTMLTableCellElement>(
-      '.p-datatable-tbody > tr > td[rowspan]',
-    )
-    if (!merged?.length) return
-    // jsdom's Range has no geometry.
-    if (typeof document.createRange().getBoundingClientRect !== 'function') return
-    // Clear the last pass's padding, then measure every cell before writing
-    // any, so one cell's padding cannot inflate another's row.
-    for (const cell of merged) cell.style.paddingTop = ''
-    const offsets = new Map<HTMLTableCellElement, number>()
-    for (const cell of merged) {
-      const row = cell.parentElement
-      if (!row) continue
-      // The cell box spans the whole block, so content height comes from a
-      // Range, which also covers bare text nodes.
-      const range = document.createRange()
-      range.selectNodeContents(cell)
-      const contentHeight = range.getBoundingClientRect().height
-      offsets.set(cell, (row.getBoundingClientRect().height - contentHeight) / 2)
-    }
-    for (const [cell, offset] of offsets) {
-      const basePadding = Number.parseFloat(getComputedStyle(cell).paddingTop)
-      if (offset > basePadding) cell.style.paddingTop = `${offset}px`
-    }
-  }
-
-  function scheduleAlignMergedCells(): void {
-    void nextTick(alignMergedCells)
-  }
-
-  watch([tableValue, isColumnModeActive, () => editStore.editMode, showManageSource], scheduleAlignMergedCells)
-  onMounted(() => {
-    scheduleAlignMergedCells()
-    window.addEventListener('resize', scheduleAlignMergedCells)
-  })
-  onBeforeUnmount(() => window.removeEventListener('resize', scheduleAlignMergedCells))
+  useMergedCellAlignment(cardEl, [tableValue, isColumnModeActive, () => editStore.editMode, showManageSource])
 
   // Only set in Column Mode, where it makes OpenVue rowspan the lot-level cells.
   const groupField = computed(() => (isColumnModeActive.value ? 'lotId' : undefined))
@@ -219,7 +161,6 @@ export function useLotsTableRowLayout(isTableStripedEnabled: Ref<boolean>, showM
     flatPositionRows,
     tableValue,
     hoveredLotId,
-    onTableMouseOver,
     rowHoverListeners,
     rowClass,
     cardEl,

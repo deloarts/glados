@@ -147,6 +147,16 @@ def test_a_plan_breaks_a_commitment_that_leaves_its_day_or_its_machine() -> None
     assert [(c.order_id, c.moved) for c in broken] == [(1, False), (2, True)]
 
 
+def test_a_commitment_change_names_the_lot_and_the_item_of_its_order() -> None:
+    before = _committed(1, MONDAY, MONDAY)
+
+    _, broken = commitment_changes([before], {1: replace(before, machine_id=4)}, ZONE)
+
+    assert [(c.lot_number, c.made_item_part_number, c.made_item_revision) for c in broken] == [
+        (before.lot_number, before.made_item_part_number, before.made_item_revision)
+    ]
+
+
 def test_a_plan_that_keeps_an_already_slipped_order_on_its_day_changes_nothing() -> None:
     # Committed for Monday, forecast on Tuesday before the plan, still on
     # Tuesday after it: the plan neither broke nor moved the commitment.
