@@ -282,14 +282,29 @@ export default {
   },
   storage: {
     connectionSection: 'Connection',
+    connectionHint:
+      'These values come from the server environment and cannot be changed here. To change them, edit the STORAGE__ variables in the stack environment (in Portainer, the stack env) and redeploy. The secret key is never shown.',
     enabled: 'Enabled',
     provider: 'Provider',
-    providerLocal: 'Local',
-    publicEndpointUrl: 'Public Endpoint URL',
-    secretKeyConfigured: '(configured, leave blank to keep)',
-    secretKeyPlaceholder: 'Enter secret key',
+    providerHint:
+      'Set by STORAGE__PROVIDER when the database was created. Switching to another provider comes with a later version, which moves the files safely in the background.',
+    providers: {
+      local: 'Local',
+      s3: 'S3',
+    },
+    providerInfo: {
+      local: 'Files are stored in a directory on the server, a mounted volume in the image.',
+      s3: 'Files are stored in an S3 service, such as the bundled SeaweedFS.',
+    },
+    localDir: 'Local Directory',
+    endpoint: 'Endpoint',
+    bucket: 'Bucket',
     region: 'Region',
-    useSsl: 'Use SSL',
+    accessKey: 'Access Key',
+    secretKey: 'Secret Key',
+    secretConfigured: 'Set',
+    secretMissing: 'Missing',
+    notSet: 'Not set',
     backupSection: 'Backup',
     backupEnabled: 'Backup Enabled',
     backupPath: 'Backup Path',
@@ -298,111 +313,19 @@ export default {
     diskWarningPercent: 'Disk Space Warning Threshold',
     diskWarningPercentHint:
       '0 disables disk-space monitoring. Warnings go to the alert recipients on the Mail tab.',
-    providerInfo: {
-      local: 'Files are stored on the local server filesystem. No external services required.',
-      seaweedfs:
-        'Self-hosted S3-compatible object storage. Requires a running SeaweedFS instance accessible from the server, such as the bundled seaweedfs container.',
-      s3: 'Amazon Simple Storage Service (S3). Recommended for cloud deployments on AWS.',
-      azure:
-        'Microsoft Azure Blob Storage. Recommended for cloud deployments on Microsoft Azure.',
-    },
-    labels: {
-      endpointUrl: {
-        local: 'Public Base URL',
-        seaweedfs: 'Endpoint URL',
-        s3: 'Custom Endpoint URL',
-        azure: 'Custom Endpoint URL',
-      },
-      bucketName: {
-        local: 'Base Directory',
-        seaweedfs: 'Bucket Name',
-        s3: 'Bucket Name',
-        azure: 'Container Name',
-      },
-      accessKey: {
-        local: 'Access Key',
-        seaweedfs: 'Access Key',
-        s3: 'Access Key ID',
-        azure: 'Account Name',
-      },
-      secretKey: {
-        local: 'Secret Key',
-        seaweedfs: 'Secret Key',
-        s3: 'Secret Access Key',
-        azure: 'Account Key',
-      },
-    },
     hints: {
-      endpointUrl: {
-        local: 'Configured via environment variable LOCAL_STORAGE__BASE_URL.',
-        seaweedfs: 'URL of the SeaweedFS S3 gateway including port (e.g. http://seaweedfs:8333).',
-        s3: 'Leave blank for standard AWS S3. Set only for S3-compatible services or custom endpoints.',
-        azure:
-          'Leave blank to use the default Azure endpoint (https://{account}.blob.core.windows.net).',
-      },
-      publicEndpointUrl:
-        'Public-facing base URL used to generate presigned file URLs for the browser (e.g. https://glados.example.com). Required when the storage server is behind a reverse proxy.',
-      bucketName: {
-        local: 'Configured via environment variable LOCAL_STORAGE__BASE_DIR.',
-        seaweedfs:
-          'Name of the S3 bucket where files will be stored. Keep objects for the bundled seaweedfs container, the only bucket it accepts and the frontend serves.',
-        s3: 'Name of the S3 bucket where files will be stored.',
-        azure: 'Name of the Azure Blob Storage container.',
-      },
-      accessKey: {
-        seaweedfs: 'SeaweedFS access key, SEAWEEDFS_ACCESS_KEY for the bundled container.',
-        s3: 'AWS access key ID.',
-        azure: 'Azure storage account name.',
-      },
-      secretKey: {
-        seaweedfs: 'SeaweedFS secret key, SEAWEEDFS_SECRET_KEY for the bundled container.',
-        s3: 'AWS secret access key.',
-        azure: 'Azure storage account key.',
-      },
-      region: {
-        seaweedfs: 'Optional region override. Leave blank, SeaweedFS does not need one.',
-        s3: 'AWS region code (e.g. eu-central-1). Recommended for most buckets.',
-      },
-      useSsl: {
-        seaweedfs: 'Enable HTTPS when connecting to the SeaweedFS server.',
-        s3: 'Enable HTTPS when connecting to S3.',
-      },
       backupPath: {
-        local: 'Subdirectory within the media root for backup archives (e.g. backups).',
-        seaweedfs: 'Key prefix within the SeaweedFS bucket for backup archives (e.g. backups).',
-        s3: 'Key prefix within the S3 bucket for backup archives (e.g. backups).',
-        azure: 'Path prefix within the Azure container for backup archives (e.g. backups).',
+        local: 'Subdirectory within the local directory for backup archives (e.g. backups).',
+        s3: 'Key prefix within the bucket for backup archives (e.g. backups).',
       },
       backupCron:
         'Cron expression defining the backup schedule (e.g. 0 2 * * * = daily at 02:00 UTC).',
       backupRetentionCount:
         'Number of backup archives to keep. Older archives are deleted automatically.',
     },
-    saveBlockedHint: 'Provider changed. Use "Migrate" to switch providers safely.',
     testConnection: 'Test Connection',
     testSuccess: 'Connection successful',
     testFailed: 'Connection failed',
-    migrate: 'Migrate to New Provider',
-    migrateDialog: {
-      header: 'Migrate Storage',
-      confirmText:
-        'This will copy all stored files from the current provider to the new provider configured in the form. Settings are only updated if all files are copied successfully.',
-      startMigration: 'Start Migration',
-      preparing: 'Listing the files on the current provider…',
-      progress: 'Copying file {current} of {total}',
-      startedBy: 'Started by {name}',
-      runningHint:
-        'The copy runs on the server. It keeps going if you close this dialog or leave the page, and the settings only switch once every file is copied.',
-      finishedElsewhere:
-        'The migration has finished. The provider in the form shows whether the settings switched.',
-      result: {
-        migrated: 'No files migrated | 1 file migrated | {count} files migrated',
-        failed: 'No files failed | 1 file failed | {count} files failed',
-        committed: 'Migration successful. New provider is now active.',
-        notCommitted: 'Migration incomplete. Settings were not updated. Check the errors below.',
-        errors: 'Errors',
-      },
-    },
   },
   backups: {
     runNow: 'Run Backup Now',

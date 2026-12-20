@@ -66,15 +66,9 @@ export type MailTemplatePreviewResult = Schemas['PreviewMailTemplateResponse']
 
 export type AdminStorageSettings = Schemas['AdminStorageSettingsResponse']
 
-export type StorageProvider = AdminStorageSettings['provider']
+export type StorageProvider = Schemas['StorageProvider']
 
-// The backend takes any string and rejects an unknown provider itself.
-export type UpdateStorageSettingsCommand = Omit<
-  Schemas['UpdateStorageSettingsRequest'],
-  'provider'
-> & {
-  provider: StorageProvider
-}
+export type UpdateStorageSettingsCommand = Schemas['UpdateStorageSettingsRequest']
 
 export type StorageMigrationResult = Schemas['StorageMigrationResponse']
 

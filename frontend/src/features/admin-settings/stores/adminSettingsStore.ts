@@ -202,8 +202,8 @@ export const useAdminSettingsStore = defineStore('adminSettings', () => {
     return result
   }
 
-  async function testStorage(cmd: UpdateStorageSettingsCommand): Promise<void> {
-    await testStorageApi(cmd)
+  async function testStorage(): Promise<void> {
+    await testStorageApi()
   }
 
   async function saveSecurity(cmd: UpdateSecuritySettingsCommand) {

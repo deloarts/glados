@@ -286,14 +286,30 @@ export default {
   },
   storage: {
     connectionSection: 'Verbindung',
+    connectionHint:
+      'Diese Werte kommen aus der Server-Umgebung und lassen sich hier nicht ändern. Um sie zu ändern, passe die STORAGE__-Variablen in der Stack-Umgebung an (in Portainer im Stack-Env) und deploye neu. Der Secret Key wird nie angezeigt.',
     enabled: 'Aktiviert',
     provider: 'Anbieter',
-    providerLocal: 'Lokal',
-    publicEndpointUrl: 'Öffentliche Endpunkt-URL',
-    secretKeyConfigured: '(konfiguriert, leer lassen zum Beibehalten)',
-    secretKeyPlaceholder: 'Secret Key eingeben',
+    providerHint:
+      'Beim Anlegen der Datenbank durch STORAGE__PROVIDER festgelegt. Der Wechsel zu einem anderen Anbieter kommt mit einer späteren Version, die die Dateien sicher im Hintergrund verschiebt.',
+    providers: {
+      local: 'Lokal',
+      s3: 'S3',
+    },
+    providerInfo: {
+      local:
+        'Dateien liegen in einem Verzeichnis auf dem Server, im Image ein eingehängtes Volume.',
+      s3: 'Dateien liegen in einem S3-Dienst, etwa dem mitgelieferten SeaweedFS.',
+    },
+    localDir: 'Lokales Verzeichnis',
+    endpoint: 'Endpunkt',
+    bucket: 'Bucket',
     region: 'Region',
-    useSsl: 'SSL verwenden',
+    accessKey: 'Access Key',
+    secretKey: 'Secret Key',
+    secretConfigured: 'Gesetzt',
+    secretMissing: 'Fehlt',
+    notSet: 'Nicht gesetzt',
     backupSection: 'Backup',
     backupEnabled: 'Backup aktiviert',
     backupPath: 'Backup-Pfad',
@@ -302,115 +318,19 @@ export default {
     diskWarningPercent: 'Warnschwelle für Speicherplatz',
     diskWarningPercentHint:
       '0 deaktiviert die Speicherplatzüberwachung. Warnungen gehen an die Alarm-Empfänger im Mail-Tab.',
-    providerInfo: {
-      local:
-        'Dateien werden auf dem lokalen Server-Dateisystem gespeichert. Keine externen Dienste erforderlich.',
-      seaweedfs:
-        'Selbst-gehosteter S3-kompatibler Objektspeicher. Erfordert eine vom Server erreichbare SeaweedFS-Instanz, etwa den mitgelieferten seaweedfs-Container.',
-      s3: 'Amazon Simple Storage Service (S3). Empfohlen für Cloud-Deployments auf AWS.',
-      azure: 'Microsoft Azure Blob Storage. Empfohlen für Cloud-Deployments auf Microsoft Azure.',
-    },
-    labels: {
-      endpointUrl: {
-        local: 'Öffentliche Basis-URL',
-        seaweedfs: 'Endpunkt-URL',
-        s3: 'Benutzerdefinierte Endpunkt-URL',
-        azure: 'Benutzerdefinierte Endpunkt-URL',
-      },
-      bucketName: {
-        local: 'Basisverzeichnis',
-        seaweedfs: 'Bucket-Name',
-        s3: 'Bucket-Name',
-        azure: 'Container-Name',
-      },
-      accessKey: {
-        local: 'Access Key',
-        seaweedfs: 'Access Key',
-        s3: 'Access Key ID',
-        azure: 'Kontoname',
-      },
-      secretKey: {
-        local: 'Secret Key',
-        seaweedfs: 'Secret Key',
-        s3: 'Secret Access Key',
-        azure: 'Kontoschlüssel',
-      },
-    },
     hints: {
-      endpointUrl: {
-        local: 'Wird über die Umgebungsvariable LOCAL_STORAGE__BASE_URL konfiguriert.',
-        seaweedfs: 'URL des SeaweedFS-S3-Gateways inkl. Port (z. B. http://seaweedfs:8333).',
-        s3: 'Leer lassen für Standard-AWS-S3. Nur für S3-kompatible Dienste oder benutzerdefinierte Endpunkte angeben.',
-        azure:
-          'Leer lassen für den Standard-Azure-Endpunkt (https://{Konto}.blob.core.windows.net).',
-      },
-      publicEndpointUrl:
-        'Öffentliche Basis-URL für die Erzeugung von Presigned-URLs im Browser (z. B. https://glados.example.com). Erforderlich, wenn der Speicherserver hinter einem Reverse Proxy betrieben wird.',
-      bucketName: {
-        local: 'Wird über die Umgebungsvariable LOCAL_STORAGE__BASE_DIR konfiguriert.',
-        seaweedfs:
-          'Name des S3-Buckets, in dem Dateien gespeichert werden. Behalte objects für den mitgelieferten seaweedfs-Container bei, nur diesen Bucket nimmt er an und liefert das Frontend aus.',
-        s3: 'Name des S3-Buckets, in dem Dateien gespeichert werden.',
-        azure: 'Name des Azure Blob Storage-Containers.',
-      },
-      accessKey: {
-        seaweedfs: 'SeaweedFS Access Key, beim mitgelieferten Container SEAWEEDFS_ACCESS_KEY.',
-        s3: 'AWS Access Key ID.',
-        azure: 'Name des Azure-Speicherkontos.',
-      },
-      secretKey: {
-        seaweedfs: 'SeaweedFS Secret Key, beim mitgelieferten Container SEAWEEDFS_SECRET_KEY.',
-        s3: 'AWS Secret Access Key.',
-        azure: 'Schlüssel des Azure-Speicherkontos.',
-      },
-      region: {
-        seaweedfs: 'Optionale Region-Angabe. Leer lassen, SeaweedFS benötigt keine.',
-        s3: 'AWS-Regionscode (z. B. eu-central-1). Für die meisten Buckets empfohlen.',
-      },
-      useSsl: {
-        seaweedfs: 'HTTPS für die Verbindung zum SeaweedFS-Server verwenden.',
-        s3: 'HTTPS für die Verbindung zu S3 verwenden.',
-      },
       backupPath: {
-        local:
-          'Unterverzeichnis innerhalb des Medien-Stammverzeichnisses für Backup-Archive (z. B. backups).',
-        seaweedfs:
-          'Schlüsselpräfix innerhalb des SeaweedFS-Buckets für Backup-Archive (z. B. backups).',
-        s3: 'Schlüsselpräfix innerhalb des S3-Buckets für Backup-Archive (z. B. backups).',
-        azure: 'Pfadpräfix innerhalb des Azure-Containers für Backup-Archive (z. B. backups).',
+        local: 'Unterverzeichnis im lokalen Verzeichnis für Backup-Archive (z. B. backups).',
+        s3: 'Schlüsselpräfix im Bucket für Backup-Archive (z. B. backups).',
       },
       backupCron:
         'Cron-Ausdruck für den Backup-Zeitplan (z. B. 0 2 * * * = täglich um 02:00 UTC).',
       backupRetentionCount:
         'Anzahl der aufzubewahrenden Backup-Archive. Ältere Archive werden automatisch gelöscht.',
     },
-    saveBlockedHint: 'Anbieter geändert. Nutze „Migrieren", um sicher zu wechseln.',
     testConnection: 'Verbindung testen',
     testSuccess: 'Verbindung erfolgreich',
     testFailed: 'Verbindung fehlgeschlagen',
-    migrate: 'Auf neuen Anbieter migrieren',
-    migrateDialog: {
-      header: 'Speicher migrieren',
-      confirmText:
-        'Alle gespeicherten Dateien werden vom aktuellen Anbieter auf den im Formular konfigurierten neuen Anbieter kopiert. Die Einstellungen werden nur aktualisiert, wenn alle Dateien erfolgreich kopiert wurden.',
-      startMigration: 'Migration starten',
-      preparing: 'Die Dateien beim aktuellen Anbieter werden aufgelistet …',
-      progress: 'Kopiere Datei {current} von {total}',
-      startedBy: 'Gestartet von {name}',
-      runningHint:
-        'Die Kopie läuft auf dem Server und auch dann weiter, wenn du diesen Dialog schließt oder die Seite verlässt. Die Einstellungen wechseln erst, wenn alle Dateien kopiert sind.',
-      finishedElsewhere:
-        'Die Migration ist abgeschlossen. Am Anbieter im Formular siehst du, ob die Einstellungen gewechselt haben.',
-      result: {
-        migrated: 'Keine Dateien migriert | 1 Datei migriert | {count} Dateien migriert',
-        failed:
-          'Keine Dateien fehlgeschlagen | 1 Datei fehlgeschlagen | {count} Dateien fehlgeschlagen',
-        committed: 'Migration erfolgreich. Der neue Anbieter ist jetzt aktiv.',
-        notCommitted:
-          'Migration unvollständig. Die Einstellungen wurden nicht aktualisiert. Prüfe die Fehler unten.',
-        errors: 'Fehler',
-      },
-    },
   },
   backups: {
     runNow: 'Backup jetzt ausführen',

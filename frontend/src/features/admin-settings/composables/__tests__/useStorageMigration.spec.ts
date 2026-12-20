@@ -40,9 +40,8 @@ import { StorageMigrationConnectionLostError } from '../../api/streamStorageMigr
 import { useStorageMigration } from '../useStorageMigration'
 
 const cmd: UpdateStorageSettingsCommand = {
-  provider: 'seaweedfs',
+  provider: 's3',
   enabled: true,
-  use_ssl: false,
   backup_enabled: false,
   backup_retention_count: 7,
   disk_warning_percent: 90,

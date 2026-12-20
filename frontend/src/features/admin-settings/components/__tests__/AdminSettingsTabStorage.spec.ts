@@ -8,18 +8,13 @@ import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { userWithPermissions } from '@/test-utils/factories'
 import { useAdminSettingsStore } from '../../stores/adminSettingsStore'
 
-import type {
-  AdminStorageSettings,
-  AllAdminSettings,
-  StorageMigrationProgressEvent,
-  StorageMigrationResult,
-  StorageMigrationStatus,
-} from '../../types/adminSettingsTypes'
+import type { AdminStorageSettings, AllAdminSettings } from '../../types/adminSettingsTypes'
+
+type StorageConnection = AdminStorageSettings['connection']
 
 // Mirrors AdminSettingsTabGeneral.locales.spec.ts / AdminSettingsTabMaintenance.spec.ts's
-// mount/userWithPermissions/store-seeding pattern. No full-tab spec existed for Storage
-// yet, so this one is scoped to the disk_warning_percent field and the
-// SeaweedFS defaults rather than covering the whole tab (migrate dialog, etc.).
+// mount/userWithPermissions/store-seeding pattern. Covers the disk_warning_percent field,
+// the read-only provider and connection, and the connection test.
 
 const putMock = vi.fn<(url: string, payload: unknown) => Promise<unknown>>()
 
@@ -32,29 +27,30 @@ vi.mock('@/core/api', () => ({
   },
 }))
 
-const streamMigrationMock =
-  vi.fn<
-    (
-      cmd: unknown,
-      onProgress: (ev: StorageMigrationProgressEvent) => void,
-    ) => Promise<StorageMigrationResult>
-  >()
-vi.mock('../../api/streamStorageMigration', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../api/streamStorageMigration')>()),
-  streamStorageMigration: (cmd: unknown, onProgress: (ev: StorageMigrationProgressEvent) => void) =>
-    streamMigrationMock(cmd, onProgress),
-}))
-
-// The tab asks for the migration status on mount, so every test needs an
-// answer; no migration is running unless a test says otherwise.
-const migrationStatusMock = vi.fn<() => Promise<StorageMigrationStatus>>(() =>
-  Promise.resolve({ running: false, run: null }),
-)
-vi.mock('../../api/getStorageMigrationStatus', () => ({
-  getStorageMigrationStatus: () => migrationStatusMock(),
+const testStorageMock = vi.fn<() => Promise<void>>()
+vi.mock('../../api/testStorage', () => ({
+  testStorage: () => testStorageMock(),
 }))
 
 import AdminSettingsTabStorage from '../AdminSettingsTabStorage.vue'
+
+function makeConnection(overrides: Partial<StorageConnection> = {}): StorageConnection {
+  return {
+    local_dir: '/app/media',
+    endpoint_url: null,
+    bucket: 'objects',
+    region: 'us-east-1',
+    access_key: null,
+    secret_configured: false,
+    ...overrides,
+  }
+}
+
+const S3_CONNECTION = makeConnection({
+  endpoint_url: 'http://seaweedfs:8333',
+  access_key: 'glados',
+  secret_configured: true,
+})
 
 function makeStorageSettings(overrides: Partial<AdminStorageSettings> = {}): AdminStorageSettings {
   return {
@@ -62,13 +58,7 @@ function makeStorageSettings(overrides: Partial<AdminStorageSettings> = {}): Adm
     public_id: '11111111-1111-1111-1111-111111111111',
     provider: 'local',
     enabled: true,
-    endpoint_url: null,
-    public_endpoint_url: null,
-    bucket_name: null,
-    access_key: null,
-    secret_key_configured: false,
-    region: null,
-    use_ssl: true,
+    connection: makeConnection(),
     backup_enabled: false,
     backup_path: null,
     backup_cron: null,
@@ -157,119 +147,116 @@ describe('AdminSettingsTabStorage disk_warning_percent', () => {
   })
 })
 
-describe('AdminSettingsTabStorage SeaweedFS defaults', () => {
-  function providerSelect(wrapper: ReturnType<typeof mount>) {
-    const label = i18n.global.t('adminSettings.storage.provider') as string
-    return fieldRowByLabel(wrapper, label).findComponent({ name: 'Select' })
+describe('AdminSettingsTabStorage read-only provider and connection', () => {
+  function connectionText(wrapper: ReturnType<typeof mount>) {
+    return wrapper.find('[data-testid="storage-connection"]').text()
   }
 
-  function textInput(wrapper: ReturnType<typeof mount>, labelKey: string) {
-    const label = i18n.global.t(labelKey) as string
-    return fieldRowByLabel(wrapper, label).findComponent({ name: 'InputText' })
-  }
+  beforeEach(() => {
+    putMock.mockReset()
+  })
 
-  it('replaces the previous endpoint and bucket when SeaweedFS is picked', async () => {
+  it('shows the provider as text, without a choice', async () => {
+    const wrapper = await mountTab(['write:settings'], makeStorageSettings({ provider: 's3' }))
+
+    expect(wrapper.find('[data-testid="storage-provider"]').text()).toContain(
+      i18n.global.t('adminSettings.storage.providers.s3'),
+    )
+    expect(wrapper.findAllComponents({ name: 'Select' })).toHaveLength(0)
+
+    wrapper.unmount()
+  })
+
+  it('shows only the local directory for a local provider without an endpoint', async () => {
+    const wrapper = await mountTab(['write:settings'], makeStorageSettings())
+
+    expect(connectionText(wrapper)).toContain('/app/media')
+    expect(connectionText(wrapper)).not.toContain(i18n.global.t('adminSettings.storage.endpoint'))
+    expect(wrapper.find('[data-testid="storage-secret-state"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('shows the S3 connection and whether a secret is set', async () => {
     const wrapper = await mountTab(
       ['write:settings'],
-      makeStorageSettings({
-        provider: 's3',
-        endpoint_url: 'http://objects.example.com:9000',
-        bucket_name: 'media',
-      }),
+      makeStorageSettings({ provider: 's3', connection: S3_CONNECTION }),
     )
 
-    await providerSelect(wrapper).vm.$emit('update:modelValue', 'seaweedfs')
-
-    expect(textInput(wrapper, 'adminSettings.storage.labels.endpointUrl.seaweedfs').props('modelValue')).toBe(
-      'http://seaweedfs:8333',
-    )
-    expect(textInput(wrapper, 'adminSettings.storage.labels.bucketName.seaweedfs').props('modelValue')).toBe(
-      'objects',
+    const text = connectionText(wrapper)
+    expect(text).toContain('http://seaweedfs:8333')
+    expect(text).toContain('objects')
+    expect(text).toContain('us-east-1')
+    expect(text).toContain('glados')
+    expect(wrapper.find('[data-testid="storage-secret-state"]').text()).toBe(
+      i18n.global.t('adminSettings.storage.secretConfigured'),
     )
 
     wrapper.unmount()
   })
 
-  it('keeps saved SeaweedFS values when SeaweedFS is picked again', async () => {
+  it('says when the S3 secret is missing', async () => {
     const wrapper = await mountTab(
       ['write:settings'],
       makeStorageSettings({
-        provider: 'seaweedfs',
-        endpoint_url: 'http://localhost:8333',
-        bucket_name: 'objects',
+        provider: 's3',
+        connection: makeConnection({ endpoint_url: 'http://seaweedfs:8333' }),
       }),
     )
 
-    await providerSelect(wrapper).vm.$emit('update:modelValue', 'seaweedfs')
-
-    expect(textInput(wrapper, 'adminSettings.storage.labels.endpointUrl.seaweedfs').props('modelValue')).toBe(
-      'http://localhost:8333',
+    expect(wrapper.find('[data-testid="storage-secret-state"]').text()).toBe(
+      i18n.global.t('adminSettings.storage.secretMissing'),
     )
+    expect(connectionText(wrapper)).toContain(i18n.global.t('adminSettings.storage.notSet'))
+
+    wrapper.unmount()
+  })
+
+  it('saves the current provider and no connection fields', async () => {
+    putMock.mockResolvedValue({ data: makeStorageSettings({ provider: 's3' }) })
+    const wrapper = await mountTab(
+      ['write:settings'],
+      makeStorageSettings({ provider: 's3', connection: S3_CONNECTION }),
+    )
+
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+
+    const payload = putMock.mock.calls[0]?.[1] as Record<string, unknown>
+    expect(payload).toMatchObject({ provider: 's3', enabled: true })
+    expect(payload).not.toHaveProperty('endpoint_url')
+    expect(payload).not.toHaveProperty('secret_key')
 
     wrapper.unmount()
   })
 })
 
-describe('AdminSettingsTabStorage migration progress', () => {
-  function buttonByLabel(wrapper: ReturnType<typeof mount>, labelKey: string) {
-    const label = i18n.global.t(labelKey) as string
+describe('AdminSettingsTabStorage connection test', () => {
+  beforeEach(() => {
+    testStorageMock.mockReset()
+  })
+
+  function testButton(wrapper: ReturnType<typeof mount>) {
+    const label = i18n.global.t('adminSettings.storage.testConnection') as string
     return wrapper.findAllComponents({ name: 'Button' }).find((b) => b.props('label') === label)!
   }
 
-  beforeEach(() => {
-    streamMigrationMock.mockReset()
-    migrationStatusMock.mockReset()
-    migrationStatusMock.mockResolvedValue({ running: false, run: null })
-  })
+  it('tests the active provider without sending a form', async () => {
+    testStorageMock.mockResolvedValue(undefined)
+    const wrapper = await mountTab(['write:settings'], makeStorageSettings())
 
-  it('shows the count and the file being copied while the migration runs', async () => {
-    streamMigrationMock.mockImplementation((_cmd, onProgress) => {
-      onProgress({ current: 1, total: 2, key: 'documents/42/preview.png' })
-      return new Promise(() => {})
-    })
-    const wrapper = await mountTab(
-      ['read:settings', 'write:settings'],
-      makeStorageSettings({ provider: 's3' }),
-    )
-
-    await buttonByLabel(wrapper, 'adminSettings.storage.migrate').trigger('click')
-    await flushPromises()
-    await buttonByLabel(wrapper, 'adminSettings.storage.migrateDialog.startMigration').trigger(
-      'click',
-    )
+    await testButton(wrapper).trigger('click')
     await flushPromises()
 
-    expect(document.body.textContent).toContain(
-      i18n.global.t('adminSettings.storage.migrateDialog.progress', { current: 1, total: 2 }),
-    )
-    expect(document.body.querySelector('[data-testid="migration-current-key"]')?.textContent).toContain(
-      'documents/42/preview.png',
-    )
+    expect(testStorageMock).toHaveBeenCalledOnce()
 
     wrapper.unmount()
   })
 
-  it('opens the progress for a migration that is already running', async () => {
-    migrationStatusMock.mockResolvedValue({
-      running: true,
-      run: {
-        user_name: 'Admin',
-        started_at: '2026-10-08T10:00:00Z',
-        current: 12,
-        total: 458,
-        detail: 'avatars/3.png',
-      },
-    })
+  it('disables the test without write:settings', async () => {
+    const wrapper = await mountTab([], makeStorageSettings())
 
-    const wrapper = await mountTab(['read:settings', 'write:settings'], makeStorageSettings())
-
-    expect(document.body.textContent).toContain(
-      i18n.global.t('adminSettings.storage.migrateDialog.progress', { current: 12, total: 458 }),
-    )
-    expect(document.body.textContent).toContain(
-      i18n.global.t('adminSettings.storage.migrateDialog.startedBy', { name: 'Admin' }),
-    )
-    expect(streamMigrationMock).not.toHaveBeenCalled()
+    expect((testButton(wrapper).element as HTMLButtonElement).disabled).toBe(true)
 
     wrapper.unmount()
   })
