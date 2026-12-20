@@ -4,7 +4,7 @@ and served only through the app's authenticated download routes, so there
 is no public URL (see `get_url` below).
 
 Every key is resolved through `_resolve()` before touching the filesystem.
-Unlike S3/Azure, where a key is an opaque string and `..` is just part of
+Unlike S3, where a key is an opaque string and `..` is just part of
 the name, `Path(base) / key` here is a real path join, and it escapes the
 root in two distinct ways: `../` walks upwards, and an *absolute* key makes
 pathlib discard the base entirely. Both are closed in one place rather than
@@ -25,6 +25,7 @@ from anyio import to_thread
 
 from src.modules.platform.adapters.outbound.external.storage.chunked_read import CHUNK_SIZE
 from src.modules.platform.adapters.outbound.external.storage.chunked_read import iterate_in_thread
+from src.modules.platform.domain.exceptions import StorageNotEnabledError
 from src.modules.platform.domain.exceptions import StoragePathError
 from src.modules.platform.domain.exceptions import StoragePublicUrlUnavailableError
 from src.modules.platform.infrastructure.logging.logger import log
@@ -33,8 +34,18 @@ from src.modules.platform.ports.outbound.storage_port import StoredObjectStream
 
 
 class LocalStorageAdapter:
-    def __init__(self, base_dir: str) -> None:
+    def __init__(self, base_dir: str, *, require_mount: bool = False) -> None:
         self._base = Path(base_dir)
+        # In the image the directory must be a mounted volume, or files
+        # written into the container's own layer would vanish with it.
+        self._require_mount = require_mount
+
+    def _assert_mounted(self) -> None:
+        if self._require_mount and not os.path.ismount(self._base.resolve()):
+            raise StorageNotEnabledError(
+                f"The storage directory {str(self._base)!r} is not a mounted volume; mount one"
+                " there or point STORAGE__LOCAL_DIR at one."
+            )
 
     def _resolve(self, key: str) -> Path:
         """Resolve `key` against the storage root, refusing anything that
@@ -60,6 +71,7 @@ class LocalStorageAdapter:
         await to_thread.run_sync(self._upload_blocking, key, data, content_type)
 
     def _upload_blocking(self, key: str, data: bytes, content_type: str) -> None:
+        self._assert_mounted()
         path = self._resolve(key)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -138,3 +150,4 @@ class LocalStorageAdapter:
 
     def _test_connection_blocking(self) -> None:
         self._base.mkdir(parents=True, exist_ok=True)
+        self._assert_mounted()

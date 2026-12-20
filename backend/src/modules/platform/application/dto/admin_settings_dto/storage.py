@@ -14,19 +14,16 @@ from src.modules.platform.application.dto.base import ResultBase
 from src.modules.platform.domain.value_objects.backup_run_status import BackupRunStatus
 from src.modules.platform.domain.value_objects.backup_run_status import BackupRunTrigger
 from src.modules.platform.domain.value_objects.backup_warning import BackupWarning
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 
 
 class UpdateStorageSettingsCommand(BaseModel):
-    provider: str  # "local" | "seaweedfs" | "s3" | "azure"
+    """The storage settings an admin may change. The connection to the
+    provider is not among them: it comes from the env. `provider` must equal
+    the current one while switches are frozen."""
+
+    provider: StorageProvider
     enabled: bool
-    endpoint_url: str | None = None
-    public_endpoint_url: str | None = None
-    bucket_name: str | None = None
-    access_key: str | None = None
-    # None means "keep existing secret unchanged"
-    secret_key: str | None = None
-    region: str | None = None
-    use_ssl: bool = True
     backup_enabled: bool = False
     backup_path: str | None = None
     backup_cron: str | None = None
@@ -36,16 +33,22 @@ class UpdateStorageSettingsCommand(BaseModel):
     disk_warning_percent: int = Field(default=90, ge=0, le=100)
 
 
-class AdminStorageSettingsResult(ResultBase):
-    provider: str
-    enabled: bool
+class StorageConnectionResult(BaseModel):
+    """The storage connection from the env, shown read-only; never the
+    secret, only whether one is set."""
+
+    local_dir: str
     endpoint_url: str | None
-    public_endpoint_url: str | None
-    bucket_name: str | None
+    bucket: str
+    region: str
     access_key: str | None
-    secret_key_configured: bool  # True if a secret key is stored
-    region: str | None
-    use_ssl: bool
+    secret_configured: bool
+
+
+class AdminStorageSettingsResult(ResultBase):
+    provider: StorageProvider
+    enabled: bool
+    connection: StorageConnectionResult
     backup_enabled: bool
     backup_path: str | None
     backup_cron: str | None

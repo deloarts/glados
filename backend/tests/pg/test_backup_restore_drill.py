@@ -168,18 +168,11 @@ def _change_data(url: str) -> None:
 def _backup(url: str, storage: Path, key: str | None, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Backs the database up with the app's backup job into local storage
     under `storage` and returns the archive's path."""
-    monkeypatch.setattr(cfg.local_storage, "base_dir", str(storage))
+    monkeypatch.setattr(cfg.storage, "local_dir", str(storage))
     settings = AdminStorageSettings(
         id=1,
         provider="local",
         enabled=True,
-        endpoint_url=None,
-        public_endpoint_url=None,
-        bucket_name=None,
-        access_key=None,
-        secret_key=None,
-        region=None,
-        use_ssl=False,
         backup_enabled=True,
         backup_path="backups",
         backup_cron="0 2 * * *",

@@ -104,7 +104,9 @@ async def _read_backup_warnings() -> list[str]:
     async with SessionLocal() as db:
         settings = await SqlAlchemyPlatformSettingsRepository(db).get_storage()
     warnings = backup_warnings(
-        settings, encryption_key_configured=bool(cfg.security.backup_encryption_key)
+        settings,
+        encryption_key_configured=bool(cfg.security.backup_encryption_key),
+        endpoint_url=cfg.storage.endpoint_url,
     )
     return [warning.value for warning in warnings]
 

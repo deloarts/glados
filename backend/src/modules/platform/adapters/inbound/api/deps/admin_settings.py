@@ -15,6 +15,7 @@ from src.modules.platform.adapters.inbound.api.deps.services import get_ldap_aut
 from src.modules.platform.adapters.inbound.api.deps.services import get_mail_service
 from src.modules.platform.adapters.inbound.api.deps.services import get_optional_storage_adapter
 from src.modules.platform.adapters.inbound.api.deps.services import get_storage_adapter_factory
+from src.modules.platform.adapters.inbound.api.deps.services import get_storage_connection
 from src.modules.platform.adapters.inbound.api.deps.services import get_system_stats_reader
 from src.modules.platform.adapters.outbound.external.mail.render import render_string
 from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
@@ -149,6 +150,7 @@ from src.modules.platform.application.use_cases.admin_settings.verify_ldap_conne
 from src.modules.platform.application.use_cases.security_event.list_security_events import (
     ListSecurityEvents,
 )
+from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.ports.outbound.ldap_authenticator_port import ILdapAuthenticatorFactory
 from src.modules.platform.ports.outbound.mail_service_port import IMailService
@@ -436,15 +438,17 @@ def get_delete_branding_favicon_use_case(
 
 def get_storage_settings_use_case(
     repo: IPlatformSettingsRepository = Depends(get_platform_settings_repo),
+    connection: StorageConnection = Depends(get_storage_connection),
 ) -> GetStorageSettings:
-    return GetStorageSettings(repo)
+    return GetStorageSettings(repo, connection)
 
 
 def get_update_storage_settings_use_case(
     repo: IPlatformSettingsRepository = Depends(get_platform_settings_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
+    connection: StorageConnection = Depends(get_storage_connection),
 ) -> UpdateStorageSettings:
-    return UpdateStorageSettings(repo, uow=uow)
+    return UpdateStorageSettings(repo, connection, uow=uow)
 
 
 def get_test_storage_connection_use_case(

@@ -315,7 +315,6 @@ FROZEN_STATUS: dict[str, int | None] = {
     "StorageMigrationInProgressError": 409,
     "StorageNotEnabledError": 503,
     "StoragePathError": 400,
-    "StorageProviderInvalidError": 400,
     "StoragePublicUrlUnavailableError": None,
     "SupplierAlreadyExistsError": 409,
     "SupplierEdpCodeInUseError": 409,

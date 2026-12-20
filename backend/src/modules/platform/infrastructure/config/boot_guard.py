@@ -1,15 +1,19 @@
 """Startup guard for production signing, encryption and backup keys, for
-the initial admin and database passwords, and for the S3 secret of the
-bundled SeaweedFS.
+the initial admin and database passwords, for the S3 secret of the bundled
+SeaweedFS, and for the storage connection in the env.
 
 Pure helper so the check is unit-testable without running the lifespan
 (the integration suite deliberately skips the lifespan entirely).
 """
 
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 from src.modules.platform.infrastructure.config.settings import InitSettings
+from src.modules.platform.infrastructure.config.settings import RetiredLocalStorageSettings
 from src.modules.platform.infrastructure.config.settings import SecuritySettings
+from src.modules.platform.infrastructure.config.settings import StorageSettings
 
 # Values shipped by .env.example / dev docs. A production process must
 # never run with any of these, or with two keys set to the same value.
@@ -131,27 +135,118 @@ def assert_production_credentials_ok(init: InitSettings, database_url: str, *, d
         )
 
 
+# The host name of the bundled SeaweedFS inside the stack network.
+_BUNDLED_STORAGE_HOST = "seaweedfs"
+
+
 def assert_bundled_storage_secret_ok(
-    secret_key: str, compose_profiles: str, *, debug: bool
+    storage: StorageSettings, compose_profiles: str, *, debug: bool
 ) -> None:
     """Refuse to boot a non-debug process next to a bundled SeaweedFS whose S3
     secret is empty, the sample value or short.
 
-    The check applies when COMPOSE_PROFILES names `seaweedfs`, or when a
-    secret is set at all. Without a secret SeaweedFS runs its S3 API without
-    authentication, and nginx forwards /objects/ to it on the public
-    hostname, so an empty or public secret opens every stored file to
-    anyone. The stack's own `seaweedfs-check` service refuses the same
-    values when the profile is started from the command line."""
+    The bundled SeaweedFS is started with the STORAGE__ key pair, so its
+    secret is `STORAGE__SECRET_KEY`. The check applies when COMPOSE_PROFILES
+    names `seaweedfs`, or when the endpoint is the bundled SeaweedFS, which
+    also covers a stack started with `--profile seaweedfs` on the command
+    line. Without a secret SeaweedFS runs its S3 API without authentication,
+    and nginx forwards /objects/ to it on the public hostname, so an empty or
+    public secret opens every stored file to anyone. The stack's own
+    `seaweedfs-check` service refuses the same values."""
     if debug:
         return
     profiles = {name.strip() for name in compose_profiles.split(",")}
-    if "seaweedfs" not in profiles and not secret_key:
+    host = urlsplit(storage.endpoint_url).hostname if storage.endpoint_url else None
+    if "seaweedfs" not in profiles and host != _BUNDLED_STORAGE_HOST:
         return
+    secret_key = storage.secret_key or ""
     if secret_key in _INSECURE_PLACEHOLDERS or len(secret_key) < MIN_SEAWEEDFS_SECRET_LENGTH:
         raise RuntimeError(
-            "SEAWEEDFS_SECRET_KEY must be a strong secret of at least"
+            "STORAGE__SECRET_KEY must be a strong secret of at least"
             f" {MIN_SEAWEEDFS_SECRET_LENGTH} characters when the bundled SeaweedFS runs,"
-            " not empty and not the sample value. Generate one with `openssl rand -hex 32`"
-            " and enter the same pair in Admin Settings, Storage."
+            " not empty and not the sample value. Generate one with `openssl rand -hex 32`."
         )
+
+
+_S3_KEYS = ("STORAGE__ENDPOINT_URL", "STORAGE__ACCESS_KEY", "STORAGE__SECRET_KEY")
+
+
+def assert_storage_env_ok(
+    storage: StorageSettings, retired: RetiredLocalStorageSettings, *, debug: bool
+) -> None:
+    """Refuse an S3 connection that is only partly set, a sample S3 secret
+    outside debug, and an env file that still sets `LOCAL_STORAGE__BASE_DIR`
+    without `STORAGE__LOCAL_DIR`.
+
+    The first and the last apply in debug as well, because both would make
+    the backend read and write somewhere other than the operator meant."""
+    if retired.base_dir is not None and "local_dir" not in storage.model_fields_set:
+        raise RuntimeError(
+            "LOCAL_STORAGE__BASE_DIR is no longer read; rename it to STORAGE__LOCAL_DIR."
+        )
+    values = (storage.endpoint_url, storage.access_key, storage.secret_key)
+    if any(values) and not all(values):
+        missing = ", ".join(key for key, value in zip(_S3_KEYS, values, strict=True) if not value)
+        raise RuntimeError(
+            f"The S3 storage connection is only partly set; also set {missing}, or unset"
+            f" all of {', '.join(_S3_KEYS)}."
+        )
+    if not debug and storage.secret_key in _INSECURE_PLACEHOLDERS:
+        raise RuntimeError("STORAGE__SECRET_KEY must not be the sample value in production.")
+
+
+@dataclass(frozen=True)
+class StoredStorageConnection:
+    """The S3 connection an earlier version kept in the storage settings
+    row. Read once at startup, so an upgrade can only proceed when the env
+    holds the same connection; the columns are dropped in a later release."""
+
+    endpoint_url: str | None
+    bucket_name: str | None
+    access_key: str | None
+    secret_key: str | None
+
+
+def assert_storage_matches_database(
+    storage: StorageSettings, provider: str, stored: StoredStorageConnection | None
+) -> None:
+    """Refuse to start when the provider the database names cannot be
+    reached with the env connection.
+
+    An `s3` provider needs the S3 connection in the env. When the database
+    still holds the connection an earlier version saved, every part of it
+    that is set must match the env, so a wrong bucket or endpoint is caught
+    before any file is written to it. Messages name the key that differs,
+    never a value."""
+    if provider == StorageProvider.LOCAL:
+        return
+    if provider != StorageProvider.S3:
+        raise RuntimeError(
+            f"The storage provider {provider!r} is no longer supported; only local and s3"
+            " are. Move the files to one of them with the previous version first."
+        )
+    if not storage.s3_configured:
+        raise RuntimeError(
+            "The storage provider is s3, but the env has no S3 connection. Set"
+            f" {', '.join(_S3_KEYS)}, STORAGE__BUCKET_NAME and STORAGE__REGION to the values"
+            " the Storage tab showed before the update (docs/OPERATIONS.md section 2)."
+        )
+    if stored is None:
+        return
+    pairs = (
+        ("STORAGE__ENDPOINT_URL", _endpoint(stored.endpoint_url), _endpoint(storage.endpoint_url)),
+        ("STORAGE__BUCKET_NAME", stored.bucket_name, storage.bucket_name),
+        ("STORAGE__ACCESS_KEY", stored.access_key, storage.access_key),
+        ("STORAGE__SECRET_KEY", stored.secret_key, storage.secret_key),
+    )
+    differing = [key for key, saved, env in pairs if saved and saved != env]
+    if differing:
+        raise RuntimeError(
+            f"{', '.join(differing)} in the env differs from the storage connection saved in"
+            " the database by the previous version. Set the env to the saved connection, or"
+            " the backend would read and write files somewhere else."
+        )
+
+
+def _endpoint(url: str | None) -> str | None:
+    return url.rstrip("/") if url else url

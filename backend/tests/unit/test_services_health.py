@@ -23,18 +23,11 @@ from src.modules.platform.ports.outbound.service_health_port import ServiceHealt
 from tests.factories import make_user
 
 
-def _storage_settings(*, provider: str = "seaweedfs", enabled: bool = True) -> AdminStorageSettings:
+def _storage_settings(*, provider: str = "s3", enabled: bool = True) -> AdminStorageSettings:
     return AdminStorageSettings(
         id=1,
         provider=provider,
         enabled=enabled,
-        endpoint_url="http://seaweedfs:8333",
-        public_endpoint_url=None,
-        bucket_name="glados",
-        access_key="key",
-        secret_key="secret",
-        region=None,
-        use_ssl=False,
         backup_enabled=False,
         backup_path=None,
         backup_cron=None,
@@ -55,7 +48,7 @@ class TestGetServicesHealth:
         services = [
             ServiceHealth("postgres", "PostgreSQL", "up", 1.2, None),
             ServiceHealth("redis", "Redis", "down", None, "connection refused"),
-            ServiceHealth("storage", "SeaweedFS", "disabled", None, None),
+            ServiceHealth("storage", "S3", "disabled", None, None),
         ]
         use_case = GetServicesHealth(FakeChecker(services))
 
@@ -141,11 +134,11 @@ class TestServiceHealthChecker:
             db=FakeSession(),
             redis_client=FakeRedisClient(),
             storage=None,
-            storage_settings=_storage_settings(provider="seaweedfs", enabled=False),
+            storage_settings=_storage_settings(provider="local", enabled=False),
         )
         result = next(s for s in await checker.check() if s.name == "storage")
         assert result.status == "disabled"
-        assert result.label == "SeaweedFS"
+        assert result.label == "Local Disk"
 
     async def test_storage_up_uses_provider_label(self):
         checker = ServiceHealthChecker(
@@ -156,14 +149,14 @@ class TestServiceHealthChecker:
         )
         result = next(s for s in await checker.check() if s.name == "storage")
         assert result.status == "up"
-        assert result.label == "Amazon S3"
+        assert result.label == "S3"
 
     async def test_storage_down_surfaces_the_error(self):
         checker = ServiceHealthChecker(
             db=FakeSession(),
             redis_client=FakeRedisClient(),
             storage=FakeStorageAdapter(fail=True),
-            storage_settings=_storage_settings(provider="azure", enabled=True),
+            storage_settings=_storage_settings(provider="s3", enabled=True),
         )
         result = next(s for s in await checker.check() if s.name == "storage")
         assert result.status == "down"

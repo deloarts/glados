@@ -32,6 +32,7 @@ from src.bootstrap.adapters.outbound.persistence.repositories.admin_settings_rep
 )
 from src.bootstrap.agents import build_agent_app
 from src.bootstrap.registrations import register_all
+from src.bootstrap.storage_check import check_storage_connection
 from src.bootstrap.workers.meeting_schedule import MeetingScheduler
 from src.bootstrap.workers.pdm_schedule import PdmPollScheduler
 from src.bootstrap.workers.pdm_schedule import build_ingest_pdm_file
@@ -201,11 +202,13 @@ from src.modules.platform.const import VERSION
 from src.modules.platform.const import VERSION_HEADER
 from src.modules.platform.domain.entities.log_entry import LogEntry
 from src.modules.platform.domain.exceptions import StorageMigrationError
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 from src.modules.platform.infrastructure.background_tasks import mark_running as mark_task_running
 from src.modules.platform.infrastructure.background_tasks import mark_stopped as mark_task_stopped
 from src.modules.platform.infrastructure.config.boot_guard import assert_bundled_storage_secret_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_credentials_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_secrets_ok
+from src.modules.platform.infrastructure.config.boot_guard import assert_storage_env_ok
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.infrastructure.events.live_subscriber import LiveEventSubscriber
 from src.modules.platform.infrastructure.events.outbox_relay import OutboxRelay
@@ -607,9 +610,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     assert_production_secrets_ok(cfg.security, debug=cfg.debug)
     assert_production_credentials_ok(cfg.init, cfg.database.url, debug=cfg.debug)
-    assert_bundled_storage_secret_ok(
-        cfg.seaweedfs_secret_key, cfg.compose_profiles, debug=cfg.debug
-    )
+    assert_bundled_storage_secret_ok(cfg.storage, cfg.compose_profiles, debug=cfg.debug)
+    assert_storage_env_ok(cfg.storage, cfg.local_storage, debug=cfg.debug)
 
     # 1. Migrate DB schema (dev only, prod runs migrations via the entrypoint before workers fork)
     if cfg.debug:
@@ -625,11 +627,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             print_template_repo=SqlAlchemyPrintTemplateRepository(db),
             db=db,
         ).run()
+        await check_storage_connection(db, cfg.storage)
         storage = await admin_settings_repo.get_storage()
+    if storage.provider != cfg.storage.provider:
+        log.info(
+            "STORAGE__PROVIDER is %r but the database names %r; the env value only seeds"
+            " a new database.",
+            cfg.storage.provider,
+            storage.provider,
+        )
 
     # The local storage adapter reads and writes under this directory.
-    if storage.provider == "local" and storage.enabled:
-        await asyncio.to_thread(Path(cfg.local_storage.base_dir).mkdir, parents=True, exist_ok=True)
+    if storage.provider == StorageProvider.LOCAL and storage.enabled:
+        await asyncio.to_thread(Path(cfg.storage.local_dir).mkdir, parents=True, exist_ok=True)
 
     # 3. Attach DB log handler, from this point log.info/error/... at or above
     # LOG_DB_LEVEL are also queued for log_table and written in the background

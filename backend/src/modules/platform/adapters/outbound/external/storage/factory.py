@@ -1,64 +1,69 @@
 """
-Build the correct IStoragePort implementation from AdminStorageSettings.
-Raises StorageMigrationError when required fields are missing.
+Build the IStoragePort implementation for the provider the storage settings
+name, with the connection from the env (cfg.storage). The settings row only
+says which provider is active; where that provider lives is never stored in
+the database. Raises StorageMigrationError when the provider is unknown or
+its connection is not set.
 """
 
 from __future__ import annotations
 
-from src.modules.platform.adapters.outbound.external.storage.azure_storage import (
-    AzureStorageAdapter,
-)
 from src.modules.platform.adapters.outbound.external.storage.local_storage import (
     LocalStorageAdapter,
 )
 from src.modules.platform.adapters.outbound.external.storage.s3_storage import S3StorageAdapter
 from src.modules.platform.domain.entities.admin_settings.storage import AdminStorageSettings
+from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.domain.exceptions import StorageMigrationError
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
+from src.modules.platform.infrastructure.config.settings import StorageSettings
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.ports.outbound.storage_port import IStoragePort
 
 
 def create_storage_adapter(settings: AdminStorageSettings) -> IStoragePort:
-    """Return the storage adapter for the given settings."""
-    match settings.provider:
-        case "local":
-            return LocalStorageAdapter(base_dir=cfg.local_storage.base_dir)
+    """Return the storage adapter for the provider the settings name."""
+    return build_storage_adapter(settings.provider, cfg.storage)
 
-        case "seaweedfs" | "s3":
-            if not settings.bucket_name:
-                raise StorageMigrationError(
-                    f"bucket_name is required for {settings.provider!r} provider."
-                )
-            if not settings.access_key or not settings.secret_key:
-                raise StorageMigrationError(
-                    f"access_key and secret_key are required for {settings.provider!r} provider."
-                )
-            return S3StorageAdapter(
-                bucket=settings.bucket_name,
-                access_key=settings.access_key,
-                secret_key=settings.secret_key,
-                region=settings.region,
-                endpoint_url=settings.endpoint_url,
-                public_endpoint_url=settings.public_endpoint_url,
-                use_ssl=settings.use_ssl,
+
+def build_storage_adapter(provider: StorageProvider, connection: StorageSettings) -> IStoragePort:
+    """Return the adapter for `provider`, reached through `connection`."""
+    match provider:
+        case StorageProvider.LOCAL:
+            return LocalStorageAdapter(
+                base_dir=connection.local_dir, require_mount=connection.local_require_mount
             )
 
-        case "azure":
-            if not settings.bucket_name:
+        case StorageProvider.S3:
+            if (
+                not connection.endpoint_url
+                or not connection.access_key
+                or not connection.secret_key
+            ):
                 raise StorageMigrationError(
-                    "bucket_name (container name) is required for azure provider."
+                    "The s3 provider needs STORAGE__ENDPOINT_URL, STORAGE__ACCESS_KEY and"
+                    " STORAGE__SECRET_KEY in the env."
                 )
-            if not settings.access_key or not settings.secret_key:
-                raise StorageMigrationError(
-                    "access_key (account name) and secret_key (account key) are required for "
-                    "azure provider."
-                )
-            return AzureStorageAdapter(
-                container=settings.bucket_name,
-                account_name=settings.access_key,
-                account_key=settings.secret_key,
-                endpoint_url=settings.endpoint_url,
+            return S3StorageAdapter(
+                bucket=connection.bucket_name,
+                access_key=connection.access_key,
+                secret_key=connection.secret_key,
+                region=connection.region,
+                endpoint_url=connection.endpoint_url,
             )
 
         case _:
-            raise StorageMigrationError(f"Unknown storage provider: {settings.provider!r}.")
+            raise StorageMigrationError(f"Unknown storage provider: {provider!r}.")
+
+
+def storage_connection(connection: StorageSettings | None = None) -> StorageConnection:
+    """The env connection without the secret, for the admin area."""
+    settings = connection or cfg.storage
+    return StorageConnection(
+        local_dir=settings.local_dir,
+        endpoint_url=settings.endpoint_url,
+        bucket=settings.bucket_name,
+        region=settings.region,
+        access_key=settings.access_key,
+        secret_configured=bool(settings.secret_key),
+    )

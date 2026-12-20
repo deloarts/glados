@@ -38,7 +38,7 @@ async def storage(db, tmp_path, monkeypatch):
     app_root.mkdir()
     (app_root / ".env.prod").write_text("SECURITY__SECRET_KEY_PERSISTENT=SUPER-SECRET\n")
 
-    monkeypatch.setattr(cfg.local_storage, "base_dir", str(media))
+    monkeypatch.setattr(cfg.storage, "local_dir", str(media))
 
     # Persist through the repository rather than raw SQL, so the fixture
     # doesn't have to track schema additions (e.g. the NOT NULL public_id).
@@ -49,13 +49,6 @@ async def storage(db, tmp_path, monkeypatch):
             id=1,
             provider="local",
             enabled=True,
-            endpoint_url=None,
-            public_endpoint_url=None,
-            bucket_name=None,
-            access_key=None,
-            secret_key=None,
-            region=None,
-            use_ssl=False,
             # True (not just backup_path set) so DownloadBackup's "backups
             # configured" check passes for the backup-download tests below;
             # RestoreFiles itself never reads backup_enabled.

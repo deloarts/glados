@@ -79,7 +79,7 @@ async def storage(db: AsyncSession, tmp_path: Any, monkeypatch: pytest.MonkeyPat
 
     media = tmp_path / "media"
     media.mkdir()
-    monkeypatch.setattr(cfg.local_storage, "base_dir", str(media))
+    monkeypatch.setattr(cfg.storage, "local_dir", str(media))
     await db.execute(text("DELETE FROM admin_storage_settings"))
     await db.commit()
     await SqlAlchemyAdminSettingsRepository(db).save_storage(
@@ -87,13 +87,6 @@ async def storage(db: AsyncSession, tmp_path: Any, monkeypatch: pytest.MonkeyPat
             id=1,
             provider="local",
             enabled=True,
-            endpoint_url=None,
-            public_endpoint_url=None,
-            bucket_name=None,
-            access_key=None,
-            secret_key=None,
-            region=None,
-            use_ssl=False,
             backup_enabled=False,
             backup_path="backups",
             backup_cron=None,

@@ -18,6 +18,10 @@ class AdminStorageSettingsOrmModel(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
     provider: Mapped[str] = mapped_column(String, nullable=False, server_default="local")
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    # The S3 connection columns below are no longer written. The connection
+    # comes from the env; the startup check reads these once to make sure an
+    # upgraded installation's env names the same bucket, and a later release
+    # drops them.
     endpoint_url: Mapped[str | None] = mapped_column(String, nullable=True)
     public_endpoint_url: Mapped[str | None] = mapped_column(String, nullable=True)
     bucket_name: Mapped[str | None] = mapped_column(String, nullable=True)

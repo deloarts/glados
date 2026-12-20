@@ -8,9 +8,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.modules.platform.adapters.outbound.external.storage.azure_storage import (
-    AzureStorageAdapter,
-)
 from src.modules.platform.adapters.outbound.external.storage.local_storage import (
     LocalStorageAdapter,
 )
@@ -103,21 +100,3 @@ async def test_s3_stream_closes_the_body_when_the_consumer_stops_early() -> None
     await stream.chunks.aclose()  # type: ignore[attr-defined]
 
     assert body.closed
-
-
-async def test_azure_stream_yields_the_downloader_chunks() -> None:
-    downloader = SimpleNamespace(
-        chunks=lambda: iter([b"ab", b"cd"]),
-        size=4,
-        properties=SimpleNamespace(content_settings=SimpleNamespace(content_type=None)),
-    )
-    adapter = object.__new__(AzureStorageAdapter)
-    adapter._container = "c"  # type: ignore[attr-defined]
-    adapter._service = SimpleNamespace(  # type: ignore[attr-defined]
-        get_blob_client=lambda container, blob: SimpleNamespace(download_blob=lambda: downloader)
-    )
-
-    stream = await adapter.open_stream("db/x.gz")
-
-    assert (stream.size, stream.content_type) == (4, "application/octet-stream")
-    assert await _read_all(stream) == [b"ab", b"cd"]

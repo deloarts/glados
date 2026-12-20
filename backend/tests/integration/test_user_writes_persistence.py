@@ -72,20 +72,13 @@ async def test_created_user_is_persisted(auth_client) -> None:
 
 
 async def test_avatar_upload_is_persisted(db, auth_client, tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(cfg.local_storage, "base_dir", str(tmp_path))
+    monkeypatch.setattr(cfg.storage, "local_dir", str(tmp_path))
     await db.execute(text("DELETE FROM admin_storage_settings"))
     await SqlAlchemyAdminSettingsRepository(db).save_storage(
         AdminStorageSettings(
             id=1,
             provider="local",
             enabled=True,
-            endpoint_url=None,
-            public_endpoint_url=None,
-            bucket_name=None,
-            access_key=None,
-            secret_key=None,
-            region=None,
-            use_ssl=False,
             backup_enabled=False,
             backup_path="backups",
             backup_cron=None,

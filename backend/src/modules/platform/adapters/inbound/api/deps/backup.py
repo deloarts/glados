@@ -97,6 +97,7 @@ def get_list_backups_use_case(
         storage_factory,
         run_repo,
         encryption_key_configured=bool(cfg.security.backup_encryption_key),
+        storage_endpoint_url=cfg.storage.endpoint_url,
     )
 
 

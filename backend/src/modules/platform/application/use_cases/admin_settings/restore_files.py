@@ -40,7 +40,7 @@ class RestoreFiles:
         # configured snapshot area before it reaches the adapter.
         #
         # LocalStorageAdapter._resolve() also blocks filesystem escapes, but
-        # only for the local provider, S3/Azure keys are opaque, so without
+        # only for the local provider, S3 keys are opaque, so without
         # this check an arbitrary prefix there would still copy the wrong
         # objects to the wrong places inside the bucket.
         if not settings.backup_path:

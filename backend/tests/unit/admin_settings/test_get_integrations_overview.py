@@ -15,6 +15,7 @@ from src.modules.operations.domain.entities.admin_settings.time_tracking import 
     AdminTimeTrackingSettings,
 )
 from src.modules.platform.domain.entities.admin_settings.agents import AdminAgentSettings
+from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.domain.value_objects.permission import Permission
 from src.read.application.use_cases.admin_settings.get_integrations_overview import (
@@ -22,6 +23,7 @@ from src.read.application.use_cases.admin_settings.get_integrations_overview imp
 )
 from tests.factories import make_user
 from tests.unit.admin_settings.fakes import FakeAdminSettingsRepository
+from tests.unit.admin_settings.fakes import make_storage_connection
 
 
 class _Repo(FakeAdminSettingsRepository):
@@ -58,15 +60,22 @@ class _Repo(FakeAdminSettingsRepository):
         return self.agents
 
 
-async def _states(repo: _Repo) -> dict[str, str]:
+async def _states(repo: _Repo, connection: StorageConnection | None = None) -> dict[str, str]:
     actor = make_user(permissions=[Permission.READ_SETTINGS])
-    result = await GetIntegrationsOverview(repo).execute(actor)  # type: ignore[arg-type]
+    use_case = GetIntegrationsOverview(
+        repo,  # type: ignore[arg-type]
+        storage_connection=connection or make_storage_connection(),
+    )
+    result = await use_case.execute(actor)
     return {entry.key: entry.state for entry in result.integrations}
 
 
 async def test_requires_read_settings() -> None:
     with pytest.raises(InsufficientPermissionsError):
-        await GetIntegrationsOverview(_Repo()).execute(make_user(permissions=[]))  # type: ignore[arg-type]
+        await GetIntegrationsOverview(
+            _Repo(),  # type: ignore[arg-type]
+            storage_connection=make_storage_connection(),
+        ).execute(make_user(permissions=[]))
 
 
 async def test_reports_every_integration_from_the_stored_settings() -> None:
@@ -93,7 +102,8 @@ async def test_reports_every_integration_from_the_stored_settings() -> None:
 async def test_switched_on_without_its_details_is_incomplete() -> None:
     repo = _Repo()
     repo.mail = replace(repo.mail, enabled=True, host="")
-    repo.storage = replace(repo.storage, provider="s3", bucket_name=None, backup_enabled=True)
+    # The s3 provider, but the env has no S3 connection.
+    repo.storage = replace(repo.storage, provider="s3", backup_enabled=True)
     repo.stock = AdminStockSettings(id=1, enabled=True)
 
     states = await _states(repo)
@@ -118,6 +128,16 @@ async def test_switched_on_and_configured_is_active() -> None:
     assert states["email_notifications"] == "active"
     assert states["stock_service"] == "active"
     assert states["eplan_data_portal"] == "active"
+
+
+async def test_s3_with_a_complete_env_connection_is_active() -> None:
+    repo = _Repo()
+    repo.storage = replace(repo.storage, provider="s3")
+    connection = make_storage_connection(
+        endpoint_url="http://seaweedfs:8333", access_key="glados", secret_configured=True
+    )
+
+    assert (await _states(repo, connection))["storage"] == "active"
 
 
 async def test_unseeded_agent_settings_count_as_off() -> None:

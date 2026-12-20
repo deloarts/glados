@@ -4,13 +4,16 @@ admin Host tab. It reads the settings of several modules, so it sits in the
 read tier. Requires read:settings.
 
 Unlike the services panel, which probes connections live, this only reads
-the stored settings, so it answers whether an integration is set up, not
-whether its remote end currently answers.
+the stored settings and the storage connection in the env, so it answers
+whether an integration is set up, not whether its remote end currently
+answers.
 """
 
 from src.modules.platform.domain.entities.admin_settings.agents import AdminAgentSettings
+from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.services.settings_rules import SettingsRules
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 from src.read.application.dto.admin_settings_dto.integrations_overview import (
     IntegrationsOverviewResult,
 )
@@ -28,8 +31,11 @@ def _state(enabled: bool, configured: bool) -> IntegrationState:
 
 
 class GetIntegrationsOverview:
-    def __init__(self, repo: IAdminSettingsRepository) -> None:
+    def __init__(
+        self, repo: IAdminSettingsRepository, *, storage_connection: StorageConnection
+    ) -> None:
         self._repo = repo
+        self._storage_connection = storage_connection
 
     async def execute(self, actor: User) -> IntegrationsOverviewResult:
         SettingsRules.assert_can_read(actor)
@@ -51,10 +57,14 @@ class GetIntegrationsOverview:
             agents = AdminAgentSettings(id=1)
 
         mail_ready = mail.enabled and bool(mail.host and mail.from_address)
-        # The local provider needs no connection details; every other
-        # provider stores files in a bucket it must be told about.
+        # The local provider needs no connection details; the S3 provider
+        # needs its endpoint and key pair in the env.
+        connection = self._storage_connection
         storage_ready = storage.enabled and (
-            storage.provider == "local" or bool(storage.bucket_name)
+            storage.provider == StorageProvider.LOCAL
+            or bool(
+                connection.endpoint_url and connection.access_key and connection.secret_configured
+            )
         )
         states: list[tuple[str, IntegrationState]] = [
             ("mail", _state(mail.enabled, mail_ready)),

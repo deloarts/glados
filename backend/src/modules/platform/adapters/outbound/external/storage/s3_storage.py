@@ -1,7 +1,7 @@
 """
 S3-compatible object storage adapter using boto3.
-Handles self-hosted S3-compatible servers such as SeaweedFS (endpoint_url
-provided) as well as AWS S3 (endpoint_url omitted).
+Handles self-hosted S3-compatible servers such as SeaweedFS as well as AWS S3,
+always through an endpoint URL whose scheme decides between http and https.
 boto3 is imported lazily so the app starts cleanly when provider is "local".
 
 Connect and read timeouts are explicit rather than botocore's 60s defaults
@@ -42,8 +42,6 @@ class S3StorageAdapter:
         secret_key: str,
         region: str | None,
         endpoint_url: str | None,
-        use_ssl: bool,
-        public_endpoint_url: str | None = None,
     ) -> None:
         import boto3
         from botocore.config import Config
@@ -51,7 +49,6 @@ class S3StorageAdapter:
         kwargs: dict[str, Any] = {
             "aws_access_key_id": access_key,
             "aws_secret_access_key": secret_key,
-            "use_ssl": use_ssl,
             "config": Config(
                 # Presigned URLs carry response-content-* overrides, which
                 # botocore would otherwise sign with SigV2, and S3-compatible
@@ -69,12 +66,6 @@ class S3StorageAdapter:
 
         self._bucket = bucket
         self._client = boto3.client("s3", **kwargs)
-
-        if public_endpoint_url:
-            presign_kwargs = {**kwargs, "endpoint_url": public_endpoint_url}
-            self._presign_client = boto3.client("s3", **presign_kwargs)
-        else:
-            self._presign_client = self._client
 
         log.debug(
             "S3StorageAdapter initialized: bucket=%r, endpoint=%r, region=%r.",
@@ -170,7 +161,7 @@ class S3StorageAdapter:
         claimed type, before uploads stopped keeping it, is served safely
         too."""
         content_type = content_type_for(key)
-        url: str = self._presign_client.generate_presigned_url(
+        url: str = self._client.generate_presigned_url(
             "get_object",
             Params={
                 "Bucket": self._bucket,
