@@ -56,7 +56,7 @@ const updateMailTemplatesMock =
 const verifyLdapConnectionMock = vi.fn<(cmd: VerifyLdapConnectionCommand) => Promise<void>>()
 const updateStorageSettingsMock =
   vi.fn<(cmd: UpdateStorageSettingsCommand) => Promise<AdminStorageSettings>>()
-const testStorageMock = vi.fn<(cmd: UpdateStorageSettingsCommand) => Promise<void>>()
+const testStorageMock = vi.fn<() => Promise<void>>()
 const updateSecuritySettingsMock =
   vi.fn<(cmd: UpdateSecuritySettingsCommand) => Promise<AdminSecuritySettings>>()
 const updateFeatureSettingsMock = vi.fn<(cmd: unknown) => Promise<AdminFeatureSettings>>()
@@ -115,7 +115,7 @@ vi.mock('../../api/updateStorageSettings', () => ({
   updateStorageSettings: (cmd: UpdateStorageSettingsCommand) => updateStorageSettingsMock(cmd),
 }))
 vi.mock('../../api/testStorage', () => ({
-  testStorage: (cmd: UpdateStorageSettingsCommand) => testStorageMock(cmd),
+  testStorage: () => testStorageMock(),
 }))
 vi.mock('../../api/updateSecuritySettings', () => ({
   updateSecuritySettings: (cmd: UpdateSecuritySettingsCommand) => updateSecuritySettingsMock(cmd),
@@ -259,13 +259,14 @@ function makeStorageSettings(overrides: Partial<AdminStorageSettings> = {}): Adm
     public_id: '11111111-1111-1111-1111-111111111111',
     provider: 'local',
     enabled: true,
-    endpoint_url: null,
-    public_endpoint_url: null,
-    bucket_name: null,
-    access_key: null,
-    secret_key_configured: false,
-    region: null,
-    use_ssl: true,
+    connection: {
+      local_dir: './media',
+      endpoint_url: null,
+      bucket: 'objects',
+      region: 'us-east-1',
+      access_key: null,
+      secret_configured: false,
+    },
     backup_enabled: false,
     backup_path: null,
     backup_cron: null,
@@ -805,7 +806,6 @@ describe('useAdminSettingsStore', () => {
     const cmd: UpdateStorageSettingsCommand = {
       provider: 'local',
       enabled: true,
-      use_ssl: true,
       backup_enabled: false,
       backup_retention_count: 7,
       disk_warning_percent: 90,
@@ -813,7 +813,7 @@ describe('useAdminSettingsStore', () => {
 
     it('updates settings.storage and returns the result', async () => {
       const store = await seededStore()
-      const result = makeStorageSettings({ provider: 's3' })
+      const result = makeStorageSettings({ backup_enabled: true })
       updateStorageSettingsMock.mockResolvedValue(result)
 
       const returned = await store.saveStorage(cmd)
@@ -834,29 +834,20 @@ describe('useAdminSettingsStore', () => {
   })
 
   describe('testStorage', () => {
-    const cmd: UpdateStorageSettingsCommand = {
-      provider: 's3',
-      enabled: true,
-      use_ssl: true,
-      backup_enabled: false,
-      backup_retention_count: 7,
-      disk_warning_percent: 90,
-    }
-
     it('calls testStorage and caches nothing', async () => {
       testStorageMock.mockResolvedValue(undefined)
       const store = useAdminSettingsStore()
 
-      await store.testStorage(cmd)
+      await store.testStorage()
 
-      expect(testStorageMock).toHaveBeenCalledWith(cmd)
+      expect(testStorageMock).toHaveBeenCalledOnce()
     })
 
     it('rethrows when the probe fails', async () => {
       testStorageMock.mockRejectedValueOnce(new Error('503'))
       const store = useAdminSettingsStore()
 
-      await expect(store.testStorage(cmd)).rejects.toThrow('503')
+      await expect(store.testStorage()).rejects.toThrow('503')
     })
   })
 

@@ -23,16 +23,15 @@ from src.modules.external_data.ports.outbound.pdm_gateway_port import IPdmGatewa
 from src.modules.external_data.ports.outbound.stock_service_port import IStockService
 from src.modules.operations.ports.outbound.time_tracking_provider_port import ITimeTrackingProvider
 from src.modules.platform.domain.entities.admin_settings.storage import AdminStorageSettings
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 from src.modules.platform.ports.outbound.service_health_port import ServiceHealth
 from src.modules.platform.ports.outbound.storage_port import IStoragePort
 
 _PROBE_TIMEOUT_SECONDS = 4.0
 
 _STORAGE_LABELS = {
-    "local": "Local Disk",
-    "seaweedfs": "SeaweedFS",
-    "s3": "Amazon S3",
-    "azure": "Azure Blob",
+    StorageProvider.LOCAL: "Local Disk",
+    StorageProvider.S3: "S3",
 }
 
 

@@ -30,17 +30,26 @@ from src.read.ports.outbound.repositories.admin_settings_repository import (
 from tests.factories import make_user
 from tests.unit.admin_settings.fakes import FakeAdminSettingsRepository
 from tests.unit.admin_settings.fakes import FakePdmFileSnapshotRepository
+from tests.unit.admin_settings.fakes import make_storage_connection
 
 
 class TestGetAllAdminSettings:
     def setup_method(self):
         self.repo = FakeAdminSettingsRepository()
         self.actor = make_user(permissions=[Permission.READ_SETTINGS])
-        self.use_case = GetAllAdminSettings(self.repo, domain="example.com")
+        self.connection = make_storage_connection(
+            endpoint_url="http://seaweedfs:8333", access_key="glados", secret_configured=True
+        )
+        self.use_case = GetAllAdminSettings(
+            self.repo, domain="example.com", storage_connection=self.connection
+        )
 
     async def test_pdm_section_carries_the_deployment_switch_for_mutating_operations(self):
         allowed = GetAllAdminSettings(
-            self.repo, domain="example.com", pdm_mutating_operations_enabled=True
+            self.repo,
+            domain="example.com",
+            storage_connection=self.connection,
+            pdm_mutating_operations_enabled=True,
         )
 
         assert (await allowed.execute(actor=self.actor)).pdm.mutating_operations_enabled is True
@@ -53,6 +62,8 @@ class TestGetAllAdminSettings:
         assert result.host.domain == "example.com"
         assert result.features.enable_email_notifications is True
         assert result.storage.provider == "local"
+        assert result.storage.connection.endpoint_url == "http://seaweedfs:8333"
+        assert result.storage.connection.secret_configured is True
         assert result.auth.ldap_enabled is False
         assert result.auth.ldap_port == 636
 

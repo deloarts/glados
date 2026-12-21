@@ -6,7 +6,7 @@ This guide is the runbook for a running Glados deployment: where the data lives,
   - [1 named volumes](#1-named-volumes)
   - [2 storage providers](#2-storage-providers)
     - [2.1 provider configuration](#21-provider-configuration)
-    - [2.2 switching providers (migration)](#22-switching-providers-migration)
+    - [2.2 switching providers](#22-switching-providers)
   - [3 backup](#3-backup)
     - [3.1 pre-migration dump](#31-pre-migration-dump)
     - [3.2 recovery strategy](#32-recovery-strategy)
@@ -54,56 +54,39 @@ All persistent data lives in Docker named volumes under `/var/lib/docker/volumes
 
 ## 2 storage providers
 
-File storage is configured at runtime in **Admin Settings → Storage** (or `PUT /api/v1/web/admin/settings/storage`), and no restart is needed. Five providers are supported:
+Uploaded files go to one of two providers. Which one is active is kept in the database; how to reach it comes from the env file only. **Admin Settings → Storage** shows both read-only, never the secret key, and the connection can only be changed by editing the env file (in Portainer, the stack env) and redeploying.
 
-| Provider    | Best for                                                          |
-| ----------- | ----------------------------------------------------------------- |
-| `local`     | Single-host self-hosted deployments                               |
-| `seaweedfs` | Self-hosted deployments with the bundled SeaweedFS                |
-| `s3`        | AWS S3 or another S3-compatible service, hosted or self-hosted    |
-| `azure`     | Azure Blob Storage                                                |
+| Provider | Best for                                                                      |
+| -------- | ----------------------------------------------------------------------------- |
+| `local`  | Single-host deployments: files in the `media` volume                          |
+| `s3`     | The bundled SeaweedFS, or another S3 service such as AWS S3, hosted or self-hosted |
 
 Background: [reference/operations-storage-and-backup.md](reference/operations-storage-and-backup.md).
 
 ### 2.1 provider configuration
 
-Every provider uses the same fields, and fields the chosen provider does not need are ignored. `provider` holds the provider's name from the table above.
+`STORAGE__PROVIDER` (`local` or `s3`, `local` by default) only decides the provider of a new database. An existing database keeps its own, and the backend log says when the two differ.
 
-**`seaweedfs`, bundled S3-compatible.** Set `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` in the env file and start the stack with `--profile seaweedfs` (or add `seaweedfs` to `COMPOSE_PROFILES`). The secret needs at least 24 characters and must not be the sample value; the one-shot `seaweedfs-check` service and the backend refuse to start otherwise, since without a secret SeaweedFS serves its S3 API without authentication and nginx forwards `/objects/` to it. The container creates the bucket `objects` on first start and rejects every other bucket. Picking SeaweedFS in Admin Settings → Storage fills in the endpoint and the bucket.
+**`local`.** Files go to `STORAGE__LOCAL_DIR`. The release compose file sets it to `/app/media`, the `media` volume, together with `STORAGE__LOCAL_REQUIRE_MOUNT=true`, so the backend refuses to write files into the container's own layer if the volume is missing. Nothing needs setting in the env file.
 
-| Field                 | Value                                                                  |
-| --------------------- | ---------------------------------------------------------------------- |
-| `endpoint_url`        | `"http://seaweedfs:8333"` (the compose-internal S3 gateway)            |
-| `public_endpoint_url` | The public URL of the deployment, e.g. `"https://glados.example.com"`  |
-| `bucket_name`         | `"objects"`, the only bucket the frontend routes to SeaweedFS          |
-| `access_key`          | `SEAWEEDFS_ACCESS_KEY`                                                 |
-| `secret_key`          | `SEAWEEDFS_SECRET_KEY`                                                 |
-| `use_ssl`             | `false` (Docker-internal traffic)                                      |
+**`s3` with the bundled SeaweedFS.** Start the stack with `--profile seaweedfs` (or add `seaweedfs` to `COMPOSE_PROFILES`) and set these keys. The SeaweedFS container is started with the same `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` the backend connects with, so the pair is set once. The secret needs at least 24 characters and must not be the sample value; the one-shot `seaweedfs-check` service and the backend refuse to start otherwise, since without a secret SeaweedFS serves its S3 API without authentication. The container creates the bucket `objects` on first start and rejects every other bucket.
 
-Browsers load files through the deployment's own hostname under `/objects/`, which the frontend container forwards to SeaweedFS for reading only.
+| Key                     | Value                                                  |
+| ----------------------- | ------------------------------------------------------ |
+| `STORAGE__ENDPOINT_URL` | `http://seaweedfs:8333`, the stack-internal S3 API     |
+| `STORAGE__ACCESS_KEY`   | any name, for example `glados`                         |
+| `STORAGE__SECRET_KEY`   | a strong secret, for example from `openssl rand -hex 32` |
+| `STORAGE__BUCKET_NAME`  | `objects` (the default)                                |
 
-**The other providers.** `local` writes files to a directory on the host and serves them from whatever URL `endpoint_url` names, such as a static files mount or a reverse-proxy path. A dash means the provider ignores the field.
+**`s3` with another service.** Set `STORAGE__ENDPOINT_URL` to the service's URL (for AWS, `https://s3.<region>.amazonaws.com`), `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` to its key pair, `STORAGE__BUCKET_NAME` to the bucket and `STORAGE__REGION` to its region (`us-east-1` by default). The endpoint's scheme decides between http and https.
 
-| Field                 | `local`                                   | `s3`                                         | `azure`                                    |
-| --------------------- | ----------------------------------------- | -------------------------------------------- | ------------------------------------------ |
-| `bucket_name`         | Storage root path; blank means `./media` relative to the working directory | S3 bucket name | Container name |
-| `endpoint_url`        | Base URL serving the files, e.g. `"http://localhost:3000/media"` | Empty for AWS; the service URL for Backblaze B2, Cloudflare R2 and the like | Empty for standard Azure; set for custom endpoints (sovereign clouds, emulator) |
-| `public_endpoint_url` | -                                         | Optional public URL presigned links are signed for | - |
-| `access_key`          | -                                         | AWS access key ID                            | Storage account name                       |
-| `secret_key`          | -                                         | AWS secret access key                        | Storage account key                        |
-| `region`              | -                                         | AWS region, e.g. `"eu-central-1"`            | -                                          |
-| `use_ssl`             | -                                         | `true` (always for AWS and public services) | - |
+The endpoint and the key pair are set together or not at all; the backend refuses to start with only part of them, and outside debug mode with the sample secret. It also refuses to start when the database names `s3` and the env has no S3 connection.
 
-### 2.2 switching providers (migration)
+**Upgrading from a version that kept the connection in the database.** Before updating the stack, copy the values Admin Settings → Storage shows (endpoint, bucket, access key, region) into the `STORAGE__*` keys, and the secret key as well. For the bundled SeaweedFS, move the values of `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` to `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` and remove the old keys: the stack no longer reads them, and SeaweedFS starts with the `STORAGE__` pair. The first start compares the env with the connection the database still holds and refuses to start, naming the key, when any part differs, so a wrong bucket is caught before a file is written to it. `LOCAL_STORAGE__BASE_DIR` is no longer read; the backend refuses to start while it is set without `STORAGE__LOCAL_DIR`. The value `seaweedfs` of the provider becomes `s3`. An installation on Azure Blob Storage, which is no longer supported, must move its files to `local` or `s3` with the previous version first.
 
-> [!WARNING]
-> Saving a different provider in Admin Settings → Storage does **not** move
-> existing files. They stay on the old provider and are unreachable until
-> migrated.
+### 2.2 switching providers
 
-To switch with the files, fill in the new provider and use **Migrate to New Provider** in Admin Settings → Storage. It copies every object to the new provider and saves the new settings only if every file copied. If any file fails, the settings stay unchanged and the dialog lists the failed keys; fix the cause and run it again, since objects already copied are simply overwritten.
-
-The copy runs on the backend, so closing the dialog or losing the connection does not stop it, and the Storage tab picks the running migration up again after a reload. Only one migration runs at a time. A backend restart during the copy ends it without switching the settings, so it can simply be started again.
+Switching to another provider is not available in this version: the Storage tab shows the provider without a choice, and the API refuses a provider change and the old migration with `409 StorageSwitchFrozenError`. The earlier migration copied a list of files taken once at its start, so a file uploaded while it ran stayed behind on the old provider and was lost after the switch. A later version brings a switch that moves the files safely in the background. A new installation picks its provider with `STORAGE__PROVIDER`.
 
 Background: [reference/operations-storage-and-backup.md](reference/operations-storage-and-backup.md).
 

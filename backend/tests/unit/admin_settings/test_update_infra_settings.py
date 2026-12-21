@@ -41,11 +41,12 @@ from src.modules.platform.application.use_cases.admin_settings.update_storage_se
     UpdateStorageSettings,
 )
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
-from src.modules.platform.domain.exceptions import StorageProviderInvalidError
+from src.modules.platform.domain.exceptions import StorageSwitchFrozenError
 from src.modules.platform.domain.value_objects.permission import Permission
 from tests.factories import make_user
 from tests.unit.admin_settings.fakes import FakeAdminSettingsRepository
 from tests.unit.admin_settings.fakes import FakeInspectionMethodRepository
+from tests.unit.admin_settings.fakes import make_storage_connection
 from tests.unit.fakes import FakeUnitOfWork
 
 
@@ -178,48 +179,43 @@ class TestUpdateStorageSettings:
     def setup_method(self):
         self.repo = FakeAdminSettingsRepository()
         self.actor = make_user(permissions=[Permission.WRITE_SETTINGS])
-        self.use_case = UpdateStorageSettings(self.repo, uow=FakeUnitOfWork())
+        self.connection = make_storage_connection(
+            endpoint_url="http://seaweedfs:8333", access_key="glados", secret_configured=True
+        )
+        self.use_case = UpdateStorageSettings(self.repo, self.connection, uow=FakeUnitOfWork())
 
     def _cmd(self, **kwargs) -> UpdateStorageSettingsCommand:
-        defaults = dict(provider="s3", enabled=True)
+        defaults = dict(provider="local", enabled=True)
         defaults.update(kwargs)
         return UpdateStorageSettingsCommand(**defaults)
 
     async def test_updates_successfully(self):
-        result = await self.use_case.execute(actor=self.actor, cmd=self._cmd())
-        assert result.provider == "s3"
+        result = await self.use_case.execute(actor=self.actor, cmd=self._cmd(backup_enabled=True))
+        assert result.provider == "local"
+        assert self.repo.storage.backup_enabled is True
 
-    async def test_accepts_seaweedfs(self):
-        result = await self.use_case.execute(actor=self.actor, cmd=self._cmd(provider="seaweedfs"))
-        assert result.provider == "seaweedfs"
+    async def test_a_provider_change_is_refused_while_switches_are_frozen(self):
+        with pytest.raises(StorageSwitchFrozenError):
+            await self.use_case.execute(actor=self.actor, cmd=self._cmd(provider="s3"))
+        assert self.repo.storage.provider == "local"
 
-    async def test_invalid_provider_raises(self):
-        with pytest.raises(StorageProviderInvalidError, match="Invalid storage provider"):
-            await self.use_case.execute(actor=self.actor, cmd=self._cmd(provider="dropbox"))
-
-    async def test_omitted_secret_key_keeps_existing(self):
-        await self.use_case.execute(actor=self.actor, cmd=self._cmd(secret_key=None))
-        assert self.repo.storage.secret_key == "original-secret"
-
-    async def test_provided_secret_key_replaces_existing(self):
-        await self.use_case.execute(actor=self.actor, cmd=self._cmd(secret_key="new-secret"))
-        assert self.repo.storage.secret_key == "new-secret"
+    def test_an_unknown_provider_is_rejected_by_the_command(self):
+        with pytest.raises(ValidationError, match="provider"):
+            self._cmd(provider="dropbox")
 
     async def test_unprivileged_cannot_update(self):
         actor = make_user(permissions=[])
         with pytest.raises(InsufficientPermissionsError):
             await self.use_case.execute(actor=actor, cmd=self._cmd())
 
-    async def test_secret_key_result_never_carries_the_secret(self):
-        """F1 guardrail: plaintext-at-rest is an accepted risk for these
-        three columns (mail password, storage secret key, TOTP secret,
-        never encrypted), the API never echoing them back is what keeps
-        that acceptable. Pinned so a future change cannot regress it."""
-        result = await self.use_case.execute(
-            actor=self.actor, cmd=self._cmd(secret_key="s3-secret")
-        )
+    async def test_the_result_shows_the_env_connection_without_the_secret(self):
+        """The storage secret lives in the env, and the API only says whether
+        one is set. Pinned so a future change cannot start echoing it."""
+        result = await self.use_case.execute(actor=self.actor, cmd=self._cmd())
+        assert result.connection.endpoint_url == "http://seaweedfs:8333"
+        assert result.connection.secret_configured is True
         assert not hasattr(result, "secret_key")
-        assert result.secret_key_configured is True
+        assert not hasattr(result.connection, "secret_key")
 
     def test_disk_warning_percent_defaults_to_90(self):
         """Matches InitDatabase's own seed."""

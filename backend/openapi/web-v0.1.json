@@ -2121,17 +2121,6 @@
       },
       "AdminStorageSettingsResponse": {
         "properties": {
-          "access_key": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Access Key"
-          },
           "backup_cron": {
             "anyOf": [
               {
@@ -2162,16 +2151,8 @@
             "title": "Backup Retention Count",
             "type": "integer"
           },
-          "bucket_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bucket Name"
+          "connection": {
+            "$ref": "#/components/schemas/StorageConnectionResponse"
           },
           "disk_warning_percent": {
             "title": "Disk Warning Percent",
@@ -2181,65 +2162,17 @@
             "title": "Enabled",
             "type": "boolean"
           },
-          "endpoint_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Endpoint Url"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
           },
           "provider": {
-            "enum": [
-              "local",
-              "seaweedfs",
-              "s3",
-              "azure"
-            ],
-            "title": "Provider",
-            "type": "string"
-          },
-          "public_endpoint_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Public Endpoint Url"
+            "$ref": "#/components/schemas/StorageProvider"
           },
           "public_id": {
             "format": "uuid",
             "title": "Public Id",
             "type": "string"
-          },
-          "region": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region"
-          },
-          "secret_key_configured": {
-            "title": "Secret Key Configured",
-            "type": "boolean"
-          },
-          "use_ssl": {
-            "title": "Use Ssl",
-            "type": "boolean"
           }
         },
         "required": [
@@ -2247,13 +2180,7 @@
           "public_id",
           "provider",
           "enabled",
-          "endpoint_url",
-          "public_endpoint_url",
-          "bucket_name",
-          "access_key",
-          "secret_key_configured",
-          "region",
-          "use_ssl",
+          "connection",
           "backup_enabled",
           "backup_path",
           "backup_cron",
@@ -56479,6 +56406,59 @@
         "title": "StockServiceTestResponse",
         "type": "object"
       },
+      "StorageConnectionResponse": {
+        "description": "The storage connection from the env, shown read-only; never the\nsecret, only whether one is set.",
+        "properties": {
+          "access_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Key"
+          },
+          "bucket": {
+            "title": "Bucket",
+            "type": "string"
+          },
+          "endpoint_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoint Url"
+          },
+          "local_dir": {
+            "title": "Local Dir",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "secret_configured": {
+            "title": "Secret Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "local_dir",
+          "endpoint_url",
+          "bucket",
+          "region",
+          "access_key",
+          "secret_configured"
+        ],
+        "title": "StorageConnectionResponse",
+        "type": "object"
+      },
       "StorageMigrationResponse": {
         "properties": {
           "committed": {
@@ -56589,6 +56569,14 @@
         ],
         "title": "StorageMigrationStatusResponse",
         "type": "object"
+      },
+      "StorageProvider": {
+        "enum": [
+          "local",
+          "s3"
+        ],
+        "title": "StorageProvider",
+        "type": "string"
       },
       "SubstitutionDetail": {
         "properties": {
@@ -62908,18 +62896,8 @@
         "type": "object"
       },
       "UpdateStorageSettingsRequest": {
+        "description": "The connection to the provider is not part of the request: it comes\nfrom the env and is shown read-only in `connection` of the response.",
         "properties": {
-          "access_key": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Access Key"
-          },
           "backup_cron": {
             "anyOf": [
               {
@@ -62952,17 +62930,6 @@
             "title": "Backup Retention Count",
             "type": "integer"
           },
-          "bucket_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bucket Name"
-          },
           "disk_warning_percent": {
             "default": 90,
             "maximum": 100.0,
@@ -62974,58 +62941,8 @@
             "title": "Enabled",
             "type": "boolean"
           },
-          "endpoint_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Endpoint Url"
-          },
           "provider": {
-            "title": "Provider",
-            "type": "string"
-          },
-          "public_endpoint_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Public Endpoint Url"
-          },
-          "region": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region"
-          },
-          "secret_key": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Secret Key"
-          },
-          "use_ssl": {
-            "default": true,
-            "title": "Use Ssl",
-            "type": "boolean"
+            "$ref": "#/components/schemas/StorageProvider"
           }
         },
         "required": [
@@ -69935,7 +69852,7 @@
     },
     "/api/v1/web/admin/settings/storage/migrate": {
       "post": {
-        "description": "Copy all objects from the current provider to the new provider, then switch.\nOnly commits the new settings when every file copies without error.\nRequires write:settings. The request lasts as long as the copy, so a\nproxy in front may give up on it; the migration dialog uses the\nstreaming variant below.",
+        "description": "Answers 409 StorageSwitchFrozenError: switching the provider is not\navailable in this version (domain/services/storage_switch.py).\nRequires write:settings.",
         "operationId": "migrate_storage_api_v1_web_admin_settings_storage_migrate_post",
         "requestBody": {
           "content": {
@@ -70009,7 +69926,7 @@
     },
     "/api/v1/web/admin/settings/storage/migrate/stream": {
       "post": {
-        "description": "Streaming variant of `POST /storage/migrate` with the same input and\noutcome: a `progress` frame before each object is copied (`current`,\n`total`, `key`), then exactly one `result` frame (the plain endpoint's\nresponse body) or `error` frame. Requires write:settings.\n\nThe copy runs in its own task with its own session, because FastAPI\ncloses this request's session before the stream sends its first byte. A\nclient disconnect only ends the stream: the task keeps copying and still\nswitches the settings once every object is copied, or leaves them as\nthey were. A server shutdown cancels the task before that final commit,\nwhich leaves the settings unchanged too; copied objects are overwritten\non the next attempt.\n\nA second migration while one holds the Redis mutex gets a 409 before any\nstream is opened. The heartbeat keeps the mutex alive and stores the\nprogress snapshot for GET /storage/migrate/status.",
+        "description": "Answers 409 StorageSwitchFrozenError while storage switches are\nfrozen, before any stream opens. Otherwise the streaming variant of\n`POST /storage/migrate` with the same input and outcome: a `progress` frame before each object is copied (`current`,\n`total`, `key`), then exactly one `result` frame (the plain endpoint's\nresponse body) or `error` frame. Requires write:settings.\n\nThe copy runs in its own task with its own session, because FastAPI\ncloses this request's session before the stream sends its first byte. A\nclient disconnect only ends the stream: the task keeps copying and still\nswitches the settings once every object is copied, or leaves them as\nthey were. A server shutdown cancels the task before that final commit,\nwhich leaves the settings unchanged too; copied objects are overwritten\non the next attempt.\n\nA second migration while one holds the Redis mutex gets a 409 before any\nstream is opened. The heartbeat keeps the mutex alive and stores the\nprogress snapshot for GET /storage/migrate/status.",
         "operationId": "migrate_storage_stream_api_v1_web_admin_settings_storage_migrate_stream_post",
         "requestBody": {
           "content": {
@@ -70054,31 +69971,11 @@
     },
     "/api/v1/web/admin/settings/storage/test": {
       "post": {
-        "description": "Test connectivity to the storage backend using the supplied settings.\nReturns 204 on success, 400 with an error detail on failure.\nRequires write:settings.",
+        "description": "Test connectivity to the active storage provider through the\nconnection in the env. Returns 204 on success, 400 with an error detail\non failure. Requires write:settings.",
         "operationId": "test_storage_connection_api_v1_web_admin_settings_storage_test_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateStorageSettingsRequest"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
           }
         },
         "security": [

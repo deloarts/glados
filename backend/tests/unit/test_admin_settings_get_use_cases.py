@@ -62,6 +62,7 @@ from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from tests.factories import make_user
 from tests.unit.admin_settings.fakes import FakeAdminSettingsRepository
 from tests.unit.admin_settings.fakes import FakePdmFileSnapshotRepository
+from tests.unit.admin_settings.fakes import make_storage_connection
 
 
 class _Boom:
@@ -78,10 +79,13 @@ NO_PERMS = make_user(permissions=[])
 
 def _build(use_case_cls, repo, snapshot_repo):
     """GetPdmSettings is the one domain that also reads the file snapshots
-    (for the counts on the settings page); every other reader takes the
+    (for the counts on the settings page), and GetStorageSettings also takes
+    the storage connection from the env; every other reader takes the
     settings repo alone."""
     if use_case_cls is GetPdmSettings:
         return use_case_cls(repo, snapshot_repo)
+    if use_case_cls is GetStorageSettings:
+        return use_case_cls(repo, make_storage_connection())
     return use_case_cls(repo)
 
 

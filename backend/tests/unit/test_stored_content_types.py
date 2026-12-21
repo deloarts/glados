@@ -17,9 +17,6 @@ from src.modules.catalogue.application.use_cases.made_item.upload_made_item_file
     UploadMadeItemFile,
 )
 from src.modules.catalogue.domain.value_objects.made_item_file_category import MadeItemFileCategory
-from src.modules.platform.adapters.outbound.external.storage.azure_storage import (
-    AzureStorageAdapter,
-)
 from src.modules.platform.adapters.outbound.external.storage.s3_storage import S3StorageAdapter
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.services.content_types import content_disposition
@@ -169,8 +166,6 @@ def _s3() -> S3StorageAdapter:
         secret_key="secret",
         region="us-east-1",
         endpoint_url="http://seaweedfs:8333",
-        public_endpoint_url="https://glados.example.test",
-        use_ssl=False,
     )
 
 
@@ -199,20 +194,6 @@ def test_s3_link_never_shows_svg_inline() -> None:
 
     assert query["response-content-type"] == "image/svg+xml"
     assert query["response-content-disposition"].startswith("attachment;")
-
-
-def test_azure_link_carries_the_same_overrides() -> None:
-    adapter = AzureStorageAdapter(
-        container="objects",
-        account_name="account",
-        account_key="c2VjcmV0",
-        endpoint_url=None,
-    )
-
-    query = _query(adapter.get_url("made_items/1/dxf/abc.dxf", "plate.dxf"))
-
-    assert query["rsct"] == "application/dxf"
-    assert query["rscd"].startswith('attachment; filename="plate.dxf"')
 
 
 def test_s3_presigns_with_sigv4_so_seaweedfs_accepts_the_overrides() -> None:

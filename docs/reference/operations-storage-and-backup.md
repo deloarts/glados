@@ -1,12 +1,11 @@
 # operations: storage and backup
 
-This file holds the exact behaviour of file storage, provider migration, the built-in backup scheduler, the archive format, the database restore paths, the pre-migration dump and what the VM snapshots add to them: the API shapes, the scheduling rules and the entrypoint mechanics behind the operator steps. The steps themselves and the safety warnings are in [OPERATIONS.md sections 2 to 4](../OPERATIONS.md#2-storage-providers).
+This file holds the exact behaviour of file storage, the provider switch freeze, the built-in backup scheduler, the archive format, the database restore paths, the pre-migration dump and what the VM snapshots add to them: the API shapes, the scheduling rules and the entrypoint mechanics behind the operator steps. The steps themselves and the safety warnings are in [OPERATIONS.md sections 2 to 4](../OPERATIONS.md#2-storage-providers).
 
 - [operations: storage and backup](#operations-storage-and-backup)
   - [1 storage providers](#1-storage-providers)
-  - [2 provider migration](#2-provider-migration)
-    - [2.1 the blocking endpoint](#21-the-blocking-endpoint)
-    - [2.2 the streaming endpoint](#22-the-streaming-endpoint)
+    - [1.1 startup checks](#11-startup-checks)
+  - [2 provider switches](#2-provider-switches)
   - [3 backup scheduler](#3-backup-scheduler)
     - [3.1 claiming a slot](#31-claiming-a-slot)
     - [3.2 the run record](#32-the-run-record)
@@ -19,54 +18,24 @@ This file holds the exact behaviour of file storage, provider migration, the bui
 
 ## 1 storage providers
 
-- The `seaweedfs` and `s3` providers need `boto3`, and `azure` needs `azure-storage-blob`. Both are default dependencies and are imported lazily, so the app starts cleanly whichever provider is active.
-- The storage settings live in the admin settings (`PUT /api/v1/web/admin/settings/storage`); fields the chosen provider does not use are silently ignored.
-- The bundled SeaweedFS rejects uploads to any bucket but `objects`, because the frontend container serves presigned file URLs only for that bucket, under `/objects/`.
-- Presigned URLs for SeaweedFS are signed for `public_endpoint_url`, so the browser loads files through the deployment's own hostname. The frontend container forwards `/objects/` to SeaweedFS and accepts only `GET` and `HEAD` there; every write goes from the backend to SeaweedFS directly over the internal network.
+- The providers are `local` and `s3`. The `s3` provider needs `boto3`, a default dependency imported lazily, so the app starts cleanly with `local`.
+- The storage settings row (`admin_storage_settings`, `PUT /api/v1/web/admin/settings/storage`) holds the active provider, `enabled`, the backup fields and `disk_warning_percent`. The connection to the provider comes from `StorageSettings` in `infrastructure/config/settings.py`, read from the `STORAGE__*` env keys, and the factory (`adapters/outbound/external/storage/factory.py`) builds every adapter from it.
+- `GET /storage` and the storage part of `GET /admin/settings` carry the env connection read-only as `connection`: `local_dir`, `endpoint_url`, `bucket`, `region`, `access_key` and `secret_configured`. The secret itself never leaves the env. `PUT /storage` takes no connection fields.
+- `STORAGE__PROVIDER` is read only by the settings seed, which writes it into the storage row of a new database. The startup logs when it differs from the database.
+- The local provider writes below `STORAGE__LOCAL_DIR`. With `STORAGE__LOCAL_REQUIRE_MOUNT=true`, which the release compose file sets, an upload or a connection test fails with `StorageNotEnabledError` when that directory is not a mount point.
+- The S3 adapter always talks to `STORAGE__ENDPOINT_URL`, whose scheme decides between http and https, with `STORAGE__REGION` (`us-east-1` by default) and `STORAGE__BUCKET_NAME` (`objects` by default). The bundled SeaweedFS rejects every bucket but `objects`.
+- Presigned URLs are signed for `STORAGE__ENDPOINT_URL`, the stack-internal address, so they are no use to a browser. The frontend never uses them; it loads every file through the backend's authenticated routes. The `url` fields that carry them remain in the `web` API until the storage switch replaces them.
 - Every stored object carries the content type of its extension, and a presigned URL repeats that type and asks for a download, except for raster images and PDF, which open in the browser. The frontend container adds a sandboxing policy and `nosniff` to everything under `/objects/` ([installation-deployment.md section 1](installation-deployment.md#1-the-containers-nginx)).
 
-## 2 provider migration
+### 1.1 startup checks
 
-Saving a provider with `PUT /storage` changes the settings at once but moves no file, so the existing files stay on the old provider and are unreachable until migrated.
+- Before anything else, `assert_storage_env_ok` (`infrastructure/config/boot_guard.py`) refuses an S3 connection that is only partly set (endpoint, access key and secret key go together), outside debug mode the sample `STORAGE__SECRET_KEY`, and `LOCAL_STORAGE__BASE_DIR` set without `STORAGE__LOCAL_DIR`.
+- After the migrations and the seed, `check_storage_connection` (`bootstrap/storage_check.py`) reads the storage row and refuses to start when its provider is neither `local` nor `s3`, or when it is `s3` and the env has no S3 connection.
+- The same check compares the env with the S3 connection columns an earlier version saved in the row (`endpoint_url`, `bucket_name`, `access_key`, `secret_key`). Every column that holds a value must equal its env key, with a trailing slash on the endpoint ignored; otherwise the message names the differing key, never a value. The columns are no longer written and are dropped in a later release.
 
-### 2.1 the blocking endpoint
+## 2 provider switches
 
-`POST /api/v1/web/admin/settings/storage/migrate` takes the same body as `PUT /storage`, the full target provider configuration. It works in this order:
-
-1. It reads the current (source) settings from the database.
-2. It lists every object on the source provider.
-3. It downloads each object and uploads it to the target provider.
-4. It saves the new settings only if every file copied without error.
-5. It returns a `StorageMigrationResult`.
-
-```json
-{
-  "migrated_count": 42,
-  "failed_count": 0,
-  "errors": [],
-  "committed": true
-}
-```
-
-When any file fails, `committed` is `false`, the database is unchanged, and `errors` holds one entry per failed key with the cause. A retry overwrites the objects already copied without harm.
-
-The request lasts as long as the copy, so a proxy in front of the stack (nginx's 60 second default, Cloudflare's 100 seconds) may give up on it while the copy carries on. That is why the UI uses the streaming endpoint.
-
-### 2.2 the streaming endpoint
-
-The **Migrate to New Provider** dialog uses these two endpoints, and the stream takes the same body as the blocking endpoint:
-
-```
-POST /api/v1/web/admin/settings/storage/migrate/stream
-GET  /api/v1/web/admin/settings/storage/migrate/status
-```
-
-- The stream sends a `progress` event (`current`, `total`, `key`) before each object is copied, then one `result` event with the body from [2.1](#21-the-blocking-endpoint) or one `error` event.
-- Keep-alive pings every 15 seconds hold the connection open through proxies.
-- The copy runs as a background task on the backend. Closing the dialog or the page, or losing the connection, does not stop it, and the settings still switch once every object is copied.
-- Only one migration runs at a time; a second one gets `409` (`StorageMigrationInProgressError`).
-- The status endpoint reports the running migration with its progress, which is how the Storage tab picks it up again after a reload.
-- A backend restart during the copy ends it without switching the settings.
+Switching providers is frozen (`domain/services/storage_switch.py`). `PUT /storage` with a provider other than the stored one, `POST /storage/migrate` and `POST /storage/migrate/stream` answer `409` with `StorageSwitchFrozenError`; the streaming endpoint answers before it opens a stream. `GET /storage/migrate/status` still answers and reports no running migration. The earlier migration listed the objects once at its start, so an object uploaded, overwritten or deleted while it copied was lost or undone after the switch; the background move per object replaces it.
 
 ## 3 backup scheduler
 
@@ -106,7 +75,7 @@ The backup scheduler is an in-process interval task on each backend worker's eve
 - `last_run` is `null` and `runs` is `[]` until the first tick or manual run ever completes.
 - `encrypted` tells an archive written with the backup key from a plain `.sql.gz` one. A file snapshot is never encrypted.
 - The list carries no download URL. A presigned URL would hand the archive, with every password hash and TOTP secret in it, to whoever holds the link, so an archive is downloaded only through `GET /api/v1/web/admin/settings/storage/backups/download?key=…`, which checks the session and `write:settings` on every request.
-- `warnings` lists, in this order, `disabled` (backups off or no `backup_path`), `stored_on_host` (the `local` provider, or `seaweedfs` with an endpoint host of `seaweedfs`, `localhost` or a loopback address) and `encryption_key_missing` (no `SECURITY__BACKUP_ENCRYPTION_KEY`). The rules live in `src/modules/platform/domain/services/backup_rules.py`, which `/ready` uses too.
+- `warnings` lists, in this order, `disabled` (backups off or no `backup_path`), `stored_on_host` (the `local` provider, or `s3` with a `STORAGE__ENDPOINT_URL` host of `seaweedfs`, `localhost` or a loopback address) and `encryption_key_missing` (no `SECURITY__BACKUP_ENCRYPTION_KEY`). The rules live in `src/modules/platform/domain/services/backup_rules.py`, which `/ready` uses too.
 - The Backups tab shows the same list with download and restore buttons, one warning banner per entry of `warnings`, plus "Last backup: `<time>` · `<status>`" from `last_run`.
 
 ### 3.5 archive format and encryption

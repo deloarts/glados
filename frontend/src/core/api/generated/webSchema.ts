@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-18T07:49:18.030Z
+ * Generated: 2026-12-20T16:45:56.778Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -1657,11 +1657,9 @@ export interface paths {
         put?: never;
         /**
          * Migrate Storage
-         * @description Copy all objects from the current provider to the new provider, then switch.
-         *     Only commits the new settings when every file copies without error.
-         *     Requires write:settings. The request lasts as long as the copy, so a
-         *     proxy in front may give up on it; the migration dialog uses the
-         *     streaming variant below.
+         * @description Answers 409 StorageSwitchFrozenError: switching the provider is not
+         *     available in this version (domain/services/storage_switch.py).
+         *     Requires write:settings.
          */
         post: operations["migrate_storage_api_v1_web_admin_settings_storage_migrate_post"];
         delete?: never;
@@ -1703,8 +1701,9 @@ export interface paths {
         put?: never;
         /**
          * Migrate Storage Stream
-         * @description Streaming variant of `POST /storage/migrate` with the same input and
-         *     outcome: a `progress` frame before each object is copied (`current`,
+         * @description Answers 409 StorageSwitchFrozenError while storage switches are
+         *     frozen, before any stream opens. Otherwise the streaming variant of
+         *     `POST /storage/migrate` with the same input and outcome: a `progress` frame before each object is copied (`current`,
          *     `total`, `key`), then exactly one `result` frame (the plain endpoint's
          *     response body) or `error` frame. Requires write:settings.
          *
@@ -1738,9 +1737,9 @@ export interface paths {
         put?: never;
         /**
          * Test Storage Connection
-         * @description Test connectivity to the storage backend using the supplied settings.
-         *     Returns 204 on success, 400 with an error detail on failure.
-         *     Requires write:settings.
+         * @description Test connectivity to the active storage provider through the
+         *     connection in the env. Returns 204 on success, 400 with an error detail
+         *     on failure. Requires write:settings.
          */
         post: operations["test_storage_connection_api_v1_web_admin_settings_storage_test_post"];
         delete?: never;
@@ -13300,8 +13299,6 @@ export interface components {
         };
         /** AdminStorageSettingsResponse */
         AdminStorageSettingsResponse: {
-            /** Access Key */
-            access_key: string | null;
             /** Backup Cron */
             backup_cron: string | null;
             /** Backup Enabled */
@@ -13310,34 +13307,19 @@ export interface components {
             backup_path: string | null;
             /** Backup Retention Count */
             backup_retention_count: number;
-            /** Bucket Name */
-            bucket_name: string | null;
+            connection: components["schemas"]["StorageConnectionResponse"];
             /** Disk Warning Percent */
             disk_warning_percent: number;
             /** Enabled */
             enabled: boolean;
-            /** Endpoint Url */
-            endpoint_url: string | null;
             /** Id */
             id: number;
-            /**
-             * Provider
-             * @enum {string}
-             */
-            provider: "local" | "seaweedfs" | "s3" | "azure";
-            /** Public Endpoint Url */
-            public_endpoint_url: string | null;
+            provider: components["schemas"]["StorageProvider"];
             /**
              * Public Id
              * Format: uuid
              */
             public_id: string;
-            /** Region */
-            region: string | null;
-            /** Secret Key Configured */
-            secret_key_configured: boolean;
-            /** Use Ssl */
-            use_ssl: boolean;
         };
         /** AdminTimeTrackingSettingsResponse */
         AdminTimeTrackingSettingsResponse: {
@@ -30368,6 +30350,25 @@ export interface components {
             /** Service Version */
             service_version: string;
         };
+        /**
+         * StorageConnectionResponse
+         * @description The storage connection from the env, shown read-only; never the
+         *     secret, only whether one is set.
+         */
+        StorageConnectionResponse: {
+            /** Access Key */
+            access_key: string | null;
+            /** Bucket */
+            bucket: string;
+            /** Endpoint Url */
+            endpoint_url: string | null;
+            /** Local Dir */
+            local_dir: string;
+            /** Region */
+            region: string;
+            /** Secret Configured */
+            secret_configured: boolean;
+        };
         /** StorageMigrationResponse */
         StorageMigrationResponse: {
             /** Committed */
@@ -30407,6 +30408,11 @@ export interface components {
             /** Running */
             running: boolean;
         };
+        /**
+         * StorageProvider
+         * @enum {string}
+         */
+        StorageProvider: "local" | "s3";
         /** SubstitutionDetail */
         SubstitutionDetail: {
             /** Quantity */
@@ -32280,10 +32286,12 @@ export interface components {
             /** Service Url */
             service_url?: string | null;
         };
-        /** UpdateStorageSettingsRequest */
+        /**
+         * UpdateStorageSettingsRequest
+         * @description The connection to the provider is not part of the request: it comes
+         *     from the env and is shown read-only in `connection` of the response.
+         */
         UpdateStorageSettingsRequest: {
-            /** Access Key */
-            access_key?: string | null;
             /** Backup Cron */
             backup_cron?: string | null;
             /**
@@ -32298,8 +32306,6 @@ export interface components {
              * @default 7
              */
             backup_retention_count: number;
-            /** Bucket Name */
-            bucket_name?: string | null;
             /**
              * Disk Warning Percent
              * @default 90
@@ -32307,21 +32313,7 @@ export interface components {
             disk_warning_percent: number;
             /** Enabled */
             enabled: boolean;
-            /** Endpoint Url */
-            endpoint_url?: string | null;
-            /** Provider */
-            provider: string;
-            /** Public Endpoint Url */
-            public_endpoint_url?: string | null;
-            /** Region */
-            region?: string | null;
-            /** Secret Key */
-            secret_key?: string | null;
-            /**
-             * Use Ssl
-             * @default true
-             */
-            use_ssl: boolean;
+            provider: components["schemas"]["StorageProvider"];
         };
         /** UpdateTimeTrackingSettingsRequest */
         UpdateTimeTrackingSettingsRequest: {
@@ -36008,11 +36000,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateStorageSettingsRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -36020,15 +36008,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
             };
         };
     };

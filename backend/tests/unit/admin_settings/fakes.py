@@ -33,6 +33,7 @@ from src.modules.platform.domain.entities.admin_settings.notifications import (
 from src.modules.platform.domain.entities.admin_settings.retention import AdminRetentionSettings
 from src.modules.platform.domain.entities.admin_settings.security import AdminSecuritySettings
 from src.modules.platform.domain.entities.admin_settings.storage import AdminStorageSettings
+from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.domain.value_objects.announcement_severity import AnnouncementSeverity
 from src.modules.platform.domain.value_objects.date_format import DateFormat
 from src.modules.platform.domain.value_objects.language import Language
@@ -40,6 +41,20 @@ from src.modules.platform.domain.value_objects.localized_text import LocalizedTe
 from src.read.ports.outbound.repositories.admin_settings_repository import (
     AdminSettingsAuditFilterDto,
 )
+
+
+def make_storage_connection(**overrides: object) -> StorageConnection:
+    """The env storage connection the admin area shows, local by default."""
+    values: dict[str, object] = dict(
+        local_dir="./media",
+        endpoint_url=None,
+        bucket="objects",
+        region="us-east-1",
+        access_key=None,
+        secret_configured=False,
+    )
+    values.update(overrides)
+    return StorageConnection(**values)  # type: ignore[arg-type]
 
 
 class FakeAdminSettingsRepository:
@@ -77,13 +92,6 @@ class FakeAdminSettingsRepository:
             id=1,
             provider="local",
             enabled=True,
-            endpoint_url=None,
-            public_endpoint_url=None,
-            bucket_name=None,
-            access_key=None,
-            secret_key="original-secret",
-            region=None,
-            use_ssl=True,
             backup_enabled=False,
             backup_path=None,
             backup_cron=None,

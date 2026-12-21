@@ -45,9 +45,9 @@ class DownloadBackup:
         # `key` arrives straight from the query string and is used as a
         # storage key. Constrain it to the configured backup area before it
         # reaches the adapter: defence in depth on top of
-        # LocalStorageAdapter._resolve(), and the only containment S3/Azure
-        # get (their keys are opaque strings, "../" is just part of the name
-        # to them).
+        # LocalStorageAdapter._resolve(), and the only containment S3
+        # gets (its keys are opaque strings, "../" is just part of the name
+        # to it).
         if ".." in key.split("/") or not key.startswith(allowed_prefixes):
             raise StoragePathError(f"Backup key {key!r} is not inside the backup area.")
 

@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.platform.adapters.inbound.api.deps.binding import Binding
 from src.modules.platform.adapters.inbound.api.deps.database import get_db
 from src.modules.platform.adapters.inbound.api.deps.database import repo_factory
+from src.modules.platform.adapters.inbound.api.deps.services import get_storage_connection
+from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.read.adapters.outbound.persistence.repositories.global_search_repository import (
     SqlAlchemyGlobalSearchRepository,
@@ -46,18 +48,21 @@ get_global_search_repo: Callable[[AsyncSession], IGlobalSearchRepository] = repo
 
 def get_all_admin_settings_use_case(
     repo: IAdminSettingsRepository = Depends(get_admin_settings_repo),
+    storage_connection: StorageConnection = Depends(get_storage_connection),
 ) -> GetAllAdminSettings:
     return GetAllAdminSettings(
         repo,
         cfg.domain,
+        storage_connection=storage_connection,
         pdm_mutating_operations_enabled=cfg.pdm.allow_mutating_operations,
     )
 
 
 def get_integrations_overview_use_case(
     repo: IAdminSettingsRepository = Depends(get_admin_settings_repo),
+    storage_connection: StorageConnection = Depends(get_storage_connection),
 ) -> GetIntegrationsOverview:
-    return GetIntegrationsOverview(repo)
+    return GetIntegrationsOverview(repo, storage_connection=storage_connection)
 
 
 def get_state_machine_catalog_use_case() -> GetStateMachineCatalog:

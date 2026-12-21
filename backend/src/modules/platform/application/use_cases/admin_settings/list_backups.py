@@ -66,11 +66,15 @@ class ListBackups:
         run_repo: IBackupRunRepository,
         *,
         encryption_key_configured: bool,
+        storage_endpoint_url: str | None = None,
     ) -> None:
         self._repo = repo
         self._storage_factory = storage_factory
         self._run_repo = run_repo
         self._encryption_key_configured = encryption_key_configured
+        # The S3 endpoint from the env, which decides whether the archives
+        # share the database's host.
+        self._storage_endpoint_url = storage_endpoint_url
 
     async def execute(self, actor: User) -> BackupListResult:
         if not actor.has_permission(Permission.WRITE_SETTINGS):
@@ -81,7 +85,9 @@ class ListBackups:
 
         settings = await self._repo.get_storage()
         warnings = backup_warnings(
-            settings, encryption_key_configured=self._encryption_key_configured
+            settings,
+            encryption_key_configured=self._encryption_key_configured,
+            endpoint_url=self._storage_endpoint_url,
         )
         if not settings.backup_enabled or not settings.backup_path:
             return BackupListResult(

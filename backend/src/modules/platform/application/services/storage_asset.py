@@ -185,7 +185,7 @@ def get_storage_url_best_effort(
     broad handler below: it is the expected, permanent outcome for every
     local-storage key (no `/media` mount serves local files, so local never
     has a public URL), not a failure worth a WARNING on every file in
-    every request. The broad handler still warns for S3/Azure, where a
+    every request. The broad handler still warns for S3, where a
     caught exception means the backend is actually unreachable.
 
     `file_name` names the download the URL offers, see IStoragePort.get_url.

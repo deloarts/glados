@@ -27,13 +27,6 @@ def _settings() -> AdminStorageSettings:
         id=1,
         provider="local",
         enabled=True,
-        endpoint_url=None,
-        public_endpoint_url=None,
-        bucket_name=None,
-        access_key=None,
-        secret_key=None,
-        region=None,
-        use_ssl=False,
         backup_enabled=True,
         backup_path="backups",
         backup_cron="0 2 * * *",
@@ -50,7 +43,7 @@ def storage(tmp_path, monkeypatch):
         return DUMP
 
     monkeypatch.setattr(database_schedule, "dump_database", fake_dump)
-    monkeypatch.setattr(cfg.local_storage, "base_dir", str(tmp_path))
+    monkeypatch.setattr(cfg.storage, "local_dir", str(tmp_path))
     return tmp_path, calls
 
 

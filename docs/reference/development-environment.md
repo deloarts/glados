@@ -31,7 +31,7 @@ A gitleaks finding that is a deliberate test value is allowed through a `.gitlea
 ## 3 settings and env files
 
 - All app settings are read by the `pydantic-settings` model in `backend/src/modules/platform/infrastructure/config/settings.py`, with `__` as the nesting delimiter. `.env.dev.example` lists and comments the variables a local setup uses.
-- `.env.dev` also holds compose-only variables that are not part of the settings model (`POSTGRES_*`, `PGADMIN_*`, `SEAWEEDFS_*`). Compose injects them directly into the relevant containers via `env_file:`.
+- `.env.dev` also holds compose-only variables that are not part of the settings model (`POSTGRES_*`, `PGADMIN_*`). Compose injects them directly into the relevant containers via `env_file:`. The SeaweedFS container is started with the backend's own `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY`.
 - With `docker compose`, all variables are injected via `env_file: .env.dev` in `docker-compose.dev.yml`. A host-run backend reads the same file through `ENV_FILE=../.env.dev`.
 - `DATABASE__URL` uses `localhost` for host execution and the service name `postgres` inside the Compose network.
 - `DATABASE__URL` names the psycopg 3 driver, `postgresql+psycopg://glados:change_me@localhost:5432/glados_dev`.

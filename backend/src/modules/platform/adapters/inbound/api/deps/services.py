@@ -22,6 +22,7 @@ from src.modules.platform.adapters.outbound.external.schedules.backup_jobs impor
     ScheduledBackupJobs,
 )
 from src.modules.platform.adapters.outbound.external.storage.factory import create_storage_adapter
+from src.modules.platform.adapters.outbound.external.storage.factory import storage_connection
 from src.modules.platform.adapters.outbound.external.system.psutil_stats_reader import (
     PsutilSystemStatsReader,
 )
@@ -36,6 +37,7 @@ from src.modules.platform.adapters.outbound.persistence.repositories.platform_se
 )
 from src.modules.platform.adapters.outbound.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.platform.application.services.security_audit import SecurityAudit
+from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.domain.exceptions import StorageMigrationError
 from src.modules.platform.infrastructure.redis_client import get_async_redis_client
 from src.modules.platform.ports.outbound.backup_jobs_port import IBackupJobsFactory
@@ -140,6 +142,12 @@ def get_backup_jobs_factory() -> IBackupJobsFactory:
     endpoint's background task). Injected rather than constructed inline so
     tests can substitute jobs that touch neither pg_dump nor real storage."""
     return ScheduledBackupJobs
+
+
+def get_storage_connection() -> StorageConnection:
+    """The storage connection from the env without the secret, which the
+    Storage tab shows read-only. A dependency so tests can supply their own."""
+    return storage_connection()
 
 
 def get_storage_adapter_factory() -> IStorageAdapterFactory:

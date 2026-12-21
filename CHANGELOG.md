@@ -8,8 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The storage connection now comes from the env file. Set `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY`, `STORAGE__BUCKET_NAME` and `STORAGE__REGION` to the values Admin Settings → Storage shows **before** updating the stack: for the bundled SeaweedFS, `http://seaweedfs:8333`, the bucket `objects` and the values of `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY`. The bundled SeaweedFS now starts with `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` as well, so the `SEAWEEDFS_*` keys are no longer read and can be removed. The backend refuses to start while the database names the S3 provider and the env has no connection or a different one. The Storage tab shows the connection read-only and never the secret key. `LOCAL_STORAGE__BASE_DIR` is replaced by `STORAGE__LOCAL_DIR`, which the compose file sets to the `media` volume; `STORAGE__PROVIDER` picks the provider of a new database. See [OPERATIONS.md section 2](https://github.com/deloarts/glados/blob/main/docs/OPERATIONS.md#2-storage-providers) and [ADR 0015](https://github.com/deloarts/glados/blob/main/docs/adr/0015-storage-connection-in-the-env.md).
+- The provider `seaweedfs` is now called `s3`, which covers the bundled SeaweedFS and every other S3 service.
 - The bundled Postgres is now version 18, on a new volume `glados_postgres18`, and the backend image ships the Postgres 18 client for backups, the pre-migration dump and the restore. An external Postgres must not be newer than 18.
 - `v0.1.0` bundled Postgres 16 and has no upgrade path for its database, since it was never installed anywhere. Do not install `v0.1.0`; start on this release or later. How a future Postgres major upgrade carries existing data over is described in [ADR 0014](https://github.com/deloarts/glados/blob/main/docs/adr/0014-postgres-major-upgrade-by-copy-on-stack-update.md).
+
+### Removed
+
+- Azure Blob Storage is no longer a storage provider. An installation on it must move its files to `local` or `s3` with the previous version before updating.
+- Switching the storage provider and the provider migration are switched off until a later version brings a background move. The old migration lost files uploaded while it copied (#49).
 
 ### Fixed
 

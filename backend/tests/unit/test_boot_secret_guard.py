@@ -10,6 +10,7 @@ from src.modules.platform.infrastructure.config.boot_guard import assert_product
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_secrets_ok
 from src.modules.platform.infrastructure.config.settings import InitSettings
 from src.modules.platform.infrastructure.config.settings import SecuritySettings
+from src.modules.platform.infrastructure.config.settings import StorageSettings
 
 
 def _security(
@@ -183,29 +184,56 @@ def test_debug_skips_the_credential_checks() -> None:
 
 
 _STRONG_SEAWEEDFS_SECRET = "s" * MIN_SEAWEEDFS_SECRET_LENGTH
+_BUNDLED_ENDPOINT = "http://seaweedfs:8333"
+
+
+def _storage(secret: str | None, endpoint: str | None = None) -> StorageSettings:
+    return StorageSettings(
+        provider="s3" if endpoint else "local",
+        endpoint_url=endpoint,
+        access_key="glados" if endpoint else None,
+        secret_key=secret,
+    )
 
 
 @pytest.mark.parametrize("secret", ["", "change_me", "s" * (MIN_SEAWEEDFS_SECRET_LENGTH - 1)])
 def test_a_weak_seaweedfs_secret_is_rejected_when_the_profile_runs(secret: str) -> None:
-    with pytest.raises(RuntimeError, match="SEAWEEDFS_SECRET_KEY"):
-        assert_bundled_storage_secret_ok(secret, "cloudflare, seaweedfs", debug=False)
+    with pytest.raises(RuntimeError, match="STORAGE__SECRET_KEY"):
+        assert_bundled_storage_secret_ok(
+            _storage(secret, _BUNDLED_ENDPOINT), "cloudflare, seaweedfs", debug=False
+        )
+
+
+def test_the_profile_without_any_secret_is_rejected() -> None:
+    with pytest.raises(RuntimeError, match="STORAGE__SECRET_KEY"):
+        assert_bundled_storage_secret_ok(_storage(None), "seaweedfs", debug=False)
 
 
 @pytest.mark.parametrize("secret", ["change_me", "short"])
-def test_a_weak_seaweedfs_secret_is_rejected_even_without_the_profile_named(secret: str) -> None:
+def test_a_weak_secret_is_rejected_with_the_bundled_endpoint_and_no_profile_named(
+    secret: str,
+) -> None:
     """A stack started with `--profile seaweedfs` on the command line leaves
-    COMPOSE_PROFILES empty, so a set secret is checked on its own."""
-    with pytest.raises(RuntimeError, match="SEAWEEDFS_SECRET_KEY"):
-        assert_bundled_storage_secret_ok(secret, "", debug=False)
+    COMPOSE_PROFILES empty, so the bundled endpoint alone triggers the check."""
+    with pytest.raises(RuntimeError, match="STORAGE__SECRET_KEY"):
+        assert_bundled_storage_secret_ok(_storage(secret, _BUNDLED_ENDPOINT), "", debug=False)
+
+
+def test_an_external_s3_service_is_not_held_to_the_bundled_rule() -> None:
+    external = _storage("short", "https://minio.example.com")
+
+    assert_bundled_storage_secret_ok(external, "cloudflare", debug=False)
 
 
 def test_no_seaweedfs_and_no_secret_passes() -> None:
-    assert_bundled_storage_secret_ok("", "cloudflare,autoupdate", debug=False)
+    assert_bundled_storage_secret_ok(_storage(None), "cloudflare,autoupdate", debug=False)
 
 
 def test_a_strong_seaweedfs_secret_passes() -> None:
-    assert_bundled_storage_secret_ok(_STRONG_SEAWEEDFS_SECRET, "seaweedfs", debug=False)
+    assert_bundled_storage_secret_ok(
+        _storage(_STRONG_SEAWEEDFS_SECRET, _BUNDLED_ENDPOINT), "seaweedfs", debug=False
+    )
 
 
 def test_debug_skips_the_seaweedfs_check() -> None:
-    assert_bundled_storage_secret_ok("", "seaweedfs", debug=True)
+    assert_bundled_storage_secret_ok(_storage(None), "seaweedfs", debug=True)

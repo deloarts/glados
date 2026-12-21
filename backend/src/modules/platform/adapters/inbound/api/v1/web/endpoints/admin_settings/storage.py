@@ -65,6 +65,7 @@ from src.modules.platform.application.use_cases.admin_settings.update_storage_se
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import StorageMigrationInProgressError
 from src.modules.platform.domain.services.crud_permission_rules import assert_has_permission
+from src.modules.platform.domain.services.storage_switch import refuse_storage_migration
 from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.platform.infrastructure import storage_migration_run_registry as migration_registry
 from src.modules.platform.infrastructure.run_registry import update_snapshot
@@ -101,15 +102,13 @@ async def update_storage_settings(
 
 @router.post("/storage/test", status_code=status.HTTP_204_NO_CONTENT)
 async def test_storage_connection(
-    body: UpdateStorageSettingsRequest,
     actor: User = Depends(get_current_active_user),
     use_case: TestStorageConnection = Depends(get_test_storage_connection_use_case),
 ) -> None:
-    """Test connectivity to the storage backend using the supplied settings.
-    Returns 204 on success, 400 with an error detail on failure.
-    Requires write:settings."""
-    cmd = UpdateStorageSettingsCommand(**body.model_dump())
-    await use_case.execute(actor=actor, cmd=cmd)
+    """Test connectivity to the active storage provider through the
+    connection in the env. Returns 204 on success, 400 with an error detail
+    on failure. Requires write:settings."""
+    await use_case.execute(actor=actor)
 
 
 @router.post("/storage/migrate", response_model=StorageMigrationResponse)
@@ -118,13 +117,11 @@ async def migrate_storage(
     actor: User = Depends(get_current_active_user),
     use_case: MigrateStorage = Depends(get_migrate_storage_use_case),
 ) -> StorageMigrationResult:
-    """Copy all objects from the current provider to the new provider, then switch.
-    Only commits the new settings when every file copies without error.
-    Requires write:settings. The request lasts as long as the copy, so a
-    proxy in front may give up on it; the migration dialog uses the
-    streaming variant below."""
+    """Answers 409 StorageSwitchFrozenError: switching the provider is not
+    available in this version (domain/services/storage_switch.py).
+    Requires write:settings."""
     cmd = UpdateStorageSettingsCommand(**body.model_dump())
-    return await use_case.execute(actor=actor, cmd=cmd)
+    await use_case.execute(actor=actor, cmd=cmd)
 
 
 @router.post("/storage/migrate/stream")
@@ -132,8 +129,9 @@ async def migrate_storage_stream(
     body: UpdateStorageSettingsRequest,
     actor: User = Depends(get_current_active_user),
 ) -> EventSourceResponse:
-    """Streaming variant of `POST /storage/migrate` with the same input and
-    outcome: a `progress` frame before each object is copied (`current`,
+    """Answers 409 StorageSwitchFrozenError while storage switches are
+    frozen, before any stream opens. Otherwise the streaming variant of
+    `POST /storage/migrate` with the same input and outcome: a `progress` frame before each object is copied (`current`,
     `total`, `key`), then exactly one `result` frame (the plain endpoint's
     response body) or `error` frame. Requires write:settings.
 
@@ -149,8 +147,10 @@ async def migrate_storage_stream(
     stream is opened. The heartbeat keeps the mutex alive and stores the
     progress snapshot for GET /storage/migrate/status."""
     # Checked before the response starts, so a forbidden caller gets a
-    # plain 403 instead of an error frame.
+    # plain 403 instead of an error frame, and every other caller a plain
+    # 409 while storage switches are frozen.
     assert_has_permission(actor, Permission.WRITE_SETTINGS, "migrate", "storage")
+    refuse_storage_migration()
     cmd = UpdateStorageSettingsCommand(**body.model_dump())
 
     run: StreamedRun[StorageMigrationProgress] = StreamedRun(

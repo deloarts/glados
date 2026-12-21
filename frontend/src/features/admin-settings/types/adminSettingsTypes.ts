@@ -66,29 +66,9 @@ export type MailTemplatePreviewResult = Schemas['PreviewMailTemplateResponse']
 
 export type AdminStorageSettings = Schemas['AdminStorageSettingsResponse']
 
-export type StorageProvider = AdminStorageSettings['provider']
+export type StorageProvider = Schemas['StorageProvider']
 
-// The backend takes any string and rejects an unknown provider itself.
-export type UpdateStorageSettingsCommand = Omit<
-  Schemas['UpdateStorageSettingsRequest'],
-  'provider'
-> & {
-  provider: StorageProvider
-}
-
-export type StorageMigrationResult = Schemas['StorageMigrationResponse']
-
-export type StorageMigrationStatus = Schemas['StorageMigrationStatusResponse']
-
-/**
- * One `progress` frame of the migration stream, sent before each object is
- * copied: `current` is its 1-based position among `total`.
- */
-export interface StorageMigrationProgressEvent {
-  current: number
-  total: number
-  key: string
-}
+export type UpdateStorageSettingsCommand = Schemas['UpdateStorageSettingsRequest']
 
 export type AdminSecuritySettings = Schemas['AdminSecuritySettingsResponse']
 

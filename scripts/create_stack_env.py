@@ -216,16 +216,26 @@ def build_env(answers: Answers) -> list[tuple[str, list[tuple[str, str]]]]:
     else:
         admin.append(generated("INIT__PASSWORD", url_safe_secret(18)))
     sections.append(("Initial admin, change the password after the first sign-in", admin))
-    sections.append(("Storage", [("LOCAL_STORAGE__BASE_DIR", "./media")]))
-
     if answers.seaweedfs:
+        # The bundled SeaweedFS is started with the same pair the backend
+        # connects with.
         sections.append(
             (
-                "SeaweedFS, enter the same pair in Admin Settings > Storage",
+                "Storage, shown read-only in Admin Settings > Storage",
                 [
-                    ("SEAWEEDFS_ACCESS_KEY", "glados"),
-                    generated("SEAWEEDFS_SECRET_KEY", url_safe_secret(24)),
+                    ("STORAGE__PROVIDER", "s3"),
+                    ("STORAGE__ENDPOINT_URL", "http://seaweedfs:8333"),
+                    ("STORAGE__ACCESS_KEY", "glados"),
+                    generated("STORAGE__SECRET_KEY", url_safe_secret(24)),
+                    ("STORAGE__BUCKET_NAME", "objects"),
                 ],
+            )
+        )
+    else:
+        sections.append(
+            (
+                "Storage, shown read-only in Admin Settings > Storage",
+                [("STORAGE__PROVIDER", "local")],
             )
         )
     if answers.pgadmin:
@@ -330,7 +340,9 @@ def interview() -> Answers:
     print("Glados stack setup. Press Enter to take the value in brackets.\n")
 
     print("── Release")
-    a.version = ask("Glados release to run, e.g. v0.1, or the channel staging", "v0.1", check_version)
+    a.version = ask(
+        "Glados release to run, e.g. v0.1, or the channel staging", "v0.1", check_version
+    )
     a.portainer = ask_yes("Is the stack deployed with Portainer?", True)
 
     print("\n── Access")
@@ -431,9 +443,6 @@ def main() -> int:
         print("Time tracking: add the service's entry to the stack's compose file,")
         print("reading the TIME_TRACKING_SERVICE_* values, then enter its URL and the")
         print("same API key in Admin Settings > Time Tracking and confirm its key.")
-    if answers.seaweedfs:
-        print("Storage: enter SEAWEEDFS_ACCESS_KEY and SEAWEEDFS_SECRET_KEY in")
-        print("Admin Settings > Storage after the first sign-in.")
     return 0
 
 

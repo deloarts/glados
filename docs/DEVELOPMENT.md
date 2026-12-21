@@ -162,7 +162,7 @@ It needs `.env.staging`, ssh key access and passwordless sudo on the host. For t
 | pgAdmin   | http://localhost:5050  | login from `.env.dev` (`PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD`) |
 | Redis     | localhost:6379         | `redis-cli -h localhost`                                                     |
 | SeaweedFS S3 | http://localhost:8333 | S3-compatible API endpoint, bucket `objects`                              |
-| SeaweedFS UI | http://localhost:23646 | admin UI, login from `.env.dev` (`SEAWEEDFS_ACCESS_KEY` / `SEAWEEDFS_SECRET_KEY`) |
+| SeaweedFS UI | http://localhost:23646 | admin UI, login from `.env.dev` (`STORAGE__ACCESS_KEY` / `STORAGE__SECRET_KEY`) |
 
 To store files in SeaweedFS, pick it in Admin Settings → Storage with `http://localhost:8333` as both endpoint URL and public endpoint URL, bucket `objects` and the key pair from `.env.dev`.
 

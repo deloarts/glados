@@ -50,6 +50,7 @@ from src.modules.platform.application.mappers.admin_settings_mapper.storage impo
     StorageSettingsMapper,
 )
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
+from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.services.settings_rules import SettingsRules
 from src.read.application.dto.admin_settings_dto.all_settings import AllAdminSettingsResult
@@ -63,10 +64,12 @@ class GetAllAdminSettings:
         repo: IAdminSettingsRepository,
         domain: str,
         *,
+        storage_connection: StorageConnection,
         pdm_mutating_operations_enabled: bool = False,
     ) -> None:
         self._repo = repo
         self._domain = domain
+        self._storage_connection = storage_connection
         self._pdm_mutating_operations_enabled = pdm_mutating_operations_enabled
 
     async def execute(self, actor: User) -> AllAdminSettingsResult:
@@ -76,7 +79,9 @@ class GetAllAdminSettings:
             host=HostSettingsMapper.host_to_result(await self._repo.get_host(), self._domain),
             mail=MailSettingsMapper.mail_to_result(await self._repo.get_mail()),
             auth=AuthSettingsMapper.auth_to_result(await self._repo.get_auth()),
-            storage=StorageSettingsMapper.storage_to_result(await self._repo.get_storage()),
+            storage=StorageSettingsMapper.storage_to_result(
+                await self._repo.get_storage(), self._storage_connection
+            ),
             security=SecuritySettingsMapper.security_to_result(await self._repo.get_security()),
             features=FeatureSettingsMapper.features_to_result(await self._repo.get_features()),
             general=GeneralSettingsMapper.general_to_result(await self._repo.get_general()),

@@ -1,6 +1,6 @@
 import { webApi } from '@/core/api/webRequest'
-import type { UpdateStorageSettingsCommand } from '../types/adminSettingsTypes'
 
-export async function testStorage(cmd: UpdateStorageSettingsCommand): Promise<void> {
-  await webApi.post('/admin/settings/storage/test', { body: cmd })
+// Tests the active provider through the connection in the server environment.
+export async function testStorage(): Promise<void> {
+  await webApi.post('/admin/settings/storage/test')
 }

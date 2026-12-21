@@ -109,11 +109,12 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 | Upgrades | `BACKUP__PRE_MIGRATION_DUMP_DIR`, `BACKUP__PRE_MIGRATION_DUMP_KEEP` | Where the dump taken before pending migrations goes (default `./pre-migration-dumps`, a volume) and how many are kept (default `3`); see [OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump) |
 | Upgrades | `GLADOS_SKIP_PRE_MIGRATION_DUMP` | `true` migrates without that dump; only for one start after a failed dump, once a dump was taken by other means |
 | PDM | `PDM__ALLOW_MUTATING_OPERATIONS` | `true` lets the admin API console run mutating SOLIDWORKS PDM Web API operations (check-in, delete, state changes and the like) after its "Allow critical endpoints" switch; the default `false` refuses every one of them |
-| Storage | `LOCAL_STORAGE__BASE_DIR` | Directory files are written to when the `local` storage provider is active |
+| Storage | `STORAGE__PROVIDER` | `local` (default) or `s3`; decides the provider of a new database only, an existing one keeps its own |
+| Storage | `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY` | The S3 connection, all three or none; for the bundled SeaweedFS (`--profile seaweedfs`) `http://seaweedfs:8333`, and the container is started with the same key pair. With the bundled SeaweedFS the secret needs at least 24 characters and must not be the sample value: the `seaweedfs-check` service and the backend refuse to start otherwise, because nginx serves the storage's S3 API under `/objects/`. Admin Settings → Storage shows it read-only, never the secret; see [OPERATIONS.md, section 2.1](OPERATIONS.md#21-provider-configuration) |
+| Storage | `STORAGE__BUCKET_NAME`, `STORAGE__REGION` | Bucket (default `objects`) and region (default `us-east-1`) of the S3 connection |
+| Storage | `STORAGE__LOCAL_DIR` | Directory of the `local` provider. The release compose file sets it to `/app/media`, the `media` volume; replaces `LOCAL_STORAGE__BASE_DIR` |
 | System user seed | `INIT__FULL_NAME`, `INIT__MAIL` | Display name and mail address of the system account, created on first start |
 | System user seed | `INIT__PASSWORD` | Password of the system account. Every start sets the account back to this value, so change it here, not in the app. At least 12 characters and not the sample value, or the backend refuses to start |
-| SeaweedFS | `SEAWEEDFS_ACCESS_KEY` | S3 access key of the bundled SeaweedFS (`--profile seaweedfs`); enter it in Admin Settings → Storage as well |
-| SeaweedFS | `SEAWEEDFS_SECRET_KEY` | S3 secret key of the bundled SeaweedFS. At least 24 characters and not the sample value: with the profile on, the `seaweedfs-check` service and the backend refuse to start otherwise, because nginx serves the storage's S3 API under `/objects/` |
 | Deploy control | `GLADOS_VERSION` | Required image tag of backend and frontend, e.g. `v0.1`; compose refuses to start without it, so nothing pulls `latest`. Pin a **minor** (e.g. `v0.1`) so patch releases arrive on the next `docker compose pull`, or an exact tag (e.g. `v0.1.2`) for fully reproducible deploys |
 | Deploy control | `BACKEND_VERSION`, `FRONTEND_VERSION` | Override `GLADOS_VERSION` for one image; normally unset |
 | Deploy control | `GLADOS_INTERNAL_SUBNET`, `GLADOS_EXTERNAL_SUBNET` | Subnets of the stack's two Docker networks; default `192.168.240.0/24` and `192.168.241.0/24`. Change them only when they overlap a network the host must reach; see [6.7](#67-client-addresses-behind-proxies) |
@@ -351,7 +352,7 @@ An override file can only add or merge configuration, not remove a service or a 
 
 The bundled Postgres is version 18, and the backend image ships the Postgres 18 client for its backups and the pre-migration dump. `pg_dump` refuses a server newer than itself, so an external Postgres must not be newer than 18.
 
-File storage is configured at runtime in the admin settings, not in compose or env files; see [OPERATIONS.md, section 2](OPERATIONS.md#2-storage-providers).
+An external S3 service replaces the bundled SeaweedFS through the `STORAGE__*` keys of the env file; see [OPERATIONS.md, section 2](OPERATIONS.md#2-storage-providers).
 
 ## 8 upgrade
 

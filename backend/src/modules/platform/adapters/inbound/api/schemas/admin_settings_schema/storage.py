@@ -4,7 +4,6 @@ migration, backups and file restore.
 """
 
 from datetime import datetime
-from typing import Literal
 
 from pydantic import BaseModel
 from pydantic import ConfigDict
@@ -15,18 +14,15 @@ from src.modules.platform.adapters.inbound.api.schemas.base import ResponseModel
 from src.modules.platform.domain.value_objects.backup_run_status import BackupRunStatus
 from src.modules.platform.domain.value_objects.backup_run_status import BackupRunTrigger
 from src.modules.platform.domain.value_objects.backup_warning import BackupWarning
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 
 
 class UpdateStorageSettingsRequest(BaseModel):
-    provider: str
+    """The connection to the provider is not part of the request: it comes
+    from the env and is shown read-only in `connection` of the response."""
+
+    provider: StorageProvider
     enabled: bool
-    endpoint_url: str | None = None
-    public_endpoint_url: str | None = None
-    bucket_name: str | None = None
-    access_key: str | None = None
-    secret_key: str | None = None
-    region: str | None = None
-    use_ssl: bool = True
     backup_enabled: bool = False
     backup_path: str | None = None
     backup_cron: str | None = None
@@ -41,16 +37,24 @@ class RestoreFilesRequest(BaseModel):
     snapshot_key: str
 
 
-class AdminStorageSettingsResponse(EntityResponse):
-    provider: Literal["local", "seaweedfs", "s3", "azure"]
-    enabled: bool
+class StorageConnectionResponse(ResponseModel):
+    """The storage connection from the env, shown read-only; never the
+    secret, only whether one is set."""
+
+    local_dir: str
     endpoint_url: str | None
-    public_endpoint_url: str | None
-    bucket_name: str | None
+    bucket: str
+    region: str
     access_key: str | None
-    secret_key_configured: bool
-    region: str | None
-    use_ssl: bool
+    secret_configured: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AdminStorageSettingsResponse(EntityResponse):
+    provider: StorageProvider
+    enabled: bool
+    connection: StorageConnectionResponse
     backup_enabled: bool
     backup_path: str | None
     backup_cron: str | None

@@ -328,13 +328,15 @@ class StorageMigrationError(BadRequestError):
     pass
 
 
-class StorageProviderInvalidError(BadRequestError):
-    """The requested storage provider is not one Glados supports."""
-
-
 class StorageMigrationInProgressError(ConflictError):
     """Another storage migration holds the app-wide mutex. Two at once would
     both copy every file and race to switch the settings."""
+
+
+class StorageSwitchFrozenError(ConflictError):
+    """Changing the storage provider and moving files between providers are
+    switched off until the background move replaces the old migration, which
+    lists the files once and loses those uploaded while it copies."""
 
 
 class StorageNotEnabledError(ServiceUnavailableError):
@@ -348,7 +350,7 @@ class StorageConnectionError(BadRequestError):
 class StoragePathError(BadRequestError):
     """A storage key resolves outside the storage root.
 
-    Only the local filesystem provider can be affected, S3/Azure treat
+    Only the local filesystem provider can be affected, S3 treats
     keys as opaque strings, so `..` is just part of the name there.
     """
 

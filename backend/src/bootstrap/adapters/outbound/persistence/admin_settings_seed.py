@@ -287,17 +287,12 @@ ADMIN_SETTINGS_SEEDS: tuple[AdminSettingsSeed[Any], ...] = (
         label="storage",
         model=AdminStorageSettingsOrmModel,
         save=lambda repo: repo.save_storage,
+        # STORAGE__PROVIDER only decides the provider of a new database;
+        # afterwards the row keeps its own.
         build=lambda: AdminStorageSettings(
             id=1,
-            provider="local",
+            provider=cfg.storage.provider,
             enabled=False,
-            endpoint_url=None,
-            public_endpoint_url=None,
-            bucket_name=None,
-            access_key=None,
-            secret_key=None,
-            region=None,
-            use_ssl=True,
             backup_enabled=False,
             backup_path=None,
             backup_cron=None,

@@ -37,7 +37,8 @@
 # and PGADMIN_* in .env.example; docs/OPERATIONS.md section 5.7.
 #
 # SeaweedFS (--profile seaweedfs): bundled S3-compatible object storage for
-# the seaweedfs storage provider. See SEAWEEDFS_* in .env.example and
+# the s3 storage provider, started with the backend's STORAGE__ACCESS_KEY
+# and STORAGE__SECRET_KEY. See STORAGE__* in .env.example and
 # docs/OPERATIONS.md section 2.1.
 # ─────────────────────────────────────────────────────────────
 name: glados
@@ -69,6 +70,11 @@ services:
       # The stack's own networks, which outbound calls a user can aim at
       # must never reach.
       NETWORK__INTERNAL_SUBNETS: ${GLADOS_INTERNAL_SUBNET:-192.168.240.0/24},${GLADOS_EXTERNAL_SUBNET:-192.168.241.0/24}
+      # The local provider writes into the media volume below and refuses
+      # to write when it is not mounted, so no file lands in the container
+      # layer. Set here so the env file cannot point it elsewhere.
+      STORAGE__LOCAL_DIR: /app/media
+      STORAGE__LOCAL_REQUIRE_MOUNT: "true"
     command: >
       gunicorn src.bootstrap.main:app -k src.modules.platform.infrastructure.gunicorn_worker.TimeoutUvicornWorker -c python:src.modules.platform.infrastructure.gunicorn_conf --bind 0.0.0.0:3000 --error-logfile -
     # Longer than gunicorn's 30s graceful_timeout (gunicorn_conf.py), so a
@@ -112,6 +118,9 @@ services:
     profiles: [ maintenance ]
     restart: "no"
     env_file: ${ENV_FILE:-.env}
+    environment:
+      STORAGE__LOCAL_DIR: /app/media
+      STORAGE__LOCAL_REQUIRE_MOUNT: "true"
     command: maintenance
     volumes:
       - media:/app/media
@@ -229,14 +238,14 @@ services:
     restart: "no"
     network_mode: none
     environment:
-      SEAWEEDFS_ACCESS_KEY: ${SEAWEEDFS_ACCESS_KEY:-}
-      SEAWEEDFS_SECRET_KEY: ${SEAWEEDFS_SECRET_KEY:-}
+      STORAGE__ACCESS_KEY: ${STORAGE__ACCESS_KEY:-}
+      STORAGE__SECRET_KEY: ${STORAGE__SECRET_KEY:-}
     entrypoint: [ "/bin/sh", "-c" ]
     command:
       - >-
-        if [ -z "$$SEAWEEDFS_ACCESS_KEY" ] || [ "$$SEAWEEDFS_SECRET_KEY" = "change_me" ]
-        || [ "$${#SEAWEEDFS_SECRET_KEY}" -lt 24 ]; then
-        echo "The seaweedfs profile needs SEAWEEDFS_ACCESS_KEY and a SEAWEEDFS_SECRET_KEY of at least 24 characters that is not the sample value (docs/OPERATIONS.md section 2.1)." >&2;
+        if [ -z "$$STORAGE__ACCESS_KEY" ] || [ "$$STORAGE__SECRET_KEY" = "change_me" ]
+        || [ "$${#STORAGE__SECRET_KEY}" -lt 24 ]; then
+        echo "The seaweedfs profile needs STORAGE__ACCESS_KEY and a STORAGE__SECRET_KEY of at least 24 characters that is not the sample value (docs/OPERATIONS.md section 2.1)." >&2;
         exit 1; fi
 
   seaweedfs:
@@ -248,8 +257,8 @@ services:
         condition: service_completed_successfully
     command: mini -dir=/data -bucket=objects -s3.autoCreateBucket=false -admin.ui=false
     environment:
-      AWS_ACCESS_KEY_ID: ${SEAWEEDFS_ACCESS_KEY:-}
-      AWS_SECRET_ACCESS_KEY: ${SEAWEEDFS_SECRET_KEY:-}
+      AWS_ACCESS_KEY_ID: ${STORAGE__ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE__SECRET_KEY:-}
     volumes:
       - seaweedfs:/data
     healthcheck:

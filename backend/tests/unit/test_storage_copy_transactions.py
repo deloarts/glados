@@ -1,13 +1,9 @@
 """
-Storage migration and file-snapshot restore copy objects for as long as the
-store takes, so both end their read transaction before the copy loop
-starts instead of leaving the connection idle in a transaction.
+A file-snapshot restore copies objects for as long as the store takes, so it
+ends its read transaction before the copy loop starts instead of leaving the
+connection idle in a transaction.
 """
 
-from src.modules.platform.application.dto.admin_settings_dto.storage import (
-    UpdateStorageSettingsCommand,
-)
-from src.modules.platform.application.use_cases.admin_settings.migrate_storage import MigrateStorage
 from src.modules.platform.application.use_cases.admin_settings.restore_files import RestoreFiles
 from src.modules.platform.domain.value_objects.permission import Permission
 from tests.unit.test_download_backup_use_case import _storage_settings
@@ -55,19 +51,6 @@ class _Repo:
 
     async def append_audit(self, entry) -> None:
         pass
-
-
-async def test_storage_migration_ends_the_read_transaction_before_copying() -> None:
-    events = _Events()
-    storage = _Storage(events, ["a.png", "b.png"])
-
-    await MigrateStorage(_Repo(), lambda settings: storage, uow=_Uow(events)).execute(
-        actor=make_actor([Permission.WRITE_SETTINGS]),
-        cmd=UpdateStorageSettingsCommand(provider="local", enabled=True),
-    )
-
-    assert events.log[0] == "commit"
-    assert "download:a.png" in events.log
 
 
 async def test_file_restore_ends_the_read_transaction_before_copying() -> None:

@@ -16,6 +16,8 @@ from pydantic_settings import BaseSettings
 from pydantic_settings import NoDecode
 from pydantic_settings import SettingsConfigDict
 
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
+
 
 class SecuritySettings(BaseModel):
     secret_key_persistent: str
@@ -96,8 +98,48 @@ class InitSettings(BaseModel):
     password: str
 
 
-class LocalStorageSettings(BaseModel):
-    base_dir: str = "./media"
+class StorageSettings(BaseModel):
+    """Where uploaded files go and how to reach that place. Only the active
+    provider lives in the database, where the admin settings show it; the
+    connection comes from these env keys alone and the Storage tab shows it
+    read-only, so nobody can point the files at another place from the web
+    UI. `provider` only seeds the storage row of a new database; afterwards
+    this value is ignored."""
+
+    provider: StorageProvider = StorageProvider.LOCAL
+    # The directory the `local` provider writes to. docker-compose.yml
+    # mounts the `media` volume at /app/media and sets this key to it.
+    local_dir: str = "./media"
+    # When true, the local provider refuses to write into a directory that
+    # is not a mount point, since files written into the container's own
+    # layer would vanish with it. The release compose file sets it.
+    local_require_mount: bool = False
+    # The S3 endpoint the backend talks to over the internal network, such
+    # as http://seaweedfs:8333 for the bundled SeaweedFS. Its scheme decides
+    # between http and https.
+    endpoint_url: str | None = None
+    bucket_name: str = "objects"
+    access_key: str | None = None
+    secret_key: str | None = None
+    region: str = "us-east-1"
+
+    @field_validator("provider", mode="before")
+    @classmethod
+    def _old_provider_name(cls, value: object) -> object:
+        # Earlier versions called the S3 provider `seaweedfs`.
+        return "s3" if value == "seaweedfs" else value
+
+    @property
+    def s3_configured(self) -> bool:
+        return bool(self.endpoint_url and self.access_key and self.secret_key)
+
+
+class RetiredLocalStorageSettings(BaseModel):
+    """`LOCAL_STORAGE__BASE_DIR`, which `STORAGE__LOCAL_DIR` replaced. Read
+    only so the boot guard can refuse an env file that still sets the old
+    key and not the new one, instead of silently writing elsewhere."""
+
+    base_dir: str | None = None
 
 
 class BackupSettings(BaseModel):
@@ -164,16 +206,15 @@ class Settings(BaseSettings):
     database: DatabaseSettings
     redis: RedisSettings
     init: InitSettings
-    local_storage: LocalStorageSettings = LocalStorageSettings()
+    storage: StorageSettings = StorageSettings()
+    local_storage: RetiredLocalStorageSettings = RetiredLocalStorageSettings()
     backup: BackupSettings = BackupSettings()
     scheduling: SchedulingSettings = SchedulingSettings()
     pdm: PdmSettings = PdmSettings()
     network: NetworkSettings = NetworkSettings()
-    # The bundled SeaweedFS (compose profile `seaweedfs`) takes its S3 secret
-    # from the same env file. The backend never connects with it, since the
-    # storage settings hold their own copy; it reads the secret and
-    # COMPOSE_PROFILES only so the boot guard can refuse a weak one.
-    seaweedfs_secret_key: str = ""
+    # The compose profiles of the stack. The backend reads them only so the
+    # boot guard can tell that the bundled SeaweedFS runs and refuse a weak
+    # STORAGE__SECRET_KEY, the secret that SeaweedFS is started with.
     compose_profiles: str = ""
 
 

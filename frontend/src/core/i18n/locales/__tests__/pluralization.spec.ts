@@ -72,14 +72,6 @@ const cases: PluralCase[] = [
     en: ['No tokens revoked.', 'Revoked 1 token.', 'Revoked 5 tokens.'],
   },
   {
-    key: 'adminSettings.storage.migrateDialog.result.migrated',
-    en: ['No files migrated', '1 file migrated', '5 files migrated'],
-  },
-  {
-    key: 'adminSettings.storage.migrateDialog.result.failed',
-    en: ['No files failed', '1 file failed', '5 files failed'],
-  },
-  {
     key: 'adminSettings.backups.files.restoreResult',
     en: ['No files restored.', 'Restored 1 file.', 'Restored 5 files.'],
   },
