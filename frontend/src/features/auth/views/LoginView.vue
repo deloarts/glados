@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
+import LoginCard from '../components/LoginCard.vue'
 import LoginMaintenanceBanner from '../components/LoginMaintenanceBanner.vue'
 import LoginPasskeyOffer from '../components/LoginPasskeyOffer.vue'
 import LoginTotpSetupStep from '../components/LoginTotpSetupStep.vue'
@@ -251,186 +252,185 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="login-wrapper">
-    <div class="login-card">
-      <span class="brand-name">Glados</span>
-      <hr class="brand-divider" />
+  <LoginCard>
+    <div class="step-container">
+      <Transition name="step" mode="out-in" @after-enter="onStepEnter">
+        <LoginPasskeyOffer
+          v-if="offeringPasskey"
+          key="passkey-offer"
+          :authenticator-kind="authenticatorKind"
+          :loading="passkeySetupLoading"
+          :error="passkeySetupError"
+          @accept="onAcceptPasskey"
+          @decline="onDeclinePasskey"
+        />
 
-      <div class="step-container">
-        <Transition name="step" mode="out-in" @after-enter="onStepEnter">
-          <LoginPasskeyOffer
-            v-if="offeringPasskey"
-            key="passkey-offer"
-            :authenticator-kind="authenticatorKind"
-            :loading="passkeySetupLoading"
-            :error="passkeySetupError"
-            @accept="onAcceptPasskey"
-            @decline="onDeclinePasskey"
-          />
+        <div
+          v-else-if="
+            selectedUser && !switchingUser && !authStore.totpRequired && !authStore.totpSetupRequired
+          "
+          key="chooser"
+          class="login-form"
+        >
+          <LoginMaintenanceBanner />
 
-          <div
-            v-else-if="
-              selectedUser && !switchingUser && !authStore.totpRequired && !authStore.totpSetupRequired
-            "
-            key="chooser"
-            class="login-form"
-          >
-            <LoginMaintenanceBanner />
-
-            <RememberedUserHeader :user="selectedUser" />
-
-            <form v-if="askPassword" class="login-form" @submit.prevent="onChooserPasswordSubmit">
-              <p v-if="chooserHint" class="totp-description">{{ chooserHint }}</p>
-
-              <div class="field">
-                <label for="login-chooser-password">{{ t('login.password') }}</label>
-                <Password
-                  id="login-chooser-password"
-                  v-model="password"
-                  :feedback="false"
-                  toggle-mask
-                  autofocus
-                  autocomplete="current-password"
-                  input-class="w-full"
-                />
-              </div>
-
-              <Message v-if="passkeyErrorMessage || errorMessage" severity="error" :closable="false">
-                {{ errorMessage || passkeyErrorMessage }}
-              </Message>
-
-              <Button
-                type="submit"
-                :label="t('login.submit')"
-                :loading="authStore.loading"
-                :disabled="password === ''"
-                class="login-submit"
-              />
-            </form>
-
-            <template v-else>
-              <Message v-if="errorMessage" severity="error" :closable="false">
-                {{ errorMessage }}
-              </Message>
-
-              <Button
-                type="button"
-                :label="t('login.submit')"
-                :icon="selectedUsesPasskey ? 'mdi mdi-fingerprint' : undefined"
-                :loading="authStore.loading"
-                class="login-submit"
-                data-testid="login-chooser-sign-in"
-                @click="onChooserSignIn"
-              />
-            </template>
-
-            <div class="chooser-actions">
-              <button
-                type="button"
-                class="back-btn"
-                :disabled="authStore.loading"
-                data-testid="login-switch-user"
-                @click="onSwitchUser"
-              >
-                <span class="mdi mdi-account-switch" />
-                {{ t('login.chooser.switchUser') }}
-              </button>
-              <button
-                type="button"
-                class="back-btn"
-                :disabled="authStore.loading"
-                data-testid="login-forget-user"
-                @click="onForgetUser"
-              >
-                <span class="mdi mdi-account-remove" />
-                {{ t('login.chooser.forget') }}
-              </button>
-            </div>
-
-            <OtherRememberedUsers
-              :users="otherRememberedUsers"
-              :disabled="authStore.loading"
-              @select="onSelectRemembered"
-            />
-          </div>
+          <RememberedUserHeader :user="selectedUser" />
 
           <form
-            v-else-if="!authStore.totpRequired && !authStore.totpSetupRequired"
-            key="credentials"
-            class="login-form"
-            @submit.prevent="onSubmit"
+            v-if="askPassword"
+            class="login-form password-step"
+            @submit.prevent="onChooserPasswordSubmit"
           >
-            <LoginMaintenanceBanner />
+            <p v-if="chooserHint" class="totp-description">{{ chooserHint }}</p>
 
             <div class="field">
-              <label for="login-username">{{ t('login.username') }}</label>
-              <InputText id="login-username" v-model="username" autofocus autocomplete="username" />
-            </div>
-
-            <div class="field">
-              <label for="login-password">{{ t('login.password') }}</label>
+              <label for="login-chooser-password">{{ t('login.password') }}</label>
               <Password
-                id="login-password"
+                id="login-chooser-password"
                 v-model="password"
                 :feedback="false"
                 toggle-mask
+                autofocus
                 autocomplete="current-password"
                 input-class="w-full"
               />
             </div>
 
-            <Message v-if="errorMessage" severity="error" :closable="false">
-              {{ errorMessage }}
-            </Message>
-
-            <Message v-if="passkeyErrorMessage" severity="error" :closable="false">
-              {{ passkeyErrorMessage }}
+            <Message v-if="passkeyErrorMessage || errorMessage" severity="error" :closable="false">
+              {{ errorMessage || passkeyErrorMessage }}
             </Message>
 
             <Button
               type="submit"
               :label="t('login.submit')"
               :loading="authStore.loading"
-              :disabled="!canSubmit"
+              :disabled="password === ''"
               class="login-submit"
             />
-
-            <button
-              v-if="passkeysUsable"
-              type="button"
-              class="back-btn"
-              :disabled="authStore.loading"
-              data-testid="login-passkey-sign-in"
-              @click="onPasskeySignIn"
-            >
-              <span class="mdi mdi-fingerprint" />
-              {{ t('login.passkey.signIn') }}
-            </button>
-
-            <button
-              v-if="rememberedUsers.length > 0"
-              type="button"
-              class="back-btn"
-              :disabled="authStore.loading"
-              @click="onBackToChooser"
-            >
-              <span class="mdi mdi-arrow-left" />
-              {{ t('login.totp.back') }}
-            </button>
           </form>
 
-          <LoginTotpSetupStep
-            v-else-if="authStore.totpSetupRequired"
-            key="totp-setup"
-            ref="totpSetupStep"
-            @submit="onEnrolmentSubmit"
+          <template v-else>
+            <Message v-if="errorMessage" severity="error" :closable="false">
+              {{ errorMessage }}
+            </Message>
+
+            <Button
+              type="button"
+              :label="t('login.submit')"
+              :icon="selectedUsesPasskey ? 'mdi mdi-fingerprint' : undefined"
+              :loading="authStore.loading"
+              class="login-submit"
+              data-testid="login-chooser-sign-in"
+              @click="onChooserSignIn"
+            />
+          </template>
+
+          <div class="chooser-actions">
+            <button
+              type="button"
+              class="back-btn"
+              :disabled="authStore.loading"
+              data-testid="login-switch-user"
+              @click="onSwitchUser"
+            >
+              <span class="mdi mdi-account-switch" />
+              {{ t('login.chooser.switchUser') }}
+            </button>
+            <button
+              type="button"
+              class="back-btn"
+              :disabled="authStore.loading"
+              data-testid="login-forget-user"
+              @click="onForgetUser"
+            >
+              <span class="mdi mdi-account-remove" />
+              {{ t('login.chooser.forget') }}
+            </button>
+          </div>
+
+          <OtherRememberedUsers
+            :users="otherRememberedUsers"
+            :disabled="authStore.loading"
+            @select="onSelectRemembered"
+          />
+        </div>
+
+        <form
+          v-else-if="!authStore.totpRequired && !authStore.totpSetupRequired"
+          key="credentials"
+          class="login-form"
+          @submit.prevent="onSubmit"
+        >
+          <LoginMaintenanceBanner />
+
+          <div class="field">
+            <label for="login-username">{{ t('login.username') }}</label>
+            <InputText id="login-username" v-model="username" autofocus autocomplete="username" />
+          </div>
+
+          <div class="field">
+            <label for="login-password">{{ t('login.password') }}</label>
+            <Password
+              id="login-password"
+              v-model="password"
+              :feedback="false"
+              toggle-mask
+              autocomplete="current-password"
+              input-class="w-full"
+            />
+          </div>
+
+          <Message v-if="errorMessage" severity="error" :closable="false">
+            {{ errorMessage }}
+          </Message>
+
+          <Message v-if="passkeyErrorMessage" severity="error" :closable="false">
+            {{ passkeyErrorMessage }}
+          </Message>
+
+          <Button
+            type="submit"
+            :label="t('login.submit')"
+            :loading="authStore.loading"
+            :disabled="!canSubmit"
+            class="login-submit"
           />
 
-          <LoginTotpStep v-else key="totp" ref="totpStep" @submit="onTotpSubmit" />
-        </Transition>
-      </div>
+          <button
+            v-if="passkeysUsable"
+            type="button"
+            class="back-btn"
+            :disabled="authStore.loading"
+            data-testid="login-passkey-sign-in"
+            @click="onPasskeySignIn"
+          >
+            <span class="mdi mdi-fingerprint" />
+            {{ t('login.passkey.signIn') }}
+          </button>
+
+          <button
+            v-if="rememberedUsers.length > 0"
+            type="button"
+            class="back-btn"
+            :disabled="authStore.loading"
+            @click="onBackToChooser"
+          >
+            <span class="mdi mdi-arrow-left" />
+            {{ t('login.totp.back') }}
+          </button>
+        </form>
+
+        <LoginTotpSetupStep
+          v-else-if="authStore.totpSetupRequired"
+          key="totp-setup"
+          ref="totpSetupStep"
+          @submit="onEnrolmentSubmit"
+        />
+
+        <LoginTotpStep v-else key="totp" ref="totpStep" @submit="onTotpSubmit" />
+      </Transition>
     </div>
-  </div>
+  </LoginCard>
 </template>
 
 <style scoped lang="scss">
@@ -438,49 +438,6 @@ async function onSubmit() {
 // --p-surface-*/--p-primary-* dark-mode variables): it renders before a
 // user session exists, so there is no user preference to read yet, and it
 // always shows this same fixed dark card over the animated backdrop.
-.login-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: appear 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-// ── Card ─────────────────────────────────────────────────────────────────────
-
-.login-card {
-  position: relative;
-  width: 22rem;
-  padding: var(--space-6) var(--space-6) var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-
-  background: var(--auth-card);
-  backdrop-filter: blur(32px) saturate(1.6);
-  -webkit-backdrop-filter: blur(32px) saturate(1.6);
-  border-radius: 18px;
-  box-shadow: var(--auth-card-shadow);
-}
-
-// ── Brand ─────────────────────────────────────────────────────────────────────
-
-.brand-name {
-  font-family: var(--font-brand);
-  font-size: var(--font-size-4xl);
-  letter-spacing: 0.03em;
-  text-align: center;
-  background: var(--auth-ink);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.brand-divider {
-  border: none;
-  height: 1px;
-  margin: 0;
-  background: linear-gradient(90deg, transparent, var(--auth-line), transparent);
-}
 
 // ── Form ──────────────────────────────────────────────────────────────────────
 
@@ -680,6 +637,25 @@ async function onSubmit() {
 
 // ── Remembered user ───────────────────────────────────────────────────────────
 
+// The password field fades in under a remembered account while the card opens
+// for it.
+.password-step {
+  animation: password-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+@keyframes password-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .password-step {
+    animation: none;
+  }
+}
+
 .chooser-actions {
   display: flex;
   justify-content: center;
@@ -703,18 +679,5 @@ async function onSubmit() {
 .step-leave-to {
   opacity: 0;
   transform: translateX(-16px);
-}
-
-// ── Entrance animation ────────────────────────────────────────────────────────
-
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(20px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 </style>

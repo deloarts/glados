@@ -12,8 +12,226 @@
     <!-- #007acc is the 500 shade of the "glados" primary palette (src/core/config/colorPalettes.ts), the default primary colour layoutStore.initDefaultTheme() applies and the value AppHeader.vue's header background (--p-primary-500) resolves to. -->
     <meta name="theme-color" content="#007acc">
     <title>Glados</title>
+    <!--
+      The intro screen: the Glados wordmark draws itself letter by letter over a
+      loading bar while the app loads. It is plain HTML and CSS with the
+      Audiowide glyphs as paths, so it paints before any script or font has
+      arrived. The app ends it (src/core/boot/introScreen.ts): with a quick fade
+      once the first screen is mounted, or on the sign-in page by moving the
+      wordmark into the login card. This script picks the look before the first
+      paint: the dark sign-in look on /login or when the last visit ended on the
+      sign-in page, otherwise the theme the last visit ended in, or the system
+      theme on a first visit. Wall displays never show it.
+    -->
+    <script>
+      ;(function () {
+        var d = document.documentElement.dataset
+        var path = location.pathname
+        if (/^\/infoscreen(\/|$)/.test(path)) {
+          d.intro = 'off'
+          return
+        }
+        var look = null
+        try {
+          look = localStorage.getItem('glados.intro.look')
+        } catch (e) {}
+        if (/^\/login\/?$/.test(path)) look = 'login'
+        if (look !== 'login' && look !== 'light' && look !== 'dark') {
+          look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        }
+        d.intro = look
+      })()
+    </script>
+    <style>
+      /* the app's root size (src/assets/styles/main.scss), set here too so a
+         rem is the same before and after the app's styles have loaded and
+         nothing in the intro changes size when they arrive */
+      html {
+        font-size: 14px;
+      }
+      #glados-intro {
+        /* the "glados" primary (500 light, 400 dark) on the surface palette */
+        --bg: #fafafa;
+        --ink: #007acc;
+        --runner: #007acc;
+        --track: rgb(0 122 204 / 14%);
+        /* the login card's wordmark: as tall as the "l" of Audiowide at
+           2.5rem, 1538 of its 2048 font units, and 2rem above the card's
+           divider, so on the sign-in page the move into the card is a short
+           slide and every first screen opens on the same wordmark */
+        --h: calc(2.5rem * 1538 / 2048);
+        --gap: 2rem;
+        --t0: 0.03s; /* when the first letter starts */
+        --bar: 0.75s; /* when the loading bar comes in */
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        cursor: progress;
+        background-color: var(--bg);
+        transition:
+          opacity 0.2s ease,
+          background-color 0.3s ease;
+      }
+      html[data-intro='off'] #glados-intro {
+        display: none;
+      }
+      html[data-intro='dark'] #glados-intro {
+        --bg: #0a0a0a;
+        --ink: #33a7ff;
+        --runner: #33a7ff;
+        --track: rgb(51 167 255 / 16%);
+      }
+      /* the sign-in look: the login card's colours on the sign-in backdrop */
+      html[data-intro='login'] #glados-intro,
+      html #glados-intro.gi-to-login {
+        --bg: #07090f;
+        --ink: #fff;
+        --runner: #33a7ff;
+        --track: rgb(255 255 255 / 12%);
+      }
+      /* the hand-over to the login card: the backdrop clears to the sign-in
+         backdrop underneath and the bar stops running */
+      #glados-intro.gi-handoff {
+        background-color: transparent;
+        cursor: default;
+        pointer-events: none;
+      }
+      #glados-intro.gi-handoff .gi-bar::after {
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+      #glados-intro.gi-leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #glados-intro .gi-stack {
+        display: grid;
+        justify-items: center;
+        gap: var(--gap);
+        transition: transform 0.2s ease;
+      }
+      #glados-intro.gi-leaving .gi-stack {
+        transform: scale(0.97);
+      }
+      /* the viewBox is 1538 font units tall (the height of the "l") and
+         7532 wide, from the left of the G to the right of the s */
+      #glados-intro .gi-word,
+      #glados-intro .gi-bar {
+        width: calc(var(--h) * 7532 / 1538);
+        transform-origin: 0 0;
+      }
+      #glados-intro .gi-word {
+        display: block;
+        height: var(--h);
+        overflow: visible;
+      }
+      /* every letter the same way: outline first, then the fill, one letter
+         after another (--i is the letter's place) */
+      #glados-intro .gi-word path {
+        --d: calc(var(--t0) + var(--i) * 0.04s);
+        fill: var(--ink);
+        fill-opacity: 0;
+        stroke: var(--ink);
+        stroke-width: 60;
+        stroke-linejoin: round;
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        transition:
+          fill 0.3s ease,
+          stroke 0.3s ease;
+        animation:
+          gi-draw 0.4s cubic-bezier(0.65, 0, 0.35, 1) var(--d) forwards,
+          gi-fill 0.2s ease calc(var(--d) + 0.3s) forwards;
+      }
+      /* the loading bar, as wide as the wordmark, once the last letter is in */
+      #glados-intro .gi-bar {
+        position: relative;
+        overflow: hidden;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--track);
+        opacity: 0;
+        animation: gi-show 0.25s ease var(--bar) forwards;
+      }
+      #glados-intro .gi-bar::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 35%;
+        border-radius: inherit;
+        background: var(--runner);
+        animation: gi-run 1.1s cubic-bezier(0.45, 0, 0.55, 1) var(--bar) infinite;
+        transform: translateX(-100%);
+      }
+      @keyframes gi-draw {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      /* the outline goes as the fill comes, so the letters keep their weight */
+      @keyframes gi-fill {
+        to {
+          fill-opacity: 1;
+          stroke-opacity: 0;
+        }
+      }
+      @keyframes gi-show {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes gi-run {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(290%);
+        }
+      }
+      /* no motion: the finished wordmark, and the bar as a quiet pulse */
+      @media (prefers-reduced-motion: reduce) {
+        #glados-intro .gi-word path {
+          animation: none;
+          fill-opacity: 1;
+          stroke-opacity: 0;
+        }
+        #glados-intro .gi-bar {
+          animation: gi-show 0.3s ease 0.5s forwards;
+        }
+        #glados-intro .gi-bar::after {
+          width: 100%;
+          transform: none;
+          animation: gi-pulse 1.6s ease-in-out infinite alternate;
+        }
+        @keyframes gi-pulse {
+          from {
+            opacity: 0.25;
+          }
+          to {
+            opacity: 0.8;
+          }
+        }
+      }
+    </style>
   </head>
   <body>
+    <!-- The glyphs are Audiowide's, y up turned to y down. The same paths are in src/shared/components/GladosWordmark.vue, which takes the wordmark over on the sign-in page. -->
+    <div id="glados-intro" role="status" aria-label="Glados is loading">
+      <div class="gi-stack">
+        <svg class="gi-word" viewBox="132 -1538 7532 1538" aria-hidden="true">
+          <path pathLength="1" style="--i: 0" d="M1566 -131Q1566 -103 1556 -79Q1546 -55 1528.5 -37.5Q1511 -20 1487 -10Q1463 0 1435 0H497Q461 0 419.5 -8.5Q378 -17 337.5 -35Q297 -53 260 -81.5Q223 -110 194.5 -150.5Q166 -191 149 -244.5Q132 -298 132 -365V-1069Q132 -1105 140.5 -1146.5Q149 -1188 167 -1228.5Q185 -1269 214 -1306Q243 -1343 283.5 -1371.5Q324 -1400 377 -1417Q430 -1434 497 -1434H1554V-1174H497Q446 -1174 419 -1147Q392 -1120 392 -1067V-365Q392 -315 419.5 -287.5Q447 -260 497 -260H1306V-586H614V-848H1435Q1463 -848 1487 -837.5Q1511 -827 1528.5 -809Q1546 -791 1556 -767.5Q1566 -744 1566 -717Z" />
+          <path pathLength="1" style="--i: 1" d="M2283 0H2167Q2111 0 2047.5 -19Q1984 -38 1929 -81.5Q1874 -125 1838 -194.5Q1802 -264 1802 -365V-1538H2062V-365Q2062 -317 2092 -288.5Q2122 -260 2167 -260H2283Z" />
+          <path pathLength="1" style="--i: 2" d="M3566 -358Q3566 -304 3547 -241.5Q3528 -179 3485.5 -125.5Q3443 -72 3374.5 -36Q3306 0 3208 0H2739Q2685 0 2622.5 -19Q2560 -38 2506.5 -80.5Q2453 -123 2417 -191.5Q2381 -260 2381 -358Q2381 -412 2400 -475Q2419 -538 2461.5 -591.5Q2504 -645 2572.5 -681Q2641 -717 2739 -717H3208V-469H2739Q2686 -469 2657 -436.5Q2628 -404 2628 -356Q2628 -305 2661.5 -276.5Q2695 -248 2741 -248H3208Q3261 -248 3290 -280Q3319 -312 3319 -360V-723Q3319 -774 3287.5 -804Q3256 -834 3208 -834H2637V-1081H3208Q3262 -1081 3324.5 -1062Q3387 -1043 3440.5 -1000.5Q3494 -958 3530 -889.5Q3566 -821 3566 -723Z" />
+          <path pathLength="1" style="--i: 3" d="M4974 -365Q4974 -298 4957 -244.5Q4940 -191 4912 -150.5Q4884 -110 4847 -81.5Q4810 -53 4769.5 -35Q4729 -17 4687.5 -8.5Q4646 0 4609 0H4140Q4073 0 4020 -17Q3967 -34 3926.5 -62.5Q3886 -91 3857.5 -128Q3829 -165 3811 -205.5Q3793 -246 3784.5 -287.5Q3776 -329 3776 -365V-717Q3776 -817 3812.5 -886.5Q3849 -956 3903.5 -999.5Q3958 -1043 4022 -1062Q4086 -1081 4140 -1081H4609V-821H4142Q4090 -821 4063 -794.5Q4036 -768 4036 -717V-367Q4036 -314 4062.5 -287Q4089 -260 4140 -260H4609Q4662 -260 4688 -287Q4714 -314 4714 -365V-1538H4974Z" />
+          <path pathLength="1" style="--i: 4" d="M6398 -365Q6398 -298 6381 -244.5Q6364 -191 6336 -150.5Q6308 -110 6271 -81.5Q6234 -53 6193.5 -35Q6153 -17 6111.5 -8.5Q6070 0 6033 0H5564Q5510 0 5446 -19Q5382 -38 5327.5 -81.5Q5273 -125 5236.5 -194.5Q5200 -264 5200 -365V-717Q5200 -817 5236.5 -886.5Q5273 -956 5327.5 -999.5Q5382 -1043 5446 -1062Q5510 -1081 5564 -1081H6033Q6133 -1081 6203 -1045Q6273 -1009 6316 -954.5Q6359 -900 6378.5 -836Q6398 -772 6398 -717ZM6138 -715Q6138 -769 6111 -795Q6084 -821 6033 -821H5566Q5514 -821 5487 -794.5Q5460 -768 5460 -717V-365Q5460 -314 5487 -287Q5514 -260 5566 -260H6033Q6086 -260 6112 -287Q6138 -314 6138 -365Z" />
+          <path pathLength="1" style="--i: 5" d="M7664 -365Q7664 -298 7647 -244.5Q7630 -191 7602 -150.5Q7574 -110 7537 -81.5Q7500 -53 7459.5 -35Q7419 -17 7377.5 -8.5Q7336 0 7299 0H6595V-260H7297Q7350 -260 7377 -287Q7404 -314 7404 -365Q7399 -469 7299 -469H6896Q6810 -469 6750 -499Q6690 -529 6652.5 -574Q6615 -619 6598.5 -671Q6582 -723 6582 -768Q6582 -855 6613 -914.5Q6644 -974 6691 -1011Q6738 -1048 6793 -1064.5Q6848 -1081 6896 -1081H7535V-821H6898Q6878 -821 6866.5 -816.5Q6855 -812 6849.5 -804.5Q6844 -797 6843 -788.5Q6842 -780 6842 -772Q6843 -756 6848 -747Q6853 -738 6860.5 -734Q6868 -730 6877.5 -729.5Q6887 -729 6896 -729H7299Q7399 -729 7469 -693Q7539 -657 7582 -602.5Q7625 -548 7644.5 -484Q7664 -420 7664 -365Z" />
+        </svg>
+        <div class="gi-bar"></div>
+      </div>
+    </div>
     <div id="app"></div>
     <noscript>This application requires JavaScript to run. Please enable JavaScript in your browser.</noscript>
     <script type="module" src="/src/main.ts"></script>

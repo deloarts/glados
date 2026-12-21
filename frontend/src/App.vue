@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { START_LOCATION, useRoute, useRouter } from 'vue-router'
-import { useWakeLock } from '@vueuse/core'
+import { useEventListener, useWakeLock } from '@vueuse/core'
 
 import AppLayout from '@/app/layouts/AppLayout.vue'
 import AuthLayout from '@/app/layouts/AuthLayout.vue'
@@ -17,6 +17,7 @@ import {
   initEasterEggs,
   useEasterEggs,
 } from '@/core/composables/useEasterEggs'
+import { dismissIntro, rememberIntroLook } from '@/core/boot/introScreen'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { prefersDarkMode, useLayoutStore } from '@/core/stores/layoutStore'
 import { useOpenVueLocale } from '@/core/composables/useOpenVueLocale'
@@ -51,6 +52,21 @@ const firstRouteResolved = computed(() => router.currentRoute.value !== START_LO
 const isAuthRoute = computed(() => route.meta.layout === 'auth')
 // Wall displays and the infoscreen preview: full viewport, no app shell.
 const isKioskRoute = computed(() => route.meta.layout === 'kiosk')
+
+// The intro screen index.html paints waits for the first screen: the sign-in
+// page takes its wordmark over itself, every other page lets it fade out as
+// soon as its layout is on screen.
+watch(
+  firstRouteResolved,
+  (resolved) => {
+    if (resolved && !isAuthRoute.value) dismissIntro()
+  },
+  { flush: 'post' },
+)
+// The next page load opens its intro in the look this one ends in.
+useEventListener(window, 'pagehide', () => {
+  rememberIntroLook(isAuthRoute.value ? 'login' : undefined)
+})
 
 const { release } = useWakeLock()
 const layoutStore = useLayoutStore()
