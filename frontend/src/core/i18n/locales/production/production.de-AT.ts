@@ -1165,8 +1165,13 @@ export default {
       orderDetails: 'Bestelldetails',
     },
     queue: {
-      title: 'Warteschlange',
+      title: 'Abarbeitungsliste',
       empty: 'Keine Aufträge in der Warteschlange dieser Maschine.',
+    },
+    outOfSequence: {
+      header: 'Außer der Reihe starten',
+      message:
+        '{number} ist Nummer {position} in der Abarbeitungsliste. Startest du ihn jetzt, überspringst du die Aufträge davor und ihre zugesagten Tage können sich verschieben. Trotzdem starten?',
     },
     pool: {
       title: 'Pool-Warteschlange {pool}',

@@ -289,6 +289,7 @@ class GetQaTasks:
             ),
             can_start=order.can_start,
             conflicts=conflicts_by_order.get(order.id, []),
+            committed_day=order.committed_day,
             inspection_method_id=step.inspection_method_id,
             inspection_method_name=(
                 step.inspection_method_name.as_dict() if step.inspection_method_name else {}

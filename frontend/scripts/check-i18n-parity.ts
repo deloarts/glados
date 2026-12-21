@@ -23,7 +23,6 @@ import { AUTH_PROVIDERS } from '../src/core/auth/authProviders'
 import { DEMAND_STATUSES } from '../src/core/utils/demandStatus'
 import { PROJECT_STATUSES } from '../src/features/projects/utils/projectStatus'
 import { TODO_CATEGORIES } from '../src/features/todo/types/todoTask'
-import { GANTT_RESOLUTIONS } from '../src/features/production/planning/utils/productionPlanningScales'
 import {
   MANUFACTURING_COMPLEXITIES,
   productionOrderStatusSeverity,
@@ -402,10 +401,6 @@ const dynamicKeyFamilies: DynamicKeyFamily[] = [
       `productionAssessment.complexity.${c}`,
       `productionAssessment.rubric.${c}`,
     ]),
-  },
-  {
-    name: 'productionPlanning.resolution.* (GANTT_RESOLUTIONS)',
-    keys: GANTT_RESOLUTIONS.map((r) => `productionPlanning.resolution.${r}`),
   },
   {
     name: 'production.lots.orderStatus.* / productionQueue.status.* (ProductionOrderStatus)',

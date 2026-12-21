@@ -48,6 +48,7 @@ export default {
     printDocketFailed: 'Could not print the docket.',
     pinError: 'Failed to update the pin.',
     committed: 'Committed for {date}',
+    committedLate: 'Committed for {date}, now forecast later',
     uncommitError: 'Failed to uncommit the order.',
     cancelError: 'Failed to cancel the order.',
     cancelConfirm: {
@@ -57,6 +58,7 @@ export default {
     },
     cancelOthersTooltip:
       'Another user created this order, so canceling it needs the permission {permission}.',
+    outOfSequenceTooltip: 'Orders ahead of this one in the dispatch list are skipped.',
     startError: 'Failed to start the production order.',
     reorderError: 'Failed to reorder the queue.',
     reassignError: 'Failed to reassign the order to that machine.',
@@ -91,6 +93,7 @@ export default {
     sourceOrdered: 'Order {number}',
     actions: {
       start: 'Start',
+      startOutOfSequence: 'Start Out Of Sequence',
       resume: 'Resume',
       pause: 'Pause',
       complete: 'Complete',

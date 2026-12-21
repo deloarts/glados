@@ -48,6 +48,7 @@ export default {
     printDocketFailed: 'Der Laufzettel konnte nicht gedruckt werden.',
     pinError: 'Anheften konnte nicht aktualisiert werden.',
     committed: 'Zugesagt für {date}',
+    committedLate: 'Zugesagt für {date}, jetzt später geplant',
     uncommitError: 'Die Zusage konnte nicht aufgehoben werden.',
     cancelError: 'Auftrag konnte nicht storniert werden.',
     cancelConfirm: {
@@ -58,6 +59,7 @@ export default {
     },
     cancelOthersTooltip:
       'Diesen Auftrag hat jemand anderer angelegt, zum Stornieren brauchst du deshalb die Berechtigung {permission}.',
+    outOfSequenceTooltip: 'Aufträge vor diesem in der Abarbeitungsliste werden übersprungen.',
     startError: 'Fertigungsauftrag konnte nicht gestartet werden.',
     reorderError: 'Warteschlange konnte nicht neu sortiert werden.',
     reassignError: 'Auftrag konnte nicht auf diese Maschine verschoben werden.',
@@ -92,6 +94,7 @@ export default {
     sourceOrdered: 'Bestellung {number}',
     actions: {
       start: 'Starten',
+      startOutOfSequence: 'Außer der Reihe starten',
       resume: 'Fortsetzen',
       pause: 'Pausieren',
       complete: 'Abschließen',

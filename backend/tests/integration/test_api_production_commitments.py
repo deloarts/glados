@@ -93,6 +93,8 @@ async def test_extending_commits_the_horizon_and_the_overview_follows(
     client = await auth_client(permissions=PLANNER)
 
     before = (await client.get(BASE)).json()
+    # Floor views read the tolerance here, since they cannot read the settings.
+    assert before["dispatch_tolerance"] == 3
     [machine] = before["resources"]
     assert (machine["machine_id"], machine["stale"], machine["new_orders"]) == (1, True, 1)
     assert machine["committed_through"] is None

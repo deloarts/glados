@@ -43,6 +43,12 @@ vi.mock('@/core/realtime/useLiveRefresh', () => ({
   useLiveRefresh: vi.fn<() => void>(),
 }))
 
+// The out-of-sequence confirmation answers through this mock.
+const askMock = vi.fn<(options: { message?: string }) => Promise<boolean>>()
+vi.mock('@/shared/composables/useConfirmAsync', () => ({
+  useConfirmAsync: () => ({ ask: (options: { message?: string }) => askMock(options) }),
+}))
+
 import MachineDetailContent from '../MachineDetailContent.vue'
 
 // ── Fixtures ──────────────────────────────────────────────────────────
@@ -195,12 +201,18 @@ let madeItemsFixture: MadeItemResponse[] = []
 let sourceItemsFixture: SourceItemResponse[] = []
 let lotsFixture = new Map<number, Record<string, unknown>>()
 let failingLotIds = new Set<number>()
+// The commitment overview's dispatch tolerance; null makes the read fail.
+let toleranceFixture: number | null = null
 
 function setupApiMock(): void {
   getMock.mockReset()
   postMock.mockReset()
   postMock.mockResolvedValue({ data: [{ status: 'sent' }] })
   getMock.mockImplementation((url, config) => {
+    if (url === '/production-schedule/commitments') {
+      if (toleranceFixture === null) return Promise.reject(new Error('overview failed'))
+      return Promise.resolve({ data: { dispatch_tolerance: toleranceFixture } })
+    }
     if (url === '/production-machines/') {
       return Promise.resolve({
         data: { items: machinesFixture, total: machinesFixture.length, limit: 500, skip: 0 },
@@ -316,6 +328,8 @@ describe('MachineDetailContent', () => {
     sourceItemsFixture = []
     lotsFixture = new Map()
     failingLotIds = new Set()
+    toleranceFixture = null
+    askMock.mockReset()
     setupApiMock()
   })
 
@@ -352,7 +366,7 @@ describe('MachineDetailContent', () => {
     const projectLink = currentCard.find('router-link-stub')
     expect(projectLink.attributes('to')).toBe('/workspace/projects/1')
 
-    const queueCard = findCardByTitle(wrapper, 'Queue')
+    const queueCard = findCardByTitle(wrapper, 'Dispatch List')
     expect(queueCard.text()).toContain('LOT-12')
     expect(queueCard.text()).toContain('LOT-13')
     // queue_sequence order: 13 (seq 1) before 12 (seq 2).
@@ -567,7 +581,7 @@ describe('MachineDetailContent', () => {
     expect(vm.controlStartBlocked).toBe(false)
   })
 
-  it('the machine queue and pool queue only show orders overdue or due today; a date-less order defaults to today and stays', async () => {
+  it('the dispatch list shows the whole machine queue, while the pool queue only shows orders overdue or due today', async () => {
     machinesFixture = [makeMachine({ id: 1 })]
     poolsFixture = [makePool({ id: 5, name: 'Pool A', machine_ids: [1] })]
     const past = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
@@ -592,23 +606,25 @@ describe('MachineDetailContent', () => {
 
     const wrapper = await mountContent(1)
 
-    const queueCard = findCardByTitle(wrapper, 'Queue')
+    const queueCard = findCardByTitle(wrapper, 'Dispatch List')
     expect(queueCard.text()).toContain('LOT-90')
-    expect(queueCard.text()).not.toContain('LOT-91')
+    expect(queueCard.text()).toContain('LOT-91')
     expect(queueCard.text()).toContain('LOT-92')
 
     // The pool's own future-dated order is dropped the same way.
     expect(wrapper.text()).not.toContain('LOT-93')
   })
 
-  it('an order whose only date is a future not_before (no planned_start yet) is excluded too', async () => {
+  it('a pool order whose only date is a future not_before (no planned_start yet) is excluded too', async () => {
     machinesFixture = [makeMachine({ id: 1 })]
+    poolsFixture = [makePool({ id: 5, name: 'Pool A', machine_ids: [1] })]
     const futureDate = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
     const futureParam = `${futureDate.getFullYear()}-${String(futureDate.getMonth() + 1).padStart(2, '0')}-${String(futureDate.getDate()).padStart(2, '0')}`
     ordersFixture = [
       makeOrder({
         id: 94,
-        machine_id: 1,
+        machine_id: null,
+        machine_pool_id: 5,
         status: 'queued',
         lot_id: 904,
         lot_number: 'LOT-94',
@@ -621,6 +637,71 @@ describe('MachineDetailContent', () => {
     const wrapper = await mountContent(1)
 
     expect(wrapper.text()).not.toContain('LOT-94')
+  })
+
+  it('numbers the dispatch list and offers Start Out Of Sequence past the dispatch tolerance', async () => {
+    toleranceFixture = 1
+    machinesFixture = [makeMachine({ id: 1 })]
+    ordersFixture = [
+      makeOrder({ id: 30, machine_id: 1, status: 'queued', queue_sequence: 1, lot_id: 300 }),
+      makeOrder({ id: 31, machine_id: 1, status: 'queued', queue_sequence: 2, lot_id: 301 }),
+    ]
+    lotsFixture.set(300, makeLot({ id: 300 }))
+    lotsFixture.set(301, makeLot({ id: 301 }))
+
+    const wrapper = await mountContent(1)
+
+    const queueCard = findCardByTitle(wrapper, 'Dispatch List')
+    expect(queueCard.findAll('[data-testid="order-card-position"]').map((p) => p.text())).toEqual(['1', '2'])
+    const starts = queueCard.findAll('[data-testid="order-card-start"]')
+    expect(starts[0]!.text()).toBe('Start')
+    expect(starts[1]!.text()).toBe('Start Out Of Sequence')
+  })
+
+  it('asks before starting out of sequence and starts only once confirmed', async () => {
+    toleranceFixture = 1
+    machinesFixture = [makeMachine({ id: 1 })]
+    ordersFixture = [
+      makeOrder({ id: 30, machine_id: 1, status: 'queued', queue_sequence: 1, lot_id: 300 }),
+      makeOrder({ id: 31, machine_id: 1, status: 'queued', queue_sequence: 2, lot_id: 301 }),
+    ]
+    lotsFixture.set(300, makeLot({ id: 300 }))
+    lotsFixture.set(301, makeLot({ id: 301 }))
+    postMock.mockResolvedValue({ data: ordersFixture[1] })
+
+    const wrapper = await mountContent(1)
+    const exposed = wrapper.vm as unknown as {
+      onCardStart: (order: ProductionOrderResponse) => Promise<void>
+    }
+
+    askMock.mockResolvedValueOnce(false)
+    await exposed.onCardStart(ordersFixture[1]!)
+    expect(askMock.mock.calls[0]![0].message).toContain('PO-31 is number 2 in the dispatch list')
+    expect(postMock).not.toHaveBeenCalledWith('/production-orders/31/start', expect.anything())
+
+    askMock.mockResolvedValueOnce(true)
+    await exposed.onCardStart(ordersFixture[1]!)
+    expect(postMock).toHaveBeenCalledWith('/production-orders/31/start', expect.anything())
+
+    // The head of the list starts without asking.
+    askMock.mockClear()
+    await exposed.onCardStart(ordersFixture[0]!)
+    expect(askMock).not.toHaveBeenCalled()
+  })
+
+  it('marks nothing out of sequence when the overview cannot be read', async () => {
+    machinesFixture = [makeMachine({ id: 1 })]
+    ordersFixture = [
+      makeOrder({ id: 30, machine_id: 1, status: 'queued', queue_sequence: 1, lot_id: 300 }),
+      makeOrder({ id: 31, machine_id: 1, status: 'queued', queue_sequence: 2, lot_id: 301 }),
+    ]
+    lotsFixture.set(300, makeLot({ id: 300 }))
+    lotsFixture.set(301, makeLot({ id: 301 }))
+
+    const wrapper = await mountContent(1)
+
+    const starts = findCardByTitle(wrapper, 'Dispatch List').findAll('[data-testid="order-card-start"]')
+    expect(starts.map((b) => b.text())).toEqual(['Start', 'Start'])
   })
 
   it('onPrint posts the classifier for the control target and reports success via the toast', async () => {

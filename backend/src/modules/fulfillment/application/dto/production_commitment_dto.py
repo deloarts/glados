@@ -40,6 +40,10 @@ class CommitmentOverviewResult(BaseModel):
 
     horizon_working_days: int
     committed_through: date
+    # How many of a machine's first dispatch list entries the floor may
+    # start in sequence; the floor's views read it here, since the planning
+    # settings need read:settings.
+    dispatch_tolerance: int
     resources: list[ResourceCommitmentResult] = Field(default_factory=list)
     shifted: list[CommitmentShiftResult] = Field(default_factory=list)
 

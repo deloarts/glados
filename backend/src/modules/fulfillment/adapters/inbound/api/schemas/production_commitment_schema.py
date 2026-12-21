@@ -43,6 +43,7 @@ class CommitmentOverviewResponse(ResponseModel):
 
     horizon_working_days: int
     committed_through: date
+    dispatch_tolerance: int
     resources: list[ResourceCommitmentResponse] = Field(default_factory=list)
     shifted: list[CommitmentShiftResponse] = Field(default_factory=list)
 

@@ -1,6 +1,4 @@
-import type { ILink, ITask } from '@svar-ui/vue-gantt'
 import { DAY_MS, toLocalDayStart, todayStart } from '@/core/utils/dates'
-import { stepMethodLabel } from './lotStepDisplay'
 import { runningSince } from './runningSince'
 import type { ProductionOrderResponse } from '../types/productionOrdersResponse'
 import type { LotPositionResponse, LotResponse } from '../types/productionLotsResponse'
@@ -20,23 +18,12 @@ export function isActiveProductionOrder(order: ProductionOrderResponse): boolean
   return ACTIVE_STATUSES.has(order.status)
 }
 
-// Task id scheme the planning view's drag handlers rely on.
-export const MACHINE_TASK_ID_PREFIX = 'machine-'
-export const UNASSIGNED_MACHINE_KEY = 'unassigned'
-export const ORDER_TASK_ID_PREFIX = 'production-order-'
-export const EXTERNAL_TASK_ID_PREFIX = 'external-position-'
-export const EXTERNAL_GROUP_TASK_ID = 'external-steps'
-
-export function machineTaskId(machineId: number | null): string {
-  return `${MACHINE_TASK_ID_PREFIX}${machineId ?? UNASSIGNED_MACHINE_KEY}`
-}
-
 function orderTaskId(order: ProductionOrderResponse): string {
-  return `${ORDER_TASK_ID_PREFIX}${order.id}`
+  return `order-${order.id}`
 }
 
 function externalTaskId(position: LotPositionResponse): string {
-  return `${EXTERNAL_TASK_ID_PREFIX}${position.id}`
+  return `external-${position.id}`
 }
 
 function durationDaysFor(order: ProductionOrderResponse): number {
@@ -76,7 +63,7 @@ export interface ProductionScheduleParams {
   now?: Date
 }
 
-// The dependency graph and schedule shared by the gantt and the kanban.
+// The dependency graph and schedule the queue board buckets its orders by.
 // A queued order follows the previous order on its machine and its lot
 // predecessor. External steps are nodes with fixed dates, positions without
 // an order are skipped, and pinned and running orders are anchors.
@@ -86,17 +73,9 @@ function buildScheduleGraph(params: ProductionScheduleParams) {
 
   const activeOrders = orders.filter(isActiveProductionOrder)
 
-  const positionById = new Map<number, LotPositionResponse>()
-  for (const lot of lots) {
-    for (const position of lot.positions ?? []) {
-      positionById.set(position.id, position)
-    }
-  }
-
   const nodesById = new Map<string, PlanningNode>()
   const machinePredecessor = new Map<string, string>()
   const lotPredecessors = new Map<string, string[]>()
-  const visualLinks = new Map<string, { source: string; target: string }>()
 
   for (const order of activeOrders) {
     const id = orderTaskId(order)
@@ -142,8 +121,6 @@ function buildScheduleGraph(params: ProductionScheduleParams) {
         const list = lotPredecessors.get(successor.id) ?? []
         for (const predecessor of predecessors) {
           list.push(predecessor.id)
-          const linkId = `production-planning-link-${predecessor.id}-${successor.id}`
-          visualLinks.set(linkId, { source: predecessor.id, target: successor.id })
         }
         lotPredecessors.set(successor.id, list)
       }
@@ -240,13 +217,7 @@ function buildScheduleGraph(params: ProductionScheduleParams) {
     return span
   }
 
-  function fabricationMethodLabel(positionId: number): string {
-    const position = positionById.get(positionId)
-    if (!position) return ''
-    return [...new Set((position.steps ?? []).map((step) => stepMethodLabel(step)))].join(', ')
-  }
-
-  return { now, activeOrders, nodesById, visualLinks, computeSpan, fabricationMethodLabel }
+  return { nodesById, computeSpan }
 }
 
 // The projected schedule alone, used by the kanban to bucket orders.
@@ -261,130 +232,4 @@ export function computeProductionSchedule(
     }
   }
   return spanByOrderId
-}
-
-export interface BuildProductionPlanningParams extends ProductionScheduleParams {
-  machines: { id: number; internal_name: string; fabricationMethods: string[] }[]
-  noAssignmentLabel: string
-  externalLabel: string
-  dateUnknownSuffix: string
-  // Translates a conflict code for the bar tooltip; defaults to the raw code.
-  conflictLabel?: (conflict: string) => string
-  madeItemLabel: (partNumber: string, revision: string) => string
-}
-
-export interface BuildProductionPlanningResult {
-  tasks: ITask[]
-  links: ILink[]
-}
-
-// Builds the planning gantt rows (grouped by machine, plus unassigned and
-// external groups) and the finish-to-start links from one schedule graph.
-export function buildProductionPlanning(
-  params: BuildProductionPlanningParams,
-): BuildProductionPlanningResult {
-  const { machines, noAssignmentLabel, externalLabel, dateUnknownSuffix } = params
-  const conflictLabel = params.conflictLabel ?? ((conflict: string) => conflict)
-  const { now, activeOrders, nodesById, visualLinks, computeSpan, fabricationMethodLabel } =
-    buildScheduleGraph(params)
-
-  const tasks: ITask[] = []
-
-  function withMethodSuffix(label: string, method: string): string {
-    return method ? `${label} (${method})` : label
-  }
-
-  // Machines and the unassigned group keep an empty row so there is a drop
-  // target. The external group is never a drop target, so it hides when empty.
-  function pushGroup(groupId: string, label: string, nodeIds: string[], forceShow = false): void {
-    if (nodeIds.length === 0 && !forceShow) return
-
-    const entries = nodeIds.map((id) => ({ id, span: computeSpan(id) }))
-    const groupStart =
-      entries.length > 0 ? new Date(Math.min(...entries.map((e) => e.span.start.getTime()))) : now
-    const groupEnd =
-      entries.length > 0 ? new Date(Math.max(...entries.map((e) => e.span.end.getTime()))) : now
-
-    tasks.push({
-      id: groupId,
-      text: label,
-      start: groupStart,
-      end: groupEnd,
-      type: 'summary',
-      parent: 0,
-      // SVAR crashes on an open summary without children.
-      open: entries.length > 0,
-    })
-
-    for (const { id, span } of entries) {
-      const node = nodesById.get(id)
-      if (!node) continue
-
-      if (node.kind === 'external') {
-        const label = `${node.position.order_number} (${node.position.supplier_name})`
-        tasks.push({
-          id: node.id,
-          text: node.position.expected_delivery_date ? label : `${label}${dateUnknownSuffix}`,
-          start: span.start,
-          end: span.end,
-          type: 'task',
-          parent: groupId,
-        })
-        continue
-      }
-
-      const order = node.order
-      // Lot, part and position lead so a bar is recognizable.
-      const orderLabel = `${order.lot_number} · ${params.madeItemLabel(order.made_item_part_number, order.made_item_revision)} · Pos ${order.lot_position_sequence}/${order.lot_position_count}`
-      const details =
-        (order.conflicts?.length ?? 0) > 0
-          ? `${order.production_order_number}, ${order.conflicts!.map(conflictLabel).join(', ')}`
-          : order.production_order_number
-      tasks.push({
-        id: node.id,
-        text: withMethodSuffix(orderLabel, fabricationMethodLabel(order.lot_position_id)),
-        details,
-        start: span.start,
-        end: span.end,
-        // An unknown type renders as a normal bar with this string as a CSS
-        // class, here `.conflict`.
-        type: (order.conflicts?.length ?? 0) > 0 ? 'conflict' : 'task',
-        parent: groupId,
-        status: order.status,
-        progress:
-          order.quantity > 0 ? Math.round((order.quantity_completed / order.quantity) * 100) : 0,
-      })
-    }
-  }
-
-  const unassignedOrderIds = activeOrders
-    .filter((order) => order.machine_id === null)
-    .map((order) => orderTaskId(order))
-  pushGroup(machineTaskId(null), noAssignmentLabel, unassignedOrderIds, true)
-
-  for (const machine of machines) {
-    const machineOrderIds = activeOrders
-      .filter((order) => order.machine_id === machine.id)
-      .sort((a, b) => a.queue_sequence - b.queue_sequence)
-      .map((order) => orderTaskId(order))
-    const machineLabel = withMethodSuffix(
-      machine.internal_name,
-      machine.fabricationMethods.join(', '),
-    )
-    pushGroup(machineTaskId(machine.id), machineLabel, machineOrderIds, true)
-  }
-
-  const externalNodeIds = [...nodesById.values()]
-    .filter((node): node is ExternalPlanningNode => node.kind === 'external')
-    .map((node) => node.id)
-  pushGroup(EXTERNAL_GROUP_TASK_ID, externalLabel, externalNodeIds)
-
-  const links: ILink[] = [...visualLinks.entries()].map(([id, { source, target }]) => ({
-    id,
-    source,
-    target,
-    type: 'e2s',
-  }))
-
-  return { tasks, links }
 }

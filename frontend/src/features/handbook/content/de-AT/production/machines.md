@@ -6,7 +6,7 @@ sourceRefs:
   - frontend/src/features/production/machines/components/MachineDetailContent.vue
   - frontend/src/features/production/machines/components/MachineCurrentOrderCard.vue
   - backend/src/modules/fulfillment/domain/services/lifecycle/intents.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-21
 ---
 
 Die Maschinenseite zeigt eine Maschine und ihre Arbeit und ist dafür gedacht, die ganze Schicht über auf einem Bildschirm an der Maschine offen zu bleiben. Du öffnest sie mit einem Klick auf einen Maschinennamen in der [Warteschlange](/handbook/production/queue) oder auf eine Maschine in der Liste **Fertigungsmaschinen** unter Ressourcen. Sie aktualisiert sich von selbst, sobald sich ein Auftrag, ein Los oder die Maschine ändert.
@@ -19,7 +19,7 @@ Die Leiste oben nennt die Maschine mit Hersteller und Modell, ihre Fertigungsver
 
 **Aktueller Auftrag** zeigt den Auftrag, der auf der Maschine läuft oder pausiert ist. Er zeigt das 3D-Modell oder Bild des Artikels, das Teil, das Los, die **Auftragsnummer**, die Menge, wann er **Gestartet** wurde und von wem. Darunter folgen die Dateien und Daten des Artikels und das Ausgangsmaterial mit seiner Bestellung und dem Stand seines Materialbedarfs. Laufen mehrere Aufträge auf der Maschine, stehen die anderen unter **Ebenfalls auf dieser Maschine**.
 
-**Warteschlange** listet die Aufträge, die auf dieser Maschine für heute oder überfällig eingeplant sind, in der Reihenfolge der Warteschlange. Für jeden Pool, zu dem die Maschine gehört, listet eine Karte mit der Pool-Warteschlange die Aufträge des Pools, die noch keine Maschine übernommen hat, ebenfalls für heute oder überfällig. Die Karten in beiden Listen haben dieselben Schaltflächen wie in der Warteschlange, nur ohne Ziehen.
+**Abarbeitungsliste** listet jeden Auftrag, der auf dieser Maschine eingeplant ist, nummeriert in der Reihenfolge, in der die Fertigung sie abarbeitet. Ein zugesagter Auftrag zeigt ein Kalenderzeichen mit seinem zugesagten Tag, und das Zeichen wird rot, wenn die Prognose über diesen Tag hinausgerutscht ist. Die ersten Einträge startest du wie gewohnt. Ein Auftrag weiter unten bietet **Außer der Reihe starten** statt **Starten** an und fragt nach einer Bestätigung, weil du damit die Aufträge davor überspringst und sich ihre zugesagten Tage verschieben können. Gesperrt ist das Starten nie. Wie viele Einträge als in der Reihe gelten, legen die Planungseinstellungen fest. Für jeden Pool, zu dem die Maschine gehört, listet eine Karte mit der Pool-Warteschlange die Aufträge des Pools, die noch keine Maschine übernommen hat, ebenfalls für heute oder überfällig. Die Karten in beiden Listen haben dieselben Schaltflächen wie in der Warteschlange, nur ohne Ziehen.
 
 ## Die Schaltflächen {#controls}
 

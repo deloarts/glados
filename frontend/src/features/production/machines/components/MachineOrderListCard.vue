@@ -18,6 +18,8 @@ defineProps<{
     draggable: boolean
     processMethod: string | null
     lot: LotResponse | null
+    position?: number | null
+    outOfSequence?: boolean
     onStart: (order: ProductionOrderResponse) => void
     onPause: (order: ProductionOrderResponse) => void
     onSplit: (order: ProductionOrderResponse) => void

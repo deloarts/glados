@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { buildProductionPlanning, computeProductionSchedule } from '../productionPlanningTasks'
+import { computeProductionSchedule } from '../productionPlanningTasks'
 import { makeProductionOrderResponse } from '@/test-utils/factories'
 
 import type { ProductionOrderResponse } from '../../types/productionOrdersResponse'
@@ -98,24 +98,5 @@ describe('computeProductionSchedule for a started order', () => {
     const order = makeOrder({ status: 'in_progress', actual_start: '2026-03-02T08:00:00Z' })
 
     expect(projectedStart(order)).toEqual(localDayStart('2026-03-02T08:00:00Z'))
-  })
-})
-
-describe('buildProductionPlanning for a started order', () => {
-  it('starts the gantt bar of a resumed order at its latest resume', () => {
-    const { tasks } = buildProductionPlanning({
-      machines: [{ id: 1, internal_name: 'Machine 1', fabricationMethods: [] }],
-      orders: [resumedOrder()],
-      lots: [],
-      orderedDateByPositionId: new Map(),
-      now: NOW,
-      noAssignmentLabel: 'No assignment',
-      externalLabel: 'External',
-      dateUnknownSuffix: ' (date unknown)',
-      madeItemLabel: (partNumber, revision) => `${partNumber}:${revision}`,
-    })
-
-    const bar = tasks.find((task) => task.id === 'production-order-1')
-    expect(bar?.start).toEqual(localDayStart('2026-03-04T09:00:00Z'))
   })
 })

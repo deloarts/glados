@@ -105,6 +105,21 @@ function makeLotWithSteps(positionId: number, requiresMachine: boolean[]): LotRe
 }
 
 describe('ProductionOrderCard', () => {
+  it('marks a committed order late once its forecast start passes the committed day', () => {
+    const onTime = mountCard(
+      makeOrder({ committed: true, committed_day: '2026-08-25', planned_start: '2026-08-25T10:00:00Z' }),
+    )
+    const onTimeMark = onTime.get('[data-testid="order-card-committed"]')
+    expect(onTimeMark.classes()).not.toContain('committed-mark--late')
+
+    const late = mountCard(
+      makeOrder({ committed: true, committed_day: '2026-08-25', planned_start: '2026-08-26T10:00:00Z' }),
+    )
+    const lateMark = late.get('[data-testid="order-card-committed"]')
+    expect(lateMark.classes()).toContain('committed-mark--late')
+    expect(lateMark.attributes('aria-label')).toContain('now forecast later')
+  })
+
   it('shows the step sequence next to the part number for a multi-step lot', () => {
     const wrapper = mountCard(makeOrder({ lot_position_sequence: 2, lot_position_count: 3 }))
     expect(wrapper.find('.lot-link').text()).toBe('LOT-2026-0027')

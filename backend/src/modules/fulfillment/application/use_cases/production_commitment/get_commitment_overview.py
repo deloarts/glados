@@ -73,6 +73,7 @@ class GetCommitmentOverview:
         return CommitmentOverviewResult(
             horizon_working_days=horizon.planning.commit_horizon_working_days,
             committed_through=horizon.last_day,
+            dispatch_tolerance=horizon.planning.dispatch_tolerance,
             resources=[
                 ResourceCommitmentResult(
                     machine_id=entry.resource[0],

@@ -1,39 +1,42 @@
 ---
 title: Planung
-summary: Wie du das Gantt-Diagramm im Reiter Planung liest, woher seine Termine kommen und wo du den Plan änderst, den es zeigt.
+summary: Wie du die Plantafel im Reiter Planung liest, was zugesagt und vorläufig bedeutet und wie du von dort die Zusage verlängerst oder Auto-Planen startest.
 sourceRefs:
   - frontend/src/features/production/planning/views/ProductionPlanningView.vue
-  - frontend/src/features/production/utils/productionPlanningTasks.ts
-  - backend/src/modules/fulfillment/application/use_cases/production_schedule/recompute_machine_schedule.py
-lastVerified: 2026-11-26
+  - frontend/src/features/production/planning/utils/planningBoardLanes.ts
+  - backend/src/modules/fulfillment/application/use_cases/production_schedule/get_schedule_board.py
+  - backend/src/modules/fulfillment/application/use_cases/production_commitment/get_commitment_overview.py
+lastVerified: 2026-12-21
 ---
 
-Der Reiter **Planung** unter Produktion zeichnet jeden eingeplanten, laufenden und pausierten Fertigungsauftrag als Balken auf einer Zeitachse, gruppiert nach Maschine. Er zeigt, wann jeder Auftrag voraussichtlich läuft und worauf er wartet. Das Diagramm liest den Plan nur, Balken lassen sich hier nicht ziehen. Es aktualisiert sich von selbst, wenn sich ein Auftrag, ein Los oder eine Maschine ändert.
+Der Reiter **Planung** unter Produktion zeigt die Arbeitstage der nächsten vier Wochen als Tafel, mit einer Bahn pro Maschine und jedem eingeplanten, laufenden und pausierten Auftrag als Block an den Tagen, an denen er geplant ist. Du siehst, was der Fertigung zugesagt ist, was noch Prognose ist und wo Leute fehlen. Die Tafel aktualisiert sich von selbst, wenn sich ein Auftrag, ein Los oder eine Maschine ändert. Blöcke ziehst du hier nicht; den Plan änderst du in der [Warteschlange](/handbook/production/queue), mit Auto-Planen oder indem du die Zusage verlängerst.
 
-## Das Diagramm lesen {#rows}
+## Zugesagt und vorläufig {#committed}
 
-Jede Maschine ist eine Gruppe, benannt mit den Fertigungsverfahren, die sie abdeckt, und ihre Aufträge folgen in der Reihenfolge der Warteschlange. **Keine Zuweisung** sammelt die Aufträge ohne Maschine, dazu gehören auch Aufträge auf einem Pool, die noch keine Maschine übernommen hat. **Externe Schritte** zeigt die Lieferantenschritte derselben Lose, beschriftet mit Bestellnummer und Lieferant. Ein Lieferantenschritt ohne erwarteten Liefertermin ist als Termin offen markiert und steht an seinem frühestmöglichen Punkt.
+Der Balken über den Tagen zeigt, wie weit der Plan zugesagt ist. Die Fertigung arbeitet die zugesagten Tage in fester Reihenfolge ab, deshalb ist ein zugesagter Block voll gefärbt. Spätere Tage sind eine Prognose, die sich mit jeder Änderung verschiebt. Ein vorläufiger Block ist deshalb blass mit gestricheltem Rand, und dort ist nur der Termin jedes Loses zugesagt. Eine Linie markiert, wo die zugesagten Tage enden.
 
-Ein Balken trägt die Losnummer, die Teilenummer, die Position und ihr Fertigungsverfahren. Seine Füllung zeigt, wie viel der Menge abgeschlossen ist. Die Pfeile verbinden jeden Schritt eines Loses mit dem Schritt davor, Lieferantenschritte eingeschlossen, damit du nachvollziehen kannst, warum ein Balken dort beginnt. Die senkrechte Linie markiert die aktuelle Zeit.
+Ein Block mit rotem Rand ist nach dem Tag prognostiziert, für den er zugesagt wurde. Die Fertigung hat weiter den zugesagten Tag, prüf also, ob der Auftrag aufholen kann oder ob der Termin seines Loses wackelt.
 
-Die Tabelle links zeigt **Maschine / Auftragsnummer**, **Status**, **Start** und **Dauer (Tage)**, und du kannst nach jeder Spalte sortieren. **Tage**, **Wochen** und **Monate** ändern den Maßstab der Zeitachse.
+Ein Block mit rotem Balken links ist überfällig: Er hätte vor heute enden sollen und ist noch offen. Er steht am ersten Tag der Tafel, und wenn du darüberfährst, siehst du den Tag, an dem er hätte enden sollen.
 
-## Konflikte {#conflicts}
+Die Infoleiste zeigt **Zugesagt bis** mit dem Datum und der Länge des Horizonts in Arbeitstagen sowie die letzte Zusage. Ein rotes Tag zählt die Ressourcen, deren Zusage ausläuft, und nennt sie, wenn du darüberfährst.
 
-Ein Balken mit orangem Rand hat einen Planungskonflikt, zum Beispiel **Zieltermin überschritten**, **Maschine ausgefallen** oder **Wartet auf Material**. Dieselben Konflikte stehen als Tags auf der Karte des Auftrags in der [Warteschlange](/handbook/production/queue), mit einem Tooltip, der jeden erklärt.
+## Die Bahnen lesen {#lanes}
 
-## Woher die Termine kommen {#dates}
+Zuerst kommen die Maschinen. Ein Maschinenpool hat eine eigene Bahn für die Aufträge, die noch keine Maschine übernommen hat, und seine Maschinen folgen darunter. Ein Poolblock nennt die Maschine, auf der er voraussichtlich läuft, oder sagt, dass jede Maschine des Pools ihn nehmen kann. **Keine Zuweisung** sammelt die Handarbeit und die Aufträge ohne Maschine oder Pool. **Teams über ihren Stunden** zeigt pro Woche jedes Team, das mehr Stunden braucht, als seine Leute haben, und **Fremdbearbeitung** zeigt die Lieferantenschritte offener Lose vom Bestelltag bis zur erwarteten Lieferung.
 
-Die Termine sind der Fertigungsplan selbst, berechnet aus der Warteschlange jeder Maschine, ihren Arbeitszeiten, den Schritten des Loses und dem Material. Ein neuer Auftrag, den der Plan noch nicht terminiert hat, bekommt bis dahin eine grobe Schätzung. Ein laufender Auftrag, der zu lange läuft, wird bis zu seinem späteren geplanten Ende gezeichnet, der Balken wächst also, solange die Arbeit überzieht. Der Reiter [Kapazität](/handbook/production/capacity) zeigt denselben Plan als gebuchte und freie Stunden je Tag.
+Klick auf einen Block, um seinen Fertigungsauftrag zu öffnen. Klick auf den Namen einer Maschine, eines Pools oder auf **Keine Zuweisung**, um alle ihre Aufträge in einem Dialog zu sehen.
 
-## Den Plan ändern {#changes}
+Scroll seitwärts, um spätere Tage zu sehen; die Namen der Bahnen und die Tage bleiben stehen. In der Ansichtsleiste zeigt **Zeitraum** andere Tage, weiter vorne oder zurück, und **Bahnen** schaltet einzelne Bahnen aus und ein. Dieser Browser merkt sich, welche Bahnen du ausgeschaltet hast. **Zurücksetzen** zeigt wieder jede Bahn und die nächsten vier Wochen.
 
-Um den Plan zu ändern, ordne Aufträge in der [Warteschlange](/handbook/production/queue) um oder verschieb sie, weise Schritte über [Produktion verwalten](/handbook/production/manage-production) zu, oder lass [Auto-Planen](/handbook/production/auto-plan) die Warteschlangen neu ordnen. Das Diagramm folgt nach wenigen Augenblicken.
+## Die Zusage verlängern {#extend}
+
+**Zusage verlängern** sagt jeden offenen Auftrag, der innerhalb des Horizonts beginnt, für seinen Prognosetag zu, zusammen mit den Terminen seiner Lose. Dafür brauchst du **Fertigung planen**, sonst ist die Schaltfläche deaktiviert und ein Tooltip nennt die fehlende Berechtigung. **Auto-Planen** ordnet die Warteschlangen neu, wie unter [Auto-Planen](/handbook/production/auto-plan) beschrieben, und braucht **Fertigungsaufträge schreiben**. Beide Schaltflächen stehen in der Steuerleiste dieses Reiters.
 
 ## Beispiele {#examples}
 
-Ein Los hat einen Drehschritt und einen Frässchritt. Der Fräsbalken beginnt, wo der Drehbalken endet, und ein Pfeil verbindet die beiden.
+Am Montag zeigt die Infoleiste zugesagt bis Freitag. Zusage verlängern nimmt die Aufträge vom nächsten Montag und Dienstag dazu, und ihre Blöcke werden voll gefärbt.
 
-Ein Auftrag steht unter **Keine Zuweisung**. Er liegt auf einem Pool und wandert in eine Maschinengruppe, sobald der Bediener ihn auf einer der Maschinen des Pools startet.
+Ein Block einer Drehmaschine hat einen roten Rand. Der Auftrag davor hat länger gedauert, deshalb liegt seine Prognose nach dem zugesagten Tag. Rückst du ihn in der Warteschlange der Drehmaschine nach vorne, holst du ihn zurück.
 
-Ein Balken hat einen orangen Rand, weil sein Los den Zieltermin verfehlen wird. Rückst du den Auftrag in der Warteschlange seiner Maschine nach vorne, rückt der Balken früher, und der Rand verschwindet, sobald der Auftrag rechtzeitig endet.
+Die Teambahn zeigt das Montageteam in der kommenden Woche sechs Stunden drüber. Verschiebst du Handarbeit in die Woche danach oder kommt eine Schicht dazu, verschwindet der Block.

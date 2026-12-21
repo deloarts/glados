@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-20T16:45:56.778Z
+ * Generated: 2026-12-21T09:16:21.696Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -15854,6 +15854,8 @@ export interface components {
              * Format: date
              */
             committed_through: string;
+            /** Dispatch Tolerance */
+            dispatch_tolerance: number;
             /** Horizon Working Days */
             horizon_working_days: number;
             /** Resources */
@@ -18198,6 +18200,8 @@ export interface components {
         };
         /** InfoscreenOrderCard */
         InfoscreenOrderCard: {
+            /** Committed Day */
+            committed_day: string | null;
             /** Item Name */
             item_name: string | null;
             /** Lot Number */
@@ -18271,6 +18275,8 @@ export interface components {
         };
         /** InfoscreenQaRow */
         InfoscreenQaRow: {
+            /** Committed Day */
+            committed_day: string | null;
             /** Item Name */
             item_name: string | null;
             /** Lot Number */
@@ -27682,6 +27688,8 @@ export interface components {
             actual_start: string | null;
             /** Can Start */
             can_start: boolean;
+            /** Committed Day */
+            committed_day: string | null;
             /** Conflicts */
             conflicts: components["schemas"]["ScheduleConflictReason"][];
             /** Evidence Files */

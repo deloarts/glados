@@ -10441,6 +10441,10 @@
             "title": "Committed Through",
             "type": "string"
           },
+          "dispatch_tolerance": {
+            "title": "Dispatch Tolerance",
+            "type": "integer"
+          },
           "horizon_working_days": {
             "title": "Horizon Working Days",
             "type": "integer"
@@ -10463,6 +10467,7 @@
         "required": [
           "horizon_working_days",
           "committed_through",
+          "dispatch_tolerance",
           "resources",
           "shifted"
         ],
@@ -17446,6 +17451,18 @@
       },
       "InfoscreenOrderCard": {
         "properties": {
+          "committed_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed Day"
+          },
           "item_name": {
             "anyOf": [
               {
@@ -17529,7 +17546,8 @@
           "project_number",
           "quantity",
           "status",
-          "thumbnail_url"
+          "thumbnail_url",
+          "committed_day"
         ],
         "title": "InfoscreenOrderCard",
         "type": "object"
@@ -17799,6 +17817,18 @@
       },
       "InfoscreenQaRow": {
         "properties": {
+          "committed_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed Day"
+          },
           "item_name": {
             "anyOf": [
               {
@@ -17871,7 +17901,8 @@
           "item_name",
           "status",
           "since",
-          "thumbnail_url"
+          "thumbnail_url",
+          "committed_day"
         ],
         "title": "InfoscreenQaRow",
         "type": "object"
@@ -47653,6 +47684,18 @@
             "title": "Can Start",
             "type": "boolean"
           },
+          "committed_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed Day"
+          },
           "conflicts": {
             "items": {
               "$ref": "#/components/schemas/ScheduleConflictReason"
@@ -47841,6 +47884,7 @@
           "finished_by",
           "can_start",
           "conflicts",
+          "committed_day",
           "inspection_method_id",
           "inspection_method_name",
           "requires_evidence",

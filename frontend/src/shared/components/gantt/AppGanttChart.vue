@@ -26,8 +26,7 @@ interface Props {
   // shared wrapper. Set to false to opt out.
   todayMarker?: boolean
   // Escape hatch for callers that need to react to or veto SVAR's own edit
-  // events (drag/move/resize) via api.on/api.intercept. See
-  // ProductionPlanningView.vue for the one consumer that uses this today.
+  // events (drag/move/resize) via api.on/api.intercept.
   init?: (api: IApi) => void
 }
 

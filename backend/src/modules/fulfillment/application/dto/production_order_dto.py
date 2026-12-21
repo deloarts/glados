@@ -380,6 +380,8 @@ class QaTaskResult(ResultBase):
     finished_by: PublicUserResult | None = None
     can_start: bool
     conflicts: list[str] = Field(default_factory=list)
+    # The day the floor was told, while the order is committed.
+    committed_day: date | None = None
 
     # ── Inspection step ───────────────────────────────────────────────
     inspection_method_id: int | None
