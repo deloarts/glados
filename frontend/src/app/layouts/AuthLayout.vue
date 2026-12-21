@@ -221,6 +221,9 @@ onBeforeUnmount(() => {
   --auth-focus-fill: rgb(0 122 204 / 7%);
   --auth-hover-border: rgb(0 140 255 / 30%);
   --auth-focus-border: rgb(0 160 255 / 70%);
+  --auth-error-text: rgb(255 140 140);
+  --auth-error-border: rgb(255 100 100 / 55%);
+  --auth-error-sheen: rgb(255 120 120 / 30%);
   --auth-focus-glow: 0 0 0 3px rgb(0 122 204 / 12%), 0 0 18px rgb(0 122 204 / 16%);
   --auth-avatar-ring: 0 0 0 2px rgb(0 122 204 / 35%);
   --auth-card-shadow:

@@ -5,7 +5,8 @@ export default {
   password: 'Password',
   submit: 'Sign in',
   errors: {
-    invalidCredentials: 'Incorrect username or password.',
+    invalidCredentialsShort: 'Wrong username or password',
+    wrongPasswordShort: 'Wrong password',
     sessionExpired: 'Your session has expired. Please sign in again.',
     inactive: 'This account is inactive.',
     localLoginDisabled: 'Password sign-in is currently disabled. Contact an administrator.',

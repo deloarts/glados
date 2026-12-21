@@ -4,11 +4,21 @@
 // LoginView submits the code itself because an accepted code swaps this step
 // out before the request settles, and Vue drops events from an unmounted
 // component. Its styles are the card's form styles, which LoginView owns.
-import { ref, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useAuthStore } from '../stores/authStore'
+import { useHeldWhile } from '../composables/useHeldWhile'
 import { useTotpErrorMessage } from '../composables/useLoginMessages'
+
+const props = defineProps<{
+  /**
+   * LoginView is finishing a sign-in from this step. The store has already
+   * reset the challenge, so the step keeps showing what it showed when the
+   * code went off, with the submit button loading, until the next page opens.
+   */
+  busy?: boolean
+}>()
 
 const emit = defineEmits<{
   submit: [code: string]
@@ -19,6 +29,16 @@ const { t } = useI18n()
 const uid = useId()
 const authStore = useAuthStore()
 const totpErrorMessage = useTotpErrorMessage()
+
+const working = computed(() => authStore.loading || props.busy)
+const trustedDeviceDays = useHeldWhile(
+  () => authStore.trustedDeviceDays,
+  () => props.busy,
+)
+const trustDevice = useHeldWhile(
+  () => authStore.trustDevice,
+  () => props.busy,
+)
 
 const totpCode = ref('')
 const otpRef = ref()
@@ -60,20 +80,21 @@ defineExpose({ focus, clear })
         :model-value="totpCode"
         :length="6"
         integer-only
-        :disabled="authStore.loading"
+        :disabled="working"
         @update:model-value="onTotpInput($event as string)"
       />
     </div>
 
-    <div v-if="authStore.trustedDeviceDays > 0" class="field trust-device-field">
+    <div v-if="trustedDeviceDays > 0" class="field trust-device-field">
       <Checkbox
-        v-model="authStore.trustDevice"
+        :model-value="trustDevice"
         input-id="trust-device"
         binary
-        :disabled="authStore.loading"
+        :disabled="working"
+        @update:model-value="authStore.trustDevice = $event"
       />
       <label for="trust-device">
-        {{ t('login.totp.trustDevice', { days: authStore.trustedDeviceDays }) }}
+        {{ t('login.totp.trustDevice', { days: trustedDeviceDays }) }}
       </label>
     </div>
 
@@ -82,7 +103,7 @@ defineExpose({ focus, clear })
     </Message>
 
     <Button
-      v-if="authStore.loading"
+      v-if="working"
       :label="t('login.totp.submit')"
       :loading="true"
       class="login-submit"
@@ -93,7 +114,7 @@ defineExpose({ focus, clear })
       v-else
       type="button"
       class="back-btn"
-      :disabled="authStore.loading"
+      :disabled="working"
       @click="onTotpBack"
     >
       <span class="mdi mdi-arrow-left" />
