@@ -37,6 +37,7 @@ import type { LotResponse, LotStepResponse } from '@/features/production'
 import type { ProductionOrderResponse } from '@/features/production'
 import type { MadeItemFile } from '@/features/made-items'
 import { useLocalizedText } from '@/shared/composables/useLocalizedText'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 // Loads the three.js viewer only for items with a mesh.
 const MeshViewer = defineAsyncComponent(() => import('@/core/components/MeshViewer.vue'))
@@ -358,7 +359,7 @@ function goBack(): void {
              against, so they get real estate rather than a file row. -->
         <Panel v-if="hostStore.storageEnabled" :header="t('productionQa.detail.model')">
           <div v-if="meshLoading" class="viewer-box viewer-state">
-            <ProgressSpinner style="width: 2rem" />
+            <GladosSpinner :size="28" />
           </div>
           <!-- Wrapped, since MeshViewer fills its parent's height. -->
           <div v-else-if="meshBlob" class="viewer-box">
@@ -385,7 +386,7 @@ function goBack(): void {
             />
           </template>
           <div v-if="drawingLoading" class="viewer-box viewer-state">
-            <ProgressSpinner style="width: 2rem" />
+            <GladosSpinner :size="28" />
           </div>
           <div
             v-else-if="drawingUrl"

@@ -6,6 +6,7 @@ import { getPrinterStatus } from '../api/getPrinterStatus'
 import { extractApiError } from '@/core/utils/errors'
 
 import type { PrinterResponse } from '../types/printerResponse'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 interface Props {
   printer?: PrinterResponse | null
@@ -49,7 +50,7 @@ watch(visible, async (isVisible) => {
     :style="{ width: 'var(--dialog-width-md)' }"
   >
     <div v-if="loading" class="status-loading">
-      <ProgressSpinner style="width: 2rem; height: 2rem" />
+      <GladosSpinner :size="28" />
     </div>
     <Message v-else-if="errorMessage" severity="error">{{ errorMessage }}</Message>
     <div v-else class="status-content">

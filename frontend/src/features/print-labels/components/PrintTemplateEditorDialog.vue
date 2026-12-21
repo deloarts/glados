@@ -24,6 +24,7 @@ import type { PrinterResponse } from '@/features/printers'
 import type { PrintTemplateKind } from '../utils/printTemplateKinds'
 import type { FieldSourceResponse, PrintTemplateResponse } from '../types/printTemplateResponse'
 import { HelpButton } from '@/shared/help'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 interface Props {
   kind: PrintTemplateKind
@@ -584,9 +585,7 @@ class="fit-fields"
             <Message v-if="downloadError" severity="error" class="mt-1">{{ downloadError }}</Message>
           </div>
 
-          <div v-if="previewLoading" class="preview-loading">
-            <ProgressSpinner style="width: 2rem; height: 2rem" />
-          </div>
+          <div v-if="previewLoading" class="preview-loading"><GladosSpinner :size="28" /></div>
           <Message v-else-if="previewError" severity="error">{{ previewError }}</Message>
           <template v-else-if="previewImageUrl">
             <img :src="previewImageUrl" :alt="t(`${p}.previewAction`)" class="preview-image" />

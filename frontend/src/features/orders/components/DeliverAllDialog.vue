@@ -13,6 +13,7 @@ import { useOrdersStore } from '../stores/ordersStore'
 import type { OrderItemRejectionRequest } from '../types/ordersRequest'
 import type { OrderItemResponse, RejectionOutcome } from '../types/ordersResponse'
 import { formatUnit } from '@/shared/utils/units'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 const props = defineProps<{
   visible: boolean
@@ -195,7 +196,7 @@ defineExpose({
       </label>
 
       <div v-if="loadingItems" class="loading-items">
-        <ProgressSpinner style="width: 2rem; height: 2rem" stroke-width="4" />
+        <GladosSpinner :size="28" />
       </div>
       <div v-else-if="eligibleItems.length" class="reject-lines">
         <div v-for="item in eligibleItems" :key="item.id" class="reject-line">

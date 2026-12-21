@@ -32,6 +32,7 @@ import ManufacturingAssessmentDialog from './ManufacturingAssessmentDialog.vue'
 
 import type { MenuItem } from 'openvue/menuitem'
 import type { ProductionOrderResponse } from '../../types/productionOrdersResponse'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 const { t } = useI18n()
 const { withErrorToast } = useErrorToast()
@@ -235,7 +236,7 @@ useLiveRefresh([LiveResource.PRODUCTION_ORDERS, LiveResource.PRODUCTION_LOTS], (
     </Toolbar>
 
     <div v-if="!boardShown" class="board-loading">
-      <ProgressSpinner style="width: 2rem; height: 2rem" stroke-width="6" />
+      <GladosSpinner :size="28" />
     </div>
 
     <div v-else-if="store.machines.length === 0" class="board-empty">

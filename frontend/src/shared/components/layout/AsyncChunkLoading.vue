@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ProgressSpinner from 'openvue/progressspinner'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 withDefaults(
   defineProps<{
@@ -20,7 +20,7 @@ withDefaults(
 
 <template>
   <div class="async-chunk-loading" :class="{ 'is-overlay': overlay }">
-    <ProgressSpinner style="width: 2rem; height: 2rem" stroke-width="4" />
+    <GladosSpinner :size="28" />
   </div>
 </template>
 

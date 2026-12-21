@@ -12,6 +12,7 @@ import { autoAssignLots } from '../../lots/api/autoAssignLots'
 import type { AutoAssignLotGroupResponse } from '../../types/productionLotsResponse'
 import { useMadeItemsDemandsStore, useMadeItemLabel } from '@/features/made-items'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 const visible = defineModel<boolean>('visible', { default: false })
 
@@ -63,7 +64,7 @@ async function onConfirm(): Promise<void> {
       <p class="hint">{{ t('madeItems.demands.autoAssign.hint') }}</p>
 
       <div v-if="loadingPreview" class="loading-state">
-        <ProgressSpinner style="width: 2.5rem; height: 2.5rem" stroke-width="4" />
+        <GladosSpinner :size="35" />
       </div>
 
       <EmptyState v-else-if="groups.length === 0" :message="t('madeItems.demands.autoAssign.nothingToAssign')" icon="mdi mdi-checkbox-marked-outline" />
