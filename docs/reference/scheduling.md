@@ -406,7 +406,7 @@ A planner commits the floor's next working days, so the floor works from a fixed
 
 ### 13.5 where the floor sees it
 
-- The machine page's dispatch list shows every queued order of the machine in queue sequence, numbered. An order past the first `dispatch_tolerance` entries offers Start Out Of Sequence, which asks for a confirmation and then starts as usual; starting is never blocked. The pool backlog below keeps the overdue and today rule.
+- The machine page's dispatch list shows every queued order of the machine numbered in the order the floor works it: by planned start, then queue sequence, the undated orders last. Around a pinned window, where other orders fill the time before it, the two orders differ; without pins they agree. The queue board lists every column the same way (`compareByPlannedStart`). An order past the first `dispatch_tolerance` entries offers Start Out Of Sequence, which asks for a confirmation and then starts as usual; starting is never blocked. The pool backlog below keeps the overdue and today rule.
 - A committed order shows its committed day on the queue card, the QA worklist and the infoscreen order cards (`committed_day` on the QA task and the feed's order and QA rows). The mark turns late once the forecast start falls after that day.
 - The planning board on the Planning tab reads the schedule board and the overview: one lane per machine, each pool with its floating orders above its members, the manual work, crew over-hours per week and the open external steps. Committed blocks are solid, provisional ones pale with a dashed border, and a line marks the end of the horizon.
 

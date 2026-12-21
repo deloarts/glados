@@ -658,6 +658,42 @@ describe('MachineDetailContent', () => {
     expect(starts[1]!.text()).toBe('Start Out Of Sequence')
   })
 
+  it('lists the dispatch list by planned start, so work before a far pin comes first', async () => {
+    toleranceFixture = 1
+    machinesFixture = [makeMachine({ id: 1 })]
+    ordersFixture = [
+      makeOrder({
+        id: 32,
+        machine_id: 1,
+        status: 'queued',
+        queue_sequence: 1,
+        pinned: true,
+        planned_start: '2027-01-15T07:00:00Z',
+        lot_id: 302,
+        lot_number: 'LOT-32',
+      }),
+      makeOrder({
+        id: 33,
+        machine_id: 1,
+        status: 'queued',
+        queue_sequence: 2,
+        planned_start: '2027-01-04T07:00:00Z',
+        lot_id: 303,
+        lot_number: 'LOT-33',
+      }),
+    ]
+    lotsFixture.set(302, makeLot({ id: 302 }))
+    lotsFixture.set(303, makeLot({ id: 303 }))
+
+    const wrapper = await mountContent(1)
+
+    const queueCard = findCardByTitle(wrapper, 'Dispatch List')
+    expect(queueCard.text().indexOf('LOT-33')).toBeLessThan(queueCard.text().indexOf('LOT-32'))
+    const starts = queueCard.findAll('[data-testid="order-card-start"]')
+    expect(starts[0]!.text()).toBe('Start')
+    expect(starts[1]!.text()).toBe('Start Out Of Sequence')
+  })
+
   it('asks before starting out of sequence and starts only once confirmed', async () => {
     toleranceFixture = 1
     machinesFixture = [makeMachine({ id: 1 })]

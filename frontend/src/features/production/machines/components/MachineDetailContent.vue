@@ -105,7 +105,8 @@ function isOverdueOrToday(order: ProductionOrderResponse): boolean {
   return true
 }
 
-// The dispatch list: the machine's whole queue in sequence.
+// The dispatch list: the machine's whole queue in the order the floor works
+// it, by planned start.
 const queuedOrders = computed(() => machineOrders.value.filter((o) => o.status === 'queued'))
 
 // The order's zero-based place in the dispatch list, or -1 when it is not on it.
