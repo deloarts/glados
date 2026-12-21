@@ -114,7 +114,7 @@ def test_pinned_order_keeps_its_window_even_when_chain_unknown():
 
     assert planned_start == manual_start
     assert planned_end == manual_end
-    assert next_cursor == manual_end
+    assert next_cursor is None
 
 
 def test_in_progress_order_keeps_its_actual_start_anchor_even_when_chain_unknown():
@@ -263,7 +263,7 @@ def test_pinned_order_keeps_its_window_even_with_missing_material():
 
     assert planned_start == manual_start
     assert planned_end == manual_end
-    assert next_cursor == manual_end
+    assert next_cursor is None
 
 
 def test_paused_precedence_holds_over_missing_material():

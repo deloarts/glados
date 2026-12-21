@@ -268,6 +268,34 @@ def test_a_kept_window_draws_first_and_flags_what_its_people_lack() -> None:
     assert validate_schedule(snapshot, run.result, run.people) == []
 
 
+def test_an_order_whose_people_push_it_into_a_pinned_window_starts_after_it() -> None:
+    """Order 2 fits before the pin on machine 1, but its one person spends
+    the day's 120 minutes on order 1, so its phase waits for the next
+    morning and would cross the pin there. It starts after the pin instead,
+    whole."""
+    pinned = _order(
+        3,
+        60,
+        sequence=2,
+        pinned=True,
+        existing_planned_start=_at(28, 8, 30),
+        existing_planned_end=_at(28, 9, 30),
+    )
+    snapshot = _shop(
+        {1: [_order(2, 60), pinned], 2: [_order(1, 120)]},
+        {1: _step(120), 2: _step(60)},
+        (_person(1, max_daily=120),),
+    )
+
+    run = repair_schedule_with_people(snapshot)
+
+    assert _window(run.result, 1) == (_at(27, 10), _at(27, 12))
+    assert _window(run.result, 2) == (_at(28, 9, 30), _at(28, 10, 30))
+    moved = {s.order_id: s for s in run.result.all_orders()}[2]
+    assert moved.reason is not None and moved.reason.previous_order_id == 3
+    assert validate_schedule(snapshot, run.result, run.people) == []
+
+
 def test_a_crew_without_minutes_leaves_the_order_undated() -> None:
     snapshot = _shop({1: [_order(1, 60)]}, {1: _step(60)}, (_person(1, share=0.0),))
 

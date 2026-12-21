@@ -73,7 +73,7 @@ def test_walk_machine_queue_in_progress_anchors_to_actual_start():
     assert results[1].planned_end == actual_start + timedelta(hours=1)
 
 
-def test_walk_machine_queue_pinned_order_keeps_manual_override():
+def test_walk_machine_queue_pinned_order_keeps_manual_override_and_the_time_before_it():
     calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
     now = datetime.combine(MONDAY, datetime.min.time())
     manual_start = datetime(2026, 8, 5, 13, 0, tzinfo=UTC)
@@ -91,8 +91,10 @@ def test_walk_machine_queue_pinned_order_keeps_manual_override():
     results = {r.order_id: r for r in walk_machine_queue(orders, calendar, now)}
     assert results[1].planned_start == manual_start
     assert results[1].planned_end == manual_end
-    # Order 2 queues after the pinned order's manual window, not from `now`.
-    assert results[2].planned_start == manual_end
+    # Order 2 fills the free time before the pinned window instead of
+    # queueing behind it.
+    assert results[2].planned_start == datetime(2026, 7, 27, 8, 0, tzinfo=UTC)
+    assert results[2].planned_end is not None and results[2].planned_end <= manual_start
 
 
 def test_walk_machine_queue_conflict_flags():
@@ -366,12 +368,11 @@ def test_walk_pool_queue_honors_queue_sequence_order_not_list_order():
 
 
 def _occupied_until(end: datetime) -> OrderSchedulingContext:
-    """A pinned machine-assigned order that keeps its member busy until end."""
+    """A machine-assigned order that keeps its member busy from the day's
+    first working hour, 8:00, until end."""
+    day_start = end.replace(hour=8, minute=0)
     return make_context(
-        order_id=99,
-        pinned=True,
-        existing_planned_start=end - timedelta(hours=1),
-        existing_planned_end=end,
+        order_id=99, estimated_duration_minutes=int((end - day_start).total_seconds() // 60)
     )
 
 
@@ -534,7 +535,8 @@ def test_queue_mixes_an_aware_running_order_with_a_naive_now():
 
 def test_pinned_order_with_aware_window_is_returned_aware():
     """A pinned order short-circuits placement and returns its stored window
-    directly, that window is `timestamptz` too."""
+    directly, that window is `timestamptz` too. It leaves the cursor where
+    it was, since the orders around it are placed around its window."""
     calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
     ctx = make_context(
         order_id=1,
@@ -549,4 +551,4 @@ def test_pinned_order_with_aware_window_is_returned_aware():
 
     assert planned_start.tzinfo is not None
     assert planned_end.tzinfo is not None
-    assert cursor == planned_end
+    assert cursor is None

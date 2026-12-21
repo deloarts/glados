@@ -22,11 +22,12 @@ from tests.unit.scheduling_service._helpers import make_context
 from tests.unit.scheduling_service._helpers import walk_machine_queue
 
 
-def test_machine_assigned_running_and_pinned_orders_push_the_pool_floater_later():
+def test_machine_assigned_running_and_pinned_orders_bound_the_pool_floater():
     """A pool floater sharing a member with that member's own
     machine-assigned queue must never be placed as if that queue didn't
-    exist. It has to queue behind both the running order (anchored to
-    actual_start) and the pinned order's manual window."""
+    exist. It queues behind the running order (anchored to actual_start) and
+    fills the free hour before the pinned order's manual window, which it
+    fits whole."""
     calendar = build_machine_calendar(WEEKDAY_HOURS, None, {})
     now = datetime.combine(MONDAY, datetime.min.time())
     actual_start = datetime.combine(MONDAY, datetime.min.time(), tzinfo=UTC) + timedelta(hours=8)
@@ -60,8 +61,8 @@ def test_machine_assigned_running_and_pinned_orders_push_the_pool_floater_later(
     )
 
     floated = result.by_pool[10][0]
-    assert floated.planned_start == pinned_end  # queues behind both machine-assigned orders
-    assert floated.planned_end == pinned_end + timedelta(hours=1)
+    assert floated.planned_start == actual_start + timedelta(hours=1)
+    assert floated.planned_end == pinned_start
     assert floated.trial_machine_id == 1
     assert result.machine_cursors[1] == floated.planned_end
 

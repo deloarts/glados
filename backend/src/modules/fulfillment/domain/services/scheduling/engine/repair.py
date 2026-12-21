@@ -12,7 +12,11 @@ come back undated.
 
 A paused, running or kept order is dated from its machine alone, before its
 chain is known, and gets its flags from the final readiness once every
-order is placed.
+order is placed. The window a running or pinned order keeps is an obstacle
+on its machine, not a step of its cursor: the other orders keep their
+sequence and are placed in the time before it where they fit whole and
+after it where they do not, so a pin far ahead leaves the time before it
+usable.
 
 The orders whose waits are placed form one ready queue across every machine
 and the manual work: each machine's next order and every ready manual
@@ -74,24 +78,25 @@ from src.modules.fulfillment.domain.services.scheduling.walk_context import (
 from src.modules.fulfillment.domain.services.scheduling.walk_context import (
     resolve_external_forecasts,
 )
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import KeptWindow
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import QueuePlacement
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import best_member_placement
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import is_running_order
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import keeps_its_dates
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import kept_window_of
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import place_on_queue
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import placement_conflicts
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import pool_finish_order
-from src.modules.fulfillment.domain.services.scheduling.walk_rules import running_since_moment
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import schedule_unassigned_orders
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import static_order_conflicts
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import (
     with_waiting_and_target_flags,
 )
-from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
 
 # The engine's name and version on a stored plan.
 CONSTRUCTIVE_ENGINE = "constructive"
-CONSTRUCTIVE_ENGINE_VERSION = "3"
+CONSTRUCTIVE_ENGINE_VERSION = "4"
 
 # An order the queue cannot date sorts behind every dated one.
 _LATEST = datetime.max.replace(tzinfo=UTC)
@@ -114,20 +119,6 @@ class EngineDeadlockError(EngineError):
 
 class EngineTimeBudgetError(EngineError):
     """The run used up its time budget before every order was placed."""
-
-
-def keeps_its_dates(ctx: OrderSchedulingContext) -> bool:
-    """Whether place_on_queue dates the order without reading its chain: it
-    is paused, running, or pinned with a window to keep."""
-    if ctx.status == ProductionOrderStatus.PAUSED:
-        return True
-    if ctx.status == ProductionOrderStatus.IN_PROGRESS and running_since_moment(ctx) is not None:
-        return True
-    return (
-        ctx.pinned
-        and ctx.existing_planned_start is not None
-        and ctx.existing_planned_end is not None
-    )
 
 
 def _tier(ctx: OrderSchedulingContext) -> int:
@@ -290,6 +281,9 @@ class _Repair:
         for ctx in self._contexts:
             if ctx.lot_position_id is not None:
                 self._position_orders.setdefault(ctx.lot_position_id, []).append(ctx)
+        # Every machine's kept windows, which its other orders are placed
+        # around.
+        self._kept: dict[int, list[KeptWindow]] = {}
         self._known = self._known_up_front()
         self._left = {
             pid: sum(1 for ctx in orders if ctx.order_id not in self._known)
@@ -321,7 +315,9 @@ class _Repair:
         an order without a queue has none, and a paused, running or kept
         order has the same dates whatever its machine's cursor. Their
         positions settle from these, so an order never waits for one that its
-        machine happens to queue behind it."""
+        machine happens to queue behind it. The windows they keep on a
+        machine, a pool order's on the member it goes to, are that machine's
+        kept windows."""
         known: dict[int, ScheduledOrder] = {
             ctx.order_id: ScheduledOrder(ctx.order_id, None, None, []) for ctx in self._unassigned
         }
@@ -349,12 +345,19 @@ class _Repair:
                     assert trial is not None
                     known[ctx.order_id] = _dates(ctx, trial)
                     kept.append((ctx, member_id, trial))
+        for ctx, kept_on, placement in kept:
+            window = kept_window_of(ctx.order_id, placement)
+            if kept_on is not None and window is not None:
+                self._kept.setdefault(kept_on, []).append(window)
         if self._people is not None:
             for ctx, kept_on, placement in sorted(
                 kept, key=lambda k: (k[2].planned_start or _LATEST, k[0].order_id)
             ):
                 self._people.account(ctx, kept_on, placement.planned_start, placement.planned_end)
         return known
+
+    def _kept_on(self, machine_id: int | None) -> Sequence[KeptWindow]:
+        return self._kept.get(machine_id, ()) if machine_id is not None else ()
 
     def people_record(self) -> PeopleRecord:
         if self._people is None:
@@ -446,7 +449,9 @@ class _Repair:
         """Queues the order under its key. The trial start stays right until
         the order is placed: only the order itself moves its machine's cursor,
         since pools merge only while the queue is empty."""
-        trial = place_on_queue(self._readiness(ctx), cursor, calendar, self._now)
+        trial = place_on_queue(
+            self._readiness(ctx), cursor, calendar, self._now, self._kept_on(machine_id)
+        )
         key = (
             _tier(ctx),
             trial.planned_start or _LATEST,
@@ -493,13 +498,13 @@ class _Repair:
             ready = self._readiness(ctx)
             if self._people is not None and not keeps_its_dates(ctx):
                 member_id, phased = self._people.best_member(
-                    ready, self._member_calendars[pool_id], self._cursors
+                    ready, self._member_calendars[pool_id], self._cursors, self._kept
                 )
                 self._pool_trials[ctx.order_id] = phased
                 trials[pool_id] = (ctx, member_id, phased.placement)
                 continue
             found_id, placement = best_member_placement(
-                ready, self._member_calendars[pool_id], self._cursors, self._now
+                ready, self._member_calendars[pool_id], self._cursors, self._now, self._kept
             )
             assert found_id is not None and placement is not None
             trials[pool_id] = (ctx, found_id, placement)
@@ -576,12 +581,14 @@ class _Repair:
         self, ctx: OrderSchedulingContext, slot: _Slot
     ) -> tuple[ScheduledOrder, QueuePlacement]:
         assert slot.key is not None
+        kept = self._kept_on(slot.key)
         if self._people is not None and not keeps_its_dates(ctx):
-            placement = self._people.place(ctx, slot.key, slot.cursor).placement
+            placement = self._people.place(ctx, slot.key, slot.cursor, kept=kept).placement
         else:
-            placement = place_on_queue(ctx, slot.cursor, self._calendars[slot.key], self._now)
+            placement = place_on_queue(ctx, slot.cursor, self._calendars[slot.key], self._now, kept)
         reason = placement.reason
-        if reason is not None and reason.kind == "queue":
+        # An order moved behind a kept window already names that order.
+        if reason is not None and reason.kind == "queue" and reason.previous_order_id is None:
             reason = replace(reason, previous_order_id=slot.previous_order_id)
         conflicts = with_waiting_and_target_flags(
             static_order_conflicts(ctx), ctx, placement.planned_end, self._now
@@ -627,7 +634,7 @@ class _Repair:
         )
         conflicts += placement_conflicts(placement) + self._people_flags(ctx.order_id)
         reason = placement.reason
-        if reason is not None and reason.kind == "queue":
+        if reason is not None and reason.kind == "queue" and reason.previous_order_id is None:
             reason = replace(reason, previous_order_id=slot.member_previous_ids.get(member_id))
         return ScheduledOrder(
             ctx.order_id,
@@ -660,7 +667,11 @@ class _Repair:
             else:
                 assert slot.key is not None
                 member_id, placement = best_member_placement(
-                    final, self._member_calendars[slot.key], slot.member_cursors, self._now
+                    final,
+                    self._member_calendars[slot.key],
+                    slot.member_cursors,
+                    self._now,
+                    self._kept,
                 )
                 assert member_id is not None and placement is not None
                 after = self._pool_order(final, member_id, placement, slot)

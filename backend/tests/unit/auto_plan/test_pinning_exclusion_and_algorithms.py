@@ -64,6 +64,51 @@ async def test_pinned_order_is_not_moved_and_still_blocks_capacity_as_an_anchor(
     assert any(p.order_id == 2 for p in result.proposals)
 
 
+async def test_a_candidate_fills_the_time_before_a_far_pinned_window(monkeypatch):
+    """A pin far ahead leaves its machine free until then: the candidate
+    goes to that machine today rather than behind a machine whose pin fills
+    today, and it is dated before the far pin."""
+    today = date(2026, 6, 10)
+    pin_scheduling_clock(
+        monkeypatch, datetime.combine(today, time(7, 0), tzinfo=TENANT_ZONE).astimezone(UTC)
+    )
+    far_start = datetime.combine(today + timedelta(days=7), time(8, 0), tzinfo=TENANT_ZONE)
+    far_pin = make_order(
+        1,
+        lot_id=1,
+        machine_id=1,
+        duration_minutes=120,
+        pinned=True,
+        planned_start=far_start,
+        planned_end=far_start + timedelta(hours=2),
+    )
+    full_day = make_order(
+        2,
+        lot_id=2,
+        machine_id=2,
+        duration_minutes=480,
+        pinned=True,
+        planned_start=datetime.combine(today, time(8, 0), tzinfo=TENANT_ZONE),
+        planned_end=datetime.combine(today, time(16, 0), tzinfo=TENANT_ZONE),
+    )
+    candidate = make_order(3, lot_id=3, machine_id=None, duration_minutes=60)
+
+    auto_plan, order_repo = build_auto_plan(
+        [make_lot(1), make_lot(2), make_lot(3)],
+        [far_pin, full_day, candidate],
+        [make_machine(1), make_machine(2)],
+    )
+    result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand(assign_machines=True))
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
+
+    placed = order_repo.orders[3]
+    assert placed.machine_id == 1
+    assert placed.planned_start is not None and placed.planned_end is not None
+    assert placed.planned_start.astimezone(TENANT_ZONE).date() == today
+    assert placed.planned_end <= far_start
+    assert order_repo.orders[1].planned_start == far_start
+
+
 async def test_exclude_todays_planned_default_leaves_a_queued_order_starting_today_untouched(
     monkeypatch,
 ):
