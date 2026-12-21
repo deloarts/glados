@@ -27,6 +27,9 @@ export default {
     overdueTooltip: 'Overdue, should have ended on {date}',
     provisionalTooltip: 'Provisional',
     openLane: 'Show the orders of {name}',
+    card: {
+      quantity: 'Quantity {quantity}',
+    },
     views: {
       range: 'Date Range',
       lanes: 'Lanes',

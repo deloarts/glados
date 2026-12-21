@@ -5,13 +5,13 @@
 // provisional, and outlined red once its forecast passes the committed day.
 // Open work that should have ended before today sits on the first day with a
 // red bar on its left.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { formatISODate, weekdayName } from '@/core/utils/dates'
 import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
-import { useMadeItemLabel } from '@/features/made-items'
 import { isPastCommittedDay } from '../utils/planningBoardLanes'
+import PlanningOrderCard from './PlanningOrderCard.vue'
 
 import type { BoardLane, LaneBlock } from '../utils/planningBoardLanes'
 import type { ScheduleBoardOrderResponse } from '../../types/scheduleBoardResponse'
@@ -31,7 +31,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { formatNumber } = useLocaleFormat()
-const { format: madeItemLabel } = useMadeItemLabel()
+const card = ref<InstanceType<typeof PlanningOrderCard> | null>(null)
 
 const gridStyle = computed(() => ({ '--board-days': String(props.days.length) }))
 
@@ -71,21 +71,6 @@ function orderSub(order: ScheduleBoardOrderResponse): string | null {
 function withOverdue(block: LaneBlock, text: string): string {
   if (!block.overdueSince) return text
   return `${text}\n${t('productionPlanning.board.overdueTooltip', { date: formatISODate(block.overdueSince) })}`
-}
-
-function orderTooltip(order: ScheduleBoardOrderResponse): string {
-  const lines = [
-    t('productionPlanning.board.orderTooltip', {
-      order: order.production_order_number,
-      lot: order.lot_number,
-      item: madeItemLabel(order.made_item_part_number, order.made_item_revision),
-    }),
-  ]
-  if (!order.committed_day) lines.push(t('productionPlanning.board.provisionalTooltip'))
-  else if (isPastCommittedDay(order)) {
-    lines.push(t('productionPlanning.board.lateTooltip', { date: formatISODate(order.committed_day) }))
-  } else lines.push(t('productionPlanning.board.committedTooltip', { date: formatISODate(order.committed_day) }))
-  return lines.join('\n')
 }
 
 function hours(minutes: number): string {
@@ -165,7 +150,10 @@ function hours(minutes: number): string {
           class="block"
           :class="[orderClass(block.item.order), { 'block--overdue': block.overdueSince }]"
           :style="blockStyle(block)"
-          v-tooltip.top="withOverdue(block, orderTooltip(block.item.order))"
+          @mouseenter="card?.open($event, block.item.order, block.overdueSince)"
+          @mouseleave="card?.close()"
+          @focus="card?.open($event, block.item.order, block.overdueSince)"
+          @blur="card?.close()"
           data-testid="planning-block"
         >
           <span class="block-text">
@@ -211,6 +199,7 @@ function hours(minutes: number): string {
         </span>
       </template>
     </div>
+    <PlanningOrderCard ref="card" :machine-names-by-id="machineNamesById" />
   </div>
 </template>
 

@@ -27,6 +27,9 @@ export default {
     overdueTooltip: 'Überfällig, hätte am {date} enden sollen',
     provisionalTooltip: 'Vorläufig',
     openLane: 'Aufträge von {name} anzeigen',
+    card: {
+      quantity: 'Menge {quantity}',
+    },
     views: {
       range: 'Zeitraum',
       lanes: 'Bahnen',
