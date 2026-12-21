@@ -69,6 +69,8 @@ class ScheduleBoardOrderResponse(ResponseModel):
     trial_machine_id: int | None = None
     # The day the floor was told; None while the order is provisional.
     committed_day: date | None = None
+    # The order's edit version, which a drop on the board sends back.
+    edit_version: int
 
     model_config = ConfigDict(from_attributes=True)
 

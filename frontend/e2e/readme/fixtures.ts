@@ -571,6 +571,7 @@ export function scheduleBoard(): Schemas['ScheduleBoardResponse'] {
       planned_end: order.planned_end,
       pinned: false,
       committed_day: null,
+      edit_version: order.edit_version,
       is_floating: false,
       machine_pool_id: null,
       trial_machine_id: null,

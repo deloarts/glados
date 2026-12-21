@@ -34,9 +34,9 @@ from src.modules.fulfillment.application.mappers.production_order_mapper import 
 from src.modules.fulfillment.application.services.commitments import Commitments
 from src.modules.fulfillment.application.services.lifecycle_loader import AggregateIds
 from src.modules.fulfillment.application.services.lifecycle_lock_plan import LockPlan
+from src.modules.fulfillment.application.services.planned_window import window_calendar
 from src.modules.fulfillment.application.services.queue_scope_locks import assert_queue_scope_held
 from src.modules.fulfillment.application.services.queue_scope_locks import lock_queue_scopes_first
-from src.modules.fulfillment.application.services.scheduling_context import holiday_dates
 from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
     RecomputeMachineSchedule,
 )
@@ -45,7 +45,6 @@ from src.modules.fulfillment.domain.errors import ProductionOrderInvalidStatusTr
 from src.modules.fulfillment.domain.errors import ProductionOrderNoMachineAssignedError
 from src.modules.fulfillment.domain.errors import ProductionOrderNotFoundError
 from src.modules.fulfillment.domain.services.production_order_rules import ProductionOrderRules
-from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
 from src.modules.fulfillment.domain.services.scheduling import place
 from src.modules.fulfillment.domain.value_objects.lifecycle_aggregate import LifecycleAggregate
 from src.modules.fulfillment.domain.value_objects.production_status import (
@@ -63,7 +62,6 @@ from src.modules.fulfillment.ports.outbound.repositories.production_order_reposi
 from src.modules.platform.application.services.schedule_recompute_port import (
     recompute_schedule_after_commit,
 )
-from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.services.edit_version import assert_edit_version
 from src.modules.platform.domain.services.edit_version import bump_edit_version
@@ -223,14 +221,5 @@ class UpdateProductionOrder:
                 "planned_end can't be computed without a calendar to walk."
             )
         assert self._settings is not None and self._calendars is not None
-        settings = await self._settings.get_production()
-        working_hours = await self._calendars.get_working_hours_by_machine_id(order.machine_id)
-        exceptions = await self._calendars.get_exceptions_by_machine_id(order.machine_id)
-        calendar = build_machine_calendar(
-            settings.default_weekly_hours,
-            working_hours.weekly_hours if working_hours else None,
-            {e.exception_date: e.hours for e in exceptions},
-            zone=await tenant_zone(self._settings),
-            holidays=await holiday_dates(self._calendars),
-        )
+        calendar = await window_calendar(order.machine_id, self._settings, self._calendars)
         return place(start, order.estimated_duration_minutes, calendar)

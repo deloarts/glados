@@ -654,3 +654,29 @@ def lifecycle_collaborators(
         ),
         "interruption_repo": FakeProductionOrderInterruptionRepository(order_repo._orders),
     }
+
+
+class FakeMachineCalendarRepository:
+    """No per-machine override, no exceptions: every machine just uses
+    the admin default weekly hours."""
+
+    async def get_working_hours_by_machine_id(self, machine_id: int):
+        return None
+
+    async def get_working_hours_by_machine_ids(self, machine_ids: list[int]):
+        # Additive stub for the new batch port method, see
+        # get_working_hours_by_machine_id above.
+        return []
+
+    async def get_exceptions_by_machine_id(self, machine_id: int):
+        return []
+
+    async def get_exceptions_by_machine_ids(self, machine_ids: list[int]):
+        # Additive stub, see get_working_hours_by_machine_ids above.
+        return []
+
+    async def get_holidays(self) -> list:
+        return []
+
+    def __getattr__(self, item):
+        raise NotImplementedError(item)

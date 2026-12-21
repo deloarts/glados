@@ -556,6 +556,8 @@ NON_LIFECYCLE_COMMITS = {
     "MarkOrderItemReadyForPickup.execute",
     "src/modules/fulfillment/application/use_cases/production_order/production_order_lifecycle.py:"
     "_ProductionOrderLifecycleBase._recompute_time_budget_if_needed",
+    "src/modules/fulfillment/application/use_cases/production_order/place_production_order.py:"
+    "PlaceProductionOrder.execute",
     "src/modules/fulfillment/application/use_cases/production_order/reassign_production_order_machine.py:"
     "ReassignProductionOrderMachine.execute",
     "src/modules/fulfillment/application/use_cases/production_order/record_manufacturing_assessment.py:"

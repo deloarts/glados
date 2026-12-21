@@ -70,6 +70,26 @@ class ReassignProductionOrderMachineCommand(BaseModel):
         return self
 
 
+class PlaceProductionOrderCommand(BaseModel):
+    """Where a planner put an order on the planning board. A machine, or
+    neither for manual work, comes with the day the order starts on; a pool
+    comes without one, since the scheduler picks the member and the day."""
+
+    machine_id: int | None = Field(default=None, gt=0)
+    machine_pool_id: int | None = Field(default=None, gt=0)
+    day: date | None = None
+    # The edit version the client read; a row that moved since answers 409.
+    expected_edit_version: int | None = None
+
+    @model_validator(mode="after")
+    def validate_target(self) -> "PlaceProductionOrderCommand":
+        if self.machine_id is not None and self.machine_pool_id is not None:
+            raise ValueError("machine_id and machine_pool_id are mutually exclusive.")
+        if (self.machine_pool_id is None) != (self.day is not None):
+            raise ValueError("day is given exactly when the target is not a machine pool.")
+        return self
+
+
 class UpdateProductionOrderCommand(BaseModel):
     """Planner-adjustable fields; only provided fields are updated.
 

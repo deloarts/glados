@@ -317,6 +317,7 @@ CONTRACTS: list[Contract] = [
     _contract(order_fakes._UnusedLineAllocations, ISourceItemAllocationRepository, partial=True),
     _contract(order_fakes.FakeUnitOfWork, IUnitOfWork),
     _contract(order_fakes.FakeMachinePoolRepository, IMachinePoolRepository, partial=True),
+    _contract(order_fakes.FakeMachineCalendarRepository, IMachineCalendarRepository, partial=True),
     _contract(
         order_fakes.FakeProductionOrderInterruptionRepository,
         IProductionOrderInterruptionRepository,

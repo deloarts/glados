@@ -39233,6 +39233,56 @@
         "title": "PipelineRowResponse",
         "type": "object"
       },
+      "PlaceProductionOrderRequest": {
+        "description": "A drop on the planning board: a machine, or neither for manual work,\nwith the day the order starts on, or a pool without a day.",
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "expected_edit_version": {
+            "title": "Expected Edit Version",
+            "type": "integer"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
+          },
+          "machine_pool_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Pool Id"
+          }
+        },
+        "required": [
+          "expected_edit_version"
+        ],
+        "title": "PlaceProductionOrderRequest",
+        "type": "object"
+      },
       "PlanningExceptionKind": {
         "description": "LOST_AT_RECEIPT and CLOSED_SHORT: a bought or raw material demand has\na rest open again because its order line lost pieces or was closed\nshort. LOT_ENDED_SHORT: a made demand's lot was force-completed below\nwhat the demand needs. MATERIAL_SHORT: a live lot's raw material is\npartly unallocated or waits on a line without a delivery date, so its\nfirst step cannot be planned in full. LATE: a live lot is past its\ntarget date or planned to end after it. PROMISE_RED: a live lot's\npromise is red, its forecast over every position, the estimated ones\nincluded, finishes after its target date; it stands next to LATE,\nwhich reads only the scheduler's dates.",
         "enum": [
@@ -51156,6 +51206,10 @@
             "title": "Conflicts",
             "type": "array"
           },
+          "edit_version": {
+            "title": "Edit Version",
+            "type": "integer"
+          },
           "is_floating": {
             "default": false,
             "title": "Is Floating",
@@ -51284,7 +51338,8 @@
           "machine_pool_id",
           "is_floating",
           "trial_machine_id",
-          "committed_day"
+          "committed_day",
+          "edit_version"
         ],
         "title": "ScheduleBoardOrderResponse",
         "type": "object"
@@ -102570,6 +102625,64 @@
           }
         ],
         "summary": "Pause Production Order",
+        "tags": [
+          "web/production-orders"
+        ]
+      }
+    },
+    "/api/v1/web/production-orders/{production_order_id}/placement": {
+      "put": {
+        "description": "Places an order where a planner dropped it on the planning board.",
+        "operationId": "place_production_order_api_v1_web_production_orders__production_order_id__placement_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "production_order_id",
+            "required": true,
+            "schema": {
+              "title": "Production Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceProductionOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Place Production Order",
         "tags": [
           "web/production-orders"
         ]

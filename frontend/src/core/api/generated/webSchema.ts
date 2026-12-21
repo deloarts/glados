@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-21T09:16:21.696Z
+ * Generated: 2026-12-21T14:54:03.500Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -8871,6 +8871,26 @@ export interface paths {
         put?: never;
         /** Pause Production Order */
         post: operations["pause_production_order_api_v1_web_production_orders__production_order_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-orders/{production_order_id}/placement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Place Production Order
+         * @description Places an order where a planner dropped it on the planning board.
+         */
+        put: operations["place_production_order_api_v1_web_production_orders__production_order_id__placement_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -25026,6 +25046,21 @@ export interface components {
             unit: string;
         };
         /**
+         * PlaceProductionOrderRequest
+         * @description A drop on the planning board: a machine, or neither for manual work,
+         *     with the day the order starts on, or a pool without a day.
+         */
+        PlaceProductionOrderRequest: {
+            /** Day */
+            day?: string | null;
+            /** Expected Edit Version */
+            expected_edit_version: number;
+            /** Machine Id */
+            machine_id?: number | null;
+            /** Machine Pool Id */
+            machine_pool_id?: number | null;
+        };
+        /**
          * PlanningExceptionKind
          * @description LOST_AT_RECEIPT and CLOSED_SHORT: a bought or raw material demand has
          *     a rest open again because its order line lost pieces or was closed
@@ -28740,6 +28775,8 @@ export interface components {
             committed_day: string | null;
             /** Conflicts */
             conflicts: components["schemas"]["ScheduleConflictReason"][];
+            /** Edit Version */
+            edit_version: number;
             /**
              * Is Floating
              * @default false
@@ -51647,6 +51684,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PauseProductionOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_production_order_api_v1_web_production_orders__production_order_id__placement_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                production_order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceProductionOrderRequest"];
             };
         };
         responses: {

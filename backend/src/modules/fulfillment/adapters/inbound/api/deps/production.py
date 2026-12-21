@@ -189,6 +189,9 @@ from src.modules.fulfillment.application.use_cases.production_order.identify_ope
 from src.modules.fulfillment.application.use_cases.production_order.merge_production_orders import (
     MergeProductionOrders,
 )
+from src.modules.fulfillment.application.use_cases.production_order.place_production_order import (
+    PlaceProductionOrder,
+)
 from src.modules.fulfillment.application.use_cases.production_order.production_order_lifecycle import (
     CancelProductionOrder,
 )
@@ -1041,6 +1044,32 @@ def get_reassign_production_order_machine_use_case(
         pool_repo=pool_repo,
         lock_plan=lock_plan,
         commitments=commitments,
+    )
+
+
+def get_place_production_order_use_case(
+    order_repo: IProductionOrderRepository = Depends(get_production_order_repo),
+    lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
+    machine_repo: IProductionMachineRepository = Depends(get_production_machine_repo),
+    pool_repo: IMachinePoolRepository = Depends(get_machine_pool_repo),
+    calendar_repo: IMachineCalendarRepository = Depends(get_machine_calendar_repo),
+    settings_repo: IFulfillmentSettingsRepository = Depends(get_fulfillment_settings_repo),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
+    lock_plan: LockPlan = Depends(get_lifecycle_lock_plan),
+    commitments: Commitments = Depends(get_commitments),
+    recompute_schedule: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
+) -> PlaceProductionOrder:
+    return PlaceProductionOrder(
+        order_repo=order_repo,
+        lot_repo=lot_repo,
+        machine_repo=machine_repo,
+        pool_repo=pool_repo,
+        calendar_repo=calendar_repo,
+        settings_repo=settings_repo,
+        uow=uow,
+        lock_plan=lock_plan,
+        commitments=commitments,
+        recompute_schedule=recompute_schedule,
     )
 
 
