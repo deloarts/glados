@@ -70,20 +70,6 @@ export type StorageProvider = Schemas['StorageProvider']
 
 export type UpdateStorageSettingsCommand = Schemas['UpdateStorageSettingsRequest']
 
-export type StorageMigrationResult = Schemas['StorageMigrationResponse']
-
-export type StorageMigrationStatus = Schemas['StorageMigrationStatusResponse']
-
-/**
- * One `progress` frame of the migration stream, sent before each object is
- * copied: `current` is its 1-based position among `total`.
- */
-export interface StorageMigrationProgressEvent {
-  current: number
-  total: number
-  key: string
-}
-
 export type AdminSecuritySettings = Schemas['AdminSecuritySettingsResponse']
 
 export type UpdateSecuritySettingsCommand = Schemas['UpdateSecuritySettingsRequest']
