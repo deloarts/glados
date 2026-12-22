@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-21T14:54:03.500Z
+ * Generated: 2026-12-22T07:47:23.932Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -15882,6 +15882,8 @@ export interface components {
             resources: components["schemas"]["ResourceCommitmentResponse"][];
             /** Shifted */
             shifted: components["schemas"]["CommitmentShiftResponse"][];
+            /** Stale After Working Days */
+            stale_after_working_days: number;
         };
         /**
          * CommitmentShiftResponse
@@ -28777,6 +28779,8 @@ export interface components {
             conflicts: components["schemas"]["ScheduleConflictReason"][];
             /** Edit Version */
             edit_version: number;
+            /** Estimated Duration Minutes */
+            estimated_duration_minutes: number;
             /**
              * Is Floating
              * @default false

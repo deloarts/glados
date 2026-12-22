@@ -6,6 +6,10 @@ import {
   crewOverloads,
   externalSteps,
   isPastCommittedDay,
+  laneOf,
+  movedOrder,
+  placementOf,
+  withOrderOn,
 } from '../planningBoardLanes'
 
 import type {
@@ -32,6 +36,7 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     lot_number: 'LOT-1',
     committed_day: null,
     edit_version: 0,
+    estimated_duration_minutes: 90,
     project_number: 'P-1',
     made_item_id: 1,
     made_item_part_number: 'PN-1',
@@ -109,6 +114,64 @@ describe('buildPlanningLanes', () => {
 
     expect(poolLane!.blocks.map((b) => b.key)).toEqual(['order-1'])
     expect(poolLane!.orders).toEqual([floating, onMember])
+  })
+
+  it('finds the lane an order sits on: its pool while it floats, else its machine', () => {
+    const floating = makeOrder({ order_id: 1, machine_pool_id: 5, is_floating: true })
+    const onMember = makeOrder({ order_id: 2, machine_pool_id: 5, is_floating: false })
+    const lanes = build(
+      makeBoard({
+        machines: [makeMachine(1, [onMember])],
+        pools: [{ pool_id: 5, pool_name: 'Lathes', machine_ids: [1], orders: [floating, onMember], capacity: [] }],
+      }),
+    )
+
+    expect(laneOf(floating, lanes)?.key).toBe('pool-5')
+    expect(laneOf(onMember, lanes)?.key).toBe('machine-1')
+  })
+
+  it('places on a pool without a day, and on a machine or the manual lane on the day', () => {
+    const lanes = build(
+      makeBoard({
+        machines: [makeMachine(1, [])],
+        pools: [{ pool_id: 5, pool_name: 'Lathes', machine_ids: [1], orders: [], capacity: [] }],
+      }),
+    )
+    const lane = (key: string) => lanes.find((candidate) => candidate.key === key)!
+
+    expect(placementOf(lane('pool-5'), DAYS[1]!)).toEqual({ machine_id: null, machine_pool_id: 5, day: null })
+    expect(placementOf(lane('machine-1'), DAYS[1]!)).toEqual({ machine_id: 1, machine_pool_id: null, day: DAYS[1] })
+    expect(placementOf(lane('manual'), DAYS[1]!)).toEqual({ machine_id: null, machine_pool_id: null, day: DAYS[1] })
+  })
+
+  it('shows a move at once: pinned and committed on a machine with its window shifted, floating on a pool', () => {
+    const floating = makeOrder({ machine_pool_id: 5, is_floating: true, trial_machine_id: 1, planned_end: at('2026-08-25') })
+    const board = makeBoard({
+      machines: [makeMachine(1, []), makeMachine(2, [])],
+      pools: [{ pool_id: 5, pool_name: 'Lathes', machine_ids: [1, 2], orders: [floating], capacity: [] }],
+    })
+    const lanes = build(board)
+    const lane = (key: string) => lanes.find((candidate) => candidate.key === key)!
+
+    const onMachine = movedOrder(floating, lane('machine-2'), '2026-08-27')
+    expect(onMachine).toMatchObject({
+      pinned: true,
+      committed_day: '2026-08-27',
+      is_floating: false,
+      machine_pool_id: 5,
+      trial_machine_id: null,
+      planned_start: '2026-08-27T10:00:00.000Z',
+      planned_end: '2026-08-28T10:00:00.000Z',
+    })
+    const moved = withOrderOn(board, onMachine, lane('machine-2'))
+    expect(moved.machines.map((machine) => machine.orders.length)).toEqual([0, 1])
+    // Its pool still lists it, as a pool lists its members' orders.
+    expect(moved.pools[0]!.orders).toEqual([onMachine])
+
+    const back = movedOrder(onMachine, lane('pool-5'), '2026-08-27')
+    expect(back).toMatchObject({ pinned: false, is_floating: true, machine_pool_id: 5, planned_start: onMachine.planned_start })
+    expect(withOrderOn(moved, back, lane('pool-5')).machines.map((machine) => machine.orders.length)).toEqual([0, 0])
+    expect(movedOrder(onMachine, lane('manual'), '2026-08-27').machine_pool_id).toBeNull()
   })
 
   it('stacks orders that share a day and moves a weekend span to the next column', () => {

@@ -31,6 +31,8 @@ class ScheduleBoardOrderResult(BaseModel):
     pinned: bool
     planned_start: datetime | None
     planned_end: datetime | None
+    # The working time the order is estimated to take, setup included.
+    estimated_duration_minutes: int = 0
     lot_position_sequence: int
     lot_position_count: int
     conflicts: list[str] = Field(default_factory=list)

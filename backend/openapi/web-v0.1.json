@@ -10462,12 +10462,17 @@
             },
             "title": "Shifted",
             "type": "array"
+          },
+          "stale_after_working_days": {
+            "title": "Stale After Working Days",
+            "type": "integer"
           }
         },
         "required": [
           "horizon_working_days",
           "committed_through",
           "dispatch_tolerance",
+          "stale_after_working_days",
           "resources",
           "shifted"
         ],
@@ -51210,6 +51215,10 @@
             "title": "Edit Version",
             "type": "integer"
           },
+          "estimated_duration_minutes": {
+            "title": "Estimated Duration Minutes",
+            "type": "integer"
+          },
           "is_floating": {
             "default": false,
             "title": "Is Floating",
@@ -51332,6 +51341,7 @@
           "pinned",
           "planned_start",
           "planned_end",
+          "estimated_duration_minutes",
           "lot_position_sequence",
           "lot_position_count",
           "conflicts",

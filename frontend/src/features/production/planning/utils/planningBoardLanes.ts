@@ -51,6 +51,7 @@ export interface BoardLane {
   kind: LaneKind
   name: string
   machineId: number | null
+  poolId: number | null
   // The member machines' names of a pool lane.
   memberNames: string[]
   // The orders the lane's dialog lists, null for a lane without one.
@@ -118,6 +119,95 @@ function lane(
   { days, today }: Pick<PlanningLanesParams, 'days' | 'today'>,
 ): BoardLane {
   return { ...base, ...pack(spans, days, today) }
+}
+
+/** Whether orders can be dropped on a lane: a machine, a pool or the manual work. */
+export function isDropLane(lane: BoardLane): boolean {
+  return lane.orders !== null
+}
+
+/**
+ * Whether an order can be moved on the board. A started one has its machine
+ * and its dates from the floor.
+ */
+export function isMovable(order: ScheduleBoardOrderResponse): boolean {
+  return order.status === 'queued'
+}
+
+/**
+ * The lane an order sits on: its pool's while it floats, else the lane of its
+ * machine or the manual lane. A pool also lists the orders of its members,
+ * so its list alone does not tell.
+ */
+export function laneOf(order: ScheduleBoardOrderResponse, lanes: BoardLane[]): BoardLane | null {
+  return (
+    lanes.find((lane) =>
+      order.is_floating
+        ? lane.poolId === order.machine_pool_id
+        : lane.poolId === null && !!lane.orders?.some((listed) => listed.order_id === order.order_id),
+    ) ?? null
+  )
+}
+
+/**
+ * Where a move places an order: a pool without a day, so the scheduler picks
+ * the member and the day again, a machine or the manual lane on the day.
+ */
+export function placementOf(
+  lane: BoardLane,
+  day: string,
+): { machine_id: number | null; machine_pool_id: number | null; day: string | null } {
+  if (lane.poolId !== null) return { machine_id: null, machine_pool_id: lane.poolId, day: null }
+  return { machine_id: lane.machineId, machine_pool_id: null, day }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * The order as a move to the lane and the day leaves it, until the board is
+ * read again: on a pool it floats unpinned and keeps its dates, elsewhere it
+ * is pinned and committed for the day, its window shifted whole to that day.
+ * A machine keeps the order's pool, the manual lane clears it.
+ */
+export function movedOrder(order: ScheduleBoardOrderResponse, lane: BoardLane, day: string): ScheduleBoardOrderResponse {
+  if (lane.poolId !== null) {
+    return { ...order, pinned: false, is_floating: true, machine_pool_id: lane.poolId, trial_machine_id: null }
+  }
+  const startDay = order.planned_start ? toDayKey(order.planned_start) : day
+  const shift = Math.round((Date.parse(day) - Date.parse(startDay)) / DAY_MS) * DAY_MS
+  const shifted = (iso: string | null) => (iso ? new Date(Date.parse(iso) + shift).toISOString() : iso)
+  return {
+    ...order,
+    pinned: true,
+    committed_day: day,
+    is_floating: false,
+    trial_machine_id: null,
+    machine_pool_id: lane.machineId === null ? null : order.machine_pool_id,
+    planned_start: shifted(order.planned_start),
+    planned_end: shifted(order.planned_end),
+  }
+}
+
+/**
+ * The board with an order on a lane: it leaves every list it was in and
+ * joins the lane's, and its pool's, which also lists the orders of its
+ * members.
+ */
+export function withOrderOn(
+  board: ScheduleBoardResponse,
+  order: ScheduleBoardOrderResponse,
+  lane: BoardLane,
+): ScheduleBoardResponse {
+  const place = (orders: ScheduleBoardOrderResponse[], here: boolean) => {
+    const others = orders.filter((listed) => listed.order_id !== order.order_id)
+    return here ? [...others, order] : others
+  }
+  return {
+    ...board,
+    machines: board.machines.map((m) => ({ ...m, orders: place(m.orders, m.machine_id === lane.machineId) })),
+    pools: board.pools.map((p) => ({ ...p, orders: place(p.orders, p.pool_id === order.machine_pool_id) })),
+    unassigned: place(board.unassigned, lane.kind === 'manual'),
+  }
 }
 
 /** Whether an order is forecast to start after the day the floor was told. */
@@ -196,6 +286,7 @@ export function buildPlanningLanes(params: PlanningLanesParams): BoardLane[] {
         kind,
         name: machine.machine_internal_name,
         machineId,
+        poolId: null,
         memberNames: [],
         orders: machine.orders,
       },
@@ -213,6 +304,7 @@ export function buildPlanningLanes(params: PlanningLanesParams): BoardLane[] {
           kind: 'pool',
           name: pool.pool_name,
           machineId: null,
+          poolId: pool.pool_id,
           memberNames: pool.machine_ids
             .map((id) => machinesById.get(id)?.machine_internal_name)
             .filter((name): name is string => !!name),
@@ -235,7 +327,7 @@ export function buildPlanningLanes(params: PlanningLanesParams): BoardLane[] {
   }
   lanes.push(
     lane(
-      { key: 'manual', kind: 'manual', name: manualName, machineId: null, memberNames: [], orders: board.unassigned },
+      { key: 'manual', kind: 'manual', name: manualName, machineId: null, poolId: null, memberNames: [], orders: board.unassigned },
       orderSpans(board.unassigned),
       params,
     ),
@@ -245,7 +337,7 @@ export function buildPlanningLanes(params: PlanningLanesParams): BoardLane[] {
   if (overloads.length > 0) {
     lanes.push(
       lane(
-        { key: 'crews', kind: 'crews', name: '', machineId: null, memberNames: [], orders: null },
+        { key: 'crews', kind: 'crews', name: '', machineId: null, poolId: null, memberNames: [], orders: null },
         overloads.map((overload) => ({
           key: `crew-${overload.crewId}-${overload.weekStart}`,
           firstDay: overload.weekStart,
@@ -259,7 +351,7 @@ export function buildPlanningLanes(params: PlanningLanesParams): BoardLane[] {
   if (external.length > 0) {
     lanes.push(
       lane(
-        { key: 'external', kind: 'external', name: '', machineId: null, memberNames: [], orders: null },
+        { key: 'external', kind: 'external', name: '', machineId: null, poolId: null, memberNames: [], orders: null },
         external.map((step) => ({
           key: `external-${step.positionId}`,
           firstDay: step.firstDay,

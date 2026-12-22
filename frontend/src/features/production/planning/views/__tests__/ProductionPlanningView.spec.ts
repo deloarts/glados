@@ -7,6 +7,7 @@ import { mountWithApp } from '@/test-utils/mountWithApp'
 import { LiveResource } from '@/core/realtime/resources'
 import { addDays, toDateKey, todayStart } from '@/core/utils/dates'
 
+import type { ProjectRef } from '@/core/types/projectRef'
 import type {
   CommitmentOverviewResponse,
   ScheduleBoardOrderResponse,
@@ -30,6 +31,7 @@ vi.mock('@/core/realtime/useLiveRefresh', () => ({
 }))
 
 import ProductionPlanningView from '../ProductionPlanningView.vue'
+import { NO_HIGHLIGHT, usePlanningBoardStore } from '../../../stores/planningBoardStore'
 
 const TODAY = toDateKey(todayStart())
 
@@ -41,6 +43,7 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     lot_number: 'LOT-10',
     committed_day: TODAY,
     edit_version: 0,
+    estimated_duration_minutes: 90,
     project_number: 'P-1',
     made_item_id: 1,
     made_item_part_number: 'PN-1',
@@ -113,6 +116,7 @@ describe('ProductionPlanningView', () => {
       horizon_working_days: 5,
       committed_through: '2026-08-28',
       dispatch_tolerance: 3,
+      stale_after_working_days: 2,
       resources: [
         {
           machine_id: 1,
@@ -145,11 +149,39 @@ describe('ProductionPlanningView', () => {
     expect(getMock).toHaveBeenCalledWith('/production-schedule/commitments', undefined)
   })
 
-  it('shows how far the plan is committed and names the stale resources', async () => {
+  it('shows how far the plan is committed in its band, the last commit below the board and counts the stale resources', async () => {
+    overviewFixture = { ...overviewFixture, committed_through: TODAY }
     const wrapper = await mountView()
 
     expect(wrapper.get('[data-testid="planning-committed-through"]').text()).toContain('5 working days')
-    expect(wrapper.get('[data-testid="planning-stale"]').text()).toBe('1 Resource Stale')
+    expect(wrapper.get('[data-testid="planning-last-commit"]').text()).toContain('Last commit')
+    const stale = wrapper.get('[data-testid="planning-stale"]')
+    expect(stale.text()).toContain('Show Stale')
+    expect(stale.text()).toContain('1')
+  })
+
+  it('shows only the lanes of stale resources while Show Stale is on', async () => {
+    const wrapper = await mountView()
+
+    await wrapper.get('[data-testid="planning-stale"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="planning-lane-machine-1"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="planning-lane-manual"]').exists()).toBe(false)
+  })
+
+  it('highlights the orders of the picked project and fades the others', async () => {
+    const project = (number: string) => ({ id: 1, project_number: number, description: '' }) as ProjectRef
+    const pinia = createPinia()
+    const wrapper = await mountView(pinia)
+    const store = usePlanningBoardStore(pinia)
+
+    store.highlight = { ...NO_HIGHLIGHT, project: project('P-1') }
+    await flushPromises()
+    expect(wrapper.get('[data-testid="planning-block"]').classes()).toContain('block--highlighted')
+
+    store.highlight = { ...NO_HIGHLIGHT, project: project('P-2') }
+    await flushPromises()
+    expect(wrapper.get('[data-testid="planning-block"]').classes()).toContain('block--faded')
   })
 
   it('draws a lane per machine with its order as a committed block', async () => {

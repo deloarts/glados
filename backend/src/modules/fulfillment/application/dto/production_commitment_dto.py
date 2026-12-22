@@ -44,6 +44,9 @@ class CommitmentOverviewResult(BaseModel):
     # start in sequence; the floor's views read it here, since the planning
     # settings need read:settings.
     dispatch_tolerance: int
+    # After how many working days without a commit a resource is stale,
+    # which the board explains with Show Stale.
+    stale_after_working_days: int
     resources: list[ResourceCommitmentResult] = Field(default_factory=list)
     shifted: list[CommitmentShiftResult] = Field(default_factory=list)
 

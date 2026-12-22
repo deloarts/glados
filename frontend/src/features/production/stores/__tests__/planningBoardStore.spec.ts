@@ -65,6 +65,26 @@ describe('planningBoardStore', () => {
     expect(store.board).toBeNull()
   })
 
+  it('keeps a load that lands before a newer one, and drops it when the newer one landed first', async () => {
+    const answers: ((board: ScheduleBoardResponse) => void)[] = []
+    getScheduleBoardMock.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+    const store = usePlanningBoardStore()
+
+    const first = store.load()
+    const second = store.load()
+    const third = store.load()
+    answers[0]!(makeBoard('first'))
+    await first
+
+    expect(store.board).toEqual(makeBoard('first'))
+
+    answers[2]!(makeBoard('third'))
+    answers[1]!(makeBoard('second'))
+    await Promise.all([second, third])
+
+    expect(store.board).toEqual(makeBoard('third'))
+  })
+
   it('rejects with the error of a failed load', async () => {
     const failure = new Error('board down')
     getScheduleBoardMock.mockRejectedValue(failure)

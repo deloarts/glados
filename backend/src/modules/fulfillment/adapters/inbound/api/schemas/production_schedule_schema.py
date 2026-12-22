@@ -55,6 +55,8 @@ class ScheduleBoardOrderResponse(ResponseModel):
     pinned: bool
     planned_start: datetime | None
     planned_end: datetime | None
+    # The working time the order is estimated to take, setup included.
+    estimated_duration_minutes: int
     lot_position_sequence: int
     lot_position_count: int
     conflicts: list[ScheduleConflictReason] = Field(default_factory=list)

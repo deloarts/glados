@@ -32,6 +32,7 @@ function makeOverview(overrides: Partial<CommitmentOverviewResponse> = {}): Comm
     horizon_working_days: 5,
     committed_through: '2026-12-22',
     dispatch_tolerance: 3,
+    stale_after_working_days: 2,
     resources: [
       {
         machine_id: 1,

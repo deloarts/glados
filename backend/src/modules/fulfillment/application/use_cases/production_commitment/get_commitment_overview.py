@@ -74,6 +74,7 @@ class GetCommitmentOverview:
             horizon_working_days=horizon.planning.commit_horizon_working_days,
             committed_through=horizon.last_day,
             dispatch_tolerance=horizon.planning.dispatch_tolerance,
+            stale_after_working_days=horizon.planning.commit_stale_working_days,
             resources=[
                 ResourceCommitmentResult(
                     machine_id=entry.resource[0],

@@ -29,6 +29,7 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     lot_number: 'LOT-1',
     committed_day: null,
     edit_version: 0,
+    estimated_duration_minutes: 90,
     project_number: 'P-1',
     made_item_id: 1,
     made_item_part_number: 'PN-1',
@@ -105,5 +106,48 @@ describe('MachineOrdersDialog', () => {
     expect(wrapper.findComponent({ name: 'Tag' }).exists()).toBe(false)
 
     wrapper.unmount()
+  })
+
+  describe('Move To', () => {
+    function mountWithMove(orders: ScheduleBoardOrderResponse[], moveBlocked: string) {
+      return mountWithApp(MachineOrdersDialog, {
+        props: { visible: true, machineName: 'Pool A', orders, moveBlocked },
+        global: { directives: { tooltip: Tooltip } },
+        attachTo: document.body,
+      })
+    }
+
+    afterEach(() => {
+      document.body.innerHTML = ''
+    })
+
+    it('hands up the queued order whose Move To is pressed', async () => {
+      const order = makeOrder()
+      const wrapper = mountWithMove([order, makeOrder({ order_id: 2, status: 'in_progress' })], '')
+      await flushPromises()
+
+      const buttons = document.querySelectorAll<HTMLButtonElement>('[data-testid="planning-move-to"]')
+      expect(buttons).toHaveLength(1)
+      buttons[0]!.click()
+
+      expect(wrapper.emitted('moveTo')).toEqual([[order]])
+      wrapper.unmount()
+    })
+
+    it('disables Move To without the rights to move', async () => {
+      const wrapper = mountWithMove([makeOrder()], 'Needs the planning permission.')
+      await flushPromises()
+
+      expect(document.querySelector<HTMLButtonElement>('[data-testid="planning-move-to"]')!.disabled).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('has no Move To when the list is shown without it', async () => {
+      const wrapper = mountDialog([makeOrder()])
+      await flushPromises()
+
+      expect(document.querySelector('[data-testid="planning-move-to"]')).toBeNull()
+      wrapper.unmount()
+    })
   })
 })

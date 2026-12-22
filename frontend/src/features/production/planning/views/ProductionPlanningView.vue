@@ -3,7 +3,8 @@
 // their hours and the external work over the working days of a date range,
 // four weeks from today unless another is picked, with the committed days
 // first. Auto-Plan and extending the commitment sit in its controls bar, the
-// range and the lanes shown in its views bar.
+// range, the lanes shown, the stale ones and a highlight in its views bar. A queued order is moved by
+// dragging it, or through Move To in a lane's order list.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -14,17 +15,20 @@ import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
 import { LiveResource } from '@/core/realtime/resources'
 import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
+import { Permission } from '@/core/auth/permissions'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
-import InfoBar from '@/shared/components/resource-view/InfoBar.vue'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { useProductionLotsStore } from '../../stores/productionLotsStore'
-import { defaultPlanningRange, usePlanningBoardStore } from '../../stores/planningBoardStore'
+import { defaultPlanningRange, isHighlighting, usePlanningBoardStore } from '../../stores/planningBoardStore'
 import { useProductionSchedule } from '../../composables/useProductionSchedule'
-import { buildPlanningLanes, externalSteps } from '../utils/planningBoardLanes'
+import { buildPlanningLanes, externalSteps, laneOf } from '../utils/planningBoardLanes'
 import PlanningBoard from '../components/PlanningBoard.vue'
 import PlanningBoardControls from '../components/PlanningBoardControls.vue'
 import PlanningBoardViews from '../components/PlanningBoardViews.vue'
 import MachineOrdersDialog from '../components/MachineOrdersDialog.vue'
+import MoveOrderDialog from '../components/MoveOrderDialog.vue'
+import { useBoardPlacement } from '../composables/useBoardPlacement'
 
 import type { BoardLane } from '../utils/planningBoardLanes'
 import type { DayRange } from '../../stores/planningBoardStore'
@@ -45,10 +49,18 @@ const { formatDateTime } = useLocaleFormat()
 const queueStore = useProductionQueueStore()
 const lotsStore = useProductionLotsStore()
 const store = usePlanningBoardStore()
-const { overview, hiddenLanes, hasActiveFilters } = storeToRefs(store)
+const { overview, hiddenLanes, staleOnly, highlight, hasActiveFilters } = storeToRefs(store)
 const { lotsById, orderedDateByPositionId } = useProductionSchedule()
 
 const board = computed(() => store.board ?? EMPTY_BOARD)
+
+// Moving an order pins it, may change its machine and commits it, so it
+// needs every right those need. The tooltip of a disabled Move To.
+const { missing } = useMissingPermission()
+const moveBlocked = computed(() =>
+  missing(Permission.WRITE_PRODUCTION_ORDERS, Permission.MANAGE_PRODUCTION_ORDERS, Permission.WRITE_PRODUCTION_PLAN),
+)
+const { pendingOrderId, place, move } = useBoardPlacement(store)
 
 // Only a load the user waits for shows the loading bar: not a live refresh,
 // and not the one that brings a board from an earlier visit up to date.
@@ -144,7 +156,45 @@ const allLanes = computed<BoardLane[]>(() =>
     manualName: t('productionPlanning.noAssignment'),
   }),
 )
-const lanes = computed(() => allLanes.value.filter((lane) => !hiddenLanes.value.includes(lane.key)))
+// The lanes of the resources whose last commit is stale: a machine, a pool or
+// the manual work.
+const staleLaneKeys = computed(
+  () =>
+    new Set(
+      (overview.value?.resources ?? [])
+        .filter((resource) => resource.stale)
+        .map((resource) =>
+          resource.machine_id !== null
+            ? `machine-${resource.machine_id}`
+            : resource.machine_pool_id !== null
+              ? `pool-${resource.machine_pool_id}`
+              : 'manual',
+        ),
+    ),
+)
+const lanes = computed(() =>
+  allLanes.value.filter(
+    (lane) => !hiddenLanes.value.includes(lane.key) && (!staleOnly.value || staleLaneKeys.value.has(lane.key)),
+  ),
+)
+
+// The orders the highlight picks: those matching every pick, the lot's
+// customer and priority read from the lot. Null while nothing is picked.
+const isHighlighted = computed(() => {
+  const pick = highlight.value
+  if (!isHighlighting(pick)) return null
+  return (order: ScheduleBoardOrderResponse) => {
+    const lot = lotsById.value.get(order.lot_id)
+    return (
+      (!pick.project || order.project_number === pick.project.project_number) &&
+      (!pick.customer || lot?.project_customer === pick.customer.name) &&
+      (!pick.lot || order.lot_id === pick.lot.id) &&
+      (!pick.item || order.made_item_id === pick.item.id) &&
+      (!pick.priority || lot?.priority === pick.priority) &&
+      (!pick.conflict || order.conflicts.includes(pick.conflict))
+    )
+  }
+})
 
 const machineNamesById = computed<Record<number, string>>(() =>
   Object.fromEntries(board.value.machines.map((m) => [m.machine_id, m.machine_internal_name])),
@@ -158,58 +208,34 @@ const lastCommit = computed(() =>
     .sort()
     .at(-1) ?? null,
 )
-const staleNames = computed(() =>
-  (overview.value?.resources ?? [])
-    .filter((resource) => resource.stale)
-    .map((resource) => resource.name || t('productionPlanning.noAssignment')),
-)
 const staleSince = computed(() =>
   board.value.stale_since ? formatDateTime(new Date(board.value.stale_since)) : null,
 )
 
 const dialogVisible = ref(false)
-const dialogName = ref('')
-const dialogOrders = ref<ScheduleBoardOrderResponse[]>([])
+const dialogLaneKey = ref<string | null>(null)
+// The lane as last built, so the list follows a move or a live refresh.
+const dialogLane = computed(() => allLanes.value.find((lane) => lane.key === dialogLaneKey.value) ?? null)
 
 function openLane(lane: BoardLane): void {
-  dialogName.value = lane.name
-  dialogOrders.value = lane.orders ?? []
+  dialogLaneKey.value = lane.key
   dialogVisible.value = true
+}
+
+// Move To, the keyboard's way to move an order of the lane's list.
+const moveVisible = ref(false)
+const moveOrder = ref<ScheduleBoardOrderResponse | null>(null)
+const moveFrom = ref<BoardLane | null>(null)
+
+function openMoveTo(order: ScheduleBoardOrderResponse): void {
+  moveOrder.value = order
+  moveFrom.value = laneOf(order, allLanes.value)
+  moveVisible.value = true
 }
 </script>
 
 <template>
   <PageLayout :card="false" data-class="planning-view-data">
-    <template #info>
-      <InfoBar>
-        <template v-if="overview">
-          <span class="info-field" data-testid="planning-committed-through">
-            <i class="mdi mdi-calendar-check" aria-hidden="true" />
-            <span>{{ t('productionPlanning.board.committedThrough', { date: formatISODate(overview.committed_through) }) }}</span>
-            <span class="info-muted">
-              {{ t('productionPlanning.board.horizon', { days: overview.horizon_working_days }) }}
-            </span>
-          </span>
-          <span class="info-sep" />
-          <span class="info-muted">
-            {{
-              lastCommit
-                ? t('productionPlanning.board.lastCommit', { date: formatISODate(lastCommit) })
-                : t('productionPlanning.board.noCommit')
-            }}
-          </span>
-          <template v-if="staleNames.length > 0">
-            <span class="info-sep" />
-            <Tag
-              severity="danger"
-              :value="t('productionPlanning.board.stale', staleNames.length)"
-              v-tooltip.bottom="t('productionPlanning.board.staleTooltip', { names: staleNames.join(', ') })"
-              data-testid="planning-stale"
-            />
-          </template>
-        </template>
-      </InfoBar>
-    </template>
     <template #controls>
       <PlanningBoardControls @applied="onApplied" />
     </template>
@@ -217,7 +243,11 @@ function openLane(lane: BoardLane): void {
       <PlanningBoardViews
         v-model:range="range"
         v-model:hidden="hiddenLanes"
+        v-model:stale-only="staleOnly"
+        v-model:highlight="highlight"
         :lanes="allLanes"
+        :stale-count="staleLaneKeys.size"
+        :stale-after-days="overview?.stale_after_working_days ?? null"
         :syncing="loading"
         :has-active-filters="hasActiveFilters"
         @sync="sync"
@@ -237,8 +267,13 @@ function openLane(lane: BoardLane): void {
           :lanes="lanes"
           :days="days"
           :committed-through="overview?.committed_through ?? null"
+          :horizon-days="overview?.horizon_working_days ?? null"
+          :is-highlighted="isHighlighted"
           :machine-names-by-id="machineNamesById"
+          :can-move="!moveBlocked"
+          :pending-order-id="pendingOrderId"
           @open-lane="openLane"
+          @move="move"
         />
       </div>
       <div class="legend">
@@ -247,14 +282,32 @@ function openLane(lane: BoardLane): void {
         <span class="legend-item"><span class="swatch swatch--late" />{{ t('productionPlanning.board.legend.late') }}</span>
         <span class="legend-item"><span class="swatch swatch--overdue" />{{ t('productionPlanning.board.legend.overdue') }}</span>
         <span class="legend-item"><span class="swatch swatch--crew" />{{ t('productionPlanning.board.legend.crewOver') }}</span>
+        <span v-if="overview" class="legend-last-commit" data-testid="planning-last-commit">
+          {{
+            lastCommit
+              ? t('productionPlanning.board.lastCommit', { date: formatISODate(lastCommit) })
+              : t('productionPlanning.board.noCommit')
+          }}
+        </span>
       </div>
     </div>
 
     <MachineOrdersDialog
       v-model:visible="dialogVisible"
-      :machine-name="dialogName"
-      :orders="dialogOrders"
+      :machine-name="dialogLane?.name ?? ''"
+      :orders="dialogLane?.orders ?? []"
       :machine-names-by-id="machineNamesById"
+      :move-blocked="moveBlocked"
+      :pending-order-id="pendingOrderId"
+      @move-to="openMoveTo"
+    />
+    <MoveOrderDialog
+      v-if="moveOrder && moveFrom"
+      v-model:visible="moveVisible"
+      :order="moveOrder"
+      :from="moveFrom"
+      :lanes="allLanes"
+      :place="place"
     />
   </PageLayout>
 </template>
@@ -283,21 +336,16 @@ function openLane(lane: BoardLane): void {
   padding: 0;
 }
 
-.info-field {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.info-muted {
-  color: var(--p-text-muted-color);
-}
-
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
   font-size: var(--font-size-sm);
+}
+
+.legend-last-commit {
+  margin-left: auto;
+  color: var(--p-text-muted-color);
 }
 
 .legend-item {
@@ -313,26 +361,27 @@ function openLane(lane: BoardLane): void {
 }
 
 .swatch--committed {
-  background: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-button-success-background) 85%, transparent);
+  border: 1px dashed var(--p-button-success-border-color);
 }
 
 .swatch--provisional {
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
-  border: 1px dashed var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-button-secondary-background) 85%, transparent);
+  border: 1px dashed var(--p-text-muted-color);
 }
 
 .swatch--late {
-  background: var(--p-primary-color);
-  box-shadow: inset 0 0 0 2px var(--p-red-500);
+  background: color-mix(in srgb, var(--p-button-warn-background) 85%, transparent);
+  border: 1px dashed var(--p-button-warn-border-color);
 }
 
 .swatch--overdue {
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
-  border-left: 4px solid var(--p-red-500);
+  background: var(--p-button-secondary-background);
+  border-left: 4px solid var(--p-button-danger-background);
 }
 
 .swatch--crew {
-  background: color-mix(in srgb, var(--p-orange-500) 18%, transparent);
-  border: 1px solid var(--p-orange-500);
+  background: color-mix(in srgb, var(--p-button-help-background) 18%, transparent);
+  border: 1px dashed var(--p-button-help-background);
 }
 </style>

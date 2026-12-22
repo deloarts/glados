@@ -55,6 +55,25 @@ describe('useSequencedFetch', () => {
     expect(loading.value).toBe(false)
   })
 
+  it('with keepAnyNewer, returns an earlier call landing first and discards it landing after a later one', async () => {
+    const calls = [deferred<string>(), deferred<string>(), deferred<string>()]
+    const fetcher = vi.fn<() => Promise<string>>()
+    for (const call of calls) fetcher.mockReturnValueOnce(call.promise)
+
+    const { run } = useSequencedFetch(fetcher, { keepAnyNewer: true })
+
+    const [first, second, third] = [run(), run(), run()]
+
+    calls[0]!.resolve('first')
+    expect(await first).toBe('first')
+
+    calls[2]!.resolve('third')
+    expect(await third).toBe('third')
+
+    calls[1]!.resolve('second')
+    expect(await second).toBeUndefined()
+  })
+
   it('discards a slow rejection that lands after a faster call already succeeded', async () => {
     const slow = deferred<string>()
     const fast = deferred<string>()
