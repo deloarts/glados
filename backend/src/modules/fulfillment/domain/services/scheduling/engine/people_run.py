@@ -10,6 +10,7 @@ before every other phase, as the draw order asks.
 """
 
 from collections.abc import Mapping
+from collections.abc import Sequence
 from dataclasses import dataclass
 from dataclasses import replace
 from datetime import datetime
@@ -28,7 +29,10 @@ from src.modules.fulfillment.domain.services.scheduling.engine.planning import E
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import MachinePlanningRow
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling.walk_context import OrderSchedulingContext
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import KeptWindow
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import QueuePlacement
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import behind_kept_reason
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import first_kept_crossing
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import is_running_order
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import place_on_queue
 
@@ -136,30 +140,47 @@ class PeopleRun:
         machine_id: int | None,
         cursor: datetime | None,
         *,
+        kept: Sequence[KeptWindow] = (),
         commit: bool = True,
     ) -> PhasedResult:
         """Places a queued order on its machine, or as manual work, from the
-        start the walk's rules give it. With `commit` False the draws stay
-        in the returned ledger, for a pool's trial on each member."""
+        start the walk's rules give it, around the machine's `kept` windows.
+        Waiting for people can stretch the phases into a kept window, and
+        then the order starts again after it. With `commit` False the draws
+        stay in the returned ledger, for a pool's trial on each member."""
         calendar = self._calendar(machine_id)
-        placement = place_on_queue(ctx, cursor, calendar, self._now)
+        placement = place_on_queue(ctx, cursor, calendar, self._now, kept)
         specs = self.specs(ctx, machine_id)
         if specs is None or placement.planned_start is None:
             return PhasedResult(placement, None)
-        ledger = self._ledger.child()
         unattended = (
             self._unattended[machine_id] if machine_id is not None else self._manual_calendar
         )
-        try:
-            phased = place_phases(
-                placement.planned_start, specs, calendar, unattended, self._source, ledger
+        while True:
+            assert placement.planned_start is not None
+            ledger = self._ledger.child()
+            try:
+                phased = place_phases(
+                    placement.planned_start, specs, calendar, unattended, self._source, ledger
+                )
+            except NoCrewHoursError:
+                undated = replace(
+                    placement, planned_start=None, planned_end=None, next_cursor=cursor
+                )
+                lacking = PhasedResult(undated, None, no_crew_hours=True)
+                if commit:
+                    self.keep(ctx, lacking)
+                return lacking
+            crossing = first_kept_crossing(kept, ctx.order_id, phased.start, phased.end)
+            if crossing is None:
+                break
+            # Every retry starts after a kept window, so the loop ends.
+            placement = replace(
+                place_on_queue(ctx, crossing.end, calendar, self._now, kept),
+                reason=behind_kept_reason(crossing),
             )
-        except NoCrewHoursError:
-            undated = replace(placement, planned_start=None, planned_end=None, next_cursor=cursor)
-            lacking = PhasedResult(undated, None, no_crew_hours=True)
-            if commit:
-                self.keep(ctx, lacking)
-            return lacking
+            if placement.planned_start is None:
+                return PhasedResult(placement, None)
         people = OrderPeople(
             ctx.order_id,
             machine_id,
@@ -195,6 +216,7 @@ class PeopleRun:
         ctx: OrderSchedulingContext,
         members: Mapping[int, MachineCalendar],
         cursors: Mapping[int, datetime | None],
+        kept: Mapping[int, Sequence[KeptWindow]],
     ) -> tuple[int, PhasedResult]:
         """The pool member the order finishes earliest on with its people,
         the first member on a tie, as best_member_placement chooses
@@ -204,7 +226,9 @@ class PeopleRun:
         best: PhasedResult | None = None
         idle = True
         for member_id in members:
-            trial = self.place(ctx, member_id, cursors.get(member_id), commit=False)
+            trial = self.place(
+                ctx, member_id, cursors.get(member_id), kept=kept.get(member_id, ()), commit=False
+            )
             idle = idle and trial.placement.no_working_time
             end = trial.placement.planned_end
             if best is None or (

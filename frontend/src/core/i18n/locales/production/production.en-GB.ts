@@ -1158,8 +1158,13 @@ export default {
       orderDetails: 'Order Details',
     },
     queue: {
-      title: 'Queue',
+      title: 'Dispatch List',
       empty: 'No orders queued on this machine.',
+    },
+    outOfSequence: {
+      header: 'Start Out Of Sequence',
+      message:
+        '{number} is number {position} in the dispatch list. Starting it now skips the orders ahead of it and can move their committed days. Start anyway?',
     },
     pool: {
       title: '{pool} Pool Queue',

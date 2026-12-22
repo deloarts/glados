@@ -16,9 +16,11 @@ import { extractApiError } from '@/core/utils/errors'
 import { MadeItemDetailDialog, getMadeItems } from '@/features/made-items'
 import { SourceItemDetailDialog } from '@/features/source-items'
 import { usePrint } from '@/shared/print'
+import { useConfirmAsync } from '@/shared/composables/useConfirmAsync'
 
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { getLotsBulk } from '../../api/getLotsBulk'
+import { getCommitmentOverview } from '../../api/getCommitmentOverview'
 import { formatDurationBetween, stepMethodLabel } from '../../utils/lotStepDisplay'
 import { productionOrderStatusSeverity } from '../../utils/productionOrderStatus'
 import {
@@ -60,7 +62,14 @@ const canManage = computed(() => hasPermission(Permission.MANAGE_PRODUCTION_ORDE
 // background.
 const ready = ref(store.loaded)
 
+// How many entries from the head of the dispatch list start in sequence.
+// Null while unknown, so a failed read marks nothing out of sequence.
+const dispatchTolerance = ref<number | null>(null)
+
 onMounted(async () => {
+  getCommitmentOverview()
+    .then((overview) => (dispatchTolerance.value = overview.dispatch_tolerance))
+    .catch(() => undefined)
   await withErrorToast(() => store.fetchAll(), {
     summary: t('production.machineDetail.loadError'),
   })
@@ -96,9 +105,18 @@ function isOverdueOrToday(order: ProductionOrderResponse): boolean {
   return true
 }
 
-const queuedOrders = computed(() =>
-  machineOrders.value.filter((o) => o.status === 'queued' && isOverdueOrToday(o)),
-)
+// The dispatch list: the machine's whole queue in the order the floor works
+// it, by planned start.
+const queuedOrders = computed(() => machineOrders.value.filter((o) => o.status === 'queued'))
+
+// The order's zero-based place in the dispatch list, or -1 when it is not on it.
+function dispatchIndex(order: ProductionOrderResponse): number {
+  return queuedOrders.value.findIndex((o) => o.id === order.id)
+}
+
+function isOutOfSequence(order: ProductionOrderResponse): boolean {
+  return dispatchTolerance.value !== null && dispatchIndex(order) >= dispatchTolerance.value
+}
 const primaryCurrentOrder = computed(() => currentOrders.value[0] ?? null)
 const nextQueuedOrder = computed(() => queuedOrders.value[0] ?? null)
 
@@ -186,8 +204,11 @@ const primaryCurrentLot = computed<LotResponse | null>(() =>
 )
 
 function cardBindings(order: ProductionOrderResponse) {
+  const index = dispatchIndex(order)
   return {
     order,
+    position: index >= 0 ? index + 1 : null,
+    outOfSequence: isOutOfSequence(order),
     canWrite: canWrite.value,
     canManage: canManage.value,
     draggable: false,
@@ -245,9 +266,29 @@ const showAssessment = ref(false)
 
 const scrapDialogRef = ref<InstanceType<typeof ScrapPiecesDialog> | null>(null)
 
+const { ask } = useConfirmAsync()
+
+// Starting is never blocked; skipping the orders ahead only asks first.
+function confirmOutOfSequence(order: ProductionOrderResponse): Promise<boolean> {
+  return ask({
+    header: t('production.machineDetail.outOfSequence.header'),
+    message: t('production.machineDetail.outOfSequence.message', {
+      number: order.production_order_number,
+      position: dispatchIndex(order) + 1,
+    }),
+    icon: 'mdi mdi-alert',
+    rejectProps: { label: t('common.cancel'), severity: 'secondary' },
+    acceptProps: {
+      label: t('productionQueue.card.actions.startOutOfSequence'),
+      severity: 'warn',
+    },
+  })
+}
+
 // Skips the dialog when there is nothing to ask: no operator choice (shared
 // accounts only) and no machine choice (unresolved pool orders only).
 async function onCardStart(order: ProductionOrderResponse): Promise<void> {
+  if (isOutOfSequence(order) && !(await confirmOutOfSequence(order))) return
   const needsMachineSelection = order.machine_pool_id != null && order.machine_id === null
   if (!currentUserStore.isSharedAccount && !needsMachineSelection) {
     await withErrorToast(() => store.start(order.id), {

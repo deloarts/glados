@@ -32,6 +32,7 @@ import { useMadeItemLabel } from '@/features/made-items'
 import type { ProductionOrderResponse, ScheduleConflict } from '../../types/productionOrdersResponse'
 import type { LotResponse } from '../../types/productionLotsResponse'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import CommittedDayMark from '../../components/CommittedDayMark.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -44,8 +45,19 @@ const props = withDefaults(
     lot?: LotResponse | null
     // Manual-work columns have no machine, so no_machine_assigned is noise.
     hideNoMachineConflict?: boolean
+    // The order's place in a dispatch list, shown before the headline.
+    position?: number | null
+    // Starting it skips orders ahead of it in the machine's sequence.
+    outOfSequence?: boolean
   }>(),
-  { draggable: true, processMethod: null, lot: null, hideNoMachineConflict: false },
+  {
+    draggable: true,
+    processMethod: null,
+    lot: null,
+    hideNoMachineConflict: false,
+    position: null,
+    outOfSequence: false,
+  },
 )
 
 const emit = defineEmits<{
@@ -157,12 +169,13 @@ const completeBlocked = computed<string | undefined>(() => {
   return undefined
 })
 
-// Most actionable message first.
+// Most actionable message first; out of sequence is a hint, not a block.
 const startBlockedTooltip = computed<string | undefined>(() => {
   if (writeBlocked.value) return writeBlocked.value
   if (needsMachineOrPool.value) return t('productionQueue.card.noMachineTooltip')
   if (!canOperateInspection.value) return t('productionQueue.card.inspectionPermissionTooltip')
   if (!props.order.can_start) return t('productionQueue.card.cannotStartTooltip')
+  if (props.outOfSequence) return t('productionQueue.card.outOfSequenceTooltip')
   return undefined
 })
 
@@ -284,17 +297,19 @@ function toggleMoreMenu(event: Event): void {
         <i class="mdi mdi-lock-outline" aria-hidden="true" />
       </span>
       <span v-else class="drag-handle-spacer" />
+      <span v-if="position !== null" class="position-number" data-testid="order-card-position"
+        >{{ position }}</span
+      >
       <span class="order-headline">
         {{ madeItemLabel(order.made_item_part_number, order.made_item_revision) }}
         <span v-if="order.lot_position_count > 1" class="position-suffix"
           >· Pos {{ order.lot_position_sequence }}/{{ order.lot_position_count }}</span
         >
       </span>
-      <i
+      <CommittedDayMark
         v-if="order.committed && order.committed_day"
-        class="mdi mdi-calendar-check committed-mark"
-        :aria-label="t('productionQueue.card.committed', { date: formatISODate(order.committed_day) })"
-        v-tooltip.top="t('productionQueue.card.committed', { date: formatISODate(order.committed_day) })"
+        :committed-day="order.committed_day"
+        :planned-start="order.planned_start"
         data-testid="order-card-committed"
       />
       <Button
@@ -459,10 +474,14 @@ function toggleMoreMenu(event: Event): void {
     <div v-if="!isTerminal" class="order-card-actions">
       <span v-if="order.status === 'queued'" v-tooltip.top="startBlockedTooltip">
         <Button
-          :label="t('productionQueue.card.actions.start')"
+          :label="
+            outOfSequence
+              ? t('productionQueue.card.actions.startOutOfSequence')
+              : t('productionQueue.card.actions.start')
+          "
           icon="mdi mdi-play"
           size="small"
-          severity="success"
+          :severity="outOfSequence ? 'warn' : 'success'"
           :disabled="!canWrite || startBlocked"
           data-testid="order-card-start"
           @click="emit('start', order)"
@@ -566,8 +585,10 @@ function toggleMoreMenu(event: Event): void {
   flex: 1 1 auto;
 }
 
-.committed-mark {
-  color: var(--p-primary-color);
+.position-number {
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+  min-width: 1.5rem;
 }
 
 .position-suffix {

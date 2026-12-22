@@ -3,15 +3,19 @@
 Eligibility decides which machines and pools may take a candidate at all,
 by fabrication-method coverage and the QA gate. The candidate then goes to
 the machine, or the pool member, that finishes it first, trialled through
-advance_machine_queue, the placement step the engine uses too.
+advance_machine_queue, the placement step the engine uses too, around the
+windows the machines' running and pinned orders keep.
 """
 
+from collections.abc import Mapping
+from collections.abc import Sequence
 from datetime import UTC
 from datetime import datetime
 
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling.schedule_result import advance_machine_queue
 from src.modules.fulfillment.domain.services.scheduling.walk_context import OrderSchedulingContext
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import KeptWindow
 
 
 def machine_covers_fabrication_methods(
@@ -152,6 +156,7 @@ def resolve_best_machine(
     calendars: dict[int, MachineCalendar],
     now: datetime,
     machine_queue_lengths: dict[int, int] | None = None,
+    kept: Mapping[int, Sequence[KeptWindow]] | None = None,
 ) -> tuple[int, datetime | None] | None:
     """Greedy choice of the eligible machine that finishes the candidate
     soonest. Returns (machine_id, next_cursor), or None without eligible
@@ -169,7 +174,7 @@ def resolve_best_machine(
     next_cursor_by_machine: dict[int, datetime | None] = {}
     for mid in eligible_machine_ids:
         _, planned_end, next_cursor = advance_machine_queue(
-            ctx, machine_cursors[mid], calendars[mid], now
+            ctx, machine_cursors[mid], calendars[mid], now, (kept or {}).get(mid, ())
         )
         next_cursor_by_machine[mid] = next_cursor
         end = planned_end if planned_end is not None else sentinel
@@ -201,6 +206,7 @@ def resolve_best_pool(
     calendars: dict[int, MachineCalendar],
     now: datetime,
     pool_queue_lengths: dict[int, int] | None = None,
+    kept: Mapping[int, Sequence[KeptWindow]] | None = None,
 ) -> tuple[int, int, datetime | None] | None:
     """Pool analog of resolve_best_machine: the pool whose earliest-finishing
     member finishes the candidate soonest. Returns (pool_id, member_id,
@@ -218,7 +224,13 @@ def resolve_best_pool(
 
     for pool_id in eligible_pool_ids:
         trial = _best_pool_member_trial(
-            ctx, pool_machine_ids.get(pool_id, []), machine_cursors, calendars, now, sentinel
+            ctx,
+            pool_machine_ids.get(pool_id, []),
+            machine_cursors,
+            calendars,
+            now,
+            sentinel,
+            kept or {},
         )
         if trial is None:
             continue
@@ -251,6 +263,7 @@ def _best_pool_member_trial(
     calendars: dict[int, MachineCalendar],
     now: datetime,
     sentinel: datetime,
+    kept: Mapping[int, Sequence[KeptWindow]],
 ) -> tuple[int, datetime, datetime | None] | None:
     """The earliest-finishing member of one pool as (member_id, end,
     next_cursor), with `end` set to the sentinel for an undated trial.
@@ -262,7 +275,7 @@ def _best_pool_member_trial(
         if member_id not in calendars:
             continue
         _, planned_end, next_cursor = advance_machine_queue(
-            ctx, machine_cursors.get(member_id), calendars[member_id], now
+            ctx, machine_cursors.get(member_id), calendars[member_id], now, kept.get(member_id, ())
         )
         end = planned_end if planned_end is not None else sentinel
         if pool_best_end is None or end < pool_best_end:

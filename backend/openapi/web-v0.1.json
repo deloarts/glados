@@ -10441,6 +10441,10 @@
             "title": "Committed Through",
             "type": "string"
           },
+          "dispatch_tolerance": {
+            "title": "Dispatch Tolerance",
+            "type": "integer"
+          },
           "horizon_working_days": {
             "title": "Horizon Working Days",
             "type": "integer"
@@ -10458,11 +10462,17 @@
             },
             "title": "Shifted",
             "type": "array"
+          },
+          "stale_after_working_days": {
+            "title": "Stale After Working Days",
+            "type": "integer"
           }
         },
         "required": [
           "horizon_working_days",
           "committed_through",
+          "dispatch_tolerance",
+          "stale_after_working_days",
           "resources",
           "shifted"
         ],
@@ -17446,6 +17456,18 @@
       },
       "InfoscreenOrderCard": {
         "properties": {
+          "committed_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed Day"
+          },
           "item_name": {
             "anyOf": [
               {
@@ -17529,7 +17551,8 @@
           "project_number",
           "quantity",
           "status",
-          "thumbnail_url"
+          "thumbnail_url",
+          "committed_day"
         ],
         "title": "InfoscreenOrderCard",
         "type": "object"
@@ -17799,6 +17822,18 @@
       },
       "InfoscreenQaRow": {
         "properties": {
+          "committed_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed Day"
+          },
           "item_name": {
             "anyOf": [
               {
@@ -17871,7 +17906,8 @@
           "item_name",
           "status",
           "since",
-          "thumbnail_url"
+          "thumbnail_url",
+          "committed_day"
         ],
         "title": "InfoscreenQaRow",
         "type": "object"
@@ -22976,10 +23012,6 @@
           "position_kind": {
             "$ref": "#/components/schemas/LotPositionKind"
           },
-          "position_needs_machine": {
-            "title": "Position Needs Machine",
-            "type": "boolean"
-          },
           "position_quantity": {
             "title": "Position Quantity",
             "type": "number"
@@ -23061,7 +23093,6 @@
           "position_id",
           "source_process_id",
           "position_kind",
-          "position_needs_machine",
           "position_status",
           "position_quantity",
           "position_quantity_remaining",
@@ -39202,6 +39233,68 @@
         "title": "PipelineRowResponse",
         "type": "object"
       },
+      "PlaceProductionOrderRequest": {
+        "description": "A drop on the planning board: a machine, or neither for manual work,\nwith the day the order starts on, or a pool without a day.",
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "expected_edit_version": {
+            "title": "Expected Edit Version",
+            "type": "integer"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
+          },
+          "machine_pool_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Pool Id"
+          },
+          "queue_sequence": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queue Sequence"
+          }
+        },
+        "required": [
+          "expected_edit_version"
+        ],
+        "title": "PlaceProductionOrderRequest",
+        "type": "object"
+      },
       "PlanningExceptionKind": {
         "description": "LOST_AT_RECEIPT and CLOSED_SHORT: a bought or raw material demand has\na rest open again because its order line lost pieces or was closed\nshort. LOT_ENDED_SHORT: a made demand's lot was force-completed below\nwhat the demand needs. MATERIAL_SHORT: a live lot's raw material is\npartly unallocated or waits on a line without a delivery date, so its\nfirst step cannot be planned in full. LATE: a live lot is past its\ntarget date or planned to end after it. PROMISE_RED: a live lot's\npromise is red, its forecast over every position, the estimated ones\nincluded, finishes after its target date; it stands next to LATE,\nwhich reads only the scheduler's dates.",
         "enum": [
@@ -47653,6 +47746,18 @@
             "title": "Can Start",
             "type": "boolean"
           },
+          "committed_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed Day"
+          },
           "conflicts": {
             "items": {
               "$ref": "#/components/schemas/ScheduleConflictReason"
@@ -47841,6 +47946,7 @@
           "finished_by",
           "can_start",
           "conflicts",
+          "committed_day",
           "inspection_method_id",
           "inspection_method_name",
           "requires_evidence",
@@ -51112,6 +51218,14 @@
             "title": "Conflicts",
             "type": "array"
           },
+          "edit_version": {
+            "title": "Edit Version",
+            "type": "integer"
+          },
+          "estimated_duration_minutes": {
+            "title": "Estimated Duration Minutes",
+            "type": "integer"
+          },
           "is_floating": {
             "default": false,
             "title": "Is Floating",
@@ -51234,13 +51348,15 @@
           "pinned",
           "planned_start",
           "planned_end",
+          "estimated_duration_minutes",
           "lot_position_sequence",
           "lot_position_count",
           "conflicts",
           "machine_pool_id",
           "is_floating",
           "trial_machine_id",
-          "committed_day"
+          "committed_day",
+          "edit_version"
         ],
         "title": "ScheduleBoardOrderResponse",
         "type": "object"
@@ -102526,6 +102642,64 @@
           }
         ],
         "summary": "Pause Production Order",
+        "tags": [
+          "web/production-orders"
+        ]
+      }
+    },
+    "/api/v1/web/production-orders/{production_order_id}/placement": {
+      "put": {
+        "description": "Places an order where a planner dropped it on the planning board.",
+        "operationId": "place_production_order_api_v1_web_production_orders__production_order_id__placement_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "production_order_id",
+            "required": true,
+            "schema": {
+              "title": "Production Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceProductionOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Place Production Order",
         "tags": [
           "web/production-orders"
         ]

@@ -151,6 +151,7 @@ export default {
   },
   widgets: {
     noData: 'Keine Daten',
+    committedFor: 'Zugesagt für {date}',
     machineBoard: {
       title: 'Maschinen',
       now: 'Jetzt',

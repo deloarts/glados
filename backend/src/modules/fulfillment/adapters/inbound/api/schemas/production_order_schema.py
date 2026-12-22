@@ -92,6 +92,28 @@ class ReassignProductionOrderMachineRequest(BaseModel):
         return self
 
 
+class PlaceProductionOrderRequest(BaseModel):
+    """A drop on the planning board: a machine, or neither for manual work,
+    with the day the order starts on, or a pool without a day."""
+
+    machine_id: int | None = Field(default=None, gt=0)
+    machine_pool_id: int | None = Field(default=None, gt=0)
+    day: date | None = None
+    # The place in the target queue the order goes back to, as taking a move
+    # back sends it. When another order holds it, the order goes to the end.
+    queue_sequence: int | None = Field(default=None, gt=0)
+    # The edit version read; a row that moved since answers 409.
+    expected_edit_version: int
+
+    @model_validator(mode="after")
+    def validate_target(self) -> "PlaceProductionOrderRequest":
+        if self.machine_id is not None and self.machine_pool_id is not None:
+            raise ValueError("machine_id and machine_pool_id are mutually exclusive.")
+        if (self.machine_pool_id is None) != (self.day is not None):
+            raise ValueError("day is given exactly when the target is not a machine pool.")
+        return self
+
+
 class UpdateProductionOrderRequest(BaseModel):
     priority: UrgencyClass | None = None
     pinned: bool | None = None

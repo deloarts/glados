@@ -172,6 +172,7 @@ async def test_infoscreen_overdue_lot_and_pool_queue_show_with_thumbnails(
             machine_id=None,
             machine_pool_id=pool_id,
             queue_sequence=sequence,
+            committed_day=today if lot is overdue else None,
         )
     await db.commit()
 
@@ -202,6 +203,7 @@ async def test_infoscreen_overdue_lot_and_pool_queue_show_with_thumbnails(
     assert queue["pool_name"] == "CNC milling"
     assert queue["waiting_total"] == 3
     assert [c["lot_number"] for c in queue["waiting"]] == [overdue.lot_number, later.lot_number]
+    assert [c["committed_day"] for c in queue["waiting"]] == [today.isoformat(), None]
     assert queue["waiting"][0]["thumbnail_url"] == lots["lots"][0]["thumbnail_url"]
 
     again = (await writer.get(f"{INFOSCREENS}/{screen_id}/feed")).json()

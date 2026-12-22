@@ -9,10 +9,10 @@ sourceRefs:
   - frontend/src/features/production/utils/capacityUtilization.ts
   - backend/src/modules/fulfillment/domain/services/crew_capacity.py
   - frontend/src/features/production/planning/components/CrewLoadTable.vue
-lastVerified: 2026-12-15
+lastVerified: 2026-12-21
 ---
 
-Der Tab Kapazität zeigt denselben Produktionszeitplan wie die Warteschlange, nur anders gelesen. Statt einer Karte je Auftrag zeigt er verplante und verfügbare Stunden je Tag, damit du auf einen Blick siehst, welche Maschinen und Pools noch Luft haben und welche knapp sind. Die Tage wählst du mit **Zeitraum**, und [Auto-Planen](/handbook/production/auto-plan) startest du mit dem Button **Auto-Planen** in derselben Leiste.
+Der Tab Kapazität zeigt denselben Produktionszeitplan wie die Warteschlange, nur anders gelesen. Statt einer Karte je Auftrag zeigt er verplante und verfügbare Stunden je Tag, damit du auf einen Blick siehst, welche Maschinen und Pools noch Luft haben und welche knapp sind. Die Tage wählst du mit **Zeitraum**. Der Tab liest den Plan nur; **Auto-Planen** und **Zusage verlängern** findest du im Reiter [Planung](/handbook/production/planning).
 
 ## Die zwei Tabellen {#grids}
 

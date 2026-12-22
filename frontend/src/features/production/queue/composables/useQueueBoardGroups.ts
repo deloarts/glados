@@ -6,7 +6,7 @@ import { parseBackendTimestamp, startOfDay, toDateKey } from '@/core/utils/dates
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { FINISHED_ORDER_WINDOW_MS, isProductionOrderLocked } from '../../utils/productionOrderStatus'
 import { computeProductionSchedule } from '../../utils/productionPlanningTasks'
-import { poolColumnKey, sortColumnOrders } from '../../utils/queueColumnRouting'
+import { compareByPlannedStart, poolColumnKey } from '../../utils/queueColumnRouting'
 import { fullQueueIdsForColumn } from '../../utils/queueReorderPayload'
 import { isNotReady } from './useQueueHideNotReady'
 
@@ -138,7 +138,7 @@ export function useQueueBoardGroups(options: QueueBoardGroupsOptions) {
       if (!ordersByKey.has(key)) ordersByKey.set(key, [])
       ordersByKey.get(key)!.push(order)
     }
-    for (const [key, list] of ordersByKey) sortColumnOrders(key, list)
+    for (const list of ordersByKey.values()) list.sort(compareByPlannedStart)
 
     const days = rangeDays.value
     const rangeStart = (days[0] ?? now).getTime()

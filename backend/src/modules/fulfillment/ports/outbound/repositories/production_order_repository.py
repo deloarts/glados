@@ -175,9 +175,15 @@ class IProductionOrderRepository(Protocol):
 
     # The next number in one queue scope: the machine's queue when machine_id
     # is set, otherwise the pool's own queue when machine_pool_id is set,
-    # otherwise the shared space of orders with neither.
+    # otherwise the shared space of orders with neither. A preferred number
+    # no live order of the scope holds is returned as it is, so an order can
+    # go back to the place it had.
     async def next_queue_sequence(
-        self, machine_id: int | None, machine_pool_id: int | None = None
+        self,
+        machine_id: int | None,
+        machine_pool_id: int | None = None,
+        *,
+        preferred: int | None = None,
     ) -> int: ...
 
     async def lock_queue_scope(

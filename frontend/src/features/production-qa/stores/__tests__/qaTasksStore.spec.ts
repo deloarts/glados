@@ -31,6 +31,7 @@ function makeTask(overrides: Partial<QaTaskResponse> = {}): QaTaskResponse {
     id: 1,
     public_id: '33333333-3333-3333-3333-333333333333',
     production_order_number: 'PO-1',
+    committed_day: null,
     status: 'queued',
     priority: 'normal',
     quantity: 10,

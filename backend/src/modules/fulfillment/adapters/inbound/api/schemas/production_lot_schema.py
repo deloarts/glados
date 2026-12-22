@@ -561,7 +561,6 @@ class LotSummaryStepResponse(EntityResponse):
     position_id: int
     source_process_id: int | None
     position_kind: LotPositionKind
-    position_needs_machine: bool
     position_status: LotPositionStatus
     position_quantity: float
     position_quantity_remaining: float

@@ -9,10 +9,10 @@ sourceRefs:
   - frontend/src/features/production/utils/capacityUtilization.ts
   - backend/src/modules/fulfillment/domain/services/crew_capacity.py
   - frontend/src/features/production/planning/components/CrewLoadTable.vue
-lastVerified: 2026-12-15
+lastVerified: 2026-12-21
 ---
 
-The Capacity tab shows the same production schedule as the queue board, read a different way. Instead of one card per order, it shows booked and available hours per day, so you can see at a glance which machines and pools have room and which are stretched. Pick the days with **Date range**, and start [Auto-Plan](/handbook/production/auto-plan) from the **Auto-Plan** button in the same bar.
+The Capacity tab shows the same production schedule as the queue board, read a different way. Instead of one card per order, it shows booked and available hours per day, so you can see at a glance which machines and pools have room and which are stretched. Pick the days with **Date range**. The tab only reads the schedule; **Auto-Plan** and **Extend Commitment** are on the [Planning](/handbook/production/planning) tab.
 
 ## The two grids {#grids}
 

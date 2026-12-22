@@ -36,6 +36,7 @@ function makeTask(overrides: Partial<QaTaskResponse> = {}): QaTaskResponse {
     id: 113,
     public_id: '11111111-1111-1111-1111-111111111111',
     production_order_number: 'FN-26-00024',
+    committed_day: null,
     status: 'queued',
     priority: 'normal',
     quantity: 6,
@@ -94,6 +95,18 @@ function mountTable(
 describe('QaTaskTable', () => {
   beforeEach(() => {
     pushMock.mockClear()
+  })
+
+  it('marks a committed task with its day, and late once the forecast passed it', async () => {
+    const wrapper = mountTable([
+      makeTask({ id: 1, committed_day: null }),
+      makeTask({ id: 2, committed_day: '2026-08-25', planned_start: '2026-08-26T10:00:00Z' }),
+    ])
+    await flushPromises()
+
+    const marks = wrapper.findAll('[data-testid="qa-task-committed"]')
+    expect(marks).toHaveLength(1)
+    expect(marks[0]!.classes()).toContain('committed-mark--late')
   })
 
   it('renders a row per task with the part and method', async () => {

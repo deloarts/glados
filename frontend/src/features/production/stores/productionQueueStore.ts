@@ -19,6 +19,7 @@ import { cancelProductionOrder } from '../api/cancelProductionOrder'
 import { recordProductionOrderCompletion } from '../api/recordProductionOrderCompletion'
 import { recordManufacturingAssessment } from '../api/recordManufacturingAssessment'
 import { getOperators } from '../api/getOperators'
+import { compareByPlannedStart } from '../utils/queueColumnRouting'
 import {
   FINISHED_ORDER_WINDOW_MS,
   FINISHED_PRODUCTION_ORDER_STATUSES,
@@ -77,7 +78,7 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
       }
     }
     for (const list of grouped.values()) {
-      list.sort((a, b) => a.queue_sequence - b.queue_sequence)
+      list.sort(compareByPlannedStart)
     }
     return grouped
   })
@@ -98,7 +99,7 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
       }
     }
     for (const list of grouped.values()) {
-      list.sort((a, b) => a.queue_sequence - b.queue_sequence)
+      list.sort(compareByPlannedStart)
     }
     return grouped
   })

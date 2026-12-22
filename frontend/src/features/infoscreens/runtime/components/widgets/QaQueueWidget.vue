@@ -40,6 +40,9 @@ function sinceLabel(task: InfoscreenQaRow): string | null {
         <div class="qa-row-side">
           <span>{{ statusLabel(t, te, task.status, ['production.lots.orderStatus']) }}</span>
           <span class="qa-row-since">{{ sinceLabel(task) }}</span>
+          <span v-if="task.committed_day" class="qa-row-since" data-testid="qa-row-committed">
+            {{ t('infoscreenRuntime.widgets.committedFor', { date: formatDay(task.committed_day) }) }}
+          </span>
         </div>
       </li>
     </ul>

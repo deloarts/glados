@@ -9,6 +9,9 @@ Every day compared here is a day of the tenant's timezone, which each
 context carries as `zone`.
 """
 
+from collections.abc import Iterable
+from collections.abc import Mapping
+from collections.abc import Sequence
 from dataclasses import dataclass
 from dataclasses import replace
 from datetime import date
@@ -143,12 +146,24 @@ def earliest_start_days(
 
 
 @dataclass(frozen=True)
+class KeptWindow:
+    """The window a running or pinned order keeps on its machine whatever
+    the machine's cursor. Every other order on the machine is placed around
+    it, so a planner's pin far ahead leaves the time before it usable."""
+
+    order_id: int
+    start: datetime
+    end: datetime
+
+
+@dataclass(frozen=True)
 class QueuePlacement:
     """One order placed on its queue: the window, the cursor for the next
     order, and why the placement is flagged. `no_working_time` says the
-    calendar holds no working time for the order; `overlap` says a pinned
-    window starts before the previous order ends, and
-    `before_predecessor` that it starts before its predecessor is ready."""
+    calendar holds no working time for the order; `overlap` says a running
+    order starts before the previous order ends or a pinned window overlaps
+    another kept window, and `before_predecessor` that it starts before its
+    predecessor is ready."""
 
     planned_start: datetime | None
     planned_end: datetime | None
@@ -165,15 +180,20 @@ def place_on_queue(
     cursor: datetime | None,
     calendar: MachineCalendar,
     now: datetime,
+    kept: Sequence[KeptWindow] = (),
 ) -> QueuePlacement:
-    """Places one order against an already-known cursor.
+    """Places one order against an already-known cursor and the windows
+    `kept` on its machine.
 
     PAUSED orders consume no capacity. A running order anchors at its
     latest start or resume, which may lie in the past, and ends no earlier
-    than its progress forecasts (running_window), and a pinned order keeps
-    its window, and so does a running order its anchor;
-    neither moves the cursor backwards, and one that starts before the
-    cursor is flagged as an overlap. An order whose predecessor chain is unknown (with nothing
+    than its progress forecasts (running_window); it never moves the cursor
+    backwards, and one that starts before the cursor is flagged as an
+    overlap. A pinned order keeps its window and leaves the cursor where it
+    is, since the orders around it are placed around its kept window; it is
+    flagged as an overlap when another kept window crosses it. A queued
+    order that would cross a kept window starts after it instead, whole,
+    never split around it. An order whose predecessor chain is unknown (with nothing
     waiting at its step), or a sequence-1 order with neither raw material
     nor a delivery forecast, stays undated, because a date floored at the
     cursor would be fiction. A queued order is placed at the latest of the
@@ -214,19 +234,14 @@ def place_on_queue(
         pinned_end = as_utc(ctx.existing_planned_end)
         ready = predecessor_ready_floor(ctx)
         early = ready is not None and pinned_start < ready
-        kept = PlacementReason(kind="pinned", moment=pinned_start)
-        if cursor is None:
-            return QueuePlacement(
-                pinned_start, pinned_end, pinned_end, before_predecessor=early, reason=kept
-            )
-        cursor = as_utc(cursor)
+        crossed = first_kept_crossing(kept, ctx.order_id, pinned_start, pinned_end) is not None
         return QueuePlacement(
             pinned_start,
             pinned_end,
-            max(cursor, pinned_end),
-            overlap=pinned_start < cursor,
+            cursor,
+            overlap=crossed,
             before_predecessor=early,
-            reason=kept,
+            reason=PlacementReason(kind="pinned", moment=pinned_start),
         )
 
     if (
@@ -247,21 +262,92 @@ def place_on_queue(
     if ctx.status == ProductionOrderStatus.QUEUED:
         earliest = max(earliest, as_utc(now))
     floor = max(as_utc(cursor), earliest) if cursor is not None else earliest
+    # The kept window the order was moved behind, if any.
+    behind: KeptWindow | None = None
     try:
         planned_start, planned_end = place(floor, ctx.estimated_duration_minutes, calendar)
+        # Each move starts after a kept window's end, so the floor only
+        # grows and the loop ends after at most one move per window.
+        while crossing := first_kept_crossing(kept, ctx.order_id, planned_start, planned_end):
+            behind = crossing
+            planned_start, planned_end = place(
+                crossing.end, ctx.estimated_duration_minutes, calendar
+            )
     except NoWorkingTimeError:
         return QueuePlacement(
             None, None, cursor, no_working_time=True, reason=PlacementReason(kind="undated")
         )
-    reason = queued_reason(
-        ctx,
-        cursor,
-        earliest_start_date,
-        not_before,
-        as_day(ctx.material_ready_at, ctx.zone),
-        now if now_floors else None,
-    )
+    if behind is not None:
+        reason = behind_kept_reason(behind)
+    else:
+        reason = queued_reason(
+            ctx,
+            cursor,
+            earliest_start_date,
+            not_before,
+            as_day(ctx.material_ready_at, ctx.zone),
+            now if now_floors else None,
+        )
     return QueuePlacement(planned_start, planned_end, planned_end, reason=reason)
+
+
+def keeps_its_dates(ctx: OrderSchedulingContext) -> bool:
+    """Whether place_on_queue dates the order without reading its chain: it
+    is paused, running, or pinned with a window to keep."""
+    if ctx.status == ProductionOrderStatus.PAUSED:
+        return True
+    if ctx.status == ProductionOrderStatus.IN_PROGRESS and running_since_moment(ctx) is not None:
+        return True
+    return (
+        ctx.pinned
+        and ctx.existing_planned_start is not None
+        and ctx.existing_planned_end is not None
+    )
+
+
+def machine_kept_windows(
+    contexts: Iterable[OrderSchedulingContext], calendar: MachineCalendar, now: datetime
+) -> list[KeptWindow]:
+    """The windows the running and pinned orders among one machine's
+    `contexts` keep on it."""
+    windows = (
+        kept_window_of(ctx.order_id, place_on_queue(ctx, None, calendar, now))
+        for ctx in contexts
+        if keeps_its_dates(ctx)
+    )
+    return [window for window in windows if window is not None]
+
+
+def first_kept_crossing(
+    kept: Sequence[KeptWindow], order_id: int, start: datetime, end: datetime
+) -> KeptWindow | None:
+    """The earliest kept window of another order that the window from
+    `start` to `end` crosses. A window without length crosses a kept window
+    it lies inside."""
+    crossing = [
+        window for window in kept if window.order_id != order_id and _crosses(window, start, end)
+    ]
+    return min(crossing, key=lambda w: (w.start, w.order_id), default=None)
+
+
+def behind_kept_reason(window: KeptWindow) -> PlacementReason:
+    """The reason of an order moved behind a kept window: it waits on that
+    order as on the one before it in its queue."""
+    return PlacementReason(kind="queue", moment=window.end, previous_order_id=window.order_id)
+
+
+def kept_window_of(order_id: int, placement: QueuePlacement) -> KeptWindow | None:
+    """The window a kept order holds on its machine, or None when it has no
+    dates, as a paused order has none."""
+    if placement.planned_start is None or placement.planned_end is None:
+        return None
+    return KeptWindow(order_id, placement.planned_start, placement.planned_end)
+
+
+def _crosses(window: KeptWindow, start: datetime, end: datetime) -> bool:
+    if start == end:
+        return window.start <= start < window.end
+    return window.start < end and window.end > start
 
 
 def running_window(
@@ -323,11 +409,13 @@ def placement_conflicts(placement: QueuePlacement) -> list[str]:
 def schedule_unassigned_orders(orders: list[OrderSchedulingContext]) -> list[ScheduledOrder]:
     """Orders without a machine get no dates and are flagged
     NO_MACHINE_ASSIGNED, except pool-assigned ones (for example a pool
-    emptied since assignment), which reflect a deliberate planner decision."""
+    emptied since assignment), which reflect a deliberate planner decision,
+    and manual ones, which never need a machine. The same rule decides the
+    conflict on every read path, see compute_conflicts_for_orders."""
     results = []
     for ctx in orders:
         conflicts = static_order_conflicts(ctx)
-        if ctx.machine_pool_id is None:
+        if ctx.machine_pool_id is None and not ctx.is_manual_step:
             conflicts.append(ScheduleConflictReason.NO_MACHINE_ASSIGNED.value)
         results.append(ScheduledOrder(ctx.order_id, None, None, conflicts))
     return results
@@ -338,6 +426,7 @@ def best_member_placement(
     member_calendars: dict[int, MachineCalendar],
     cursors: dict[int, datetime | None],
     now: datetime,
+    kept: Mapping[int, Sequence[KeptWindow]] | None = None,
 ) -> tuple[int | None, QueuePlacement | None]:
     """Trials ctx on every pool member and returns the one that finishes
     earliest with its placement, or None for an empty pool. Calendar-
@@ -349,7 +438,9 @@ def best_member_placement(
     every_member_idle = True
 
     for member_id, calendar in member_calendars.items():
-        placement = place_on_queue(ctx, cursors[member_id], calendar, now)
+        placement = place_on_queue(
+            ctx, cursors[member_id], calendar, now, (kept or {}).get(member_id, ())
+        )
         every_member_idle = every_member_idle and placement.no_working_time
         if best is None or (
             placement.planned_end is not None

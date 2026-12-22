@@ -1,10 +1,10 @@
 """
 The walk's floors and its idle calendars: a queued order whose readiness
 lies in the past starts no earlier than now, while a running order keeps its
-anchor in the past; a pinned window that starts before the previous order
-ends keeps its place, never moves the cursor backwards and is flagged as an
-overlap, and one that starts before its predecessor is ready is kept and
-flagged too; a machine whose calendar holds no working time leaves only its own
+anchor in the past; a queued order that would cross a pinned window starts
+after it, whole, two pinned windows that overlap are both flagged, and a
+pinned window that starts before its predecessor is ready is kept and
+flagged; a machine whose calendar holds no working time leaves only its own
 queue undated and flagged, and a pool places its orders on a member that
 works.
 """
@@ -59,7 +59,7 @@ def test_walk_keeps_a_running_order_anchored_at_its_start_in_the_past() -> None:
     assert placed.planned_start < _NOW
 
 
-def test_walk_keeps_a_pinned_window_that_overlaps_and_flags_it() -> None:
+def test_walk_moves_an_order_that_would_cross_a_pinned_window_after_it() -> None:
     long_order = make_context(order_id=1, queue_sequence=1, estimated_duration_minutes=240)
     pinned_start = _NOW + timedelta(hours=1)
     pinned = make_context(
@@ -77,12 +77,37 @@ def test_walk_keeps_a_pinned_window_that_overlaps_and_flags_it() -> None:
         pinned.existing_planned_start,
         pinned.existing_planned_end,
     )
-    assert _OVERLAP in kept.conflicts
+    # The long order does not fit the hour before the pin, so it starts
+    # after the pin, whole, and nothing is flagged.
+    assert first.planned_start == pinned.existing_planned_end
+    assert first.reason is not None and first.reason.previous_order_id == 2
+    assert _OVERLAP not in kept.conflicts
     assert _OVERLAP not in first.conflicts
-    # The pin ends before the first order does, so the next one follows the
-    # first order rather than the pin.
     assert first.planned_end is not None and third.planned_start is not None
     assert third.planned_start >= first.planned_end
+
+
+def test_walk_flags_two_pinned_windows_that_overlap() -> None:
+    start = _NOW + timedelta(hours=1)
+    one = make_context(
+        order_id=1,
+        queue_sequence=1,
+        pinned=True,
+        existing_planned_start=start,
+        existing_planned_end=start + timedelta(hours=2),
+    )
+    two = make_context(
+        order_id=2,
+        queue_sequence=2,
+        pinned=True,
+        existing_planned_start=start + timedelta(hours=1),
+        existing_planned_end=start + timedelta(hours=3),
+    )
+
+    first, second = walk_machine_queue([one, two], _calendar(), _NOW)
+
+    assert _OVERLAP in first.conflicts
+    assert _OVERLAP in second.conflicts
 
 
 def test_walk_leaves_only_the_idle_machine_undated() -> None:

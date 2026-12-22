@@ -29,14 +29,21 @@ export function bumpFetchEpoch(): void {
  *
  * `invalidate()` discards every call in flight without starting a new one,
  * for a caller that resets its state to empty instead of fetching.
+ *
+ * With `keepAnyNewer`, a result is returned unless a later call already
+ * returned one, so a caller whose fetches live refreshes keep restarting
+ * still gets each result that is newer than the last one shown, instead of
+ * waiting for a quiet moment.
  */
 export function useSequencedFetch<TArgs extends unknown[], TResult>(
   fetcher: (...args: TArgs) => Promise<TResult>,
+  { keepAnyNewer = false }: { keepAnyNewer?: boolean } = {},
 ) {
   const loading = ref(false)
   const error = ref<string | null>(null)
   const failed = ref(false)
   let latestRequestId = 0
+  let latestReturnedId = 0
 
   async function run(...args: TArgs): Promise<TResult | undefined> {
     const requestId = ++latestRequestId
@@ -46,8 +53,10 @@ export function useSequencedFetch<TArgs extends unknown[], TResult>(
 
     try {
       const result = await fetcher(...args)
-      if (requestId !== latestRequestId) return undefined
+      const overtaken = keepAnyNewer ? requestId < latestReturnedId : requestId !== latestRequestId
+      if (overtaken) return undefined
       if (requestEpoch !== fetchEpoch) return undefined
+      latestReturnedId = requestId
       error.value = null
       return result
     } catch (e) {
@@ -63,6 +72,7 @@ export function useSequencedFetch<TArgs extends unknown[], TResult>(
 
   function invalidate(): void {
     latestRequestId++
+    latestReturnedId = latestRequestId
     loading.value = false
     failed.value = false
   }

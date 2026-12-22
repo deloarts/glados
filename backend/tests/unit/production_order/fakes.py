@@ -35,6 +35,9 @@ from src.modules.fulfillment.domain.services.scheduling import ExternalForecast
 from src.modules.fulfillment.domain.value_objects.interruption_ended_by import InterruptionEndedBy
 from src.modules.fulfillment.domain.value_objects.interruption_reason import InterruptionReason
 from src.modules.fulfillment.domain.value_objects.lifecycle_aggregate import LifecycleAggregate
+from src.modules.fulfillment.domain.value_objects.production_status import (
+    TERMINAL_PRODUCTION_ORDER_STATUSES,
+)
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     ProductionOrderFilterDto,
 )
@@ -317,7 +320,11 @@ class FakeProductionOrderRepository:
         self.queue_locks.append((machine_id, machine_pool_id))
 
     async def next_queue_sequence(
-        self, machine_id: int | None, machine_pool_id: int | None = None
+        self,
+        machine_id: int | None,
+        machine_pool_id: int | None = None,
+        *,
+        preferred: int | None = None,
     ) -> int:
         if machine_id is not None:
             scoped = await self.get_by_machine_id(machine_id)
@@ -333,6 +340,9 @@ class FakeProductionOrderRepository:
                 for o in self._orders.values()
                 if o.machine_id is None and o.machine_pool_id is None
             ]
+        live = [o for o in scoped if o.status not in TERMINAL_PRODUCTION_ORDER_STATUSES]
+        if preferred is not None and all(o.queue_sequence != preferred for o in live):
+            return preferred
         return (max((o.queue_sequence for o in scoped), default=0)) + 1
 
     async def shift_queue_sequence(self, order_ids: list[int]) -> None:
@@ -654,3 +664,29 @@ def lifecycle_collaborators(
         ),
         "interruption_repo": FakeProductionOrderInterruptionRepository(order_repo._orders),
     }
+
+
+class FakeMachineCalendarRepository:
+    """No per-machine override, no exceptions: every machine just uses
+    the admin default weekly hours."""
+
+    async def get_working_hours_by_machine_id(self, machine_id: int):
+        return None
+
+    async def get_working_hours_by_machine_ids(self, machine_ids: list[int]):
+        # Additive stub for the new batch port method, see
+        # get_working_hours_by_machine_id above.
+        return []
+
+    async def get_exceptions_by_machine_id(self, machine_id: int):
+        return []
+
+    async def get_exceptions_by_machine_ids(self, machine_ids: list[int]):
+        # Additive stub, see get_working_hours_by_machine_ids above.
+        return []
+
+    async def get_holidays(self) -> list:
+        return []
+
+    def __getattr__(self, item):
+        raise NotImplementedError(item)

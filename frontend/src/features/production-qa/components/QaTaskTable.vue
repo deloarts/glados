@@ -8,7 +8,7 @@ import { TABLE_ROWS_PER_PAGE_OPTIONS } from '@/core/constants/table'
 import { formatISODate } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useLayoutStore } from '@/core/stores/layoutStore'
-import { productionOrderStatusSeverity } from '@/features/production'
+import { CommittedDayMark, productionOrderStatusSeverity } from '@/features/production'
 import { MadeItemThumbnailCell } from '@/features/made-items'
 import { MadeItemDetailDialog } from '@/features/made-items'
 import { MadeItemFilesCell } from '@/features/made-items'
@@ -471,6 +471,13 @@ function readinessLabel(task: QaTaskResponse): string {
       <template #body="{ data }: { data: QaTaskResponse }">
         <span v-if="data.planned_start">{{ formatISODate(data.planned_start) }}</span>
         <span v-else class="text-muted">{{ getEmptyPlaceholder() }}</span>
+        <CommittedDayMark
+          v-if="data.committed_day"
+          class="committed-mark"
+          :committed-day="data.committed_day"
+          :planned-start="data.planned_start"
+          data-testid="qa-task-committed"
+        />
       </template>
     </Column>
 
@@ -533,6 +540,10 @@ function readinessLabel(task: QaTaskResponse): string {
   // height and only the rows scroll.
   flex: 1 1 0;
   min-height: 0;
+}
+
+.committed-mark {
+  margin-left: var(--space-1);
 }
 
 .item-cell {

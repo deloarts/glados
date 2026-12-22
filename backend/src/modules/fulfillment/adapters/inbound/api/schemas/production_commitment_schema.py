@@ -43,6 +43,9 @@ class CommitmentOverviewResponse(ResponseModel):
 
     horizon_working_days: int
     committed_through: date
+    dispatch_tolerance: int
+    # After how many working days without a commit a resource is stale.
+    stale_after_working_days: int
     resources: list[ResourceCommitmentResponse] = Field(default_factory=list)
     shifted: list[CommitmentShiftResponse] = Field(default_factory=list)
 

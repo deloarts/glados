@@ -98,11 +98,13 @@ from src.modules.fulfillment.domain.services.production_order_rules import (
     position_requires_qa_machine,
 )
 from src.modules.fulfillment.domain.services.scheduling import AutoPlanCandidate
+from src.modules.fulfillment.domain.services.scheduling import KeptWindow
 from src.modules.fulfillment.domain.services.scheduling import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling import advance_machine_queue
 from src.modules.fulfillment.domain.services.scheduling import compute_position_due_dates
 from src.modules.fulfillment.domain.services.scheduling import is_unplannable_for_missing_material
+from src.modules.fulfillment.domain.services.scheduling import machine_kept_windows
 from src.modules.fulfillment.domain.services.scheduling import position_lead_days
 from src.modules.fulfillment.domain.services.scheduling import position_wait_after_minutes
 from src.modules.fulfillment.domain.services.scheduling import production_order_touches_date
@@ -183,6 +185,9 @@ class _AutoPlanState:
     skipped_orders: list[AutoPlanSkippedOrder] = field(default_factory=list)
     pool_queue_lengths: dict[int, int] = field(default_factory=dict)
     machine_cursors: dict[int, datetime | None] = field(default_factory=dict)
+    # The windows each machine's running and pinned anchors keep, which
+    # candidates are placed around.
+    machine_kept: dict[int, list[KeptWindow]] = field(default_factory=dict)
     machine_queue_lengths: dict[int, int] = field(default_factory=dict)
     # Next free queue_sequence per scope. The queue lengths below are anchor
     # counts for tie-breaking and could collide with real values.
@@ -329,6 +334,7 @@ def _resolve_pool(
         state.calendars,
         now,
         state.pool_queue_lengths,
+        state.machine_kept,
     )
 
 
@@ -755,19 +761,22 @@ class AutoPlan:
             )
 
     def _seed_machine_cursors(self, state: _AutoPlanState, now: datetime) -> None:
-        """Seeds each machine's cursor, queue length and booked minutes from
-        its anchors once. Candidates are only appended, so trials never
-        re-walk a queue."""
+        """Seeds each machine's cursor, queue length, booked minutes and kept
+        windows from its anchors once. Candidates are only appended, so
+        trials never re-walk a queue, and they fill the time before a kept
+        window where they fit."""
         machine_cursors: dict[int, datetime | None] = {}
         machine_queue_lengths: dict[int, int] = {}
         machine_next_sequence: dict[int, int] = {}
+        machine_kept: dict[int, list[KeptWindow]] = {}
         for machine_id, anchors in state.machine_anchors.items():
+            calendar = state.calendars[machine_id]
+            kept = machine_kept_windows(anchors, calendar, now)
             cursor: datetime | None = None
             for anchor_ctx in sorted(anchors, key=lambda c: c.queue_sequence):
-                _, _, cursor = advance_machine_queue(
-                    anchor_ctx, cursor, state.calendars[machine_id], now
-                )
+                _, _, cursor = advance_machine_queue(anchor_ctx, cursor, calendar, now, kept)
             machine_cursors[machine_id] = cursor
+            machine_kept[machine_id] = kept
             machine_queue_lengths[machine_id] = len(anchors)
             # Seeded from the highest anchor sequence, not the anchor count,
             # because an anchor can sit above candidates in the sequence.
@@ -775,6 +784,7 @@ class AutoPlan:
                 max((a.queue_sequence for a in anchors), default=0) + 1
             )
         state.machine_cursors = machine_cursors
+        state.machine_kept = machine_kept
         state.machine_queue_lengths = machine_queue_lengths
         state.machine_next_sequence = machine_next_sequence
 
@@ -1004,6 +1014,7 @@ class AutoPlan:
             state.calendars,
             now,
             state.machine_queue_lengths,
+            state.machine_kept,
         )
         if best is None:
             return (

@@ -61,6 +61,8 @@ class InfoscreenOrderCard(ResultModel):
     quantity: float | None
     status: str
     thumbnail_url: str | None
+    # The day the floor was told, while the order is committed.
+    committed_day: date | None = None
 
 
 class MachineBoardMachine(ResultModel):
@@ -119,6 +121,7 @@ class InfoscreenQaRow(ResultModel):
     status: str
     since: datetime | None
     thumbnail_url: str | None
+    committed_day: date | None = None
 
 
 class QaQueueWidgetData(ResultModel):

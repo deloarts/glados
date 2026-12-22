@@ -31,6 +31,8 @@ class ScheduleBoardOrderResult(BaseModel):
     pinned: bool
     planned_start: datetime | None
     planned_end: datetime | None
+    # The working time the order is estimated to take, setup included.
+    estimated_duration_minutes: int = 0
     lot_position_sequence: int
     lot_position_count: int
     conflicts: list[str] = Field(default_factory=list)
@@ -42,6 +44,8 @@ class ScheduleBoardOrderResult(BaseModel):
     trial_machine_id: int | None = None
     # The day the floor was told; None while the order is provisional.
     committed_day: date | None = None
+    # The order's edit version, which a drop on the board sends back.
+    edit_version: int = 0
 
 
 class MachineCapacityDayResult(BaseModel):

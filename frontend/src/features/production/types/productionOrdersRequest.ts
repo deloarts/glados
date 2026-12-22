@@ -17,6 +17,9 @@ export type ReassignProductionOrderMachineRequest =
   | { machine_id: number | null; machine_pool_id?: never }
   | { machine_pool_id: number | null; machine_id?: never }
 
+// A pool target comes without a day, a machine or the manual lane with one.
+export type PlaceProductionOrderRequest = Schemas['PlaceProductionOrderRequest']
+
 // recompute_planned_end defaults to false on the backend.
 export type UpdateProductionOrderRequest = Omit<
   Schemas['UpdateProductionOrderRequest'],

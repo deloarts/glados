@@ -531,6 +531,12 @@ class TestAssembly:
         assert task.project_number == "P26003"
         assert task.project_customer == "ROOFCO"
 
+    async def test_carries_the_committed_day(self):
+        order = make_order()
+        order.committed_day = date(2026, 8, 14)
+        task = await self._one(orders=[order])
+        assert task.committed_day == date(2026, 8, 14)
+
     async def test_the_task_id_is_the_production_order_id(self):
         """So every existing production-order action applies unchanged."""
         task = await self._one(orders=[make_order(id=113)])

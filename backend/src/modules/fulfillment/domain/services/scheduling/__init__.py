@@ -128,7 +128,9 @@ from src.modules.fulfillment.domain.services.scheduling.walk_context import (
 from src.modules.fulfillment.domain.services.scheduling.walk_context import (
     stored_predecessor_readiness,
 )
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import KeptWindow
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import QueuePlacement
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import machine_kept_windows
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import place_on_queue
 from src.modules.fulfillment.domain.value_objects.work_interval import DayHours
 from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
@@ -140,6 +142,7 @@ __all__ = [
     "EarliestStartExplanation",
     "EarliestStartReason",
     "ExternalForecast",
+    "KeptWindow",
     "LeadDaysSource",
     "MachineCalendar",
     "OrderSchedulingContext",
@@ -163,6 +166,7 @@ __all__ = [
     "is_unplannable_for_missing_material",
     "latest_ready_moment",
     "machine_covers_fabrication_methods",
+    "machine_kept_windows",
     "place",
     "place_on_queue",
     "placed_ends_by_position",
