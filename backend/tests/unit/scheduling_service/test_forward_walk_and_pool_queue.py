@@ -184,6 +184,17 @@ def test_schedule_unassigned_orders_pool_assigned_context_is_not_flagged():
     assert ScheduleConflictReason.NO_MACHINE_ASSIGNED.value in results[2].conflicts
 
 
+def test_schedule_unassigned_orders_manual_context_is_not_flagged():
+    """A manual order never needs a machine, so even if one reaches this
+    fallback it is not flagged NO_MACHINE_ASSIGNED, matching the conflict
+    the read paths compute."""
+    manual_order = make_context(order_id=1, is_manual_step=True)
+    unassigned_order = make_context(order_id=2)
+    results = {r.order_id: r for r in schedule_unassigned_orders([manual_order, unassigned_order])}
+    assert ScheduleConflictReason.NO_MACHINE_ASSIGNED.value not in results[1].conflicts
+    assert ScheduleConflictReason.NO_MACHINE_ASSIGNED.value in results[2].conflicts
+
+
 def test_machine_less_inspection_order_gets_real_dates_and_no_conflicts():
     """A born-internal QA inspection order is
     machine-less but manual (is_manual_step=True, see

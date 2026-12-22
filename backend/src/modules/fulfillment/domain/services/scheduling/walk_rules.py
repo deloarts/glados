@@ -409,11 +409,13 @@ def placement_conflicts(placement: QueuePlacement) -> list[str]:
 def schedule_unassigned_orders(orders: list[OrderSchedulingContext]) -> list[ScheduledOrder]:
     """Orders without a machine get no dates and are flagged
     NO_MACHINE_ASSIGNED, except pool-assigned ones (for example a pool
-    emptied since assignment), which reflect a deliberate planner decision."""
+    emptied since assignment), which reflect a deliberate planner decision,
+    and manual ones, which never need a machine. The same rule decides the
+    conflict on every read path, see compute_conflicts_for_orders."""
     results = []
     for ctx in orders:
         conflicts = static_order_conflicts(ctx)
-        if ctx.machine_pool_id is None:
+        if ctx.machine_pool_id is None and not ctx.is_manual_step:
             conflicts.append(ScheduleConflictReason.NO_MACHINE_ASSIGNED.value)
         results.append(ScheduledOrder(ctx.order_id, None, None, conflicts))
     return results
