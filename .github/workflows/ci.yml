@@ -442,10 +442,12 @@ jobs:
       - name: Dependency vulnerability audit
         # pip itself is audited too, so it is upgraded inside the venv first.
         # --skip-editable leaves out the project's own editable install, which
-        # is not on PyPI and never will be.
+        # is not on PyPI and never will be. GHSA-rr9w-vmjp-9cg9 (Pillow
+        # ImageMath integer divide and modulo) has no fixed release yet, and
+        # Glados never uses ImageMath; remove the flag once Pillow ships a fix.
         run: |
           poetry run python -m pip install --upgrade pip "pip-audit==${PIP_AUDIT_VERSION}"
-          poetry run pip-audit --skip-editable
+          poetry run pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
       # Ruff and import-linter ran in quick-checks.
       - name: mypy

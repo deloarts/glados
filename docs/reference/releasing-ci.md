@@ -80,7 +80,7 @@ The race tests run only on release branches because, at close to an hour in one 
 
 ### 1.6 the dependency audits
 
-- `backend-verify` runs `pip-audit`, which fails on any known vulnerability in the backend's dependencies.
+- `backend-verify` runs `pip-audit`, which fails on any known vulnerability in the backend's dependencies. An advisory with no fixed release is accepted with `--ignore-vuln <id>` on the audit step in `ci.yml`, with a comment saying why Glados cannot be hit, and the flag is removed in the pull request that updates the package.
 - `frontend-verify` runs `npm run check:audit` (`frontend/scripts/check-audit.ts`), which fails on a high or critical advisory in the production dependencies, the ones `npm audit --omit=dev` sees. It then runs `npm audit --audit-level=high` over every dependency, which only warns, since dev tooling reads nothing but our own sources.
 - An advisory with no fixed release would block every pull request, so `frontend/audit-allowlist.json` can accept one by its GHSA id. Each entry names the package, says why the advisory cannot be exploited in Glados and carries a `reviewBy` date. An entry without a reason or a valid date fails the check.
 - After its `reviewBy` date an entry no longer counts and the advisory fails the check again, so an accepted advisory is looked at again instead of being forgotten. Move the date only after checking that no fix has shipped and that the reason still holds.
