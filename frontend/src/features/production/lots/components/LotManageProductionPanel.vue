@@ -13,6 +13,7 @@ import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { useMachineCapability } from '../../composables/useMachineCapability'
 import { useLotPositionAssignmentHelpers } from '../composables/useLotPositionAssignmentHelpers'
 import { stepMethodLabel } from '../../utils/lotStepDisplay'
+import { ordersWithoutMachine } from '../../utils/productionOrderConflicts'
 import { HelpButton } from '@/shared/help'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
@@ -20,10 +21,7 @@ import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSel
 
 import type { ProductionMachineResponse } from '@/features/production-machines'
 import type { MachinePoolResponse } from '@/features/production-machines'
-import type {
-  LotPositionProductionOrderSummary,
-  LotPositionResponse,
-} from '../../types/productionLotsResponse'
+import type { LotPositionResponse } from '../../types/productionLotsResponse'
 import type { AssignInternalPositionOrderInput } from '../../types/productionLotsRequest'
 import { bySequence } from '../../utils/sequence'
 import EmptyState from '@/shared/components/EmptyState.vue'
@@ -234,17 +232,10 @@ const needsMachinePositions = computed<LotPositionResponse[]>(() =>
   [...(detailStore.lot?.positions ?? [])]
     .filter(
       (p) =>
-        (p.kind === 'internal' || p.kind === 'mixed') &&
-        (p.production_orders ?? []).some((o) => (o.conflicts ?? []).includes('no_machine_assigned')),
+        (p.kind === 'internal' || p.kind === 'mixed') && ordersWithoutMachine(p).length > 0,
     )
     .sort(bySequence),
 )
-
-function unassignedOrders(position: LotPositionResponse): LotPositionProductionOrderSummary[] {
-  return (position.production_orders ?? []).filter((o) =>
-    (o.conflicts ?? []).includes('no_machine_assigned'),
-  )
-}
 
 function capableMachinesFor(position: LotPositionResponse): ProductionMachineResponse[] {
   return getCapableMachines(position, machines.value)
@@ -528,7 +519,7 @@ async function assignOrderMachine(orderId: number): Promise<void> {
             </div>
           </div>
 
-          <div v-for="order in unassignedOrders(position)" :key="order.id" class="order-route-row">
+          <div v-for="order in ordersWithoutMachine(position)" :key="order.id" class="order-route-row">
             <span :id="`${uid}-order-${order.id}`" class="order-route-number">{{ order.production_order_number }}</span>
             <span class="order-route-qty">{{ order.quantity }}</span>
             <div class="order-route-target">

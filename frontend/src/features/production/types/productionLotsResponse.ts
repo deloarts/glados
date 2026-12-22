@@ -79,12 +79,10 @@ export interface InspectionLotStep extends LotStepBaseResponse {
 export type LotStepResponse = FabricationLotStep | InspectionLotStep
 
 // Lets the lots list decide step clickability without a full-lot fetch.
-// An internal position can be committed without a machine. `actions` are the
-// actions the step's position offers.
+// `actions` are the actions the step's position offers.
 export type LotSummaryStepExtra = Pick<
   Schemas['LotSummaryStepResponse'],
   | 'position_kind'
-  | 'position_needs_machine'
   | 'position_status'
   | 'position_quantity'
   | 'position_quantity_remaining'

@@ -68,7 +68,6 @@ const STEP_BASE = {
   source_process_id: null,
   fabrication_method_required_external: false,
   fabrication_method_default_supplier_id: null,
-  position_needs_machine: true,
   position_quantity: 10,
   position_quantity_remaining: 10,
   role: 'fabrication' as const,

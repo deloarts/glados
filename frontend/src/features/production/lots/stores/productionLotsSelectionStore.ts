@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { getLot } from '../../api/getLot'
+import { ordersWithoutMachine } from '../../utils/productionOrderConflicts'
 
 import type { LotPositionResponse, LotResponse } from '../../types/productionLotsResponse'
 import type { OrderResponse } from '@/features/orders'
@@ -28,9 +29,7 @@ export type SelectionMode = 'orders' | 'machines'
 function isPositionActionable(position: LotPositionResponse, mode: SelectionMode): boolean {
   if (mode === 'orders') return hasAction(position, 'assign_external')
   if (hasAction(position, 'assign_internal')) return true
-  return (position.production_orders ?? []).some((o) =>
-    (o.conflicts ?? []).includes('no_machine_assigned'),
-  )
+  return ordersWithoutMachine(position).length > 0
 }
 
 function itemKey(lotId: number, positionId: number): string {

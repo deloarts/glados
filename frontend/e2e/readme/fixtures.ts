@@ -385,7 +385,6 @@ LOTS.forEach((spec, lotIndex) => {
       position_id: positionId,
       position_kind: 'internal',
       position_status: positionStatus,
-      position_needs_machine: true,
       position_quantity: spec.quantity,
       position_quantity_remaining: spec.quantity - completed,
       role: 'fabrication',

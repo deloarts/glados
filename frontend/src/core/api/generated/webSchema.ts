@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-22T09:46:49.281Z
+ * Generated: 2026-12-22T12:25:09.891Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -19881,8 +19881,6 @@ export interface components {
             /** Position Id */
             position_id: number;
             position_kind: components["schemas"]["LotPositionKind"];
-            /** Position Needs Machine */
-            position_needs_machine: boolean;
             /** Position Quantity */
             position_quantity: number;
             /** Position Quantity Remaining */

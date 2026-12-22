@@ -1,6 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest'
 
-import { conflictLabelKey, conflictSeverity, conflictTooltipKey } from '../productionOrderConflicts'
+import {
+  conflictLabelKey,
+  conflictSeverity,
+  conflictTooltipKey,
+  ordersWithoutMachine,
+} from '../productionOrderConflicts'
 import { i18n } from '@/core/i18n'
 
 import type { ScheduleConflict } from '../../types/productionOrdersResponse'
@@ -70,5 +75,25 @@ describe('conflictLabelKey / conflictTooltipKey', () => {
         expect(i18n.global.t(conflictTooltipKey(conflict))).not.toBe(conflictTooltipKey(conflict))
       }
     })
+  })
+})
+
+describe('ordersWithoutMachine', () => {
+  it('returns only the orders flagged no_machine_assigned', () => {
+    const unrouted = { id: 1, conflicts: ['no_machine_assigned'] }
+    // A pool-queued order carries no such conflict: the pool is a planner
+    // decision, not a missing machine.
+    const poolQueued = { id: 2, conflicts: ['waiting_on_material'] }
+    const routed = { id: 3, conflicts: [] }
+
+    expect(ordersWithoutMachine({ production_orders: [unrouted, poolQueued, routed] })).toEqual([
+      unrouted,
+    ])
+  })
+
+  it('treats a missing position, order list or conflict list as none', () => {
+    expect(ordersWithoutMachine(null)).toEqual([])
+    expect(ordersWithoutMachine({ production_orders: null })).toEqual([])
+    expect(ordersWithoutMachine({ production_orders: [{ conflicts: null }] })).toEqual([])
   })
 })

@@ -394,11 +394,8 @@ class LotSummaryStepResult(ResultBase):
     source_process_id: int | None
     # Denormalized from the owning LotPosition, lets the lots list determine
     # per-step clickability (assign to order/machine) without a full-lot
-    # fetch. position_needs_machine mirrors ProductionOrder.machine_id's
-    # nullability (see reassign_production_order_machine.py): an internal
-    # position can be committed with no machine chosen yet.
+    # fetch.
     position_kind: str
-    position_needs_machine: bool
     position_status: str
     # Total quantity the position must cover vs. how much of it is not yet
     # committed to an order/production run, lets the lots list flag a step

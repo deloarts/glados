@@ -23012,10 +23012,6 @@
           "position_kind": {
             "$ref": "#/components/schemas/LotPositionKind"
           },
-          "position_needs_machine": {
-            "title": "Position Needs Machine",
-            "type": "boolean"
-          },
           "position_quantity": {
             "title": "Position Quantity",
             "type": "number"
@@ -23097,7 +23093,6 @@
           "position_id",
           "source_process_id",
           "position_kind",
-          "position_needs_machine",
           "position_status",
           "position_quantity",
           "position_quantity_remaining",

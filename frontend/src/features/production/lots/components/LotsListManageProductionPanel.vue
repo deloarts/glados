@@ -15,12 +15,12 @@ import { useProductionLotsSelectionStore } from '../stores/productionLotsSelecti
 import { useMachineCapability } from '../../composables/useMachineCapability'
 import { useLotPositionAssignmentHelpers } from '../composables/useLotPositionAssignmentHelpers'
 import { stepMethodLabel } from '../../utils/lotStepDisplay'
+import { ordersWithoutMachine } from '../../utils/productionOrderConflicts'
 import { HelpButton } from '@/shared/help'
 
 import type { ProductionMachineResponse } from '@/features/production-machines'
 import type { MachinePoolResponse } from '@/features/production-machines'
 import type { SelectedItem } from '../stores/productionLotsSelectionStore'
-import type { LotPositionProductionOrderSummary } from '../../types/productionLotsResponse'
 import type { AssignInternalPositionOrderInput } from '../../types/productionLotsRequest'
 import EmptyState from '@/shared/components/EmptyState.vue'
 
@@ -143,17 +143,11 @@ watch(
   () => selectionStore.clearItems(),
 )
 
-function unassignedOrders(item: SelectedItem): LotPositionProductionOrderSummary[] {
-  return (item.position.production_orders ?? []).filter((o) =>
-    (o.conflicts ?? []).includes('no_machine_assigned'),
-  )
-}
-
 // A position that offers an internal assignment gets a fresh order, capped at
 // the remaining quantity, unless it waits for a machine on a queued order,
 // which the row then routes.
 function isFreshAssignRow(item: SelectedItem): boolean {
-  return hasAction(item.position, 'assign_internal') && unassignedOrders(item).length === 0
+  return hasAction(item.position, 'assign_internal') && ordersWithoutMachine(item.position).length === 0
 }
 
 // ── Auto-pool flow ─────────────────────────────────────────────────
@@ -231,11 +225,11 @@ async function onSubmit(): Promise<void> {
         const machine = selectionStore.selectedMachine
         const pool = selectionStore.selectedPool
         if (machine) {
-          for (const order of unassignedOrders(item)) {
+          for (const order of ordersWithoutMachine(item.position)) {
             await reassignProductionOrderMachine(order.id, { machine_id: machine.id })
           }
         } else if (pool) {
-          for (const order of unassignedOrders(item)) {
+          for (const order of ordersWithoutMachine(item.position)) {
             await reassignProductionOrderMachine(order.id, { machine_pool_id: pool.id })
           }
         }
@@ -400,7 +394,7 @@ function onClear(): void {
             />
           </div>
           <div v-else class="order-route-rows">
-            <div v-for="order in unassignedOrders(item)" :key="order.id" class="order-route-row">
+            <div v-for="order in ordersWithoutMachine(item.position)" :key="order.id" class="order-route-row">
               <span class="order-route-number">{{ order.production_order_number }}</span>
               <span class="order-route-qty">{{ order.quantity }}</span>
             </div>
