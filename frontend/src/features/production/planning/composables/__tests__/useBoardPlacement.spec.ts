@@ -197,7 +197,7 @@ describe('useBoardPlacement', () => {
 
     expect(ordersOn(shown, 1)).toEqual([order])
 
-    expect(placeMock).toHaveBeenLastCalledWith(10, { machine_id: 1, day: TOMORROW, expected_edit_version: 4 })
+    expect(placeMock).toHaveBeenLastCalledWith(10, { machine_id: 1, day: TOMORROW, queue_sequence: 1, expected_edit_version: 4 })
     expect(updateMock).toHaveBeenCalledWith(10, { pinned: false, expected_edit_version: 5 })
     expect(uncommitMock).toHaveBeenCalledWith(10)
     expect(reload).toHaveBeenCalledTimes(2)
@@ -215,14 +215,20 @@ describe('useBoardPlacement', () => {
 
     await pressUndo()
 
-    expect(placeMock).toHaveBeenLastCalledWith(10, { machine_id: 1, day: TOMORROW, expected_edit_version: 4 })
+    expect(placeMock).toHaveBeenLastCalledWith(10, { machine_id: 1, day: TOMORROW, queue_sequence: 1, expected_edit_version: 4 })
     expect(updateMock).not.toHaveBeenCalled()
     expect(uncommitMock).not.toHaveBeenCalled()
   })
 
-  it('undoes a move of a committed floating order: committed for its day on its likely member, then back to the pool', async () => {
+  it('undoes a move of a committed floating order: committed for its day on its likely member, then back to its place in the pool', async () => {
     const { result } = mountComposable()
-    const floating = makeOrder({ is_floating: true, machine_pool_id: 7, trial_machine_id: 2, committed_day: TOMORROW })
+    const floating = makeOrder({
+      is_floating: true,
+      machine_pool_id: 7,
+      trial_machine_id: 2,
+      committed_day: TOMORROW,
+      queue_sequence: 4,
+    })
     await result.move({ order: floating, from: POOL, to: MACHINE_1, day: LATER })
     placeMock.mockResolvedValueOnce({ edit_version: 5 }).mockResolvedValueOnce({ edit_version: 6 })
 
@@ -230,7 +236,7 @@ describe('useBoardPlacement', () => {
 
     expect(placeMock.mock.calls.slice(1)).toEqual([
       [10, { machine_id: 2, day: TOMORROW, expected_edit_version: 4 }],
-      [10, { machine_pool_id: 7, expected_edit_version: 5 }],
+      [10, { machine_pool_id: 7, queue_sequence: 4, expected_edit_version: 5 }],
     ])
     expect(uncommitMock).not.toHaveBeenCalled()
   })
@@ -245,6 +251,7 @@ describe('useBoardPlacement', () => {
     expect(placeMock).toHaveBeenLastCalledWith(10, {
       machine_id: 1,
       day: toDateKey(todayStart()),
+      queue_sequence: 1,
       expected_edit_version: 4,
     })
   })

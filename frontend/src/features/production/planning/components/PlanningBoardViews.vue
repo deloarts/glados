@@ -153,6 +153,7 @@ function setShown(key: string, shown: boolean): void {
         <label for="planning-highlight-item">{{ t('productionPlanning.board.views.item') }}</label>
         <MadeItemSelect
           input-id="planning-highlight-item"
+          fluid
           :model-value="highlight.item"
           @update:model-value="pick('item', $event)"
         />

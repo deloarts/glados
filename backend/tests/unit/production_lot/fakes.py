@@ -719,7 +719,11 @@ class FakeProductionOrderRepository:
         return None
 
     async def next_queue_sequence(
-        self, machine_id: int | None, machine_pool_id: int | None = None
+        self,
+        machine_id: int | None,
+        machine_pool_id: int | None = None,
+        *,
+        preferred: int | None = None,
     ) -> int:
         return 1
 

@@ -215,6 +215,21 @@ async def test_a_drop_on_a_pool_unpins_the_order_and_keeps_its_committed_day() -
     assert "Given back to the scheduler on machine pool #10" in placed.changes[-1]
 
 
+@pytest.mark.parametrize(("asked", "given"), [(None, 4), (2, 2), (3, 4)])
+async def test_an_order_joins_a_queue_at_its_end_or_at_the_free_place_it_asks_for(
+    asked: int | None, given: int
+) -> None:
+    board = _Board(
+        make_order(id=1, machine_id=1, lot_position_id=1, queue_sequence=1),
+        make_order(id=2, machine_id=None, machine_pool_id=10, lot_position_id=1, queue_sequence=1),
+        make_order(id=3, machine_id=None, machine_pool_id=10, lot_position_id=1, queue_sequence=3),
+    )
+
+    placed = await board.place(1, machine_pool_id=10, queue_sequence=asked)
+
+    assert placed.queue_sequence == given
+
+
 async def test_a_provisional_order_given_to_a_pool_stays_provisional() -> None:
     board = _Board()
 

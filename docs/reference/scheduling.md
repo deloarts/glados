@@ -44,6 +44,8 @@ The exact behaviour of the scheduler and of Auto-Plan: how an order's window is 
   - [13.2 extending and uncommitting](#132-extending-and-uncommitting)
   - [13.3 Auto-Plan and manual edits](#133-auto-plan-and-manual-edits)
   - [13.4 where it stands](#134-where-it-stands)
+  - [13.5 where the floor sees it](#135-where-the-floor-sees-it)
+  - [13.6 the planning board](#136-the-planning-board)
 
 ## 1 placing an order
 
@@ -395,18 +397,28 @@ A planner commits the floor's next working days, so the floor works from a fixed
 
 - Auto-Plan leaves committed orders where they are unless `replan_committed` is set (section 4.2).
 - A confirmed draft whose recompute succeeded commits every written placement that starts inside the horizon for its new day, uncommits a re-planned committed order that moved beyond it, and commits the promises of their lots anew.
-- Manual edits amend only committed orders, under a plan of kind `amendment`: a reorder amends the orders that changed place and a reassign the moved order, both keeping the committed day, and a window a planner sets commits the order for the window's day. A provisional order stays provisional.
+- Manual edits amend only committed orders, under a plan of kind `amendment`: a reorder amends the orders that changed place and a reassign the moved order, both keeping the committed day, and a window a planner sets commits the order for the window's day. A provisional order stays provisional. A drop on the planning board on a day commits the order for that day, provisional or not (section 13.6).
 - Each queue entry of a draft carries the order's commitment, so a commit or uncommit by another planner makes the draft stale.
 
 ### 13.4 where it stands
 
 - `GET /production-schedule/commitments` answers per machine, pool and the manual work with open orders: the latest committed day of its open orders, the day of its newest commit (an extension or a confirmed Auto-Plan draft; an amendment rolls nothing forward and does not count), whether it is stale, and how many orders an extension would commit. It also lists the committed orders whose forecast day is not their committed day, the ones "re-date" would change.
 - A resource with orders to commit is stale while it has no commit yet or once its newest commit is `commit_stale_working_days` working days old (Planning settings, default 2); one with nothing to commit is not stale for its age. A resource is stale too when every committed day of its open orders lies before today.
-- `dispatch_tolerance` (Planning settings, default 3) is how many of a machine's first dispatch list entries the floor may start in sequence. The overview carries it, since the floor cannot read the admin settings.
+- `dispatch_tolerance` (Planning settings, default 3) is how many of a machine's first dispatch list entries the floor may start in sequence. The overview carries it, and `commit_stale_working_days` as `stale_after_working_days`, since the floor and the planning board cannot read the admin settings.
 
 ### 13.5 where the floor sees it
 
 - The machine page's dispatch list shows every queued order of the machine numbered in the order the floor works it: by planned start, then queue sequence, the undated orders last. Around a pinned window, where other orders fill the time before it, the two orders differ; without pins they agree. The queue board lists every column the same way (`compareByPlannedStart`). An order past the first `dispatch_tolerance` entries offers Start Out Of Sequence, which asks for a confirmation and then starts as usual; starting is never blocked. The pool backlog below keeps the overdue and today rule.
 - A committed order shows its committed day on the queue card, the QA worklist and the infoscreen order cards (`committed_day` on the QA task and the feed's order and QA rows). The mark turns late once the forecast start falls after that day.
-- The planning board on the Planning tab reads the schedule board and the overview: one lane per machine, each pool with its floating orders above its members, the manual work, crew over-hours per week and the open external steps. Committed blocks are solid, provisional ones pale with a dashed border, and a line marks the end of the horizon.
+
+### 13.6 the planning board
+
+- The planning board on the Planning tab reads the schedule board and the overview: one lane per machine, each pool with its floating orders above its members, the manual work, crew over-hours per week and the open external steps.
+- A block shows the order's project, its part and its total time (`estimated_duration_minutes`, setup included) with its machine, for a floating order the member it likely runs on. Committed blocks are green and provisional ones grey, a block whose forecast lies past its committed day is orange, an overdue one carries a red bar and a crew over its hours is purple. The committed band names the last committed day and the horizon, a line marks the end of the horizon, and the legend names the newest commit.
+- A planner drags a queued block onto a day of a machine or the manual lane, or onto a pool's lane, or picks the target in Move To. `PUT /production-orders/{id}/placement` saves it (`place_production_order.py`) and needs `write:production_orders`, `manage:production_orders` and `write:production_plan`.
+- A drop is binding, since the planner may know a deadline Glados does not. On a machine or the manual lane the order moves there, its window starts on the day's first working moment, or now for today, it is pinned and it is committed for that day as an amendment. On a pool's lane it is unpinned, its machine and window are cleared and a committed order keeps its committed day, so the walk picks the member and the day again.
+- A day that has passed or has no working time left, a machine without the capability and machine work on the manual lane are refused, and only a queued order moves.
+- An order joining another queue goes to its end, unless the request names a `queue_sequence` no live order of that queue holds (`next_queue_sequence` with `preferred`).
+- The board shows a move at once and reads itself again once the server answers; a refusal puts the block back. The toast's Undo puts the order back on its lane and back to its day, pin and commitment, and asks for its old `queue_sequence`, so it gets its place back unless another order took it meanwhile. A drop on a pool's lane takes no place along, because it hands the order back to the scheduler.
+- Show Stale keeps only the lanes of the stale resources (section 13.4). Highlight marks the orders that match every picked project, customer, lot, item, priority and conflict and fades the others; the customer matches by the name the lot's project carries.
 

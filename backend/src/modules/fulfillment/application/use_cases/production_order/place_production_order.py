@@ -14,8 +14,10 @@ The window starts at the dropped day's first working moment, or now when
 the day is today, and is laid on the target's calendar for the order's
 estimated duration. A day before today, and a day with no working time
 left, are refused rather than moved, because a drop the planner did not
-make would not be binding. Only a queued order moves: a running, paused or
-finished one has its machine and its dates from the floor.
+make would not be binding. An order joining another queue goes to its end,
+unless the request names a place no other order holds, which is how taking a
+move back puts it where it was. Only a queued order moves: a running, paused
+or finished one has its machine and its dates from the floor.
 
 Both queues, the one the order leaves and the one it joins, are locked
 first, then the order row through the request's lock plan, and the checks
@@ -146,7 +148,7 @@ class PlaceProductionOrder:
         await self._move(order, cmd, await self._position(order))
         if queue_scope_key(order.machine_id, order.machine_pool_id) != source:
             order.queue_sequence = await self._orders.next_queue_sequence(
-                order.machine_id, order.machine_pool_id
+                order.machine_id, order.machine_pool_id, preferred=cmd.queue_sequence
             )
         if cmd.day is None:
             order.pinned = False

@@ -105,10 +105,13 @@ export function useBoardPlacement(board: PlacementBoard) {
 
   // Puts the order back on the lane it came from and back to the state it
   // had: a floating order back to its pool, a committed one committed for its
-  // day again, an unpinned one unpinned and a provisional one provisional. A
-  // start day that has passed by now becomes today.
+  // day again, an unpinned one unpinned and a provisional one provisional. It
+  // asks for its old place in the queue, which the server gives unless
+  // another order took it meanwhile. A start day that has passed by now
+  // becomes today.
   async function undo({ order: before, from }: BoardMove, version: number): Promise<void> {
     const id = before.order_id
+    const queue_sequence = before.queue_sequence
     const today = toDateKey(todayStart())
     const notBeforeToday = (day: string | null): string => (day !== null && day > today ? day : today)
     let current = version
@@ -122,10 +125,10 @@ export function useBoardPlacement(board: PlacementBoard) {
         if (before.committed_day !== null && before.trial_machine_id !== null) {
           await placeAt({ machine_id: before.trial_machine_id, day: notBeforeToday(before.committed_day) })
         }
-        await placeAt({ machine_pool_id: from.poolId })
+        await placeAt({ machine_pool_id: from.poolId, queue_sequence })
       } else {
         const startDay = before.planned_start ? toDayKey(before.planned_start) : null
-        await placeAt({ machine_id: from.machineId, day: notBeforeToday(startDay) })
+        await placeAt({ machine_id: from.machineId, day: notBeforeToday(startDay), queue_sequence })
         if (!before.pinned) {
           current = (await updateProductionOrder(id, { pinned: false, expected_edit_version: current })).edit_version
         }

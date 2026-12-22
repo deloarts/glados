@@ -107,7 +107,11 @@ class FakeOrderRepo:
         pass
 
     async def next_queue_sequence(
-        self, machine_id: int | None, machine_pool_id: int | None = None
+        self,
+        machine_id: int | None,
+        machine_pool_id: int | None = None,
+        *,
+        preferred: int | None = None,
     ) -> int:
         if machine_id is not None:
             scoped = await self.get_by_machine_id(machine_id)

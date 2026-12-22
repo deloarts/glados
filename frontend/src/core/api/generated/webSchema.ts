@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-22T07:47:23.932Z
+ * Generated: 2026-12-22T09:46:49.281Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -25061,6 +25061,8 @@ export interface components {
             machine_id?: number | null;
             /** Machine Pool Id */
             machine_pool_id?: number | null;
+            /** Queue Sequence */
+            queue_sequence?: number | null;
         };
         /**
          * PlanningExceptionKind

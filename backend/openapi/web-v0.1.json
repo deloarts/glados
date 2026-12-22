@@ -39280,6 +39280,18 @@
               }
             ],
             "title": "Machine Pool Id"
+          },
+          "queue_sequence": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queue Sequence"
           }
         },
         "required": [

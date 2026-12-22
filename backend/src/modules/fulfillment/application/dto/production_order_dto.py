@@ -78,6 +78,9 @@ class PlaceProductionOrderCommand(BaseModel):
     machine_id: int | None = Field(default=None, gt=0)
     machine_pool_id: int | None = Field(default=None, gt=0)
     day: date | None = None
+    # The place in the target queue the order goes back to, as taking a move
+    # back sends it. When another order holds it, the order goes to the end.
+    queue_sequence: int | None = Field(default=None, gt=0)
     # The edit version the client read; a row that moved since answers 409.
     expected_edit_version: int | None = None
 

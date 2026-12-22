@@ -945,7 +945,11 @@ class SqlAlchemyProductionOrderRepository:
         )
 
     async def next_queue_sequence(
-        self, machine_id: int | None, machine_pool_id: int | None = None
+        self,
+        machine_id: int | None,
+        machine_pool_id: int | None = None,
+        *,
+        preferred: int | None = None,
     ) -> int:
         if machine_id is not None:
             scope_filter = ProductionOrderOrmModel.machine_id == machine_id
@@ -960,6 +964,20 @@ class SqlAlchemyProductionOrderRepository:
                 ProductionOrderOrmModel.machine_id.is_(None),
                 ProductionOrderOrmModel.machine_pool_id.is_(None),
             )
+        if preferred is not None:
+            holder = (
+                await self._db.execute(
+                    select(ProductionOrderOrmModel.id)
+                    .where(
+                        scope_filter,
+                        ProductionOrderOrmModel.queue_sequence == preferred,
+                        ProductionOrderOrmModel.status.notin_(TERMINAL_PRODUCTION_ORDER_STATUSES),
+                    )
+                    .limit(1)
+                )
+            ).first()
+            if holder is None:
+                return preferred
         last = (
             await self._db.execute(
                 select(ProductionOrderOrmModel.queue_sequence)
