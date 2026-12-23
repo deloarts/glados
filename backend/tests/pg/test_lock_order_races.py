@@ -423,12 +423,21 @@ async def test_a_start_waits_for_auto_plan_on_its_queue_and_then_starts_the_orde
     watcher: AsyncEngine,
     monkeypatch: Any,
 ) -> None:
+    """Auto-Plan writes only when its draft is confirmed. The confirm holds
+    the queue lock and the queued orders' row locks while it writes, so a
+    start of one of those orders waits for it and starts the order after."""
     machine = await floor.machine()
     order = await floor.queued_order(5.0, machine_id=machine.id, queue_sequence=1)
+    drafted = await request(
+        "a",
+        engine_a,
+        production_deps.get_auto_plan_use_case,
+        lambda use_case: use_case.execute(floor.actor, AutoPlanCommand(machine_ids=[machine.id])),
+    )
+    draft_id = drafted.draft.id
     gate = Gate("a")
     repository = SqlAlchemyProductionOrderRepository
-    # Stopped in its write, holding the queue lock and the queued orders'
-    # row locks, which the start has to wait for.
+    # Stopped in its write, holding the locks the start has to wait for.
     monkeypatch.setattr(
         repository,
         "lock_for_update",
@@ -440,9 +449,7 @@ async def test_a_start_waits_for_auto_plan_on_its_queue_and_then_starts_the_orde
             "a",
             engine_a,
             production_deps.get_auto_plan_use_case,
-            lambda use_case: use_case.execute(
-                floor.actor, AutoPlanCommand(machine_ids=[machine.id])
-            ),
+            lambda use_case: use_case.confirm(floor.actor, draft_id),
         )
     )
     await gate.wait_reached()
@@ -472,8 +479,8 @@ async def test_a_start_committed_while_auto_plan_reads_leaves_the_order_to_the_s
     monkeypatch: Any,
 ) -> None:
     """Auto-Plan reads its queues without a lock, so a start commits during
-    the read without waiting. The write reads the queue again under its
-    locks, finds the order started, and leaves it alone."""
+    the read without waiting. The draft reads the queue again, finds the
+    order started, and leaves it out."""
     machine = await floor.machine()
     order = await floor.queued_order(5.0, machine_id=machine.id, queue_sequence=1)
     gate = Gate("a")
