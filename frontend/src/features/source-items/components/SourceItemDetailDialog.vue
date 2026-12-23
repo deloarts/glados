@@ -7,6 +7,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { useSubmitAction } from '@/shared/composables/useSubmitAction'
 import UserAvatarPreview from '@/shared/components/user/UserAvatarPreview.vue'
 import { TABLE_DEBOUNCE_MS } from '@/core/constants/table'
+import { formatDateTimeOrDash } from '@/core/utils/dates'
 import { useSuppliersStore } from '@/features/suppliers'
 import { useSourceItemTypesStore } from '@/features/source-item-types'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
@@ -434,11 +435,11 @@ async function onSave(): Promise<void> {
           </div>
           <div class="meta-item">
             <span class="field-label">{{ t('sourceItems.catalogue.columns.created') }}</span>
-            <span class="field-value">{{ displayItem.created }}</span>
+            <span class="field-value">{{ formatDateTimeOrDash(displayItem.created) }}</span>
           </div>
           <div v-if="displayItem.changed" class="meta-item">
             <span class="field-label">{{ t('sourceItems.catalogue.columns.changed') }}</span>
-            <span class="field-value">{{ displayItem.changed }}</span>
+            <span class="field-value">{{ formatDateTimeOrDash(displayItem.changed) }}</span>
           </div>
         </div>
         <div class="footer-actions">

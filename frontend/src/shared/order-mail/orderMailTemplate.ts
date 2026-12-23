@@ -110,7 +110,7 @@ function cellValue(
       return item.item_manufacturer ?? ''
     case 'mass':
       // Blank rather than the UI placeholder, since this lands in a supplier mail.
-      return formatDecimal(item.item_mass, '')
+      return formatDecimal(item.item_mass, '', unitLocale)
     case 'quantity':
       return String(item.quantity)
     case 'items_per_unit':

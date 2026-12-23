@@ -410,7 +410,7 @@ export default {
       stepAfter: 'Step After',
       recomputeEnd: 'Recompute end date automatically',
       recomputeEndHint:
-        "Off by default: the end date above is used as-is. When enabled, it's computed from the start date and this order's own duration, walking the machine's real calendar (weekends, holidays) instead.",
+        "On by default: the end date is computed from the start date and this order's own duration, walking the machine's real calendar (weekends, holidays). When disabled, the end date above is used as-is.",
       errors: {
         unknown: 'Something went wrong. Please try again.',
       },
@@ -492,6 +492,7 @@ export default {
       complete: 'Complete Lot',
       completeError: 'Failed to complete the lot.',
       hold: 'Put on Hold',
+      holdTitle: 'Put Lot on Hold',
       holdReason: 'Reason',
       holdError: 'Failed to put the lot on hold.',
       resume: 'Resume',
@@ -956,6 +957,54 @@ export default {
           wip_dropped: 'Work in progress dropped',
           raw_material_left_over: 'Raw material left over',
         },
+        // The line under each event title, built from the event's data.
+        descriptions: {
+          reason: 'Reason: {reason}',
+          lot_created: 'Lot created with a quantity of {quantity}.',
+          lot_material_source_switched: 'Material source switched.',
+          lot_canceled: 'Lot canceled.',
+          lot_completed: 'Lot completed.',
+          lot_force_completed: 'Lot force-completed at {quantity} of {originalQuantity} pcs.',
+          lot_held: 'Lot put on hold.',
+          lot_resumed: 'Lot resumed from hold.',
+          lot_released: 'Lot released to the floor.',
+          lot_scrapped: 'Lot scrapped, nothing is left to produce.',
+          lot_status_changed: 'Status: {from} → {to}.',
+          lot_source_approved: 'Material source approved.',
+          lot_source_rejected: 'Material source rejected.',
+          lot_closed_short: 'Lot closed short by {rejected} rejected pcs, quantity now {quantity}.',
+          rework_lot_created: 'Rework lot {lotNumber} created for {quantity} pcs.',
+          replacement_lot_created: 'Replacement lot {lotNumber} created for {quantity} pcs.',
+          replacement_skipped:
+            'No replacement lot created for {quantity} scrapped pcs, the demand coverage was reduced instead.',
+          pieces_scrapped: '{quantity} pcs scrapped at position {position}.',
+          pieces_lost_at_receipt: '{quantity} pcs lost at goods receipt.',
+          wip_dropped:
+            '{pieces} pcs finished at position {sequence} did not reach the next position and were dropped when the lot was force-completed.',
+          raw_material_left_over: '{quantity} {unit} of raw material arrived and was not used.',
+          positions_regrouped: 'Step structure changed.',
+          position_appended: 'Position {position} appended.',
+          position_assigned_external: 'Position {position} assigned to order {order}.',
+          position_unassigned_external: 'Position {position} unassigned from its order.',
+          position_provision_recorded: 'Provision of {quantity} recorded for position {position}.',
+          position_assigned_internal:
+            'Position {position} assigned to production order {list}. | Position {position} assigned to production orders {list}.',
+          step_added: 'Step {step} added.',
+          step_updated: 'Step {step} updated.',
+          step_deleted: 'Step {step} deleted.',
+          steps_reordered: 'Steps reordered.',
+          order_started: 'Production order {order} started.',
+          order_paused: 'Production order {order} paused.',
+          order_canceled: 'Production order {order} canceled.',
+          order_split: 'Production order {order} split into parts of {quantities}.',
+          order_merged:
+            'Production order {list} merged into {order}, quantity now {quantity}. | Production orders {list} merged into {order}, quantity now {quantity}.',
+          order_completion_recorded: '{quantity} pcs reported finished on production order {order}.',
+          order_completion_reversed:
+            'Completion of {quantity} pcs on production order {order} reversed.',
+          inspection_recorded:
+            'Inspection ({method}) on production order {order}: {accepted} accepted, {rejected} rejected.',
+        },
       },
       steps: {
         title: 'Steps',
@@ -1000,6 +1049,7 @@ export default {
         perPieceMinutes: 'Per Piece (min)',
         unattendedShare: 'Unattended (%)',
         unattendedShareDefault: 'Machine default',
+        unattendedSharePlaceholder: 'Default',
         unattendedShareHint:
           'The part of processing that runs without people. Empty takes the machine\'s default; a step without a machine is attended throughout.',
         note: 'Note',
@@ -1028,6 +1078,7 @@ export default {
       },
       manageQuotes: {
         toggle: 'Manage Quotes',
+        noPositions: 'No position of this lot can still go to a supplier.',
       },
       manageOrders: {
         toggle: 'Manage Orders',

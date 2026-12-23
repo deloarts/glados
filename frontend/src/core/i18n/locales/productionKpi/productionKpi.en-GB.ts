@@ -50,8 +50,8 @@ export default {
   definitions: {
     scheduleAdherence: 'Scheduling adherence (ISO 22400): the share of completed orders finished at or before the planned-end baseline that was frozen when the order started.',
     onTimeDelivery: 'Delivery reliability (ISO 22400): the share of lots completed in the period at or before their target date.',
-    throughputTime: 'Throughput time (ISO 22400): median and 90th-percentile days from a lot being created to being completed.',
-    utilization: 'Utilization efficiency (ISO 22400): net production time as a share of available machine time in the period.',
+    throughputTime: 'Throughput time (ISO 22400): median and 90th-percentile days from a lot being created to being completed. Lots entered after they were completed are left out.',
+    utilization: 'Utilization efficiency (ISO 22400): production time booked inside the working hours of the machine as a share of its available time in the period.',
     availability: 'Availability (ISO 22400): available machine time minus downtime, as a share of available machine time.',
     firstPassYield: 'First pass yield (ISO 22400): accepted quantity as a share of the total quantity completed.',
     scrapRatio: 'Scrap ratio (ISO 22400): scrapped quantity as a share of the total quantity completed.',

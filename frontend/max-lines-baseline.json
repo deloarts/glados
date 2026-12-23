@@ -3,7 +3,7 @@
   "src/features/admin-settings/components/AdminSettingsTabSolidworksPdm.vue": 810,
   "src/features/admin-settings/components/pdm/PdmSyncSection.vue": 752,
   "src/features/bought-items/components/BoughtItemCreateForm.vue": 662,
-  "src/features/made-items/components/MadeItemDetailDialog.vue": 831,
+  "src/features/made-items/components/MadeItemDetailDialog.vue": 830,
   "src/features/print-labels/components/PrintTemplateEditorDialog.vue": 678,
   "src/features/production/lots/components/LotManageProductionPanel.vue": 663,
   "src/features/production/lots/components/lots-table/LotsTable.vue": 820,

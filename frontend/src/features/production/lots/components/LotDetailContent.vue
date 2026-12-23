@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useErrorToast } from '@/core/composables/useErrorToast'
@@ -28,6 +28,7 @@ import { useLotPrinting } from './lots-table/useLotPrinting'
 import LotDetailHeader from './lot-detail/LotDetailHeader.vue'
 import LotDetailRecordGrid from './lot-detail/LotDetailRecordGrid.vue'
 import LotManagePositionsDock from './lot-detail/LotManagePositionsDock.vue'
+import LotHoldDialog from './lot-detail/LotHoldDialog.vue'
 import LotStepList from './LotStepList.vue'
 import LotPositionGrouping from './LotPositionGrouping.vue'
 import LotForceStatusConfirmDialog from './LotForceStatusConfirmDialog.vue'
@@ -50,8 +51,6 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-// Prefixes the ids that tie each label to its control.
-const uid = useId()
 const { withErrorToast } = useErrorToast()
 const { hasPermission } = usePermissions()
 const { missing } = useMissingPermission()
@@ -493,32 +492,12 @@ defineExpose({
       {{ t('production.lots.detail.notFound') }}
     </div>
 
-    <Dialog
+    <LotHoldDialog
       v-model:visible="showHold"
-      modal
-      :header="t('production.lots.detail.hold')"
-      :style="{ width: 'var(--dialog-width-sm)' }"
-    >
-      <div class="field">
-        <label :for="`${uid}-hold-reason`">{{ t('production.lots.detail.holdReason') }} *</label>
-        <Textarea v-model="holdReason" :id="`${uid}-hold-reason`" rows="3" auto-resize fluid />
-      </div>
-      <template #footer>
-        <Button
-          :label="t('common.cancel')"
-          severity="secondary"
-          outlined
-          :disabled="holding"
-          @click="showHold = false"
-        />
-        <Button
-          :label="t('common.save')"
-          :loading="holding"
-          :disabled="!holdReason.trim()"
-          @click="submitHold"
-        />
-      </template>
-    </Dialog>
+      v-model:reason="holdReason"
+      :saving="holding"
+      @submit="submitHold"
+    />
 
     <LotForceStatusConfirmDialog
       v-model:visible="showForceStatus"

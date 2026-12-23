@@ -414,7 +414,7 @@ export default {
       stepAfter: 'Nächster Schritt',
       recomputeEnd: 'Enddatum automatisch neu berechnen',
       recomputeEndHint:
-        'Standardmäßig deaktiviert: Das obige Enddatum wird unverändert übernommen. Wenn aktiviert, wird es aus dem Startdatum und der eigenen Dauer dieses Auftrags berechnet, unter Berücksichtigung des echten Maschinenkalenders (Wochenenden, Feiertage).',
+        'Standardmäßig aktiviert: Das Enddatum wird aus dem Startdatum und der eigenen Dauer dieses Auftrags berechnet, unter Berücksichtigung des echten Maschinenkalenders (Wochenenden, Feiertage). Wenn deaktiviert, wird das obige Enddatum unverändert übernommen.',
       errors: {
         unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
       },
@@ -497,6 +497,7 @@ export default {
       complete: 'Los abschließen',
       completeError: 'Abschluss des Loses fehlgeschlagen.',
       hold: 'Pausieren',
+      holdTitle: 'Los pausieren',
       holdReason: 'Grund',
       holdError: 'Pausieren des Loses fehlgeschlagen.',
       resume: 'Fortsetzen',
@@ -966,6 +967,53 @@ export default {
           wip_dropped: 'Teile in Arbeit verworfen',
           raw_material_left_over: 'Rohmaterial übrig',
         },
+        descriptions: {
+          reason: 'Grund: {reason}',
+          lot_created: 'Los mit einer Menge von {quantity} erstellt.',
+          lot_material_source_switched: 'Materialquelle gewechselt.',
+          lot_canceled: 'Los storniert.',
+          lot_completed: 'Los abgeschlossen.',
+          lot_force_completed: 'Los vorzeitig bei {quantity} von {originalQuantity} Stück abgeschlossen.',
+          lot_held: 'Los pausiert.',
+          lot_resumed: 'Los wieder fortgesetzt.',
+          lot_released: 'Los für die Fertigung freigegeben.',
+          lot_scrapped: 'Los verschrottet, es ist nichts mehr zu fertigen.',
+          lot_status_changed: 'Status: {from} → {to}.',
+          lot_source_approved: 'Rohblock freigegeben.',
+          lot_source_rejected: 'Rohblock abgelehnt.',
+          lot_closed_short: 'Los um {rejected} Stück Ausschuss verkürzt, Menge jetzt {quantity}.',
+          rework_lot_created: 'Nacharbeits-Los {lotNumber} für {quantity} Stück erstellt.',
+          replacement_lot_created: 'Neufertigungs-Los {lotNumber} für {quantity} Stück erstellt.',
+          replacement_skipped:
+            'Kein Neufertigungs-Los für {quantity} Stück Ausschuss erstellt, stattdessen wurde die Bedarfsdeckung verringert.',
+          pieces_scrapped: '{quantity} Stück an Position {position} verschrottet.',
+          pieces_lost_at_receipt: '{quantity} Stück beim Wareneingang verloren.',
+          wip_dropped:
+            '{pieces} Stück, die an Position {sequence} fertig waren, haben die nächste Position nicht erreicht und wurden beim vorzeitigen Abschluss des Loses verworfen.',
+          raw_material_left_over: '{quantity} {unit} Rohmaterial wurden geliefert und nicht verbraucht.',
+          positions_regrouped: 'Schrittstruktur geändert.',
+          position_appended: 'Position {position} angehängt.',
+          position_assigned_external: 'Position {position} der Bestellung {order} zugewiesen.',
+          position_unassigned_external: 'Position {position} von ihrer Bestellung gelöst.',
+          position_provision_recorded: 'Bereitstellung von {quantity} für Position {position} erfasst.',
+          position_assigned_internal:
+            'Position {position} dem Fertigungsauftrag {list} zugewiesen. | Position {position} den Fertigungsaufträgen {list} zugewiesen.',
+          step_added: 'Schritt {step} hinzugefügt.',
+          step_updated: 'Schritt {step} aktualisiert.',
+          step_deleted: 'Schritt {step} gelöscht.',
+          steps_reordered: 'Schritte neu geordnet.',
+          order_started: 'Fertigungsauftrag {order} gestartet.',
+          order_paused: 'Fertigungsauftrag {order} pausiert.',
+          order_canceled: 'Fertigungsauftrag {order} storniert.',
+          order_split: 'Fertigungsauftrag {order} in Teile zu {quantities} geteilt.',
+          order_merged:
+            'Fertigungsauftrag {list} in {order} zusammengeführt, Menge jetzt {quantity}. | Fertigungsaufträge {list} in {order} zusammengeführt, Menge jetzt {quantity}.',
+          order_completion_recorded: '{quantity} Stück auf Fertigungsauftrag {order} fertig gemeldet.',
+          order_completion_reversed:
+            'Fertigmeldung über {quantity} Stück auf Fertigungsauftrag {order} storniert.',
+          inspection_recorded:
+            'Prüfung ({method}) auf Fertigungsauftrag {order}: {accepted} in Ordnung, {rejected} abgelehnt.',
+        },
       },
       steps: {
         title: 'Arbeitsschritte',
@@ -1007,6 +1055,7 @@ export default {
         perPieceMinutes: 'Zeit/Stück (min)',
         unattendedShare: 'Ohne Bedienung (%)',
         unattendedShareDefault: 'Maschinenstandard',
+        unattendedSharePlaceholder: 'Standard',
         unattendedShareHint:
           'Der Teil der Bearbeitung, der ohne Personen läuft. Leer übernimmt den Standard der Maschine; ein Schritt ohne Maschine ist durchgehend bedient.',
         note: 'Notiz',
@@ -1035,6 +1084,7 @@ export default {
       },
       manageQuotes: {
         toggle: 'Angebote verwalten',
+        noPositions: 'Keine Position dieses Loses kann noch an einen Lieferanten gehen.',
       },
       manageOrders: {
         toggle: 'Bestellungen verwalten',

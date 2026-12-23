@@ -11,6 +11,8 @@ import { normalizeGroupIndexes } from '@/core/utils/grouping'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import { localeTag } from '@/core/utils/dates'
+import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 import EmptyState from '@/shared/components/EmptyState.vue'
 
 import type { MenuItem } from 'openvue/menuitem'
@@ -20,6 +22,8 @@ import { labelName, localizeLabel } from '@/shared/utils/localizeLabel'
 const processes = defineModel<MadeItemProcessCreateRequest[]>({ default: () => [] })
 
 const { t } = useI18n()
+const { formatNumber } = useLocaleFormat()
+const MINUTES_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
 const toast = useAppToast()
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
 const fabricationMethodsStore = useFabricationMethodsStore()
@@ -121,8 +125,8 @@ function onRowReorder(event: { value: MadeItemProcessCreateRequest[] }): void {
     <div class="process-editor-header">
       <span class="process-editor-title">{{ t('madeItems.create.processesTitle') }}</span>
       <span class="process-editor-rollup">
-        {{ t('madeItems.catalogue.detail.rollupSetup') }}: {{ rollup.setup }} ·
-        {{ t('madeItems.catalogue.detail.rollupPerPiece') }}: {{ rollup.perPiece }}
+        {{ t('madeItems.catalogue.detail.rollupSetup') }}: {{ formatNumber(rollup.setup, MINUTES_FORMAT) }} ·
+        {{ t('madeItems.catalogue.detail.rollupPerPiece') }}: {{ formatNumber(rollup.perPiece, MINUTES_FORMAT) }}
       </span>
       <SplitButton
         :label="t('madeItems.catalogue.processes.add')"
@@ -212,6 +216,7 @@ function onRowReorder(event: { value: MadeItemProcessCreateRequest[] }): void {
             :min="0"
             :min-fraction-digits="0"
             :max-fraction-digits="2"
+            :locale="localeTag()"
             fluid
           />
         </template>

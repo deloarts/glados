@@ -356,11 +356,11 @@ const weblinkHref = computed(() => safeHref(props.item.weblink))
       </div>
       <div class="meta-item">
         <span class="field-label">{{ t('boughtItems.catalogue.columns.created') }}</span>
-        <span class="field-value">{{ item.created }}</span>
+        <span class="field-value">{{ formatDateTimeOrDash(item.created) }}</span>
       </div>
       <div v-if="item.changed" class="meta-item">
         <span class="field-label">{{ t('boughtItems.catalogue.columns.changed') }}</span>
-        <span class="field-value">{{ item.changed }}</span>
+        <span class="field-value">{{ formatDateTimeOrDash(item.changed) }}</span>
       </div>
     </div>
   </template>

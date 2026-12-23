@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Permission } from '@/core/auth/permissions'
 import { usePermissions } from '@/core/composables/usePermissions'
-import { formatISODate, formatISODateTime, formatPlanned } from '@/core/utils/dates'
+import { formatDateOrDash, formatISODate, formatISODateTime } from '@/core/utils/dates'
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { formatDecimal } from '@/core/utils/numbers'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
@@ -149,15 +149,15 @@ function diffClass(minutes: number | null): string {
       </span>
       <span v-if="row.order.planned_start || row.order.planned_end" class="field-sublabel">
         {{ t('production.lots.detail.record.execution.planned') }}:
-        {{ formatPlanned(row.order.planned_start) }} →
-        {{ formatPlanned(row.order.planned_end) }} ({{
+        {{ formatDateOrDash(row.order.planned_start) }} →
+        {{ formatDateOrDash(row.order.planned_end) }} ({{
           row.order.planned_by?.full_name ?? t('production.lots.plannedDate.autoPlanner')
         }})
       </span>
       <span v-if="row.order.actual_start" class="field-sublabel">
         {{ t('production.lots.detail.record.execution.actual') }}:
-        {{ formatPlanned(row.order.actual_start) }} →
-        {{ formatPlanned(row.order.actual_end) }}
+        {{ formatDateOrDash(row.order.actual_start) }} →
+        {{ formatDateOrDash(row.order.actual_end) }}
       </span>
       <span v-if="row.startedBy" class="field-sublabel">
         {{ t('production.lots.detail.record.execution.startedBy') }}: {{ row.startedBy }}
@@ -187,7 +187,7 @@ function diffClass(minutes: number | null): string {
       </span>
       <span v-if="row.order.not_before" class="field-sublabel">
         {{ t('production.lots.detail.record.execution.notBefore') }}:
-        {{ formatPlanned(row.order.not_before) }}
+        {{ formatDateOrDash(row.order.not_before) }}
       </span>
       <span v-if="row.order.waiting_on_raw_material" class="field-sublabel waiting-flag">
         <i class="mdi mdi-alert" aria-hidden="true" />

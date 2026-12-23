@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { HelpButton } from '@/shared/help'
-import { formatISODate, formatISODateTime, formatPlanned } from '@/core/utils/dates'
+import { formatDateOrDash, formatISODate, formatISODateTime } from '@/core/utils/dates'
 import {
   conflictLabelKey,
   conflictSeverity,
@@ -166,7 +166,7 @@ watch(
             t('production.lots.detail.record.execution.planned')
           }}</span>
           <span class="field-value">
-            {{ formatPlanned(order.planned_start) }} → {{ formatPlanned(order.planned_end) }} ({{
+            {{ formatDateOrDash(order.planned_start) }} → {{ formatDateOrDash(order.planned_end) }} ({{
               order.planned_by?.full_name ?? t('production.lots.plannedDate.autoPlanner')
             }})
           </span>
@@ -174,7 +174,7 @@ watch(
         <div v-if="order.actual_start" class="field field-wide">
           <span class="field-label">{{ t('production.lots.detail.record.execution.actual') }}</span>
           <span class="field-value">
-            {{ formatPlanned(order.actual_start) }} → {{ formatPlanned(order.actual_end) }}
+            {{ formatDateOrDash(order.actual_start) }} → {{ formatDateOrDash(order.actual_end) }}
           </span>
         </div>
         <div v-if="startedBy" class="field">
@@ -235,7 +235,7 @@ watch(
           <span class="field-label">{{
             t('production.lots.detail.record.execution.notBefore')
           }}</span>
-          <span class="field-value">{{ formatPlanned(order.not_before) }}</span>
+          <span class="field-value">{{ formatDateOrDash(order.not_before) }}</span>
         </div>
         <div v-if="order.waiting_on_raw_material" class="field">
           <span class="field-label">{{

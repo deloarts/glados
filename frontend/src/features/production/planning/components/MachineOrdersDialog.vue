@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { MadeItemThumbnailCell, useMadeItemLabel } from '@/features/made-items'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import { HelpButton } from '@/shared/help'
 import {
   conflictLabelKey,
   conflictSeverity,
@@ -31,6 +32,9 @@ interface Props {
   moveBlocked?: string
   // The order whose move is being saved.
   pendingOrderId?: number | null
+  /** The handbook section the header's help button opens; without a slug the header has none. */
+  helpSlug?: string
+  helpAnchor?: string
 }
 
 const props = defineProps<Props>()
@@ -54,7 +58,15 @@ function floatingTooltip(order: ScheduleBoardOrderResponse): string {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal :header="machineName" :style="{ width: 'var(--dialog-width-full)' }">
+  <Dialog v-model:visible="visible" modal :style="{ width: 'var(--dialog-width-full)' }">
+    <template #header>
+      <div class="orders-header">
+        <span class="p-dialog-title">{{ machineName }}</span>
+        <span v-if="helpSlug" class="orders-help">
+          <HelpButton :slug="helpSlug" :anchor="helpAnchor" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <DataTable
       :value="orders"
       size="small"
@@ -164,6 +176,19 @@ function floatingTooltip(order: ScheduleBoardOrderResponse): string {
 </template>
 
 <style scoped lang="scss">
+.orders-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.orders-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .item-cell {
   display: flex;
   align-items: center;

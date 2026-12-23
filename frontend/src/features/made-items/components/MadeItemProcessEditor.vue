@@ -25,6 +25,8 @@ import EmptyState from '@/shared/components/EmptyState.vue'
 import type { MadeItemProcessResponse } from '../types/madeItemsResponse'
 import type { MadeItemResponse } from '../types/madeItemsResponse'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import { localeTag } from '@/core/utils/dates'
+import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { useConfirmDelete } from '@/shared/composables/useConfirmDelete'
 import { labelName, localizeLabel } from '@/shared/utils/localizeLabel'
@@ -42,6 +44,12 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { formatNumber } = useLocaleFormat()
+
+// Minutes with up to two decimals in the UI language, or the empty placeholder.
+function formatMinutes(value: number | null): string {
+  return value === null ? getEmptyPlaceholder() : formatNumber(value, { maximumFractionDigits: 2 })
+}
 const { toastOnError, withErrorToast } = useErrorToast()
 const { confirmDelete } = useConfirmDelete()
 const toast = useAppToast()
@@ -228,8 +236,8 @@ const contextMenuItems = computed<MenuItem[]>(() => {
     <div class="process-editor-header">
       <span class="process-editor-title">{{ t('madeItems.catalogue.processes.title') }}</span>
       <span class="process-editor-rollup">
-        {{ t('madeItems.catalogue.detail.rollupSetup') }}: {{ rollup.setup }} ·
-        {{ t('madeItems.catalogue.detail.rollupPerPiece') }}: {{ rollup.perPiece }}
+        {{ t('madeItems.catalogue.detail.rollupSetup') }}: {{ formatMinutes(rollup.setup) }} ·
+        {{ t('madeItems.catalogue.detail.rollupPerPiece') }}: {{ formatMinutes(rollup.perPiece) }}
       </span>
       <SplitButton
         v-if="canEdit"
@@ -317,9 +325,7 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             fluid
             @blur="onFieldChange(data)"
           />
-          <span v-else class="cell-text">{{
-            data.estimated_setup_minutes ?? getEmptyPlaceholder()
-          }}</span>
+          <span v-else class="cell-text">{{ formatMinutes(data.estimated_setup_minutes) }}</span>
         </template>
       </Column>
       <Column
@@ -334,11 +340,12 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             :min="0"
             :min-fraction-digits="0"
             :max-fraction-digits="2"
+            :locale="localeTag()"
             fluid
             @blur="onFieldChange(data)"
           />
           <span v-else class="cell-text">{{
-            data.estimated_minutes_per_piece ?? getEmptyPlaceholder()
+            formatMinutes(data.estimated_minutes_per_piece)
           }}</span>
         </template>
       </Column>

@@ -3,6 +3,7 @@
 // work is offered as a line of a quote request with its remaining quantity;
 // a row can be left out. The award assigns each to the supplier that won it.
 import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { QuoteRequestPanel, mergeQuotePanelRows } from '@/features/quote-requests'
@@ -15,6 +16,8 @@ import { useProductionLotDetailStore } from '../stores/productionLotDetailStore'
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{ lotId: number }>()
+
+const { t } = useI18n()
 
 const detailStore = useProductionLotDetailStore()
 const rows = ref<QuotePanelRow[]>([])
@@ -60,6 +63,7 @@ async function onAdded(): Promise<void> {
     v-bind="$attrs"
     v-model:rows="rows"
     help-slug="production/manage-quotes"
+    :empty-message="t('production.lots.detail.manageQuotes.noPositions')"
     :selected-count="rows.length"
     removable-rows
     @added="onAdded"

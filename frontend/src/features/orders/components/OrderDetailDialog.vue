@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { extractApiError } from '@/core/utils/errors'
-import { formatDateTimeOrDash } from '@/core/utils/dates'
+import { formatDateOrDash, formatDateTimeOrDash } from '@/core/utils/dates'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'openvue/useconfirm'
@@ -14,6 +14,7 @@ import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import UserAvatarPreview from '@/shared/components/user/UserAvatarPreview.vue'
+import { HelpButton } from '@/shared/help'
 
 import OrderItemsTable from './OrderItemsTable.vue'
 import OrderItemCreateForm from './OrderItemCreateForm.vue'
@@ -177,6 +178,7 @@ function confirmRemoveItem(_orderId: number, item: OrderItemResponse): void {
     <!-- Replaces the native close button, since OpenVue has no slot for an
          extra header icon. -->
     <template #closebutton="{ closeCallback }">
+      <HelpButton slug="procurement/orders" anchor="page" icon="mdi mdi-help" size="small" rounded />
       <RouterLink v-if="order" v-slot="{ navigate }" :to="`/procurement/orders/${order.id}`" custom>
         <Button
           icon="mdi mdi-open-in-new"
@@ -230,9 +232,7 @@ function confirmRemoveItem(_orderId: number, item: OrderItemResponse): void {
         </div>
         <div class="detail-meta">
           <span class="meta-label">{{ t('orders.columns.expectedDelivery') }}</span>
-          <span class="meta-value">{{
-            order.expected_delivery_date ?? getEmptyPlaceholder()
-          }}</span>
+          <span class="meta-value">{{ formatDateOrDash(order.expected_delivery_date) }}</span>
         </div>
         <div class="detail-meta">
           <span class="meta-label">{{ t('orders.columns.storagePlace') }}</span>

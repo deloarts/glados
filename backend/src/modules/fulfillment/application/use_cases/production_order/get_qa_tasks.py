@@ -176,17 +176,21 @@ class GetQaTasks:
         if not orders:
             return 0, []
 
+        # One batched read of the lots, shared with the conflict computation
+        # so it does not load them a second time.
+        lots_by_id = {
+            lot.id: lot for lot in await self._lots.get_by_ids(sorted({o.lot_id for o in orders}))
+        }
         # can_start and conflicts are computed here as a side effect on each
         # order entity (see compute_conflicts_for_orders), which is also what
         # the "future task" filter reads.
         conflicts_by_order = await compute_conflicts_for_orders(
-            orders, self._repos, self._machines, lots_by_id=None
+            orders, self._repos, self._machines, lots_by_id=lots_by_id
         )
         zone = await tenant_zone(self._repos.settings)
         if today is None:
             today = now_utc().astimezone(zone).date()
 
-        lots_by_id = await self._load_lots({o.lot_id for o in orders})
         evidence_by_order = await self._load_evidence([o.id for o in orders])
 
         results: list[QaTaskResult] = []
@@ -221,14 +225,6 @@ class GetQaTasks:
         return total, results[filters.skip : filters.skip + filters.limit]
 
     # ── Batched lookups ───────────────────────────────────────────────
-
-    async def _load_lots(self, lot_ids: set[int]) -> dict[int, ProductionLot]:
-        lots: dict[int, ProductionLot] = {}
-        for lot_id in lot_ids:
-            lot = await self._lots.get_by_id(lot_id)
-            if lot is not None:
-                lots[lot_id] = lot
-        return lots
 
     async def _load_evidence(self, order_ids: list[int]) -> dict[int, list[QaEvidenceFileResult]]:
         """One query for every task's measurement reports, grouped by order.

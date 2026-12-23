@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { dateToParam as toDateParam } from '@/core/utils/dates'
+import { formatLocalDate } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { sourceDeliveryInfoFor } from '../../../utils/lotStepDisplay'
 
@@ -19,7 +19,7 @@ const info = computed(() => sourceDeliveryInfoFor(props.lot))
 <template>
   <div v-if="info" class="delivery-cell">
     <span v-if="info.date" :class="{ 'delivery-date--projected': !info.isFinal }">
-      {{ toDateParam(info.date) }}
+      {{ formatLocalDate(info.date) }}
     </span>
     <span v-else class="step-cell step-cell--empty">{{ getEmptyPlaceholder() }}</span>
     <ClickableOrderNumber

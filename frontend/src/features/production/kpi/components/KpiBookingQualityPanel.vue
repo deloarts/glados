@@ -123,7 +123,7 @@ const summary = computed(() => {
     <ul v-if="summary.length" class="booking-quality-summary">
       <li v-for="line in summary" :key="line">{{ line }}</li>
     </ul>
-    <DataTable :value="rows" size="small" data-key="key">
+    <DataTable :value="rows" size="small" data-key="key" class="booking-quality-table">
       <Column :header="t('productionKpi.bookingQuality.columns.finding')">
         <template #body="{ data }">{{
           t(`productionKpi.bookingQuality.kinds.${(data as FindingRow).kind}`)
@@ -143,6 +143,13 @@ const summary = computed(() => {
 .kpi-panel-info {
   color: var(--p-text-muted-color);
   cursor: help;
+}
+
+// The summary and the table keep their height, so the card body scrolls
+// past both instead of squeezing the table into a clipped strip.
+.booking-quality-summary,
+.booking-quality-table {
+  flex-shrink: 0;
 }
 
 .booking-quality-summary {

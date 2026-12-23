@@ -20,7 +20,7 @@ import { useLotDetail } from '@/shared/composables/useLotDetail'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
-import { formatISODate, formatPlanned } from '@/core/utils/dates'
+import { formatDateOrDash, formatISODate } from '@/core/utils/dates'
 import { extractApiError } from '@/core/utils/errors'
 import { usePrint } from '@/shared/print'
 import { formatMinutesDuration } from '../../utils/lotStepDisplay'
@@ -406,7 +406,7 @@ function toggleMoreMenu(event: Event): void {
           <template v-if="order.planned_start">
             <span class="datum-label">{{ t('production.lots.detail.record.execution.planned') }}</span>
             <span class="datum-value"
-              >{{ formatPlanned(order.planned_start) }} → {{ formatPlanned(order.planned_end) }}</span
+              >{{ formatDateOrDash(order.planned_start) }} → {{ formatDateOrDash(order.planned_end) }}</span
             >
           </template>
 

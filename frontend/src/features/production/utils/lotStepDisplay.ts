@@ -1,5 +1,6 @@
-import { dateToParam, parseBackendTimestamp, toLocalDayStart } from '@/core/utils/dates'
+import { formatLocalDate, parseBackendTimestamp, toLocalDayStart } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import { formatDecimal } from '@/core/utils/numbers'
 import { conflictLabelKey } from './productionOrderConflicts'
 import { lotPositionStatusKey } from './lotStatus'
 
@@ -27,10 +28,7 @@ export function sortedSteps<TStep extends { sequence: number }>(owner: {
 }
 
 export function formatMinutesDuration(minutes: number): string {
-  if (minutes < 60) {
-    const rounded = Math.round(minutes * 10) / 10
-    return `${rounded} min`
-  }
+  if (minutes < 60) return `${formatDecimal(minutes)} min`
   if (minutes < 1440) {
     const hours = Math.floor(minutes / 60)
     const remainderMinutes = Math.round(minutes % 60)
@@ -125,19 +123,18 @@ export function deliveryNoteLine(info: PlannedInfo): string | null {
 // The pickup line under the planned date, when a pickup date is set.
 export function pickupLine(
   info: PlannedInfo,
-  toDateParam: (date: Date) => string | null,
   t: (key: string, params: Record<string, unknown>) => string,
 ): string | null {
   if (!info.pickup) return null
-  const date = toDateParam(info.pickup.date)
+  const date = formatLocalDate(info.pickup.date)
   return info.pickup.isReady
     ? t('production.lots.deliveryDate.readyForPickup', { date })
     : t('production.lots.deliveryDate.expectedPickup', { date })
 }
 
 // Formats like the date cells, so tooltips match the values they explain.
-function formatDateParam(iso: string): string {
-  return dateToParam(toLocalDayStart(iso)) ?? iso
+function formatTooltipDate(iso: string): string {
+  return formatLocalDate(toLocalDayStart(iso))
 }
 
 // Only the reasons that add something beyond the attribution line.
@@ -159,7 +156,7 @@ function earliestStartTooltip(info: PlannedInfo, t: Translate): string | undefin
   if (!key) return undefined
   if (reason === 'unknown_chain' || reason === 'missing_material') return t(key)
   if (!date) return undefined
-  return t(key, { date: dateToParam(date) })
+  return t(key, { date: formatLocalDate(date) })
 }
 
 // Combines every reason the planned date needs explaining: its earliest
@@ -214,8 +211,10 @@ export function plannedAttributionTooltip(info: PlannedInfo, t: Translate): stri
         : t('production.lots.tooltips.attribution.externalTypedNoPerson', { order: a.orderNumber })
     case 'external_forecast':
       return t('production.lots.tooltips.attribution.externalForecast', {
-        pickup: a.plannedPickupDate ? dateToParam(a.plannedPickupDate) : getEmptyPlaceholder(),
-        delivery: a.plannedDeliveryDate ? dateToParam(a.plannedDeliveryDate) : getEmptyPlaceholder(),
+        pickup: a.plannedPickupDate ? formatLocalDate(a.plannedPickupDate) : getEmptyPlaceholder(),
+        delivery: a.plannedDeliveryDate
+          ? formatLocalDate(a.plannedDeliveryDate)
+          : getEmptyPlaceholder(),
         leadDaysNote: leadDaysNote(a.leadDays, a.leadDaysSource, t),
       })
     case 'manual_pinned':
@@ -256,7 +255,7 @@ export function positionStatusTooltip(
       return position?.order_number && position.expected_delivery_date
         ? t('production.lots.tooltips.positionStatus.ordered', {
             order: position.order_number,
-            date: formatDateParam(position.expected_delivery_date),
+            date: formatTooltipDate(position.expected_delivery_date),
           })
         : plain
     case 'queued': {
@@ -278,7 +277,7 @@ export function positionStatusTooltip(
       const order = position?.production_orders?.find((po) => po.actual_start)
       return order?.actual_start
         ? t('production.lots.tooltips.positionStatus.inProgress', {
-            date: formatDateParam(order.actual_start),
+            date: formatTooltipDate(order.actual_start),
           })
         : plain
     }

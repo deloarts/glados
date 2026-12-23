@@ -50,8 +50,8 @@ export default {
   definitions: {
     scheduleAdherence: 'Terminplantreue (ISO 22400): der Anteil abgeschlossener Aufträge, die zum oder vor dem geplanten Ende fertig wurden, das beim Start des Auftrags fixiert wurde.',
     onTimeDelivery: 'Liefertreue (ISO 22400): der Anteil der im Zeitraum abgeschlossenen Lose, die zum oder vor ihrem Zieltermin fertig wurden.',
-    throughputTime: 'Durchlaufzeit (ISO 22400): Median und 90. Perzentil der Tage von der Anlage eines Loses bis zu seinem Abschluss.',
-    utilization: 'Auslastung (ISO 22400): tatsächliche Fertigungszeit als Anteil der verfügbaren Maschinenzeit im Zeitraum.',
+    throughputTime: 'Durchlaufzeit (ISO 22400): Median und 90. Perzentil der Tage von der Anlage eines Loses bis zu seinem Abschluss. Lose, die erst nach ihrem Abschluss angelegt wurden, zählen nicht.',
+    utilization: 'Auslastung (ISO 22400): in der Arbeitszeit der Maschine gebuchte Fertigungszeit als Anteil ihrer verfügbaren Zeit im Zeitraum.',
     availability: 'Verfügbarkeit (ISO 22400): verfügbare Maschinenzeit abzüglich Stillstandszeit, als Anteil der verfügbaren Maschinenzeit.',
     firstPassYield: 'First Pass Yield (ISO 22400): angenommene Menge als Anteil der insgesamt abgeschlossenen Menge.',
     scrapRatio: 'Ausschussquote (ISO 22400): verschrottete Menge als Anteil der insgesamt abgeschlossenen Menge.',

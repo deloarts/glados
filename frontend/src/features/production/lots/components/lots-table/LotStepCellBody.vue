@@ -2,7 +2,7 @@
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { dateToParam as toDateParam } from '@/core/utils/dates'
+import { formatLocalDate } from '@/core/utils/dates'
 import ClickableOrderNumber from './ClickableOrderNumber.vue'
 import { LOTS_TABLE_STEP_CONTEXT_KEY } from './lotsTableStepContext'
 import {
@@ -191,7 +191,7 @@ function onMethodClick(event: MouseEvent): void {
   <template v-else-if="kind === 'plannedStart'">
     <div v-if="plannedInfo" class="delivery-cell">
       <span class="delivery-date-row">
-        <span v-if="plannedInfo.startDate">{{ toDateParam(plannedInfo.startDate) }}</span>
+        <span v-if="plannedInfo.startDate">{{ formatLocalDate(plannedInfo.startDate) }}</span>
         <span v-else class="step-cell step-cell--empty">{{ getEmptyPlaceholder() }}</span>
         <Button
           v-if="editTarget"
@@ -226,7 +226,7 @@ function onMethodClick(event: MouseEvent): void {
           }"
           v-tooltip.top="dateTooltip"
         >
-          {{ toDateParam(plannedInfo.date) }}
+          {{ formatLocalDate(plannedInfo.date) }}
         </span>
         <span v-else class="step-cell step-cell--empty">{{ getEmptyPlaceholder() }}</span>
         <Button
@@ -251,9 +251,9 @@ function onMethodClick(event: MouseEvent): void {
         deliveryNoteLine(plannedInfo)
       }}</span>
       <span
-        v-if="pickupLine(plannedInfo, toDateParam, t)"
+        v-if="pickupLine(plannedInfo, t)"
         class="delivery-note delivery-note--pickup"
-        >{{ pickupLine(plannedInfo, toDateParam, t) }}</span
+        >{{ pickupLine(plannedInfo, t) }}</span
       >
     </div>
     <span v-else class="step-cell step-cell--empty">{{ getEmptyPlaceholder() }}</span>
@@ -263,7 +263,7 @@ function onMethodClick(event: MouseEvent): void {
     <div v-if="confirmedInfo" class="delivery-cell">
       <!-- Only ever a confirmed date, so nothing here needs the muted
            "projected" styling the Planned Date column uses. -->
-      <span v-if="confirmedInfo.date">{{ toDateParam(confirmedInfo.date) }}</span>
+      <span v-if="confirmedInfo.date">{{ formatLocalDate(confirmedInfo.date) }}</span>
       <span v-else class="step-cell step-cell--empty">{{ getEmptyPlaceholder() }}</span>
       <span v-if="confirmedInfo.note" class="delivery-note">{{ confirmedInfo.note }}</span>
     </div>

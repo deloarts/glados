@@ -8,10 +8,17 @@ import '@svar-ui/vue-gantt/all.css'
 import '@/assets/fonts/svar/wx-icons.css'
 import { storeToRefs } from 'pinia'
 import { useLayoutStore } from '@/core/stores/layoutStore'
-import { DAY_MS, instantToPickerDate } from '@/core/utils/dates'
+import { DAY_MS, formatLocalDate, instantToPickerDate, monthName } from '@/core/utils/dates'
 
+// SVAR formats dates in its own English locale and a fixed pattern, so the
+// month header and the date columns are formatted here in the UI language
+// and the user's date format instead.
 const DEFAULT_SCALES: IScaleConfig[] = [
-  { unit: 'month', step: 1, format: '%F %Y' },
+  {
+    unit: 'month',
+    step: 1,
+    format: (date: Date) => `${monthName(date.getMonth() + 1, 'long')} ${date.getFullYear()}`,
+  },
   { unit: 'week', step: 1, format: '%W' },
 ]
 
@@ -45,6 +52,16 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const links = computed(() => props.links ?? [])
+
+// A column showing a task's start or end gets the user's date format, unless
+// the caller formats it itself.
+const DATE_COLUMNS = new Set(['start', 'end'])
+function withDateFormat(column: IColumnConfig): IColumnConfig {
+  if (!DATE_COLUMNS.has(column.id ?? '') || column.template) return column
+  const template = (value: unknown) => (value instanceof Date ? formatLocalDate(value) : '')
+  return { ...column, template }
+}
+const columns = computed(() => (props.columns ? props.columns.map(withDateFormat) : props.columns))
 const scales = computed(() => props.scales ?? DEFAULT_SCALES)
 // The bars sit on the tenant's calendar, so the marker shows the tenant's
 // current time on the same axis.
@@ -73,7 +90,7 @@ const theme = computed(() => (isDarkMode.value ? WillowDark : Willow))
         :tasks="tasks"
         :links="links"
         :scales="scales"
-        :columns="props.columns"
+        :columns="columns"
         :readonly="props.readonly"
         :markers="markers"
         :init="props.init"
