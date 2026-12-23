@@ -136,7 +136,7 @@ If Docker is not running, the setup cannot be done; report that and stop.
   backend-tests and the frontend unit tests when this job fails; here, run them anyway and say so.
 - **backend-tests** (`backend/`): the four shards one after another, never in parallel, for N
   from 1 to 4:
-  `GLADOS_TEST_PG_URL=postgresql+psycopg://glados_ci:glados_ci@localhost:55432/glados_ci REDIS__URL=redis://localhost:1/15 COVERAGE_FILE=.coverage.shardN poetry run pytest tests --ignore=tests/pg --splits 4 --group N --splitting-algorithm least_duration -q --cov=src --cov-report= --cov-fail-under=0 --hypothesis-profile ci`.
+  `GLADOS_TEST_PG_URL=postgresql+psycopg://glados_ci:glados_ci@localhost:55432/glados_ci REDIS__URL=redis://localhost:1/15 COVERAGE_FILE=.coverage.shardN poetry run pytest tests --ignore=tests/pg -m "not benchmark" --splits 4 --group N --splitting-algorithm least_duration -q --cov=src --cov-report= --cov-fail-under=0 --hypothesis-profile ci`.
   CI starts no Redis, so `REDIS__URL` names a port where nothing listens.
 - **backend-verify** (`backend/`), in the job's order:
   `poetry run python -m pip install --upgrade pip pip-audit` and `poetry run pip-audit --skip-editable` with the `--ignore-vuln` flags `ci.yml` passes;

@@ -8,6 +8,7 @@ mirroring GetScheduleBoard: read access is whatever the route's plain
 authentication already requires, nothing more specific.
 """
 
+from collections.abc import Callable
 from datetime import date
 from datetime import datetime
 from datetime import time
@@ -27,6 +28,7 @@ from src.modules.fulfillment.application.facade.scheduling import (
 )
 from src.modules.fulfillment.application.facade.scheduling import describe_lot_target_dates
 from src.modules.fulfillment.application.facade.scheduling import holiday_dates
+from src.modules.fulfillment.application.facade.scheduling import person_shift_calendars
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.policies.scheduling import EarliestStartExplanation
@@ -213,6 +215,56 @@ class ComputeProductionKpis:
             for row in completed_lots
         ]
 
+    async def _windows_for(
+        self, machine_ids: list[int], period: KpiPeriod
+    ) -> Callable[[int | None, datetime, datetime], list[tuple[datetime, datetime]]]:
+        """The working windows of a machine between two moments: its own
+        calendar, or the admin default calendar for work without a machine."""
+        default_hours = (await self._settings.get_production()).default_weekly_hours
+        calendars = await build_machine_calendars(
+            machine_ids, self._calendars, default_hours, zone=period.zone
+        )
+        default_calendar = build_machine_calendar(
+            default_hours,
+            None,
+            {},
+            zone=period.zone,
+            holidays=await holiday_dates(self._calendars),
+        )
+
+        def windows_for(
+            machine_id: int | None, start: datetime, end: datetime
+        ) -> list[tuple[datetime, datetime]]:
+            calendar = calendars.get(machine_id) if machine_id is not None else None
+            calendar = calendar or default_calendar
+            first = start.astimezone(period.zone).date() - timedelta(days=1)
+            days = (end.astimezone(period.zone).date() - first).days + 1
+            return sorted(
+                window
+                for offset in range(days)
+                for window in calendar.windows_on(first + timedelta(days=offset))
+            )
+
+        return windows_for
+
+    async def _utilization_rows(
+        self,
+        orders: list[kpi_rules.CompletedOrderRow],
+        capacity: list[kpi_rules.CapacityRow],
+        period: KpiPeriod,
+    ) -> list[kpi_rules.UtilizationRow]:
+        """Utilisation from the work booked inside the period and inside each
+        machine's working windows, the same windows its capacity counts."""
+        windows_for = await self._windows_for(
+            sorted({o.machine_id for o in orders if o.machine_id is not None}), period
+        )
+        period_start, period_end = _period_bounds(period)
+        return kpi_rules.compute_utilization(
+            orders,
+            capacity,
+            lambda row: kpi_rules.worked_minutes_within(row, period_start, period_end, windows_for),
+        )
+
     # ── Endpoints ─────────────────────────────────────────────────────
 
     async def summary(self, kpi_filter: KpiFilter) -> ProductionKpiSummaryResult:
@@ -227,7 +279,7 @@ class ComputeProductionKpis:
         machine_ids, machines = await self._resolve_machine_ids(kpi_filter)
         capacity = await self._capacity_rows(machine_ids, period, machines)
         downtime = await self._downtime_rows(machine_ids, period)
-        utilization_rows = kpi_rules.compute_utilization(orders, capacity)
+        utilization_rows = await self._utilization_rows(orders, capacity, period)
         availability_rows = kpi_rules.compute_availability(capacity, downtime)
 
         overall_utilization = kpi_rules.ratio(
@@ -283,7 +335,7 @@ class ComputeProductionKpis:
         machine_ids, machines = await self._resolve_machine_ids(kpi_filter)
         capacity = await self._capacity_rows(machine_ids, period, machines)
         downtime = await self._downtime_rows(machine_ids, period)
-        utilization_rows = kpi_rules.compute_utilization(orders, capacity)
+        utilization_rows = await self._utilization_rows(orders, capacity, period)
         availability_by_machine = {
             row.machine_id: row for row in kpi_rules.compute_availability(capacity, downtime)
         }
@@ -319,31 +371,9 @@ class ComputeProductionKpis:
         orders = await self._kpi_repo.get_booking_quality_orders(period, scope)
         pauses = await self._kpi_repo.get_manual_pauses(period, scope, since)
 
-        default_hours = (await self._settings.get_production()).default_weekly_hours
-        machine_ids = sorted({o.machine_id for o in orders if o.machine_id is not None})
-        calendars = await build_machine_calendars(
-            machine_ids, self._calendars, default_hours, zone=period.zone
+        windows_for = await self._windows_for(
+            sorted({o.machine_id for o in orders if o.machine_id is not None}), period
         )
-        default_calendar = build_machine_calendar(
-            default_hours,
-            None,
-            {},
-            zone=period.zone,
-            holidays=await holiday_dates(self._calendars),
-        )
-
-        def windows_for(
-            machine_id: int | None, start: datetime, end: datetime
-        ) -> list[tuple[datetime, datetime]]:
-            calendar = calendars.get(machine_id) if machine_id is not None else None
-            calendar = calendar or default_calendar
-            first = start.astimezone(period.zone).date() - timedelta(days=1)
-            days = (end.astimezone(period.zone).date() - first).days + 1
-            return sorted(
-                window
-                for offset in range(days)
-                for window in calendar.windows_on(first + timedelta(days=offset))
-            )
 
         period_start, period_end = _period_bounds(period)
         now = now_utc()
@@ -370,8 +400,10 @@ class ComputeProductionKpis:
         period_end: datetime,
         now: datetime,
     ) -> tuple[PresenceFindings | None, dict[int, str]]:
-        """The capacity checks against the operators' default shifts and
-        absences, skipped while no crew exists."""
+        """The capacity checks against the shifts the operators work, their
+        default shifts with their shift exceptions on top, and their full-day
+        absences, skipped while no crew exists. A partial absence leaves the
+        shift as it is."""
         if self._crews is None or self._shifts is None or self._presence is None:
             return None, {}
         crews = await self._crews.get_all()
@@ -379,8 +411,13 @@ class ComputeProductionKpis:
         if not names:
             return None, {}
         user_ids = sorted(names)
-        plannings = await self._presence.get_people_by_user_ids(user_ids)
-        shift_ids = sorted({p.default_shift_id for p in plannings if p.default_shift_id})
+        first_day = period.date_from - timedelta(days=1)
+        plannings = {p.user_id: p for p in await self._presence.get_people_by_user_ids(user_ids)}
+        exceptions = await self._presence.get_shift_exceptions(user_ids, first_day, period.date_to)
+        shift_ids = sorted(
+            {p.default_shift_id for p in plannings.values() if p.default_shift_id}
+            | {e.shift_id for e in exceptions if e.shift_id}
+        )
         holidays = await holiday_dates(self._calendars)
         shift_calendars = {
             shift.id: build_machine_calendar(
@@ -388,14 +425,10 @@ class ComputeProductionKpis:
             )
             for shift in await self._shifts.get_by_ids(shift_ids)
         }
-        calendar_of = {
-            p.user_id: shift_calendars[p.default_shift_id]
-            for p in plannings
-            if p.default_shift_id in shift_calendars
-        }
-        absences = await self._presence.get_absences(
-            user_ids, period.date_from - timedelta(days=1), period.date_to
+        calendar_of = person_shift_calendars(
+            user_ids, plannings, shift_calendars, exceptions, zone=period.zone, holidays=holidays
         )
+        absences = await self._presence.get_absences(user_ids, first_day, period.date_to)
         absent_days: dict[int, set[date]] = {}
         for absence in absences:
             if absence.is_full_day:

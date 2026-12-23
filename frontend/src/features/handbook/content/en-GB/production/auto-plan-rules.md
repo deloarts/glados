@@ -14,7 +14,7 @@ lastVerified: 2026-12-15
 
 Only queued orders move. Orders in progress, paused, completed or canceled never do. A pinned order stays where it is unless **Allow overwriting user-planned dates** is on, and a pinned order that the run does move loses its pin. With **Exclude today's planned items** on, an order whose window touches today stays put too, even when it has not started yet.
 
-Orders on machines you did not tick under **Machines to include** keep their plan. An order without a machine is left alone when only unticked machines could take it, so a run for one team does not take work from another. Auto-Plan also moves orders that start within the **Frozen Window (hours)** from the production settings, which a normal recalculation would keep where they are. Manual steps are not part of the run, because they need no machine.
+Orders on machines you did not tick under **Machines to include** keep their plan. An order without a machine is left alone when only unticked machines could take it, so a run for one team does not take work from another. Committed orders keep their machine, their place in the queue and their day, and Auto-Plan places the other orders behind them. Manual steps are not part of the run, because they need no machine.
 
 The orders that stay keep their queue places, and the moved orders are appended behind them, never squeezed in between.
 

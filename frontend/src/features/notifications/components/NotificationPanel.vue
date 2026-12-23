@@ -28,9 +28,11 @@ const unreadNotifications = computed(() => props.items.filter((n) => !n.is_read)
 const unreadCount = computed(() => unreadNotifications.value.length)
 
 // The page a notification links to. A meeting opens through its redirect,
-// which finds the meeting's project or product.
+// which finds the meeting's project or product, and a project opens its page.
 function linkOf(notification: NotificationResponse): string | null {
-  return notification.meeting_id ? `/meetings/${notification.meeting_id}` : null
+  if (notification.meeting_id) return `/meetings/${notification.meeting_id}`
+  if (notification.project_id) return `/workspace/projects/${notification.project_id}`
+  return null
 }
 
 function onClick(notification: NotificationResponse): void {

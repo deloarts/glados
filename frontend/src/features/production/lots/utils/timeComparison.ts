@@ -1,3 +1,4 @@
+import { localeTag } from '@/core/utils/dates'
 import { roundTo, withoutNegativeZero } from '@/core/utils/numbers'
 
 import { stepPerPieceMinutes } from '../../utils/lotStepDisplay'
@@ -12,9 +13,11 @@ export type TimeComparisonMetric = 'setup' | 'perPiece' | 'total'
 // the comparison is shown with them.
 const MINUTE_DECIMALS = 2
 
-/** Minutes with up to two decimals, without trailing zeros. */
+/** Minutes with up to two decimals, without trailing zeros, in the UI language. */
 export function formatDecimalMinutes(value: number): string {
-  return String(withoutNegativeZero(roundTo(value, MINUTE_DECIMALS)))
+  return new Intl.NumberFormat(localeTag(), { maximumFractionDigits: MINUTE_DECIMALS }).format(
+    withoutNegativeZero(roundTo(value, MINUTE_DECIMALS)),
+  )
 }
 
 export interface TimeComparisonRow {

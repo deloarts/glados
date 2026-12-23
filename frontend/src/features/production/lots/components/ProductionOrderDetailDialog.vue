@@ -2,7 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { formatISODate, formatISODateTime, formatPlanned } from '@/core/utils/dates'
+import { HelpButton } from '@/shared/help'
+import { formatDateOrDash, formatISODate, formatISODateTime } from '@/core/utils/dates'
 import {
   conflictLabelKey,
   conflictSeverity,
@@ -85,9 +86,16 @@ watch(
   <Dialog
     v-model:visible="visible"
     modal
-    :header="order?.production_order_number ?? ''"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="po-detail-dialog-header">
+        <span class="p-dialog-title">{{ order?.production_order_number ?? '' }}</span>
+        <span class="po-detail-dialog-help">
+          <HelpButton slug="production/production-order-lifecycle" anchor="statuses" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div v-if="order" class="po-detail">
       <div class="po-detail-tags">
         <Tag
@@ -158,7 +166,7 @@ watch(
             t('production.lots.detail.record.execution.planned')
           }}</span>
           <span class="field-value">
-            {{ formatPlanned(order.planned_start) }} → {{ formatPlanned(order.planned_end) }} ({{
+            {{ formatDateOrDash(order.planned_start) }} → {{ formatDateOrDash(order.planned_end) }} ({{
               order.planned_by?.full_name ?? t('production.lots.plannedDate.autoPlanner')
             }})
           </span>
@@ -166,7 +174,7 @@ watch(
         <div v-if="order.actual_start" class="field field-wide">
           <span class="field-label">{{ t('production.lots.detail.record.execution.actual') }}</span>
           <span class="field-value">
-            {{ formatPlanned(order.actual_start) }} → {{ formatPlanned(order.actual_end) }}
+            {{ formatDateOrDash(order.actual_start) }} → {{ formatDateOrDash(order.actual_end) }}
           </span>
         </div>
         <div v-if="startedBy" class="field">
@@ -227,7 +235,7 @@ watch(
           <span class="field-label">{{
             t('production.lots.detail.record.execution.notBefore')
           }}</span>
-          <span class="field-value">{{ formatPlanned(order.not_before) }}</span>
+          <span class="field-value">{{ formatDateOrDash(order.not_before) }}</span>
         </div>
         <div v-if="order.waiting_on_raw_material" class="field">
           <span class="field-label">{{
@@ -345,6 +353,19 @@ watch(
 </template>
 
 <style scoped lang="scss">
+.po-detail-dialog-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.po-detail-dialog-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .po-detail {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { formatISODateTime } from '@/core/utils/dates'
@@ -8,10 +8,12 @@ import { sourceItemsApi } from '@/features/source-items'
 import { getMadeItems } from '@/features/made-items'
 import { useMadeItemLabel } from '@/features/made-items'
 import { lotEventActorName, lotEventIcon, lotEventLabel } from '../../utils/lotEventLabels'
+import { lotEventText } from '../../utils/lotEventText'
 
 import type { LotEventResponse } from '../../../types/productionLotsResponse'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { localizeLabel } from '@/shared/utils/localizeLabel'
+import type { AppLocale } from '@/core/i18n'
 
 const props = defineProps<{
   events: LotEventResponse[]
@@ -19,8 +21,29 @@ const props = defineProps<{
   requiredDeliveryDate: string | null
 }>()
 
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const { format: madeItemLabel } = useMadeItemLabel()
+
+// Each event's localised description by event id. The stored English
+// summary stays reachable as the line's tooltip, since it is the audit
+// record and may name details the description leaves out.
+const descriptions = computed(
+  () =>
+    new Map(
+      props.events.map((event) => [
+        event.id,
+        lotEventText(event, { t, locale: locale.value as AppLocale }),
+      ]),
+    ),
+)
+
+function description(event: LotEventResponse): string {
+  return descriptions.value.get(event.id) ?? event.summary
+}
+
+function summaryTooltip(event: LotEventResponse): string | undefined {
+  return description(event) === event.summary ? undefined : event.summary
+}
 
 // Late only against the lot's required delivery date.
 function isLateEvent(occurredAt: string): boolean {
@@ -134,7 +157,9 @@ watch(
             "
           />
         </div>
-        <div class="audit-item-summary">{{ event.summary }}</div>
+        <div v-tooltip.top="summaryTooltip(event)" class="audit-item-summary">{{
+          description(event)
+        }}</div>
         <div v-if="materialSourceLabel(event)" class="audit-item-resolved">
           {{ t('production.lots.detail.audit.materialSourceItem') }}:
           {{ materialSourceLabel(event) }}

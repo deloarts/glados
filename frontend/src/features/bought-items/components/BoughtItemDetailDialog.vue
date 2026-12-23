@@ -14,6 +14,7 @@ import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSel
 import { getBoughtItems } from '../api/getBoughtItems'
 import { useBoughtItemsStore } from '../stores/boughtItemsStore'
 import { useHostStore } from '@/core/host/stores/hostStore'
+import { formatDateTimeOrDash } from '@/core/utils/dates'
 import { isPdmLocked } from '@/shared/utils/pdmOwnedFields'
 import BoughtItemDetailFields from './BoughtItemDetailFields.vue'
 import BoughtItemFilesSection from './BoughtItemFilesSection.vue'
@@ -536,11 +537,11 @@ async function onSave(): Promise<void> {
           </div>
           <div class="meta-item">
             <span class="field-label">{{ t('boughtItems.catalogue.columns.created') }}</span>
-            <span class="field-value">{{ displayItem.created }}</span>
+            <span class="field-value">{{ formatDateTimeOrDash(displayItem.created) }}</span>
           </div>
           <div v-if="displayItem.changed" class="meta-item">
             <span class="field-label">{{ t('boughtItems.catalogue.columns.changed') }}</span>
-            <span class="field-value">{{ displayItem.changed }}</span>
+            <span class="field-value">{{ formatDateTimeOrDash(displayItem.changed) }}</span>
           </div>
         </div>
         <div class="footer-actions">

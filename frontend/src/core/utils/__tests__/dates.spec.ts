@@ -7,7 +7,7 @@ import {
   formatISODateTime,
   formatISODateTimeAs,
   formatISOTime,
-  formatPlanned,
+  formatLocalDate,
   getDisplayDateFormat,
   getDisplayTimezone,
   endOfDayInDisplayZone,
@@ -292,19 +292,14 @@ describe('dateToParam', () => {
   })
 })
 
-describe('formatPlanned', () => {
-  // Shared by LotRecordPositionCard.vue and ProductionOrderDetailDialog.vue
-  // for planned/actual/not-before fields in the production detail views.
-  it('renders the empty placeholder for null', () => {
-    expect(formatPlanned(null)).toBe('-')
+describe('formatLocalDate', () => {
+  it('renders a local Date with the current preset', () => {
+    setDisplayDateFormat('dmy_dot')
+    expect(formatLocalDate(new Date(2026, 7, 6))).toBe('06.08.2026')
   })
 
-  it('renders a calendar date verbatim', () => {
-    expect(formatPlanned('2026-08-06')).toBe('2026-08-06')
-  })
-
-  it('renders an instant as the plain date it falls on', () => {
-    expect(formatPlanned('2026-08-06T10:00:00+00:00')).toBe('2026-08-06')
+  it('reads the local calendar day, not the UTC one', () => {
+    expect(formatLocalDate(new Date(2026, 7, 6, 0, 30))).toBe('2026-08-06')
   })
 })
 

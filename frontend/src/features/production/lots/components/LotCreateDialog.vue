@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { HelpButton } from '@/shared/help'
 import { extractApiError } from '@/core/utils/errors'
 import { computed, reactive, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -131,9 +132,16 @@ async function onSubmit(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('production.lots.create.title')"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="lot-create-header">
+        <span class="p-dialog-title">{{ t('production.lots.create.title') }}</span>
+        <span class="lot-create-help">
+          <HelpButton slug="production/lots" anchor="create" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <form class="create-form" @submit.prevent="onSubmit">
       <div class="field">
         <label :id="`${uid}-item-label`" :for="`${uid}-item`">{{ t('production.lots.create.fields.item') }} *</label>
@@ -223,6 +231,19 @@ async function onSubmit(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.lot-create-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.lot-create-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .create-form {
   display: flex;
   flex-direction: column;

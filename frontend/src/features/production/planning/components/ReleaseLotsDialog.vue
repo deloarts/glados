@@ -12,6 +12,7 @@ import { formatISODate } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { extractApiError } from '@/core/utils/errors'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import { HelpButton } from '@/shared/help'
 import { getReleaseCandidates, releaseLots } from '../../api/releaseLots'
 
 import type { ReleaseCandidateResponse } from '../../types/scheduleBoardResponse'
@@ -89,9 +90,16 @@ async function onRelease(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('productionSchedule.release.title')"
     :style="{ width: 'var(--dialog-width-lg)' }"
   >
+    <template #header>
+      <div class="release-header">
+        <span class="p-dialog-title">{{ t('productionSchedule.release.title') }}</span>
+        <span class="release-help">
+          <HelpButton slug="production/lot-release" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div class="release-body" data-testid="release-candidates">
       <p class="release-intro">{{ t('productionSchedule.release.intro') }}</p>
 
@@ -171,6 +179,19 @@ async function onRelease(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.release-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.release-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .release-body {
   display: flex;
   flex-direction: column;

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { getLot } from '../../api/getLot'
 
 import type { LotResponse } from '../../types/productionLotsResponse'
+import { HelpButton } from '@/shared/help'
 
 const props = defineProps<{
   visible: boolean
@@ -93,9 +94,16 @@ function onConfirm(): void {
     :visible="visible"
     modal
     :style="{ width: 'var(--dialog-width-sm)' }"
-    :header="t(`production.lots.detail.forceStatus.${action}.title`)"
     @update:visible="close"
   >
+    <template #header>
+      <div class="force-status-dialog-header">
+        <span class="p-dialog-title">{{ t(`production.lots.detail.forceStatus.${action}.title`) }}</span>
+        <span class="force-status-dialog-help">
+          <HelpButton slug="production/lot-lifecycle" anchor="end" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <p class="warning-text">
       {{
         t(`production.lots.detail.forceStatus.${action}.warning`, {
@@ -129,6 +137,19 @@ function onConfirm(): void {
 </template>
 
 <style scoped lang="scss">
+.force-status-dialog-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.force-status-dialog-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .warning-text {
   margin: 0 0 var(--space-4);
   font-size: var(--font-size-sm);

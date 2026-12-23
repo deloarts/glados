@@ -1,31 +1,31 @@
+import { localeTag } from './dates'
 import { getEmptyPlaceholder } from './emptyValue'
+import type { AppLocale } from '@/core/i18n'
 
 /**
  * Renders a number with at most one decimal place, dropping a trailing
- * ".0" so whole values stay whole (5 → "5", not "5.0").
+ * zero so whole values stay whole (5 → "5", not "5.0").
  *
  * Quantities, masses and minute figures all arrive from the backend as
  * floats, so without this a value that is conceptually "4" can render as
  * 4.000000000000001, and an apportioned per-piece estimate as
  * 2.3333333333333335.
  *
- * Deliberately not locale-aware: the rest of the app renders numbers with a
- * plain decimal point, and switching separators in one dialog only would
- * read as a bug rather than a fix.
+ * The separators follow the UI language ("2,5" in German), or `locale` when
+ * the text is for a reader with another language, such as a supplier mail.
  */
-export function formatDecimal(value: number | null | undefined, fallback?: string): string {
+export function formatDecimal(
+  value: number | null | undefined,
+  fallback?: string,
+  locale?: AppLocale,
+): string {
   const empty = fallback ?? getEmptyPlaceholder()
   if (value === null || value === undefined || Number.isNaN(value)) return empty
   if (!Number.isFinite(value)) return empty
-  return String(Math.round(value * 10) / 10)
+  const rounded = withoutNegativeZero(Math.round(value * 10) / 10)
+  return new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 1 }).format(rounded)
 }
 
-/**
- * `value` rounded to `digits` decimals the way `toFixed` rounds, as a number.
- * It strips the float noise a running sum picks up (0.1 + 0.2 becomes 0.3).
- * A tiny negative value comes back as -0, so a caller that renders the result
- * passes it through `withoutNegativeZero`.
- */
 export function roundTo(value: number, digits: number): number {
   return Number(value.toFixed(digits))
 }

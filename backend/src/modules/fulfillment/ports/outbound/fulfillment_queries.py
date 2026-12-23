@@ -19,6 +19,7 @@ from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.order_item_delivery import OrderItemDelivery
 from src.modules.fulfillment.domain.entities.person_planning import PersonAbsence
 from src.modules.fulfillment.domain.entities.person_planning import PersonPlanning
+from src.modules.fulfillment.domain.entities.person_planning import PersonShiftException
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
@@ -163,3 +164,7 @@ class IPersonPresenceQueries(Protocol):
     async def get_absences(
         self, user_ids: list[int] | None, date_from: date, date_to: date
     ) -> list[PersonAbsence]: ...
+
+    async def get_shift_exceptions(
+        self, user_ids: list[int] | None, date_from: date, date_to: date
+    ) -> list[PersonShiftException]: ...

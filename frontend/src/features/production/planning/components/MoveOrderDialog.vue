@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { startOfDay, toDateKey, toDayKey, todayStart } from '@/core/utils/dates'
 import { extractApiError } from '@/core/utils/errors'
 import FormField from '@/shared/components/forms/FormField.vue'
+import { HelpButton } from '@/shared/help'
 import { isDropLane } from '../utils/planningBoardLanes'
 
 import type { BoardLane } from '../utils/planningBoardLanes'
@@ -83,9 +84,16 @@ async function onSave(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('productionPlanning.board.move.title', { order: order.production_order_number })"
     :style="{ width: 'var(--dialog-width-sm)' }"
   >
+    <template #header>
+      <div class="move-header">
+        <span class="p-dialog-title">{{ t('productionPlanning.board.move.title', { order: order.production_order_number }) }}</span>
+        <span class="move-help">
+          <HelpButton slug="production/planning-moves" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <form class="move-form" @submit.prevent="onSave">
       <div class="field">
         <FormField :label="t('productionPlanning.board.move.lane')" required v-slot="{ inputId, labelId }">
@@ -135,6 +143,19 @@ async function onSave(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.move-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.move-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .move-form {
   display: flex;
   flex-direction: column;

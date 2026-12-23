@@ -400,6 +400,8 @@ function openOrders(row: CapacityRow): void {
     :machine-name="ordersDialogName"
     :orders="ordersDialogOrders"
     :machine-names-by-id="machineNamesById"
+    help-slug="production/capacity"
+    help-anchor="grids"
   />
 </template>
 

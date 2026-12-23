@@ -4,7 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import api from '@/core/api'
 import { MadeItemSelect } from '@/features/made-items'
-import { makeMadeItemDemandResponse, makeMadeItemResponse } from '@/test-utils/factories'
+import { makeMadeItemDemandResponse, makeMadeItemResponse, makeTestRouter } from '@/test-utils/factories'
 import { i18n } from '@/core/i18n'
 import type { MadeItemDemandResponse } from '@/features/made-items'
 
@@ -47,9 +47,11 @@ describe('LotCreateDialog', () => {
       logs.push(args)
     })
 
+    // The header's help button reads the route, so a router keeps it quiet.
     const wrapper = mountWithApp(LotCreateDialog, {
       attachTo: document.body,
       props: { visible: true },
+      global: { plugins: [makeTestRouter()] },
     })
 
     await flushPromises()

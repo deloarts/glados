@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { HelpButton } from '@/shared/help'
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { useAppToast } from '@/core/composables/useAppToast'
 
@@ -59,13 +60,20 @@ function cancel(): void {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="
-      lot
-        ? t('production.lots.editSteps.titleFor', { number: lot.lot_number })
-        : t('production.lots.editSteps.title')
-    "
     :style="{ width: 'var(--dialog-width-full)' }"
   >
+    <template #header>
+      <div class="edit-steps-dialog-header">
+        <span class="p-dialog-title">{{
+          lot
+            ? t('production.lots.editSteps.titleFor', { number: lot.lot_number })
+            : t('production.lots.editSteps.title')
+        }}</span>
+        <span class="edit-steps-dialog-help">
+          <HelpButton slug="production/manage-production" anchor="step-list" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div v-if="!lot" class="edit-steps-loading">
       <i class="mdi mdi-loading mdi-spin" aria-hidden="true" />
     </div>
@@ -129,6 +137,19 @@ function cancel(): void {
 </template>
 
 <style scoped lang="scss">
+.edit-steps-dialog-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.edit-steps-dialog-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .edit-steps-body {
   display: flex;
   flex-direction: column;

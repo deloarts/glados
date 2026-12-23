@@ -477,7 +477,7 @@ describe('LotStepList', () => {
 
     const share = wrapper
       .findAllComponents({ name: 'InputNumber' })
-      .find((input) => input.props('placeholder') === 'Machine default')!
+      .find((input) => input.props('placeholder') === 'Default')!
     share.vm.$emit('update:modelValue', 40)
     await flushPromises()
 

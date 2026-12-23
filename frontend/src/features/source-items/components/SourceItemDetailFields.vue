@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@/core/composables/useClipboard'
 import { RouterLink, routerKey } from 'vue-router'
 
+import { formatDateTimeOrDash } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useUsersStore } from '@/core/stores/usersStore'
 import UserAvatarPreview from '@/shared/components/user/UserAvatarPreview.vue'
@@ -244,13 +245,13 @@ const { copyIfPresent } = useClipboard()
       <div class="field">
         <span class="field-label">{{ t('sourceItems.catalogue.columns.created') }}</span>
         <div class="field-value-row">
-          <span class="field-value">{{ item.created }}</span>
+          <span class="field-value">{{ formatDateTimeOrDash(item.created) }}</span>
         </div>
       </div>
       <div class="field">
         <span class="field-label">{{ t('sourceItems.catalogue.columns.changed') }}</span>
         <div class="field-value-row">
-          <span class="field-value">{{ item.changed }}</span>
+          <span class="field-value">{{ formatDateTimeOrDash(item.changed) }}</span>
         </div>
       </div>
     </template>

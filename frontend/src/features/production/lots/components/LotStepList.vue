@@ -12,6 +12,7 @@ import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
 import { LiveResource } from '@/core/realtime/resources'
 import { Permission } from '@/core/auth/permissions'
 import { useLayoutStore } from '@/core/stores/layoutStore'
+import { localeTag } from '@/core/utils/dates'
 import { useFabricationMethodsStore } from '@/features/fabrication-methods'
 import { useInspectionMethodsStore } from '@/features/inspection-methods'
 import { OrderCreateForm, OrderDetailDialog } from '@/features/orders'
@@ -353,6 +354,7 @@ const canReorder = computed(() => !props.readonly && props.positions.length > 1)
             :min="0"
             :min-fraction-digits="0"
             :max-fraction-digits="2"
+            :locale="localeTag()"
             :disabled="readonly"
             fluid
             @update:model-value="
@@ -371,7 +373,7 @@ const canReorder = computed(() => !props.readonly && props.positions.length > 1)
             :min="0"
             :max="100"
             suffix=" %"
-            :placeholder="t('production.lots.detail.steps.unattendedShareDefault')"
+            :placeholder="t('production.lots.detail.steps.unattendedSharePlaceholder')"
             :disabled="readonly"
             v-tooltip.top="t('production.lots.detail.steps.unattendedShareHint')"
             fluid

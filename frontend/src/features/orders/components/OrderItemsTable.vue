@@ -424,7 +424,7 @@ defineExpose({ clearFilters, hasActiveFilters })
             show-clear
             size="small"
           />
-          <span v-else class="nowrap">{{ data.expected_delivery_date ?? getEmptyPlaceholder() }}</span>
+          <span v-else class="nowrap">{{ formatDateOrDash(data.expected_delivery_date) }}</span>
         </template>
       </Column>
 

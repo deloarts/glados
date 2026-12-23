@@ -86,6 +86,14 @@ describe('NotificationPanel', () => {
     expect(wrapper.emitted('open')).toEqual([['/meetings/31']])
   })
 
+  it('opens the project a notification links to', async () => {
+    const wrapper = mountPanel([makeNotification({ id: 9, project_id: 12 })])
+
+    await wrapper.find('.notification-item-btn').trigger('click')
+
+    expect(wrapper.emitted('open')).toEqual([['/workspace/projects/12']])
+  })
+
   it('opens nothing for a notification without a meeting', async () => {
     const wrapper = mountPanel([makeNotification({ id: 8 })])
 

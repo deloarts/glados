@@ -301,6 +301,8 @@ function openMoveTo(order: ScheduleBoardOrderResponse): void {
       :machine-names-by-id="machineNamesById"
       :move-blocked="moveBlocked"
       :pending-order-id="pendingOrderId"
+      help-slug="production/planning"
+      help-anchor="lanes"
       @move-to="openMoveTo"
     />
     <MoveOrderDialog

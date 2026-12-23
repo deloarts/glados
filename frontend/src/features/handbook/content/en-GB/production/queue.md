@@ -44,7 +44,7 @@ Drag a card by its handle to reorder the queue, or onto another column in the sa
 
 ## Merging {#merge}
 
-**Merge** joins queued orders of the same lot position on the same machine and pool. Tick the orders and press **Merge**. The order furthest ahead in the queue keeps the total, the others are canceled, and the duration counts one setup again. A merge cannot be undone.
+**Merge** joins queued orders of the same lot position on the same machine and pool. Tick the orders and press **Merge**. The order furthest ahead in the queue keeps the total, the others are canceled, and the duration counts one setup again. A merge cannot be undone. **Expected Setup**, also under **More actions**, replaces the estimated setup of a queued order with the one you expect for this run, see [Expected setup](/handbook/production/expected-setup).
 
 ## Completing and canceling {#assessment}
 

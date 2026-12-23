@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import { dateToParam as toDateParam } from '@/core/utils/dates'
+import { formatLocalDate } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 
 import type { PlannedDateEditTarget } from '../../composables/useLotStepDeliveryInfo'
@@ -32,7 +32,7 @@ const { t } = useI18n()
 <template>
   <div class="delivery-cell">
     <span class="delivery-date-row">
-      <span v-if="props.info[props.infoKey]">{{ toDateParam(props.info[props.infoKey]!) }}</span>
+      <span v-if="props.info[props.infoKey]">{{ formatLocalDate(props.info[props.infoKey]!) }}</span>
       <span v-else class="text-muted">{{ getEmptyPlaceholder() }}</span>
       <Button
         v-if="editTarget"

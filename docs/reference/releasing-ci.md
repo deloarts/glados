@@ -33,7 +33,7 @@ What `ci.yml`, `nightly.yml` and `release.yml` check and publish on each trigger
 
 | Job | What it does |
 | --- | ------------ |
-| `backend-tests` | Runs pytest in four parallel shards. The first shard then runs the backup and restore drill (`tests/pg/test_backup_restore_drill.py`) against its Postgres service on every run. |
+| `backend-tests` | Runs pytest in four parallel shards, without the wall-clock benchmarks, which run locally through `make test`. The first shard then runs the backup and restore drill (`tests/pg/test_backup_restore_drill.py`) against its Postgres service on every run. |
 | `backend-pg-races` | Runs the rest of `tests/pg`, the race tests and the Postgres-only queries, in four parallel shards, each against its own empty Postgres service, only for a `release/**` branch. pytest-split gives each shard the same number of tests, since `backend/.test_durations` records none for them. |
 | `backend-arm64` | Builds the backend's `dev` stage on a native `ubuntu-24.04-arm` runner and runs the suite in it, without the benchmarks and `tests/pg`, only for a `release/**` branch, so a dependency that behaves differently on arm64 fails before a release candidate exists. |
 | `backend-verify` | Requires all shards to have passed and runs pip-audit, ruff, the format check, mypy, import-linter, the complexipy ceiling of 25 per function, a report-only function length listing, the combined coverage gate, the [pat snapshot check](#2-the-pat-snapshot-check) with `--strict` and a check for a single Alembic head. |

@@ -287,6 +287,8 @@ async function print(): Promise<void> {
           <div class="print-options">
             <div class="field">
               <label for="report-copies">{{ t('reports.export.copies') }}</label>
+              <!-- The stacked buttons sit over the input's right end, so the
+                   width leaves room for them and the digits. -->
               <InputNumber
                 v-model="copies"
                 input-id="report-copies"
@@ -294,7 +296,7 @@ async function print(): Promise<void> {
                 :max="MAX_COPIES"
                 show-buttons
                 :allow-empty="false"
-                :input-style="{ width: '4rem' }"
+                :input-style="{ width: '6.5rem' }"
                 data-testid="report-copies"
               />
             </div>

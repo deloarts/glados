@@ -8,6 +8,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SourceItemDemandResponse } from '@/features/source-items'
+import { HelpButton } from '@/shared/help'
 
 
 const props = defineProps<{
@@ -41,7 +42,15 @@ function choose(cancelLot: boolean): void {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal :header="header" :style="{ width: 'var(--dialog-width-md)' }">
+  <Dialog v-model:visible="visible" modal :style="{ width: 'var(--dialog-width-md)' }">
+    <template #header>
+      <div class="source-demand-cancel-header">
+        <span class="p-dialog-title">{{ header }}</span>
+        <span class="source-demand-cancel-help">
+          <HelpButton slug="procurement/source-item-demand-lifecycle" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <p class="prompt-question">{{ question }}</p>
     <ul class="prompt-options">
       <li>
@@ -79,6 +88,19 @@ function choose(cancelLot: boolean): void {
 </template>
 
 <style scoped lang="scss">
+.source-demand-cancel-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.source-demand-cancel-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .prompt-question {
   margin: 0 0 var(--space-3);
   line-height: 1.5;

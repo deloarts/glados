@@ -8,6 +8,7 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useInspectionMethodsStore, inspectionMethodLabel } from '@/features/inspection-methods'
+import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 import { formatDecimal } from '@/core/utils/numbers'
 import { useKpiFormat } from '../composables/useKpiFormat'
 import EmptyState from '@/shared/components/EmptyState.vue'
@@ -26,6 +27,9 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { formatPercent } = useKpiFormat()
+const { formatNumber } = useLocaleFormat()
+// A factor always shows two decimals.
+const FACTOR_FORMAT: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
 const inspectionMethods = useInspectionMethodsStore()
 
 onMounted(() => {
@@ -66,7 +70,7 @@ function factor(row: SourceAccuracyResponse): string {
   if (row.factor === null) return formatDecimal(null)
   return row.source === 'none'
     ? t('production.learning.perPiece', { minutes: formatDecimal(row.factor) })
-    : `× ${row.factor.toFixed(2)}`
+    : `× ${formatNumber(row.factor, FACTOR_FORMAT)}`
 }
 </script>
 

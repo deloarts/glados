@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { HelpButton } from '@/shared/help'
 import { extractApiError } from '@/core/utils/errors'
 import { dateToParam as formatDate } from '@/core/utils/dates'
 import { currencyInputPrefix } from '@/core/utils/currency'
@@ -111,9 +112,16 @@ async function onSubmit(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('production.lots.detail.assign.title')"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="assign-external-header">
+        <span class="p-dialog-title">{{ t('production.lots.detail.assign.title') }}</span>
+        <span class="assign-external-help">
+          <HelpButton slug="production/manage-orders" anchor="order" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div v-if="stage === 'pick'" class="picker">
       <Message v-if="showNoExternalMethodWarning" severity="warn" :closable="false">
         {{ t('production.lots.detail.assign.noExternalMethodWarning') }}
@@ -228,6 +236,19 @@ async function onSubmit(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.assign-external-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.assign-external-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .picker,
 .assign-form {
   display: flex;
