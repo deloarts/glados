@@ -148,10 +148,16 @@ function buildParams(base: { skip: number; limit: number }) {
 
 const { first, rows, fetchItems, resetAndFetch, resetAndFetchDebounced, onPage } = useServerTable({
   fetchParams: ({ first, rows }) => buildParams({ skip: first, limit: rows }),
+  // The timeline shares the lots store and loads its own lots, so the table
+  // does not fetch while it is open and reloads its page once it closes.
   fetch: async (params) => {
+    if (isTimelineOpen.value) return
     await lotsStore.refresh(params)
     void usersStore.ensureLoaded()
   },
+})
+watch(isTimelineOpen, (open) => {
+  if (!open) fetchItems()
 })
 
 const { loading, items: liveItems, total: liveTotal } = storeToRefs(lotsStore)

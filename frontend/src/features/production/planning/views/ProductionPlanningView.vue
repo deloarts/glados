@@ -116,6 +116,8 @@ useLiveRefresh(
     LiveResource.CREW_PEOPLE,
   ],
   store.load,
+  // A drop reads the board again itself; the signals it causes wait for it.
+  { paused: () => pendingOrderId.value !== null },
 )
 
 // A new or finished order changes which lots the external lane reads.

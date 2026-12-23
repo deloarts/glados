@@ -66,6 +66,8 @@ const canApprove = computed(() => hasPermission(Permission.MANAGE_LOTS))
 // rather than a lot permission.
 const canScrap = computed(() => hasPermission(Permission.WRITE_PRODUCTION_ORDERS))
 const canPrint = computed(() => hasPermission(Permission.PRINT_DOCUMENTS))
+// Releasing a lot to the floor commits its orders, so it is a planning right.
+const canRelease = computed(() => hasPermission(Permission.WRITE_PRODUCTION_PLAN))
 
 // Guards against a stale lot from a previous open, since the store is shared.
 const lot = computed(() => (detailStore.lot?.id === props.lotId ? detailStore.lot : null))
@@ -150,6 +152,7 @@ const {
   openHold,
   submitHold,
   resumeLotAction,
+  releaseLotAction,
 } = useLotDetailDialogs(lotIdRef, lot)
 
 // LotPositionResponse lacks an external position's delivery instant, so it
@@ -203,14 +206,27 @@ async function load(): Promise<void> {
 
 watch(() => props.lotId, load, { immediate: true })
 
-// No per-lot filtering needed, refetch() reloads the lot the shared store
-// holds, which is the one on screen.
-useLiveRefresh([LiveResource.PRODUCTION_LOTS, LiveResource.SOURCE_ITEM_DEMANDS], async () => {
-  await detailStore.refetch()
-  void loadSourceItemDemand()
-  void loadEvents()
-  if (detailStore.lot) void recordData.load(detailStore.lot)
-})
+// The lot's positions, steps, production orders, order items and promises all
+// signal under the lot's id, and its source demand under the demand's id, so a
+// signal for another lot or demand is skipped.
+// A save of this page reads the lot again itself, so the signals it causes
+// wait until it is done and then refresh the rest once.
+useLiveRefresh(
+  [LiveResource.PRODUCTION_LOTS, LiveResource.SOURCE_ITEM_DEMANDS],
+  async () => {
+    await detailStore.refetch()
+    void loadSourceItemDemand()
+    void loadEvents()
+    if (detailStore.lot) void recordData.load(detailStore.lot)
+  },
+  {
+    paused: () => detailStore.mutating,
+    filter: (signal) =>
+      signal.action === 'bulk' ||
+      signal.id ===
+        (signal.resource === LiveResource.PRODUCTION_LOTS ? props.lotId : lot.value?.input_demand_id),
+  },
+)
 
 const scrapDialogRef = ref<InstanceType<typeof ScrapPiecesDialog> | null>(null)
 
@@ -261,6 +277,8 @@ defineExpose({
   printLot,
   openHold,
   resumeLot: resumeLotAction,
+  releaseLot: releaseLotAction,
+  canRelease,
   openForceStatus,
   openScrap,
   reload: load,
