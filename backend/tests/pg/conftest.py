@@ -127,6 +127,21 @@ def schema_engine(_postgres: str) -> Iterator[Engine]:
 
 
 @pytest.fixture(autouse=True)
+def _memory_auto_plan_drafts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keeps Auto-Plan drafts in memory instead of Redis, as the schedule
+    recompute's generation counter is (tests/pg/_race.py), so the race tests
+    need Postgres only. Every request of a test shares the one store, as they
+    share Redis, so a draft one request keeps is there for another to confirm.
+    The store is built by a plain function, not a dependency, so it is
+    replaced here and not through the wiring overrides."""
+    from src.modules.fulfillment.adapters.inbound.api.deps import production
+    from tests.unit.auto_plan.fakes import MemoryDraftStore
+
+    store = MemoryDraftStore()
+    monkeypatch.setattr(production, "build_auto_plan_draft_store", lambda: store)
+
+
+@pytest.fixture(autouse=True)
 def _empty_tables(schema_engine: Engine) -> Iterator[None]:
     """Empties every table after each test, so no test sees another's rows.
     Depending on the schema, it is also what skips every test here when no
