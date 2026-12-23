@@ -231,13 +231,15 @@ jobs:
         run: poetry install --no-interaction
 
       # --cov-fail-under=0: one shard covers only part of src, the threshold
-      # is checked on the combined data in backend-verify.
+      # is checked on the combined data in backend-verify. The benchmarks are
+      # left out because a wall-clock limit is not reliable on a shared runner
+      # under coverage, after thousands of other tests in the same process.
       - name: pytest (shard ${{ matrix.shard }} of 4)
         env:
           GLADOS_TEST_PG_URL: postgresql+psycopg://glados_ci:glados_ci@localhost:5432/glados_ci
           COVERAGE_FILE: .coverage.shard${{ matrix.shard }}
         run: |
-          poetry run pytest tests --ignore=tests/pg \
+          poetry run pytest tests --ignore=tests/pg -m "not benchmark" \
             --splits 4 --group ${{ matrix.shard }} --splitting-algorithm least_duration \
             -q --cov=src --cov-report= --cov-fail-under=0 --hypothesis-profile ci
 
@@ -353,8 +355,8 @@ jobs:
   # own Python and the tests, and runs pytest in it with the entrypoint
   # replaced, since that would migrate a database. Like backend-pg-races it
   # runs only for a release branch, on its pushes and its pull request. The
-  # benchmarks are left out because their timings belong to the amd64
-  # runners, and tests/pg because it needs a Postgres.
+  # benchmarks are left out as in backend-tests, and tests/pg because it
+  # needs a Postgres.
   backend-arm64:
     needs: quick-checks
     if: >-
