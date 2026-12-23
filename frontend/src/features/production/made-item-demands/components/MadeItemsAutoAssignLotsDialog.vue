@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { HelpButton } from '@/shared/help'
 import { useAppToast } from '@/core/composables/useAppToast'
 
 import { extractApiError } from '@/core/utils/errors'
@@ -55,10 +56,17 @@ async function onConfirm(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('madeItems.demands.autoAssign.title')"
     :style="{ width: 'var(--dialog-width-md)' }"
     :draggable="false"
   >
+    <template #header>
+      <div class="auto-assign-dialog-header">
+        <span class="p-dialog-title">{{ t('madeItems.demands.autoAssign.title') }}</span>
+        <span class="auto-assign-dialog-help">
+          <HelpButton slug="procurement/made-item-auto-assign" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div class="auto-assign-body">
       <p class="hint">{{ t('madeItems.demands.autoAssign.hint') }}</p>
 
@@ -132,6 +140,19 @@ async function onConfirm(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.auto-assign-dialog-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.auto-assign-dialog-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .auto-assign-body {
   display: flex;
   flex-direction: column;

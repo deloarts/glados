@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { HelpButton } from '@/shared/help'
 import { extractApiError } from '@/core/utils/errors'
 import { useSubmitAction } from '@/shared/composables/useSubmitAction'
 import { useMadeItemsDemandsStore } from '@/features/made-items'
@@ -93,13 +94,20 @@ async function onConfirm(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="
-      demand
-        ? `${t('madeItems.demands.cancelDialog.title')}, ${demand.item_article_name}`
-        : t('madeItems.demands.cancelDialog.title')
-    "
     :style="{ width: 'var(--dialog-width-lg)' }"
   >
+    <template #header>
+      <div class="made-demand-cancel-header">
+        <span class="p-dialog-title">{{
+          demand
+            ? `${t('madeItems.demands.cancelDialog.title')}, ${demand.item_article_name}`
+            : t('madeItems.demands.cancelDialog.title')
+        }}</span>
+        <span class="made-demand-cancel-help">
+          <HelpButton slug="procurement/made-item-demand-lifecycle" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div class="cancel-impact">
       <div v-if="loading" class="loading-state">
         <ProgressSpinner style="width: 2rem; height: 2rem" stroke-width="6" />
@@ -253,6 +261,19 @@ async function onConfirm(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.made-demand-cancel-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.made-demand-cancel-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .cancel-impact {
   display: flex;
   flex-direction: column;

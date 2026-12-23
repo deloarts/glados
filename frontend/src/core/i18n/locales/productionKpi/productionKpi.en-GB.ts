@@ -59,7 +59,7 @@ export default {
     oee: 'Overall equipment effectiveness (ISO 22400): availability × performance × quality, shown only once all three factors are computable.',
     learnedEstimates: 'Actual minutes of every completed order against each estimate it had, over all samples regardless of the filters. A correction above 1 means the estimates were too low.',
     estimateAccuracy: 'Ratio of actual net work time to the estimated duration, median per fabrication method. Above 100% means the job ran longer than estimated.',
-    bookingQuality: 'Where the bookings miss what planning will read from them: orders booked as running for at least 30 minutes outside working time, final completions without an assessment, manual pauses without a cause, bookings at least 30 minutes outside the operator\'s default shift, and bookings on a day the operator is entered as absent. Lot holds are never counted.',
+    bookingQuality: 'Where the bookings miss what planning will read from them: orders booked as running for at least 30 minutes outside working time, final completions without an assessment, manual pauses without a cause, bookings at least 30 minutes outside the shift the operator worked, and bookings on a day the operator is entered as absent. Lot holds are never counted.',
     waitingTime: 'Median days between a predecessor position becoming ready and the next order actually starting, grouped by position kind.',
     rejectedPerSupplier: 'Rejected quantity as a share of everything received from a supplier in the period, and how much of that was lost for good rather than re-delivered.',
   },
@@ -84,7 +84,7 @@ export default {
       missing: '{count} of {total} final completions have no assessment',
       uncaused: '{count} of {total} manual pauses have no cause (counted since {since})',
       presence:
-        '{shift} bookings outside the operator\'s default shift and {absent} on a day of absence. Only crew members are checked; the shift check needs a default shift and compares with the one they have today, and only whole-day absences count.',
+        '{shift} bookings outside the shift the operator worked and {absent} on a day of absence. Only crew members are checked; the shift check compares with the default shift they have today and the shift exceptions of each day, and only whole-day absences count.',
     },
     columns: {
       finding: 'Finding',
@@ -103,7 +103,7 @@ export default {
       outside: '{minutes} of {booked} booked minutes outside working time',
       completedAt: 'Completed {date}',
       pausedAt: 'Paused {date}',
-      outsideShift: '{name}: {minutes} of {booked} booked minutes outside the default shift',
+      outsideShift: '{name}: {minutes} of {booked} booked minutes outside the shift',
       absentDay: '{name}: {booked} minutes booked on {date}, entered as absent',
     },
   },

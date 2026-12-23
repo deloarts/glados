@@ -4,6 +4,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { HelpButton } from '@/shared/help'
 import { extractApiError } from '@/core/utils/errors'
 import { formatDecimal } from '@/core/utils/numbers'
 import { productionErrorKey } from '../../../utils/productionErrors'
@@ -59,9 +60,16 @@ async function submit(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('production.lots.detail.record.execution.reverseTitle')"
     :style="{ width: 'var(--dialog-width-sm)' }"
   >
+    <template #header>
+      <div class="reverse-completion-header">
+        <span class="p-dialog-title">{{ t('production.lots.detail.record.execution.reverseTitle') }}</span>
+        <span class="reverse-completion-help">
+          <HelpButton slug="production/completions" anchor="reverse" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div class="reverse-body">
       <p v-if="completion" class="reverse-summary">
         {{ formatDecimal(completion.quantity) }} · {{ completion.completion_date }} ·
@@ -96,6 +104,19 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.reverse-completion-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.reverse-completion-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .reverse-body {
   display: flex;
   flex-direction: column;

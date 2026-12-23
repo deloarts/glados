@@ -13,6 +13,7 @@ import { formatISODate } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { extractApiError } from '@/core/utils/errors'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import { HelpButton } from '@/shared/help'
 import { extendCommitment } from '../../api/extendCommitment'
 import { getCommitmentOverview } from '../../api/getCommitmentOverview'
 
@@ -111,9 +112,16 @@ async function onExtend(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('productionSchedule.commitment.title')"
     :style="{ width: 'var(--dialog-width-lg)' }"
   >
+    <template #header>
+      <div class="commitment-header">
+        <span class="p-dialog-title">{{ t('productionSchedule.commitment.title') }}</span>
+        <span class="commitment-help">
+          <HelpButton slug="production/planning" anchor="extend" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div v-if="overview" class="commitment-body" data-testid="commitment-overview">
       <p class="commitment-intro">
         {{
@@ -225,6 +233,19 @@ async function onExtend(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.commitment-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.commitment-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .commitment-body {
   display: flex;
   flex-direction: column;

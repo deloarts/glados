@@ -27,6 +27,7 @@ from src.modules.fulfillment.application.facade.scheduling import (
 )
 from src.modules.fulfillment.application.facade.scheduling import describe_lot_target_dates
 from src.modules.fulfillment.application.facade.scheduling import holiday_dates
+from src.modules.fulfillment.application.facade.scheduling import person_shift_calendars
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.policies.scheduling import EarliestStartExplanation
@@ -370,8 +371,10 @@ class ComputeProductionKpis:
         period_end: datetime,
         now: datetime,
     ) -> tuple[PresenceFindings | None, dict[int, str]]:
-        """The capacity checks against the operators' default shifts and
-        absences, skipped while no crew exists."""
+        """The capacity checks against the shifts the operators work, their
+        default shifts with their shift exceptions on top, and their full-day
+        absences, skipped while no crew exists. A partial absence leaves the
+        shift as it is."""
         if self._crews is None or self._shifts is None or self._presence is None:
             return None, {}
         crews = await self._crews.get_all()
@@ -379,8 +382,13 @@ class ComputeProductionKpis:
         if not names:
             return None, {}
         user_ids = sorted(names)
-        plannings = await self._presence.get_people_by_user_ids(user_ids)
-        shift_ids = sorted({p.default_shift_id for p in plannings if p.default_shift_id})
+        first_day = period.date_from - timedelta(days=1)
+        plannings = {p.user_id: p for p in await self._presence.get_people_by_user_ids(user_ids)}
+        exceptions = await self._presence.get_shift_exceptions(user_ids, first_day, period.date_to)
+        shift_ids = sorted(
+            {p.default_shift_id for p in plannings.values() if p.default_shift_id}
+            | {e.shift_id for e in exceptions if e.shift_id}
+        )
         holidays = await holiday_dates(self._calendars)
         shift_calendars = {
             shift.id: build_machine_calendar(
@@ -388,14 +396,10 @@ class ComputeProductionKpis:
             )
             for shift in await self._shifts.get_by_ids(shift_ids)
         }
-        calendar_of = {
-            p.user_id: shift_calendars[p.default_shift_id]
-            for p in plannings
-            if p.default_shift_id in shift_calendars
-        }
-        absences = await self._presence.get_absences(
-            user_ids, period.date_from - timedelta(days=1), period.date_to
+        calendar_of = person_shift_calendars(
+            user_ids, plannings, shift_calendars, exceptions, zone=period.zone, holidays=holidays
         )
+        absences = await self._presence.get_absences(user_ids, first_day, period.date_to)
         absent_days: dict[int, set[date]] = {}
         for absence in absences:
             if absence.is_full_day:

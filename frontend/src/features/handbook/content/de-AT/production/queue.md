@@ -44,7 +44,7 @@ Zieh eine Karte an ihrem Griff, um die Warteschlange umzuordnen, oder auf eine a
 
 ## Zusammenführen {#merge}
 
-**Zusammenführen** vereint eingeplante Aufträge derselben Losposition auf derselben Maschine und demselben Pool. Hak die Aufträge an und drück **Zusammenführen**. Der Auftrag, der in der Warteschlange am weitesten vorne steht, übernimmt die Summe, die anderen werden storniert, und die Dauer rechnet wieder mit einer Rüstzeit. Ein Zusammenführen lässt sich nicht rückgängig machen.
+**Zusammenführen** vereint eingeplante Aufträge derselben Losposition auf derselben Maschine und demselben Pool. Hak die Aufträge an und drück **Zusammenführen**. Der Auftrag, der in der Warteschlange am weitesten vorne steht, übernimmt die Summe, die anderen werden storniert, und die Dauer rechnet wieder mit einer Rüstzeit. Ein Zusammenführen lässt sich nicht rückgängig machen. **Erwartete Rüstzeit**, ebenfalls unter **Weitere Aktionen**, ersetzt die geschätzte Rüstzeit eines eingeplanten Auftrags durch die, die du für diesen Lauf erwartest, siehe [Erwartete Rüstzeit](/handbook/production/expected-setup).
 
 ## Abschließen und stornieren {#assessment}
 

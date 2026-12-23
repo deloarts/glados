@@ -16,7 +16,7 @@ Jedes offene Los hat eine Terminzusage: eine Prognose, wann die Teile seines let
 
 ## Was die Farben bedeuten {#statuses}
 
-Der Zieltermin ist der eigene Termin des Loses unter **Gewünschte Lieferung**, sonst der früheste Termin seiner Bedarfe, sonst der **Liefertermin (Eigenfertigung)** seines Projekts. **Im Plan** wird mindestens die Sicherheitsreserve an Arbeitstagen vor dem Zieltermin fertig, **Knapp** innerhalb dieser Reserve und **Verspätet** erst nach dem Zieltermin. **Unbekannt** heißt, dass ein Schritt keine Grundlage für eine Prognose hat. **Kein Zieltermin** heißt, dass es keinen Zieltermin gibt.
+Der Zieltermin ist der eigene Termin des Loses unter **Gewünschte Lieferung**, sonst der früheste Termin seiner Bedarfe, sonst der **Liefertermin (Eigenfertigung)** seines Projekts. **Sicher** wird mindestens die Sicherheitsreserve an Arbeitstagen vor dem Zieltermin fertig, **Knapp** innerhalb dieser Reserve und **Gefährdet** erst nach dem Zieltermin. **Unbekannt** heißt, dass ein Schritt keine Grundlage für eine Prognose hat. **Kein Zieltermin** heißt, dass es keinen Zieltermin gibt.
 
 ## Wo du sie siehst {#where}
 
@@ -26,7 +26,7 @@ Ein abgeschlossenes Los behält seine Terminzusage, wie sie war, und der Tooltip
 
 ## Wann eine Farbe zählt {#hold-time}
 
-Eine neue Farbe zählt erst, wenn sie die Haltezeit lang gehalten hat, standardmäßig zwei Stunden. Bis dahin behält das Tag die alte Farbe, und der Tooltip sagt zum Beispiel **Wird Verspätet, sobald das hält.** Springt die Prognose rechtzeitig zurück, ändert sich nichts.
+Eine neue Farbe zählt erst, wenn sie die Haltezeit lang gehalten hat, standardmäßig zwei Stunden. Bis dahin behält das Tag die alte Farbe, und der Tooltip sagt zum Beispiel **Wird Gefährdet, sobald das hält.** Springt die Prognose rechtzeitig zurück, ändert sich nichts.
 
 ## Alle Fertigungsteile bereit {#project}
 
@@ -38,7 +38,7 @@ Der Reiter **Ausnahmen** listet ein Los, dessen Terminzusage verspätet ist, als
 
 ## Wer davon erfährt {#signals}
 
-Alle mit **Fertigung planen** bekommen eine Benachrichtigung in der App, nie per Mail, wenn eine Terminzusage zwischen **Im Plan**, **Knapp** und **Verspätet** wechselt. Beruht die Prognose auf Schätzungen oder einem angenommenen Materialtermin, steht das dabei. Die Seite **Aufgaben** listet jedes Los mit verspäteter Terminzusage als Blocker. Eine Morgenübersicht listet die verspäteten, knappen und unbekannten Lose.
+Alle mit **Fertigung planen** bekommen eine Benachrichtigung in der App, nie per Mail, wenn eine Terminzusage zwischen **Sicher**, **Knapp** und **Gefährdet** wechselt. Beruht die Prognose auf Schätzungen oder einem angenommenen Materialtermin, steht das dabei. Die Seite **Aufgaben** listet jedes Los mit verspäteter Terminzusage als Blocker. Eine Morgenübersicht listet die verspäteten, knappen und unbekannten Lose.
 
 Die Reserve, die Haltezeit, die angenommene Materiallieferzeit und die Morgenübersicht stellst du unter Einstellungen, **Planung** ein, siehe [Planungseinstellungen](/handbook/production/planning-settings).
 

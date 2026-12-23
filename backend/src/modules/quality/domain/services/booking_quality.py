@@ -11,11 +11,14 @@ never counted, and pauses booked before the planning settings'
 booking_quality_since are left out, since no cause could be picked then.
 
 Two more come from the bookings against what planning knows about the
-operators: minutes an operator booked outside their default shift, with
+operators: minutes an operator booked outside the shift they worked, with
 the same tolerance, and work booked on a day the operator is entered as
-absent for the whole day. Only crew members are checked, and the shift
-check skips those without a default shift. The shift is the current default
-shift, since no history of it is kept, so a change of shift reads back over
+absent for the whole day. The shift worked is the default shift with the
+person's shift exceptions on top, so a day on another shift or with extra
+minutes is read as entered, while a partial absence leaves the shift as it
+is. Only crew members are checked, and the shift check skips those with
+neither a default shift nor an exception. The default shift is the current
+one, since no history of it is kept, so a change of shift reads back over
 the past.
 The findings tell the planners how far the bookings can be trusted, long
 before anything is learned from them.
@@ -205,7 +208,7 @@ class AbsentDayFinding:
 @dataclass(frozen=True)
 class OperatorPresence:
     """`shift_windows_for(operator_id, start, end)` gives the windows of the
-    operator's default shift between start and end, None without one."""
+    shift the operator worked between start and end, None without a shift."""
 
     shift_windows_for: Callable[[int, datetime, datetime], Sequence[Window] | None]
     absent_days: Mapping[int, frozenset[date]]

@@ -689,7 +689,7 @@ export default {
       "The floor starts an order in sequence while it is among the first this many of its machine's dispatch list.",
     releaseMode: 'Lot Release',
     releaseModeHint:
-      'Automatic releases a lot once its material is in the house, manual leaves every release to a planner, off counts every lot as released. Only released lots are committed and planned ahead of the rest.',
+      'Automatic releases a lot once its material is in the house or due by the end of the committed horizon, manual leaves every release to a planner, off counts every lot as released. Only released lots are committed and planned ahead of the rest.',
     releaseModeAutomatic: 'Automatic',
     releaseModeManual: 'Manual',
     releaseModeOff: 'Off',

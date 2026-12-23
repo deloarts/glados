@@ -5,7 +5,7 @@
   "src/features/bought-items/components/BoughtItemCreateForm.vue": 662,
   "src/features/made-items/components/MadeItemDetailDialog.vue": 831,
   "src/features/print-labels/components/PrintTemplateEditorDialog.vue": 678,
-  "src/features/production/lots/components/LotManageProductionPanel.vue": 666,
+  "src/features/production/lots/components/LotManageProductionPanel.vue": 663,
   "src/features/production/lots/components/lots-table/LotsTable.vue": 820,
   "src/features/production/machines/components/MachineCurrentOrderCard.vue": 674,
   "src/features/production/made-item-demands/components/MadeItemDemandDetailDialog.vue": 627,

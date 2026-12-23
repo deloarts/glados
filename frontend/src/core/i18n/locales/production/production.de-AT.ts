@@ -1256,9 +1256,9 @@ export default {
     projectLots: '{green} von {total} Losen grün',
     projectDecidingLot: 'Bestimmt durch Los {lot}',
     status: {
-      green: 'Im Plan',
+      green: 'Sicher',
       yellow: 'Knapp',
-      red: 'Verspätet',
+      red: 'Gefährdet',
       unknown: 'Unbekannt',
       no_target: 'Kein Zieltermin',
     },

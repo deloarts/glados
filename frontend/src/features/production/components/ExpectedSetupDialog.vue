@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useAppToast } from '@/core/composables/useAppToast'
 import { extractApiError } from '@/core/utils/errors'
+import { HelpButton } from '@/shared/help'
 import { setExpectedSetup } from '../api/setExpectedSetup'
 
 import type { ProductionOrderResponse } from '../types/productionOrdersResponse'
@@ -69,9 +70,16 @@ async function save(value: number | null): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('productionQueue.expectedSetup.title', { order: order.production_order_number })"
     :style="{ width: 'var(--dialog-width-sm)' }"
   >
+    <template #header>
+      <div class="expected-setup-header">
+        <span class="p-dialog-title">{{ t('productionQueue.expectedSetup.title', { order: order.production_order_number }) }}</span>
+        <span class="expected-setup-help">
+          <HelpButton slug="production/expected-setup" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div class="expected-setup-body">
       <p class="expected-setup-hint">{{ t('productionQueue.expectedSetup.hint') }}</p>
       <label :for="`${uid}-minutes`" class="expected-setup-label">
@@ -120,6 +128,19 @@ async function save(value: number | null): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.expected-setup-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.expected-setup-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .expected-setup-body {
   display: flex;
   flex-direction: column;

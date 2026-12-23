@@ -1248,9 +1248,9 @@ export default {
     projectLots: '{green} of {total} lots green',
     projectDecidingLot: 'Set by lot {lot}',
     status: {
-      green: 'On Track',
+      green: 'Safe',
       yellow: 'Tight',
-      red: 'Late',
+      red: 'At Risk',
       unknown: 'Unknown',
       no_target: 'No Target',
     },

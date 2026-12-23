@@ -14,6 +14,7 @@ vi.mock('@/core/api', () => ({
 import LotPositionAssignDialog from '../LotPositionAssignDialog.vue'
 import type { LotPositionResponse } from '../../../types/productionLotsResponse'
 import { mountWithApp } from '@/test-utils/mountWithApp'
+import { makeTestRouter } from '@/test-utils/factories'
 
 const position: LotPositionResponse = {
   id: 1,
@@ -56,9 +57,11 @@ describe('LotPositionAssignDialog', () => {
       logs.push(args)
     })
 
+    // The header's help button reads the route, so a router keeps it quiet.
     const wrapper = mountWithApp(LotPositionAssignDialog, {
       attachTo: document.body,
       props: { visible: true, lotId: 1, position },
+      global: { plugins: [makeTestRouter()] },
     })
 
     await flushPromises()

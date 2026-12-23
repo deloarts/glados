@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { HelpButton } from '@/shared/help'
 import { formatISODate, formatISODateTime, formatPlanned } from '@/core/utils/dates'
 import {
   conflictLabelKey,
@@ -85,9 +86,16 @@ watch(
   <Dialog
     v-model:visible="visible"
     modal
-    :header="order?.production_order_number ?? ''"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="po-detail-dialog-header">
+        <span class="p-dialog-title">{{ order?.production_order_number ?? '' }}</span>
+        <span class="po-detail-dialog-help">
+          <HelpButton slug="production/production-order-lifecycle" anchor="statuses" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div v-if="order" class="po-detail">
       <div class="po-detail-tags">
         <Tag
@@ -345,6 +353,19 @@ watch(
 </template>
 
 <style scoped lang="scss">
+.po-detail-dialog-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.po-detail-dialog-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .po-detail {
   display: flex;
   flex-direction: column;

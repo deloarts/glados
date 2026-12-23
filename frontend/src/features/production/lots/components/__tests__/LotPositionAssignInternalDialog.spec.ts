@@ -19,6 +19,7 @@ import type {
 } from '../../../types/productionLotsResponse'
 import type { ProductionMachineResponse } from '@/features/production-machines'
 import { mountWithApp } from '@/test-utils/mountWithApp'
+import { makeTestRouter } from '@/test-utils/factories'
 
 function makeStep(overrides: Partial<FabricationLotStep> = {}): LotStepResponse {
   return {
@@ -118,6 +119,8 @@ async function mountDialog(position: LotPositionResponse) {
   const wrapper = mountWithApp(LotPositionAssignInternalDialog, {
     attachTo: document.body,
     props: { visible: false, lotId: 1, position },
+    // The header's help button reads the route, so a router keeps it quiet.
+    global: { plugins: [makeTestRouter()] },
   })
   await wrapper.setProps({ visible: true })
   await flushPromises()

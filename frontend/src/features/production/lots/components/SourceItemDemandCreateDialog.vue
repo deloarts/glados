@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { HelpButton } from '@/shared/help'
 import { useSourceItemDemandsStore } from '@/features/source-items'
 import FormField from '@/shared/components/forms/FormField.vue'
 import LotSelect from './LotSelect.vue'
@@ -96,9 +97,16 @@ watch(selectedLot, (lot) => {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('sourceItems.demands.create.title')"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="demand-create-header">
+        <span class="p-dialog-title">{{ t('sourceItems.demands.create.title') }}</span>
+        <span class="demand-create-help">
+          <HelpButton slug="procurement/source-item-demand-lifecycle" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <form class="create-form" @submit.prevent="onSubmit">
       <div class="form-grid">
         <div v-if="pickerMode" class="field field-wide">
@@ -233,6 +241,19 @@ watch(selectedLot, (lot) => {
 </template>
 
 <style scoped lang="scss">
+.demand-create-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.demand-create-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .create-form {
   display: flex;
   flex-direction: column;

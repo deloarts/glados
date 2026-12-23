@@ -2,6 +2,7 @@
 import { ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { HelpButton } from '@/shared/help'
 import { extractApiError } from '@/core/utils/errors'
 import { dateToParam as formatDate, todayStart } from '@/core/utils/dates'
 import { useProductionLotDetailStore } from '../stores/productionLotDetailStore'
@@ -73,9 +74,16 @@ async function onSubmit(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('production.lots.detail.provisions.title')"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="provision-dialog-header">
+        <span class="p-dialog-title">{{ t('production.lots.detail.provisions.title') }}</span>
+        <span class="provision-dialog-help">
+          <HelpButton slug="production/manage-orders" anchor="provisions" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div class="provisions">
       <div class="provisions-list">
         <div v-if="loading" class="provisions-loading">
@@ -130,6 +138,19 @@ async function onSubmit(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.provision-dialog-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.provision-dialog-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .provisions {
   display: flex;
   flex-direction: column;

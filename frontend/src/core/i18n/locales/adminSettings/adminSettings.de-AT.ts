@@ -700,7 +700,7 @@ export default {
       'Die Fertigung startet einen Auftrag in Reihenfolge, solange er unter den ersten so vielen der Abarbeitungsliste seiner Maschine ist.',
     releaseMode: 'Freigabe der Lose',
     releaseModeHint:
-      'Automatisch gibt ein Los frei, sobald sein Material im Haus ist, manuell überlässt jede Freigabe der Planung, aus zählt jedes Los als freigegeben. Nur freigegebene Lose werden zugesagt und vor den übrigen eingeplant.',
+      'Automatisch gibt ein Los frei, sobald sein Material im Haus ist oder bis zum Ende des Zusagezeitraums erwartet wird, manuell überlässt jede Freigabe der Planung, aus zählt jedes Los als freigegeben. Nur freigegebene Lose werden zugesagt und vor den übrigen eingeplant.',
     releaseModeAutomatic: 'Automatisch',
     releaseModeManual: 'Manuell',
     releaseModeOff: 'Aus',

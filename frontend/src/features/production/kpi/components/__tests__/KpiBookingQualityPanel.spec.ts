@@ -93,9 +93,9 @@ describe('KpiBookingQualityPanel', () => {
     await flushPromises()
 
     const text = wrapper.text()
-    expect(text).toContain('1 bookings outside the operator\'s default shift and 1 on a day of absence')
+    expect(text).toContain('1 bookings outside the shift the operator worked and 1 on a day of absence')
     expect(text).toContain('Outside the Shift')
-    expect(text).toContain('Ada Lovelace: 120 of 480 booked minutes outside the default shift')
+    expect(text).toContain('Ada Lovelace: 120 of 480 booked minutes outside the shift')
     expect(text).toContain('Booked While Absent')
     expect(text).toContain('Ada Lovelace: 90 minutes booked on')
   })

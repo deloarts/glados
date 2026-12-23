@@ -36,6 +36,10 @@ Jede Nacht hält das System fest, welche Termine der Planer für jeden offenen A
 
 **Mit Personen planen** ist standardmäßig eingeschaltet. Eingeschaltet wartet der Planer auf Teammitglieder in Schicht, die noch Minuten frei haben, und ausgeschaltet terminiert er nur nach den Maschinen.
 
+## Freigabe der Lose {#release}
+
+**Freigabe der Lose** legt fest, wer ein Los für die Fertigung freigibt. **Automatisch**, die Voreinstellung, gibt ein Los frei, sobald sein Material im Haus ist oder bis zum Ende des Zusagezeitraums erwartet wird, **Manuell** überlässt das der Planung, und **Aus** zählt jedes Los als freigegeben. [Lose freigeben](/handbook/production/lot-release) erklärt, was eine Freigabe ändert.
+
 ## Beispiele {#examples}
 
 **Den Horizont lesen.** Der Horizont ist 5 Arbeitstage, und der Standardkalender arbeitet von Montag bis Freitag. Die Basislinie, die an einem Donnerstag entsteht, umfasst die Aufträge, die vor dem nächsten Donnerstag starten.
