@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { extractApiError } from '@/core/utils/errors'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
+import { useAppToast } from '@/core/composables/useAppToast'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { getProductionMachines } from '@/features/production-machines'
 import { getMachinePools } from '@/features/production-machines'
@@ -34,6 +35,7 @@ const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const { toastOnError } = useErrorToast()
+const toast = useAppToast()
 const lotsStore = useProductionLotsStore()
 const selectionStore = useProductionLotsSelectionStore()
 const { positionHasExternalMethods } = useMachineCapability()
@@ -158,6 +160,15 @@ const hasExplicitTarget = computed<boolean>(
   () => !!selectionStore.selectedMachine || !!selectionStore.selectedPool,
 )
 
+// Where submitting sends the row: the picked machine or pool, else the pool
+// a fresh row resolves by itself.
+function targetName(item: SelectedItem): string | undefined {
+  const picked = selectionStore.selectedMachine?.internal_name ?? selectionStore.selectedPool?.name
+  if (picked) return picked
+  if (!isFreshAssignRow(item) || !positionRequiresMachineAssignment(item.position)) return undefined
+  return resolvedPoolFor(item.position)?.name
+}
+
 // Only a fresh machine-requiring row without explicit target depends on a
 // covering pool.
 function canSubmitRow(item: SelectedItem): boolean {
@@ -201,7 +212,7 @@ async function onSubmit(): Promise<void> {
   submitting.value = true
   errorMessage.value = null
   const failedLabels: string[] = []
-  let anySucceeded = false
+  let succeeded = 0
 
   for (const item of selectionStore.items) {
     // Stays in the list, disabled, until a pool covers it or a target is picked.
@@ -235,7 +246,7 @@ async function onSubmit(): Promise<void> {
         }
       }
       selectionStore.removeItem(item.lotId, item.position.id)
-      anySucceeded = true
+      succeeded += 1
     } catch (e) {
       failedLabels.push(`${item.lotNumber} #${item.position.sequence}`)
       errorMessage.value =
@@ -244,7 +255,11 @@ async function onSubmit(): Promise<void> {
   }
 
   submitting.value = false
-  if (anySucceeded) lotsStore.triggerRefresh()
+  if (succeeded > 0) {
+    lotsStore.triggerRefresh()
+    const assigned = t('production.lots.listManage.assigned', succeeded)
+    toast.success(t('production.lots.detail.manageProduction.title'), assigned)
+  }
   if (failedLabels.length > 0) {
     errorMessage.value = t('production.lots.listManage.batchError', {
       items: failedLabels.join(', '),
@@ -359,17 +374,8 @@ function onClear(): void {
               </span>
             </div>
             <Tag
-              v-if="
-                !hasExplicitTarget &&
-                isFreshAssignRow(item) &&
-                positionRequiresMachineAssignment(item.position) &&
-                resolvedPoolFor(item.position)
-              "
-              :value="
-                t('production.lots.detail.manageProduction.resolvedPool', {
-                  pool: resolvedPoolFor(item.position)!.name,
-                })
-              "
+              v-if="targetName(item)"
+              :value="t('production.lots.detail.manageProduction.resolvedPool', { pool: targetName(item) })"
               severity="info"
             />
             <Button

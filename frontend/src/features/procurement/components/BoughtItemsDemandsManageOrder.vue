@@ -6,6 +6,8 @@ import { currencyInputPrefix } from '@/core/utils/currency'
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useAppToast } from '@/core/composables/useAppToast'
+
 import { useBoughtItemsProcurementStore } from '../stores/boughtItemsProcurementStore'
 import { useBoughtItemsAllocationsStore } from '../stores/boughtItemsAllocationsStore'
 import { useSuppliersStore } from '@/features/suppliers'
@@ -26,6 +28,7 @@ import EmptyState from '@/shared/components/EmptyState.vue'
 defineOptions({ inheritAttrs: false })
 
 const { t } = useI18n()
+const toast = useAppToast()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const { toastOnError } = useErrorToast()
@@ -244,6 +247,10 @@ async function onSubmit(): Promise<void> {
         expected_delivery_date: dateToParam(row.expectedDeliveryDate),
       })
     }
+    toast.success(
+      selectedOrder.value.order_number,
+      t('boughtItems.demands.procure.added', editableRows.value.length),
+    )
     procurementStore.clearSelection()
     procurementStore.triggerRefresh()
   } catch (e) {

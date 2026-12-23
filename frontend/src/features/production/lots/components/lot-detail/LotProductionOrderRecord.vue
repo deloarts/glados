@@ -147,7 +147,7 @@ function diffClass(minutes: number | null): string {
         {{ t('production.lots.detail.record.execution.machine') }}:
         {{ row.order.machine_internal_name }}
       </span>
-      <span class="field-sublabel">
+      <span v-if="row.order.planned_start || row.order.planned_end" class="field-sublabel">
         {{ t('production.lots.detail.record.execution.planned') }}:
         {{ formatPlanned(row.order.planned_start) }} →
         {{ formatPlanned(row.order.planned_end) }} ({{
@@ -171,14 +171,13 @@ function diffClass(minutes: number | null): string {
       <span class="field-sublabel">
         {{ t('production.lots.detail.record.execution.estimated') }}: {{ row.estimate }}
       </span>
-      <span class="field-sublabel">
-        {{ t('production.lots.detail.record.execution.queuePosition') }}:
-        {{ row.order.queue_sequence }}
+      <span v-if="row.order.pinned || (row.order.committed && row.order.committed_day)" class="field-sublabel">
+        {{ t('production.lots.detail.record.execution.scheduling') }}:
         <template v-if="row.order.pinned">
-          · {{ t('production.lots.detail.record.execution.pinned') }}
+          {{ t('production.lots.detail.record.execution.pinned') }}
         </template>
         <template v-if="row.order.committed && row.order.committed_day">
-          ·
+          <template v-if="row.order.pinned">·</template>
           {{
             t('production.lots.detail.record.execution.committed', {
               date: formatISODate(row.order.committed_day),

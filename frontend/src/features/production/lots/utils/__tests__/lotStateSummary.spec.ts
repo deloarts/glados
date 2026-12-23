@@ -272,6 +272,13 @@ describe('buildLotStateSummary', () => {
     expect(signals.map((s) => s.id)).toContain('waitingOnSupplier')
   })
 
+  it('reports a lot that is not released to the floor yet', () => {
+    expect(summarize({ lot: makeLot({ released_at: null }) }).map((s) => s.id)).toContain(
+      'notReleased',
+    )
+    expect(summarize().map((s) => s.id)).not.toContain('notReleased')
+  })
+
   it('dedupes conflicts across orders and drops informational-only ones', () => {
     const signals = summarize({
       productionOrders: [
@@ -316,6 +323,41 @@ describe('buildLotStateSummary', () => {
       productionOrders: [makeOrder({ status: 'in_progress' })],
     })
     expect(signals.map((s) => s.id)).toEqual(['inProgress'])
+  })
+
+  it('shows the material wait once, not also as the waiting_on_material conflict', () => {
+    const signals = summarize({
+      lot: makeLot({ input_demand_id: 7 }),
+      productionOrders: [makeOrder({ waiting_on_raw_material: true, conflicts: ['waiting_on_material'] })],
+    })
+    expect(signals.map((s) => s.id)).toContain('waitingOnMaterial')
+    expect(signals.map((s) => s.id)).not.toContain('conflict-waiting_on_material')
+  })
+
+  it('leaves the forecast verdict and "on track" to the promise tag when the lot has a promise', () => {
+    const promise: LotResponse['promise'] = {
+      assumed: false,
+      deciding_position_id: null,
+      estimated: false,
+      forecast_finish: '2026-08-08',
+      frozen: false,
+      pending_status: null,
+      reason: 'queue',
+      status: 'green',
+      status_since: '2026-08-01T00:00:00Z',
+      target_date: '2026-08-20',
+    }
+    const lot = makeLot({ source_item_id: null, input_demand_id: null, is_alteration: true })
+    const withPromise = summarize({
+      lot: { ...lot, required_delivery_date: '2026-08-20', promise },
+      productionOrders: [makeOrder({ status: 'queued', planned_end: '2026-08-08T12:00:00' })],
+    })
+    const without = summarize({
+      lot: { ...lot, required_delivery_date: '2026-08-20' },
+      productionOrders: [makeOrder({ status: 'queued', planned_end: '2026-08-08T12:00:00' })],
+    })
+    expect(withPromise.map((s) => s.id)).toEqual([])
+    expect(without.map((s) => s.id)).toEqual(['deliveryOnTrack'])
   })
 
   it('falls back to "on track" for a lot with nothing notable at all', () => {

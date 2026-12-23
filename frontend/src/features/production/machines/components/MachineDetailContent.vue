@@ -161,18 +161,25 @@ const visibleOrders = computed<ProductionOrderResponse[]>(() => [
 ])
 
 const lotsById = ref(new Map<number, LotResponse>())
+// The lots asked for, so a change of the orders while a read is in flight
+// does not ask for the same lots again.
+const requestedLotIds = new Set<number>()
 
 watch(
   visibleOrders,
   async (orders) => {
     const missingIds = [...new Set(orders.map((o) => o.lot_id))].filter(
-      (id) => !lotsById.value.has(id),
+      (id) => !requestedLotIds.has(id),
     )
     if (missingIds.length === 0) return
+    for (const id of missingIds) requestedLotIds.add(id)
     // One bulk read, which leaves out a lot that no longer exists. A failed
-    // read fails soft: the cards fall back to denormalized fields until the
-    // next live signal.
-    const fetched = await getLotsBulk(missingIds).catch(() => [])
+    // read fails soft: the cards fall back to denormalized fields, and the
+    // lots are asked for again on the next change of the orders.
+    const fetched = await getLotsBulk(missingIds).catch(() => {
+      for (const id of missingIds) requestedLotIds.delete(id)
+      return []
+    })
     const next = new Map(lotsById.value)
     for (const lot of fetched) next.set(lot.id, lot)
     lotsById.value = next
@@ -285,15 +292,40 @@ function confirmOutOfSequence(order: ProductionOrderResponse): Promise<boolean> 
   })
 }
 
+// A second order may run beside the first, but only after the operator says
+// so, since starting the wrong card is the more likely mistake.
+function confirmAlreadyRunning(order: ProductionOrderResponse): Promise<boolean> {
+  const running = currentOrders.value
+    .filter((o) => o.status === 'in_progress' && o.id !== order.id)
+    .map((o) => o.production_order_number)
+  if (running.length === 0) return Promise.resolve(true)
+  return ask({
+    header: t('production.machineDetail.alreadyRunning.header'),
+    message: t(
+      'production.machineDetail.alreadyRunning.message',
+      { running: running.join(', '), number: order.production_order_number },
+      running.length,
+    ),
+    icon: 'mdi mdi-alert',
+    rejectProps: { label: t('common.cancel'), severity: 'secondary' },
+    acceptProps: { label: t('production.machineDetail.alreadyRunning.accept'), severity: 'warn' },
+  })
+}
+
 // Skips the dialog when there is nothing to ask: no operator choice (shared
 // accounts only) and no machine choice (unresolved pool orders only).
 async function onCardStart(order: ProductionOrderResponse): Promise<void> {
+  if (!(await confirmAlreadyRunning(order))) return
   if (isOutOfSequence(order) && !(await confirmOutOfSequence(order))) return
   const needsMachineSelection = order.machine_pool_id != null && order.machine_id === null
   if (!currentUserStore.isSharedAccount && !needsMachineSelection) {
-    await withErrorToast(() => store.start(order.id), {
-      summary: t('productionQueue.card.startError'),
-    })
+    await withErrorToast(
+      async () => {
+        await store.start(order.id)
+        toast.success(order.production_order_number, t('productionQueue.card.started'))
+      },
+      { summary: t('productionQueue.card.startError') },
+    )
     return
   }
 
@@ -503,6 +535,7 @@ useLiveRefresh([LiveResource.PRODUCTION_ORDERS, LiveResource.PRODUCTION_LOTS], (
   // A lot signal can mean changed steps or positions, so drop the whole cache
   // and re-fetch every visible lot.
   lotsById.value = new Map()
+  requestedLotIds.clear()
   refreshLive({ orders: true })
 })
 

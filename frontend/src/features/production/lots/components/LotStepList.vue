@@ -8,6 +8,8 @@ import { storeToRefs } from 'pinia'
 
 import { usePermissions } from '@/core/composables/usePermissions'
 import { useErrorToast } from '@/core/composables/useErrorToast'
+import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
+import { LiveResource } from '@/core/realtime/resources'
 import { Permission } from '@/core/auth/permissions'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { useFabricationMethodsStore } from '@/features/fabrication-methods'
@@ -159,6 +161,11 @@ onMounted(() => {
     loadOrders().catch(toastOnError())
   }
 })
+
+// The planned dates come from the queue store's orders, which the scheduler
+// changes in the background after an assignment, so the table follows the
+// order signals for as long as it is on screen.
+useLiveRefresh([LiveResource.PRODUCTION_ORDERS], () => queueStore.fetchOrders())
 
 // A rowspan cell belongs to the group's first row, so the global row hover
 // would leave a position's spanned cells untinted when a later step is

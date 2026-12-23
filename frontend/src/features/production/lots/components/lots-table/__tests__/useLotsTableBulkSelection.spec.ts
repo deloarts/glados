@@ -27,6 +27,7 @@ function makeRow(lot: LotSummaryResponse, positionId: number): FlatPositionRow {
   return {
     rowKey: `${lot.id}-${positionId}`,
     lotId: lot.id,
+    lotIndex: 0,
     lot,
     group: null,
   }

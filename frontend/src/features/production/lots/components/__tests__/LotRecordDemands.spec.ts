@@ -88,7 +88,7 @@ describe('LotRecordDemands', () => {
 
     const text = wrapper.text()
     expect(text).toContain('#1')
-    expect(text).toContain('91 / 111 PCS')
+    expect(text).toContain('91 / 111 pcs')
     expect(text).toContain('Sam')
 
     wrapper.unmount()

@@ -3,6 +3,8 @@ import { extractApiError } from '@/core/utils/errors'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useAppToast } from '@/core/composables/useAppToast'
+
 import { useOrdersStore } from '../stores/ordersStore'
 import { useSuppliersStore } from '@/features/suppliers'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
@@ -24,6 +26,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const toast = useAppToast()
 
 const ordersStore = useOrdersStore()
 const suppliersStore = useSuppliersStore()
@@ -81,6 +84,7 @@ async function onSubmit(): Promise<void> {
   try {
     const created = await ordersStore.create(payload)
     visible.value = false
+    toast.success(created.order_number, t('orders.create.success', { supplier: created.supplier_name }))
     emit('created', created)
   } catch (e) {
     errorMessage.value = extractApiError(e) ?? t('orders.create.errors.unknown')

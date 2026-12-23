@@ -3,6 +3,8 @@ import { toLocalDayStart } from '@/core/utils/dates'
 import { ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useAppToast } from '@/core/composables/useAppToast'
+
 import { useMadeItemsDemandsStore } from '../stores/madeItemsDemandsStore'
 import { useMadeItemsStore } from '../stores/madeItemsStore'
 import { getMadeItems } from '../api/getMadeItems'
@@ -34,6 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const toast = useAppToast()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 
@@ -94,7 +97,10 @@ const { form, submitting, errorMessage, onSubmit, onCancel } = useEntityFormDial
       is_alteration: f.is_alteration,
       alteration_of_made_item_id: f.is_alteration ? (f.alteration_of_item?.id ?? null) : null,
     }),
-  onSaved: (created) => emit('created', created),
+  onSaved: (created) => {
+    toast.success(created.item_part_number, t('madeItems.demands.create.success', { id: created.id }))
+    emit('created', created)
+  },
   unknownErrorMessage: t('madeItems.demands.create.errors.unknown'),
 })
 

@@ -112,6 +112,7 @@ export default {
     },
     create: {
       title: 'Create Demand',
+      success: 'Demand #{id} created.',
       replaceWarning: 'The item you selected is replaced by another item.',
       useReplacement: 'Use replacement',
       inactiveWarning: 'The item you selected is inactive.',
