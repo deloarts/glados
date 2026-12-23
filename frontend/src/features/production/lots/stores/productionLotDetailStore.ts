@@ -22,6 +22,7 @@ import { reverseProductionOrderCompletion } from '../../api/reverseProductionOrd
 import { completeLot } from '../../api/completeLot'
 import { holdLot } from '../api/holdLot'
 import { resumeLot } from '../api/resumeLot'
+import { releaseLots } from '../../api/releaseLots'
 import { recordLotPositionProvision } from '../api/recordLotPositionProvision'
 import { getLotPositionProvisions } from '../api/getLotPositionProvisions'
 
@@ -174,6 +175,10 @@ export const useProductionLotDetailStore = defineStore('productionLotDetail', ()
     await withMutation(() => resumeLot(lotId))
   }
 
+  async function release(lotId: number): Promise<void> {
+    await withMutation(() => releaseLots({ lot_ids: [lotId] }))
+  }
+
   async function recordProvision(
     lotId: number,
     positionId: number,
@@ -234,6 +239,7 @@ export const useProductionLotDetailStore = defineStore('productionLotDetail', ()
     reverseCompletion,
     hold,
     resume,
+    release,
     recordProvision,
     fetchProvisions,
   }

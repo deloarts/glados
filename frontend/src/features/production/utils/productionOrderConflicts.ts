@@ -31,6 +31,8 @@ export const conflictSeverity: Record<ScheduleConflict, string> = {
   crew_overload: 'warn',
   // Nobody qualified has minutes on shift for months: undated.
   no_crew_hours: 'danger',
+  // The expected setup was entered with another order ahead; it still counts.
+  setup_assessed_for_other_predecessor: 'info',
 }
 
 export function conflictLabelKey(conflict: ScheduleConflict): string {

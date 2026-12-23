@@ -90,3 +90,11 @@ export type CommitmentShiftResponse = Schemas['CommitmentShiftResponse']
 export type ExtendCommitmentRequest = Schemas['ExtendCommitmentRequest']
 
 export type ExtendCommitmentResponse = Schemas['ExtendCommitmentResponse']
+
+// An open lot not yet released to the floor; ready when its material is in
+// the house or dated on or before its forecast start.
+export type ReleaseCandidateResponse = Schemas['ReleaseCandidateResponse']
+
+export type ReleaseLotsRequest = Schemas['ReleaseLotsRequest']
+
+export type ReleaseLotsResponse = Schemas['ReleaseLotsResponse']

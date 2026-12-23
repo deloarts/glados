@@ -249,6 +249,7 @@ export default {
       selectedCount: '{count} ausgewählt',
       clearSelection: 'Auswahl zurücksetzen',
       batchError: 'Zuweisung fehlgeschlagen: {items}. Der Rest wurde zugewiesen, siehe Tabelle.',
+      assigned: '1 Position zugewiesen. | {count} Positionen zugewiesen.',
       removeFromSelection: 'Aus Auswahl entfernen',
     },
     manageSource: {
@@ -500,6 +501,9 @@ export default {
       holdError: 'Pausieren des Loses fehlgeschlagen.',
       resume: 'Fortsetzen',
       resumeError: 'Fortsetzen des Loses fehlgeschlagen.',
+      release: 'Los freigeben',
+      releaseError: 'Freigabe des Loses fehlgeschlagen.',
+      released: 'Los freigegeben. Mit „Zusage verlängern“ werden seine Aufträge zugesagt.',
       scrapPieces: 'Teile verschrotten',
       print: {
         docket: 'Laufzettel drucken',
@@ -519,6 +523,9 @@ export default {
         notPlanned:
           'Keine ungeplanten Positionen | 1 Position nicht eingeplant | {count} Positionen nicht eingeplant',
         waitingOnSupplier: 'Wartet auf Lieferung',
+        notReleased: 'Nicht freigegeben',
+        notReleasedTooltip:
+          'Das Los ist noch nicht für die Fertigung freigegeben, deshalb werden seine Aufträge hinter den freigegebenen eingeplant und nicht zugesagt.',
         inProgress: 'In Bearbeitung',
         onTrack: 'Im Plan',
         deliveryLate: 'Verspätet',
@@ -614,6 +621,9 @@ export default {
           publicId: 'UUID',
           note: 'Notiz',
           completedAt: 'Abgeschlossen',
+          releasedAt: 'Freigegeben',
+          releasedAutomatically: 'automatisch',
+          releasedBy: 'von {name}',
           origin: {
             rework: 'Erstellt aus fehlgeschlagener Prüfung in Los {lotNumber} (Nacharbeit)',
             replacement:
@@ -836,7 +846,7 @@ export default {
           fromBudgetTooltip:
             'Aus dem Projekt-Zeitbudget umgelegt, für diesen Schritt wurde noch nichts gemessen.',
           estimated: 'Geschätzt',
-          queuePosition: 'Warteschlangenposition',
+          scheduling: 'Einplanung',
           pinned: 'Angeheftet',
           committed: 'Zugesagt für {date}',
           notBefore: 'Nicht vor',
@@ -927,6 +937,7 @@ export default {
           lot_source_approved: 'Rohblock freigegeben',
           lot_source_rejected: 'Rohblock abgelehnt',
           lot_closed_short: 'Los verkürzt abgeschlossen (QA-Ausschuss)',
+          lot_released: 'Los für die Fertigung freigegeben',
           rework_lot_created: 'Nacharbeits-Los erstellt',
           replacement_lot_created: 'Neufertigungs-Los erstellt',
           positions_regrouped: 'Positionen neu gruppiert',
@@ -1098,6 +1109,7 @@ export default {
       },
       assignInternal: {
         title: 'Position intern vergeben',
+        success: '1 Fertigungsauftrag angelegt. | {count} Fertigungsaufträge angelegt.',
         action: 'Intern vergeben',
         selectMachine: 'Maschine auswählen',
         quantity: 'Menge',
@@ -1167,6 +1179,12 @@ export default {
     queue: {
       title: 'Abarbeitungsliste',
       empty: 'Keine Aufträge in der Warteschlange dieser Maschine.',
+    },
+    alreadyRunning: {
+      header: 'Maschine läuft bereits',
+      message:
+        '{running} läuft bereits auf dieser Maschine. Startest du {number} jetzt, laufen beide gleichzeitig. Trotzdem starten? | {running} laufen bereits auf dieser Maschine. Startest du {number} jetzt, laufen alle gleichzeitig. Trotzdem starten?',
+      accept: 'Trotzdem starten',
     },
     outOfSequence: {
       header: 'Außer der Reihe starten',

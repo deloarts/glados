@@ -197,6 +197,24 @@ describe('ProductionOrderCard', () => {
     expect(cancel?.disabled).toBe(false)
   })
 
+  it('marks an order whose lot is not released yet', () => {
+    expect(mountCard(makeOrder({ lot_released: false })).find('[data-testid="order-card-unreleased"]').exists()).toBe(true)
+    expect(mountCard(makeOrder()).find('[data-testid="order-card-unreleased"]').exists()).toBe(false)
+  })
+
+  it('offers the expected setup on a queued order, on a pinned one only with the right to manage it', () => {
+    const expectedSetup = (wrapper: ReturnType<typeof mountCard>) =>
+      (wrapper.findComponent({ name: 'Menu' }).props('model') as { label?: string; disabled?: boolean }[]).find(
+        (item) => item.label === 'Expected Setup',
+      )
+    expect(expectedSetup(mountCard(makeOrder()))?.disabled).toBe(false)
+    expect(
+      expectedSetup(mountCard(makeOrder({ pinned: true }), null, undefined, { canWrite: true, canManage: false }))
+        ?.disabled,
+    ).toBe(true)
+    expect(expectedSetup(mountCard(makeOrder({ status: 'in_progress' })))).toBeUndefined()
+  })
+
   it('shows the actions disabled with the missing permission without write and manage rights', () => {
     const wrapper = mountCard(makeOrder({ status: 'in_progress' }), null, [], {
       canWrite: false,

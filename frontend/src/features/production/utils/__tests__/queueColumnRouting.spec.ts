@@ -94,6 +94,15 @@ describe('compareByPlannedStart', () => {
     ]
     expect(tied.sort(compareByPlannedStart).map((o) => o.id)).toEqual([8, 9, 7])
   })
+
+  it('lists the orders of a lot not released yet behind the rest', () => {
+    const mixed = [
+      { id: 1, queue_sequence: 1, planned_start: '2026-11-25T07:00:00Z', lot_released: false },
+      { id: 2, queue_sequence: 2, planned_start: '2026-11-26T07:00:00Z', lot_released: true },
+      { id: 3, queue_sequence: 3, planned_start: null, lot_released: true },
+    ]
+    expect(mixed.sort(compareByPlannedStart).map((o) => o.id)).toEqual([2, 3, 1])
+  })
 })
 
 describe('orderColumnKey (priority: machine > pool > inspection > manual > unassigned)', () => {

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { MenuItem } from 'openvue/menuitem'
 
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { useAppToast } from '@/core/composables/useAppToast'
@@ -16,7 +15,7 @@ import {
   conflictTooltipKey,
 } from '../../utils/productionOrderConflicts'
 import { useSourceMaterialCache } from '../composables/useSourceMaterialCache'
-import { useProductionOrderCancel } from '../composables/useProductionOrderCancel'
+import { useOrderCardMoreMenu } from '../composables/useOrderCardMoreMenu'
 import { useLotDetail } from '@/shared/composables/useLotDetail'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
@@ -33,6 +32,7 @@ import type { ProductionOrderResponse, ScheduleConflict } from '../../types/prod
 import type { LotResponse } from '../../types/productionLotsResponse'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import CommittedDayMark from '../../components/CommittedDayMark.vue'
+import ExpectedSetupDialog from '../../components/ExpectedSetupDialog.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -79,7 +79,6 @@ const { resolve: resolveSourceItem } = useSourceMaterialCache()
 const { openLotDetail } = useLotDetail()
 const { hasPermission } = usePermissions()
 const { missing } = useMissingPermission()
-const { cancelBlocked } = useProductionOrderCancel()
 const { format: madeItemLabel } = useMadeItemLabel()
 const { formatNumber } = useLocaleFormat()
 
@@ -124,8 +123,6 @@ const locked = computed(() => isProductionOrderLocked(props.order))
 const isTerminal = computed(
   () => props.order.status === 'completed' || props.order.status === 'canceled',
 )
-const canSplit = computed(() => hasAction(props.order, 'split') && props.order.quantity > 1)
-const canMerge = computed(() => hasAction(props.order, 'merge'))
 // A pure-manual position never gets a machine. False until the lot loads.
 const isManualPosition = computed(() => {
   const steps =
@@ -219,54 +216,19 @@ const sourceOrderStateLabel = computed(() => {
 })
 
 const moreMenu = ref()
-const moreMenuItems = computed<MenuItem[]>(() => {
-  const items: MenuItem[] = []
-  if (canSplit.value) {
-    items.push({
-      label: t('productionQueue.card.actions.split'),
-      icon: 'mdi mdi-call-split',
-      command: () => emit('split', props.order),
-    })
-  }
-  if (canMerge.value) {
-    items.push({
-      label: t('productionQueue.card.actions.merge'),
-      icon: 'mdi mdi-call-merge',
-      command: () => emit('merge', props.order),
-    })
-  }
-  if (items.length > 0) items.push({ separator: true })
-  if (props.order.committed) {
-    // Uncommitting changes the floor's week, so it needs the planning
-    // permission; a menu item carries no tooltip, so its title says so.
-    const blocked = missing(Permission.WRITE_PRODUCTION_PLAN)
-    items.push({
-      label: t('productionQueue.card.actions.uncommit'),
-      icon: 'mdi mdi-calendar-remove',
-      disabled: blocked !== '',
-      title: blocked || undefined,
-      command: () => emit('uncommit', props.order),
-    })
-  }
-  if (hasAction(props.order, 'scrap')) {
-    items.push({
-      label: t('productionQueue.card.actions.scrap'),
-      icon: 'mdi mdi-delete-alert-outline',
-      command: () => emit('scrap', props.order),
-    })
-  }
-  if (hasAction(props.order, 'cancel')) {
-    // A menu item carries no tooltip, so its title names what blocks it.
-    const blocked = cancelBlocked(props.order)
-    items.push({
-      label: t('productionQueue.card.actions.cancel'),
-      icon: 'mdi mdi-close',
-      disabled: blocked !== '',
-      title: blocked || undefined,
-      command: () => emit('cancel', props.order),
-    })
-  }
-  return items
+const showExpectedSetup = ref(false)
+const moreMenuItems = useOrderCardMoreMenu({
+  order: () => props.order,
+  writeBlocked,
+  manageBlocked,
+  run: {
+    split: () => emit('split', props.order),
+    merge: () => emit('merge', props.order),
+    uncommit: () => emit('uncommit', props.order),
+    scrap: () => emit('scrap', props.order),
+    cancel: () => emit('cancel', props.order),
+  },
+  openExpectedSetup: () => (showExpectedSetup.value = true),
 })
 
 function toggleMoreMenu(event: Event): void {
@@ -380,6 +342,14 @@ function toggleMoreMenu(event: Event): void {
           severity="warn"
           icon="mdi mdi-alert"
           v-tooltip.top="t('productionQueue.card.waitingOnRawMaterialTooltip')"
+        />
+        <Tag
+          v-if="!order.lot_released"
+          :value="t('productionSchedule.release.notReleasedTag')"
+          severity="secondary"
+          icon="mdi mdi-flag-outline"
+          v-tooltip.top="t('productionSchedule.release.notReleasedTooltip')"
+          data-testid="order-card-unreleased"
         />
         <Tag
           v-if="order.machine_pool_id"
@@ -535,6 +505,7 @@ function toggleMoreMenu(event: Event): void {
       </span>
       <Menu ref="moreMenu" :model="moreMenuItems" popup />
     </div>
+    <ExpectedSetupDialog v-if="showExpectedSetup" v-model:visible="showExpectedSetup" :order="order" />
   </div>
 </template>
 

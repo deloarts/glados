@@ -248,6 +248,7 @@ export default {
       selectedCount: '{count} selected',
       clearSelection: 'Clear Selection',
       batchError: 'Failed to assign: {items}. The rest were assigned, see the table.',
+      assigned: '1 position assigned. | {count} positions assigned.',
       removeFromSelection: 'Remove from Selection',
     },
     manageSource: {
@@ -495,6 +496,9 @@ export default {
       holdError: 'Failed to put the lot on hold.',
       resume: 'Resume',
       resumeError: 'Failed to resume the lot.',
+      release: 'Release Lot',
+      releaseError: 'Failed to release the lot.',
+      released: 'Lot released. Extend Commitment commits its orders.',
       scrapPieces: 'Scrap Pieces',
       print: {
         docket: 'Print Docket',
@@ -513,6 +517,9 @@ export default {
         notPlanned:
           'No unplanned positions | 1 position not planned | {count} positions not planned',
         waitingOnSupplier: 'Waiting on supplier delivery',
+        notReleased: 'Not released',
+        notReleasedTooltip:
+          'The lot is not released to the floor yet, so its orders are planned behind the released ones and are not committed.',
         inProgress: 'In progress',
         onTrack: 'On track',
         deliveryLate: 'Late',
@@ -607,6 +614,9 @@ export default {
           publicId: 'UUID',
           note: 'Note',
           completedAt: 'Completed',
+          releasedAt: 'Released',
+          releasedAutomatically: 'automatically',
+          releasedBy: 'by {name}',
           origin: {
             rework: 'Created from failed QA in lot {lotNumber} (rework)',
             replacement: 'Created from failed QA in lot {lotNumber} (replacement)',
@@ -826,7 +836,7 @@ export default {
           fromBudgetTooltip:
             "Apportioned from the project's time budget, nobody has measured this step yet.",
           estimated: 'Estimated',
-          queuePosition: 'Queue position',
+          scheduling: 'Scheduling',
           pinned: 'Pinned',
           committed: 'Committed for {date}',
           notBefore: 'Not before',
@@ -917,6 +927,7 @@ export default {
           lot_source_approved: 'Source item approved',
           lot_source_rejected: 'Source item rejected',
           lot_closed_short: 'Lot closed short (QA reject)',
+          lot_released: 'Lot released to the floor',
           rework_lot_created: 'Rework lot created',
           replacement_lot_created: 'Replacement lot created',
           positions_regrouped: 'Positions regrouped',
@@ -1091,6 +1102,7 @@ export default {
       },
       assignInternal: {
         title: 'Assign Position Internally',
+        success: '1 production order created. | {count} production orders created.',
         action: 'Assign Internally',
         selectMachine: 'Select a machine',
         quantity: 'Quantity',
@@ -1160,6 +1172,12 @@ export default {
     queue: {
       title: 'Dispatch List',
       empty: 'No orders queued on this machine.',
+    },
+    alreadyRunning: {
+      header: 'Machine Already Running',
+      message:
+        '{running} is already running on this machine. Starting {number} now runs both at the same time. Start anyway? | {running} are already running on this machine. Starting {number} now runs all of them at the same time. Start anyway?',
+      accept: 'Start Anyway',
     },
     outOfSequence: {
       header: 'Start Out Of Sequence',

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-// The planning board's actions: Auto-Plan and extending the commitment.
+// The planning board's actions: Auto-Plan, extending the commitment and
+// releasing lots to the floor.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Permission } from '@/core/auth/permissions'
 import AutoPlanDialog from '../../components/AutoPlanDialog.vue'
 import ExtendCommitmentDialog from './ExtendCommitmentDialog.vue'
+import ReleaseLotsDialog from './ReleaseLotsDialog.vue'
 import { useAutoPlanRunStore } from '../../stores/autoPlanRunStore'
 import ControlsBar from '@/shared/components/resource-view/ControlsBar.vue'
 import { HelpButton } from '@/shared/help'
@@ -27,6 +29,7 @@ const showAutoPlan = ref(false)
 // Committing the floor's week needs the planning permission.
 const commitBlocked = computed(() => missing(Permission.WRITE_PRODUCTION_PLAN))
 const showExtend = ref(false)
+const showRelease = ref(false)
 </script>
 
 <template>
@@ -64,6 +67,17 @@ const showExtend = ref(false)
           @click="showExtend = true"
         />
       </span>
+      <span v-tooltip="commitBlocked || undefined">
+        <Button
+          :label="t('productionSchedule.release.trigger')"
+          icon="mdi mdi-flag-checkered"
+          severity="contrast"
+          text
+          :disabled="commitBlocked !== ''"
+          data-testid="release-lots"
+          @click="showRelease = true"
+        />
+      </span>
     </template>
     <template #handbook>
       <HelpButton rounded />
@@ -72,4 +86,5 @@ const showExtend = ref(false)
 
   <AutoPlanDialog v-model:visible="showAutoPlan" @applied="emit('applied')" />
   <ExtendCommitmentDialog v-model:visible="showExtend" @extended="emit('applied')" />
+  <ReleaseLotsDialog v-model:visible="showRelease" @released="emit('applied')" />
 </template>

@@ -9,7 +9,7 @@ import type { AppToastOptions } from '@/core/composables/useAppToast'
 import type { BoardLane } from '../../utils/planningBoardLanes'
 import type { ScheduleBoardOrderResponse, ScheduleBoardResponse } from '../../../types/scheduleBoardResponse'
 
-const placeMock = vi.fn<(id: number, payload: unknown) => Promise<{ edit_version: number }>>()
+const placeMock = vi.fn<(id: number, payload: unknown) => Promise<{ edit_version: number; lot_released?: boolean }>>()
 const updateMock = vi.fn<(id: number, payload: unknown) => Promise<{ edit_version: number }>>()
 const uncommitMock = vi.fn<(id: number) => Promise<unknown>>()
 vi.mock('../../../api/placeProductionOrder', () => ({
@@ -40,6 +40,7 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     lot_id: 1,
     lot_number: 'LOT-10',
     committed_day: null,
+    lot_released: true,
     edit_version: 3,
     estimated_duration_minutes: 90,
     project_number: 'P-1',
@@ -132,6 +133,16 @@ describe('useBoardPlacement', () => {
     expect(detail).toContain('Mill 2')
     expect(options?.action?.label).toBe('Undo')
     expect(result.pendingOrderId.value).toBeNull()
+  })
+
+  it('says in the toast that a drop on a day released the lot', async () => {
+    const { result } = mountComposable()
+    placeMock.mockResolvedValueOnce({ edit_version: 4, lot_released: true })
+
+    await result.move({ order: makeOrder({ lot_released: false }), from: MACHINE_1, to: MACHINE_2, day: LATER })
+
+    const [, detail] = successMock.mock.calls[0]!
+    expect(detail).toContain('Lot LOT-10 is released to the floor.')
   })
 
   it('gives an order back to a pool without a day', async () => {

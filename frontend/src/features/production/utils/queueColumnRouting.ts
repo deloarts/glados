@@ -31,18 +31,22 @@ export function isStaticColumn(kind: BoardColumnKind): boolean {
   return kind === 'manual' || kind === 'inspection'
 }
 
-type ColumnOrder = Pick<ProductionOrderResponse, 'id' | 'queue_sequence' | 'planned_start'>
+type ColumnOrder = Pick<ProductionOrderResponse, 'id' | 'queue_sequence' | 'planned_start'> & {
+  lot_released?: boolean
+}
 
 function plannedStartTime(order: ColumnOrder): number {
   return order.planned_start ? new Date(order.planned_start).getTime() : Number.POSITIVE_INFINITY
 }
 
-// Work is listed in the order the floor does it: by planned start, then by
+// Work is listed in the order the floor does it: the orders of lots not
+// released to the floor behind the rest, then by planned start, then by
 // queue place, the undated orders last. Other orders fill the time before a
 // pinned window, so around a pin the queue place and the time can differ;
 // without pins both give the same order.
 export function compareByPlannedStart(a: ColumnOrder, b: ColumnOrder): number {
   return (
+    Number(a.lot_released === false) - Number(b.lot_released === false) ||
     plannedStartTime(a) - plannedStartTime(b) ||
     a.queue_sequence - b.queue_sequence ||
     a.id - b.id

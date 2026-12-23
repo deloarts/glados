@@ -4,11 +4,12 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import { useClipboard } from '@/core/composables/useClipboard'
-import { formatISODateTime } from '@/core/utils/dates'
+import { formatDateOrDash, formatISODateTime } from '@/core/utils/dates'
 import { formatDecimal } from '@/core/utils/numbers'
 import { lotPrioritySeverity, lotStatusSeverity } from '../../../utils/lotStatus'
 import { useChangedByUser } from '../../composables/useChangedByUser'
 import { useLotDetail } from '@/shared/composables/useLotDetail'
+import { useUsersStore } from '@/core/stores/usersStore'
 import LotRecordMeta from './LotRecordMeta.vue'
 
 import type { LotResponse } from '../../../types/productionLotsResponse'
@@ -53,6 +54,16 @@ const demandStatus = computed(() =>
 const supplierTag = computed(() => supplierMaterialTag(props.lot))
 const remaining = computed(() => props.lot.quantity - props.lot.quantity_completed)
 const quantityScrapped = computed(() => props.lot.quantity_scrapped ?? 0)
+
+// A release without a user is one the schedule made once the material was in.
+const usersStore = useUsersStore()
+const releasedBy = computed(() =>
+  props.lot.released_by_id === null
+    ? t('production.lots.detail.record.lot.releasedAutomatically')
+    : t('production.lots.detail.record.lot.releasedBy', {
+        name: usersStore.getNameById(props.lot.released_by_id),
+      }),
+)
 </script>
 
 <template>
@@ -106,8 +117,15 @@ const quantityScrapped = computed(() => props.lot.quantity_scrapped ?? 0)
               t('production.lots.detail.record.lot.requiredDelivery')
             }}</span>
             <span class="field-value">{{
-              lot.required_delivery_date ?? getEmptyPlaceholder()
+              formatDateOrDash(lot.required_delivery_date)
             }}</span>
+          </div>
+          <div v-if="lot.released_at" class="field">
+            <span class="field-label">{{ t('production.lots.detail.record.lot.releasedAt') }}</span>
+            <span class="field-value">
+              {{ formatISODateTime(lot.released_at) }}
+              <span class="field-sublabel">({{ releasedBy }})</span>
+            </span>
           </div>
           <div v-if="lot.completed_at" class="field">
             <span class="field-label">{{

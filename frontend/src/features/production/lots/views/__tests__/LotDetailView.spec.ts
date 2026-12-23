@@ -35,6 +35,7 @@ const {
   resumeLotMock,
   openForceStatusMock,
   reloadMock,
+  releaseLotMock,
 } = vi.hoisted(() => ({
   rawState: {
     lot: null as LotResponse | null,
@@ -43,6 +44,7 @@ const {
     canWrite: true,
     canManage: true,
     canPrint: true,
+    canRelease: true,
     manageMode: false,
   },
   printLotMock: vi.fn<(classifier: string) => void>(),
@@ -51,6 +53,7 @@ const {
   resumeLotMock: vi.fn<() => void>(),
   openForceStatusMock: vi.fn<(action: 'complete' | 'cancel') => void>(),
   reloadMock: vi.fn<() => void>(),
+  releaseLotMock: vi.fn<() => void>(),
 }))
 
 vi.mock('../../components/LotDetailContent.vue', async () => {
@@ -70,6 +73,7 @@ vi.mock('../../components/LotDetailContent.vue', async () => {
         resumeLot: resumeLotMock,
         openForceStatus: openForceStatusMock,
         reload: reloadMock,
+        releaseLot: releaseLotMock,
       })
       return () => h('div', { class: 'lot-detail-content-stub' })
     },
@@ -148,6 +152,7 @@ describe('LotDetailView', () => {
       canWrite: true,
       canManage: true,
       canPrint: true,
+      canRelease: true,
       manageMode: false,
     })
     printLotMock.mockReset()
@@ -156,6 +161,36 @@ describe('LotDetailView', () => {
     resumeLotMock.mockReset()
     openForceStatusMock.mockReset()
     reloadMock.mockReset()
+    releaseLotMock.mockReset()
+  })
+
+  it('offers Release Lot on an open lot not released yet', async () => {
+    rawState.lot = makeLot({ released_at: null })
+    const { wrapper } = await mountView()
+
+    await wrapper.get('[data-testid="lot-release"]').trigger('click')
+    expect(releaseLotMock).toHaveBeenCalledOnce()
+  })
+
+  it('offers no release once the lot is released or ended', async () => {
+    rawState.lot = makeLot()
+    const released = await mountView()
+    expect(released.wrapper.find('[data-testid="lot-release"]').exists()).toBe(false)
+
+    rawState.lot = makeLot({ status: 'completed', released_at: null })
+    const completed = await mountView()
+    expect(completed.wrapper.find('[data-testid="lot-release"]').exists()).toBe(false)
+  })
+
+  it('disables Release Lot without the right to plan production, naming it', async () => {
+    rawState.lot = makeLot({ released_at: null })
+    rawState.canRelease = false
+    const { wrapper } = await mountView()
+
+    const release = wrapper.get('[data-testid="lot-release"]')
+    expect(release.attributes('disabled')).toBeDefined()
+    const span = release.element.parentElement as (HTMLElement & { $_ptooltipValue?: string }) | null
+    expect(span?.$_ptooltipValue).toBe('This needs the permission Plan Production.')
   })
 
   it('passes the numeric route id and the page variant to LotDetailContent', async () => {

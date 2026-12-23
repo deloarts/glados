@@ -118,6 +118,9 @@ const standing = computed<{ text: string; icon: string; tone: string } | null>((
         <span v-if="standing" :class="`order-card-line order-card-line--${standing.tone}`">
           <i class="mdi" :class="standing.icon" aria-hidden="true" />{{ standing.text }}
         </span>
+        <span v-if="!order.lot_released" class="order-card-line order-card-line--muted" data-testid="planning-order-card-unreleased">
+          <i class="mdi mdi-flag-outline" aria-hidden="true" />{{ t('productionSchedule.release.notReleasedTooltip') }}
+        </span>
         <span v-if="overdueSince" class="order-card-line order-card-line--danger">
           <i class="mdi mdi-clock-alert-outline" aria-hidden="true" />
           {{ t('productionPlanning.board.overdueTooltip', { date: formatISODate(overdueSince) }) }}
