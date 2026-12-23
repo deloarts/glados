@@ -61,9 +61,10 @@ def _moves(ctx: OrderSchedulingContext) -> bool:
     return not (ctx.pinned and keeps_window)
 
 
-def _walk_order(ctx: OrderSchedulingContext) -> tuple[bool, int, int]:
+def _walk_order(ctx: OrderSchedulingContext) -> tuple[bool, bool, int, int]:
+    """The order the engine walks a machine's queue in (repair.py)."""
     running = ctx.status == ProductionOrderStatus.IN_PROGRESS and ctx.actual_start is not None
-    return (not running, ctx.queue_sequence, ctx.order_id)
+    return (not running, not ctx.lot_released, ctx.queue_sequence, ctx.order_id)
 
 
 def _add_queue_waits(

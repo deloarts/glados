@@ -1762,6 +1762,9 @@
             "format": "uuid",
             "title": "Public Id",
             "type": "string"
+          },
+          "release_mode": {
+            "$ref": "#/components/schemas/ReleaseMode"
           }
         },
         "required": [
@@ -1783,7 +1786,8 @@
           "engine_time_budget_seconds",
           "plan_with_people",
           "commit_stale_working_days",
-          "dispatch_tolerance"
+          "dispatch_tolerance",
+          "release_mode"
         ],
         "title": "AdminPlanningSettingsResponse",
         "type": "object"
@@ -17393,6 +17397,11 @@
               }
             ]
           },
+          "released": {
+            "default": true,
+            "title": "Released",
+            "type": "boolean"
+          },
           "revision": {
             "anyOf": [
               {
@@ -17449,7 +17458,8 @@
           "picture_url",
           "drawing_url",
           "raw_material",
-          "lot"
+          "lot",
+          "released"
         ],
         "title": "InfoscreenMachineOrder",
         "type": "object"
@@ -17527,6 +17537,11 @@
             ],
             "title": "Quantity"
           },
+          "released": {
+            "default": true,
+            "title": "Released",
+            "type": "boolean"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -17552,7 +17567,8 @@
           "quantity",
           "status",
           "thumbnail_url",
-          "committed_day"
+          "committed_day",
+          "released"
         ],
         "title": "InfoscreenOrderCard",
         "type": "object"
@@ -20493,6 +20509,7 @@
           "lot_completed",
           "lot_held",
           "lot_resumed",
+          "lot_released",
           "lot_scrapped",
           "lot_status_changed",
           "lot_source_approved",
@@ -21507,6 +21524,29 @@
             "title": "Quantity Scrapped",
             "type": "number"
           },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "released_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released By Id"
+          },
           "replacement_lot_ids": {
             "items": {
               "type": "integer"
@@ -21705,6 +21745,8 @@
           "canceled_at",
           "edit_version",
           "force_completed_at",
+          "released_at",
+          "released_by_id",
           "replacement_lot_ids",
           "creator_id",
           "creator",
@@ -27799,6 +27841,16 @@
         ],
         "title": "ManufacturingAssessmentResponse",
         "type": "object"
+      },
+      "MaterialReadinessKind": {
+        "description": "How the raw material of a lot's first step counts in the promise.\nREADY is there or not needed, DATED has a delivery day, and ASSUMED\narrives after the default material lead time, since nothing gives it a\nday.",
+        "enum": [
+          "ready",
+          "dated",
+          "assumed"
+        ],
+        "title": "MaterialReadinessKind",
+        "type": "string"
       },
       "MeetingAttendanceStatus": {
         "description": "Present and excused attend or miss the meeting; distribution only\nreceives the minutes without attending.",
@@ -45851,6 +45903,28 @@
             "title": "Estimated Duration Minutes",
             "type": "integer"
           },
+          "expected_setup_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Setup Minutes"
+          },
+          "expected_setup_predecessor_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Setup Predecessor Order Id"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -45881,6 +45955,11 @@
           "lot_position_sequence": {
             "title": "Lot Position Sequence",
             "type": "integer"
+          },
+          "lot_released": {
+            "default": true,
+            "title": "Lot Released",
+            "type": "boolean"
           },
           "machine_id": {
             "anyOf": [
@@ -46139,6 +46218,9 @@
           "planned_end_at_start",
           "committed",
           "committed_day",
+          "lot_released",
+          "expected_setup_minutes",
+          "expected_setup_predecessor_order_id",
           "machine_id",
           "machine_internal_name",
           "machine_pool_id",
@@ -50240,6 +50322,116 @@
         "title": "RejectionOutcome",
         "type": "string"
       },
+      "ReleaseCandidateResponse": {
+        "description": "An open lot not released yet. `material` is ready, dated or assumed,\nand `ready` says whether the lot may go to the floor now.",
+        "properties": {
+          "forecast_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Start"
+          },
+          "lot_id": {
+            "title": "Lot Id",
+            "type": "integer"
+          },
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "made_item_article_name": {
+            "title": "Made Item Article Name",
+            "type": "string"
+          },
+          "made_item_part_number": {
+            "title": "Made Item Part Number",
+            "type": "string"
+          },
+          "material": {
+            "$ref": "#/components/schemas/MaterialReadinessKind"
+          },
+          "material_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Day"
+          },
+          "project_number": {
+            "title": "Project Number",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lot_id",
+          "lot_number",
+          "project_number",
+          "made_item_part_number",
+          "made_item_article_name",
+          "material",
+          "material_day",
+          "forecast_start",
+          "ready"
+        ],
+        "title": "ReleaseCandidateResponse",
+        "type": "object"
+      },
+      "ReleaseLotsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "lot_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Lot Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lot_ids"
+        ],
+        "title": "ReleaseLotsRequest",
+        "type": "object"
+      },
+      "ReleaseLotsResponse": {
+        "properties": {
+          "released": {
+            "title": "Released",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "released"
+        ],
+        "title": "ReleaseLotsResponse",
+        "type": "object"
+      },
+      "ReleaseMode": {
+        "enum": [
+          "manual",
+          "automatic",
+          "off"
+        ],
+        "title": "ReleaseMode",
+        "type": "string"
+      },
       "ReorderLotStepsRequest": {
         "properties": {
           "ordered_step_ids": {
@@ -51247,6 +51439,11 @@
             "title": "Lot Position Sequence",
             "type": "integer"
           },
+          "lot_released": {
+            "default": true,
+            "title": "Lot Released",
+            "type": "boolean"
+          },
           "machine_pool_id": {
             "anyOf": [
               {
@@ -51356,6 +51553,7 @@
           "is_floating",
           "trial_machine_id",
           "committed_day",
+          "lot_released",
           "edit_version"
         ],
         "title": "ScheduleBoardOrderResponse",
@@ -51482,6 +51680,7 @@
           "window_overlap",
           "window_before_predecessor",
           "chain_cycle",
+          "setup_assessed_for_other_predecessor",
           "crew_overload",
           "no_crew_hours"
         ],
@@ -53683,6 +53882,33 @@
           "enabled"
         ],
         "title": "SetAcknowledgementEnabledRequest",
+        "type": "object"
+      },
+      "SetExpectedSetupRequest": {
+        "description": "The setup expected for the order's run in minutes, at most a day;\nnull clears it.",
+        "properties": {
+          "expected_edit_version": {
+            "title": "Expected Edit Version",
+            "type": "integer"
+          },
+          "expected_setup_minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Setup Minutes"
+          }
+        },
+        "required": [
+          "expected_edit_version"
+        ],
+        "title": "SetExpectedSetupRequest",
         "type": "object"
       },
       "SetLotPositionComplexityRequest": {
@@ -62601,6 +62827,16 @@
               }
             ],
             "title": "Promise Hysteresis Minutes"
+          },
+          "release_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "UpdatePlanningSettingsRequest",
@@ -102533,6 +102769,64 @@
         ]
       }
     },
+    "/api/v1/web/production-orders/{production_order_id}/expected-setup": {
+      "put": {
+        "description": "Enters or clears the setup expected for a queued order's run.",
+        "operationId": "set_expected_setup_api_v1_web_production_orders__production_order_id__expected_setup_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "production_order_id",
+            "required": true,
+            "schema": {
+              "title": "Production Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetExpectedSetupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Expected Setup",
+        "tags": [
+          "web/production-orders"
+        ]
+      }
+    },
     "/api/v1/web/production-orders/{production_order_id}/machine": {
       "put": {
         "operationId": "reassign_production_order_machine_api_v1_web_production_orders__production_order_id__machine_put",
@@ -103620,6 +103914,82 @@
           }
         ],
         "summary": "Extend Commitment",
+        "tags": [
+          "web/production-schedule"
+        ]
+      }
+    },
+    "/api/v1/web/production-schedule/releases": {
+      "get": {
+        "description": "The open lots not released yet that have open orders, soonest\nforecast start first, each with its material and whether it is ready.",
+        "operationId": "read_release_candidates_api_v1_web_production_schedule_releases_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReleaseCandidateResponse"
+                  },
+                  "title": "Response Read Release Candidates Api V1 Web Production Schedule Releases Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Release Candidates",
+        "tags": [
+          "web/production-schedule"
+        ]
+      },
+      "post": {
+        "description": "Releases the lots to the floor and commits their orders forecast to\nstart inside the committed horizon. Needs write:production_plan.",
+        "operationId": "release_lots_api_v1_web_production_schedule_releases_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseLotsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseLotsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Release Lots",
         "tags": [
           "web/production-schedule"
         ]

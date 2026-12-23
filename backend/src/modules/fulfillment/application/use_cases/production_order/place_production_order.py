@@ -4,7 +4,9 @@ board. A drop is binding, since the planner may know a deadline Glados does
 not: on a machine, or on the manual lane for manual work, the order moves to
 that queue, its window starts on the dropped day, it is pinned so the
 scheduler never moves it, and it is committed for that day so the floor is
-told at once. What Glados knows against the day shows as a conflict on the
+told at once. A drop on a day of an order whose lot is not released yet
+releases the lot, since the planner decided its work goes to the floor
+(lot_release.py). What Glados knows against the day shows as a conflict on the
 order. A drop on a pool's lane gives the order back to the scheduler: it is
 unpinned and its machine and window cleared, so the walk picks the member
 and the day again; a committed order keeps its committed day, as after a
@@ -39,6 +41,7 @@ from src.modules.fulfillment.application.mappers.production_order_mapper import 
 from src.modules.fulfillment.application.services.commitments import Commitments
 from src.modules.fulfillment.application.services.lifecycle_loader import AggregateIds
 from src.modules.fulfillment.application.services.lifecycle_lock_plan import LockPlan
+from src.modules.fulfillment.application.services.lot_release import release_by_planner
 from src.modules.fulfillment.application.services.planned_window import window_calendar
 from src.modules.fulfillment.application.services.queue_scope_locks import QueueScope
 from src.modules.fulfillment.application.services.queue_scope_locks import assert_queue_scope_held
@@ -169,6 +172,11 @@ class PlaceProductionOrder:
             await self._commitments.amend([saved], now)
         else:
             await self._commitments.record(PlanKind.AMENDMENT, [saved], {saved.id: cmd.day}, now)
+            if not saved.lot_released:
+                lot = await self._lots.get_by_id(saved.lot_id)
+                if lot is not None:
+                    await release_by_planner([lot], self._lots, actor, now)
+                    saved.lot_released = True
         # A queue, a window and a pin feed no lifecycle status, so nothing is
         # reconciled.
         await self._uow.commit()

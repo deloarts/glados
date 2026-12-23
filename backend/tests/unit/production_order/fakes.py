@@ -87,6 +87,12 @@ class FakeProductionLotRepository:
     async def get_ids_with_external_work(self) -> list[int]:
         return external_work_lot_ids(await self.get_by_ids(sorted(self._lots)))
 
+    async def save_automatic_releases(self, lot_ids: list[int], released_at: datetime) -> None:
+        for lot_id in lot_ids:
+            lot = self._lots.get(lot_id)
+            if lot is not None and lot.released_at is None:
+                lot.released_at = released_at
+
     async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[ProductionLot]:
         return [self._lots[i] for i in ids if i in self._lots]
 

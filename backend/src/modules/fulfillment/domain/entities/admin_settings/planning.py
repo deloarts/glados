@@ -8,6 +8,7 @@ from datetime import datetime
 from datetime import time
 
 from src.modules.fulfillment.domain.value_objects.learning import LearningMode
+from src.modules.fulfillment.domain.value_objects.release_mode import ReleaseMode
 from src.shared_kernel.domain.entities.base import Entity
 
 # The committed horizon in working days. A week is the default; more than a
@@ -100,3 +101,5 @@ class AdminPlanningSettings(Entity):
     plan_with_people: bool = True
     commit_stale_working_days: int = DEFAULT_COMMIT_STALE_WORKING_DAYS
     dispatch_tolerance: int = DEFAULT_DISPATCH_TOLERANCE
+    # How lots are released to the floor (lot_release.py).
+    release_mode: ReleaseMode = ReleaseMode.AUTOMATIC

@@ -1093,8 +1093,8 @@ class AutoPlan:
         return True
 
     async def _commit_placed(self, order_ids: frozenset[int]) -> None:
-        """Commits the written placements that start inside the committed
-        horizon for their new day, and uncommits a re-planned committed
+        """Commits the written placements of released lots that start inside
+        the committed horizon for their new day, and uncommits a re-planned committed
         order the run moved beyond it; the promises of their lots are
         committed anew, since the review listed them. The orders are read
         again, since a concurrent walk that covered the confirm's request
@@ -1103,10 +1103,13 @@ class AutoPlan:
         horizon = await commit_horizon(self._settings, self._calendars, now_utc())
         placed = await self._repos.orders.get_by_ids(sorted(order_ids), refresh=True)
         orders = [o for o in placed if is_open(o)]
+        # An unreleased lot's orders stay provisional (lot_release.py).
         inside = [
             o
             for o in orders
-            if o.planned_start is not None and as_utc(o.planned_start) < horizon.end
+            if o.lot_released
+            and o.planned_start is not None
+            and as_utc(o.planned_start) < horizon.end
         ]
         days = {o.id: day_of(o.planned_start, horizon.zone) for o in inside if o.planned_start}
         plan_id = await self._commitments.record(PlanKind.COMMITTED, inside, days, horizon.now)

@@ -313,6 +313,8 @@ class LotResult(ResultBase):
     canceled_at: datetime | None = None
     edit_version: int = 0
     force_completed_at: datetime | None = None
+    released_at: datetime | None = None
+    released_by_id: int | None = None
     # ids of follow_up_lots whose disposition is "replacement", for a
     # lightweight lineage link where the full follow_up_lots shape isn't
     # needed. See FollowUpLotResult for the full lineage entries.

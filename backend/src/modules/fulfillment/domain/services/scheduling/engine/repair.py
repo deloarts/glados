@@ -245,7 +245,13 @@ class _Repair:
         self._manual_calendar = manual_calendar
         self._queues = {
             key: sorted(
-                queue, key=lambda o: (not is_running_order(o), o.queue_sequence, o.order_id)
+                queue,
+                key=lambda o: (
+                    not is_running_order(o),
+                    not o.lot_released,
+                    o.queue_sequence,
+                    o.order_id,
+                ),
             )
             for key, queue in machine_queues.items()
         }
@@ -262,7 +268,7 @@ class _Repair:
             for pool_id in pool_queues
         }
         self._pool_orders = {
-            pool_id: sorted(queue, key=lambda o: (o.queue_sequence, o.order_id))
+            pool_id: sorted(queue, key=lambda o: (not o.lot_released, o.queue_sequence, o.order_id))
             for pool_id, queue in pool_queues.items()
             if self._member_calendars[pool_id]
         }

@@ -1,6 +1,6 @@
 # scheduling
 
-The exact behaviour of the scheduler and of Auto-Plan: how an order's window is placed, which windows are kept, when the walk runs, how Auto-Plan reads, places and writes, the tenant timezone, machine calendars, machine capability, the nightly baseline of the dates, the lot promise, the crew load, learned estimates, the constructive engine that dates the shop and the commitment the floor works from. The concept is in [CONTRIBUTING.md section 11](../CONTRIBUTING.md#11-scheduling-and-auto-plan).
+The exact behaviour of the scheduler and of Auto-Plan: how an order's window is placed, which windows are kept, when the walk runs, how Auto-Plan reads, places and writes, the tenant timezone, machine calendars, machine capability, the nightly baseline of the dates, the lot promise, the crew load, learned estimates, the constructive engine that dates the shop, the commitment the floor works from, the release of lots to the floor and the expected setup. The concept is in [CONTRIBUTING.md section 11](../CONTRIBUTING.md#11-scheduling-and-auto-plan).
 
 - [1 placing an order](#1-placing-an-order)
   - [1.1 where an order starts](#11-where-an-order-starts)
@@ -46,6 +46,11 @@ The exact behaviour of the scheduler and of Auto-Plan: how an order's window is 
   - [13.4 where it stands](#134-where-it-stands)
   - [13.5 where the floor sees it](#135-where-the-floor-sees-it)
   - [13.6 the planning board](#136-the-planning-board)
+- [14 the release of lots](#14-the-release-of-lots)
+  - [14.1 when a lot is released](#141-when-a-lot-is-released)
+  - [14.2 what release changes](#142-what-release-changes)
+  - [14.3 releasing by hand](#143-releasing-by-hand)
+- [15 the expected setup](#15-the-expected-setup)
 
 ## 1 placing an order
 
@@ -384,6 +389,7 @@ A planner commits the floor's next working days, so the floor works from a fixed
 - A lot promise is committed by copying its forecast finish into `committed_finish` with the committing plan; `first_committed_finish` keeps the first one.
 - A completed or canceled order loses its commitment with the status (`stored.py`).
 - The committed horizon is `commit_horizon_working_days` working days of the default calendar, holidays excluded, as the nightly baseline counts it (section 8).
+- Only the orders of released lots are committed (section 14): `to_commit` and Auto-Plan's confirm skip the rest.
 - The engine draws people's minutes for committed orders before provisional ones (section 12.2), and the planned window stays the only manual lock.
 
 ### 13.2 extending and uncommitting
@@ -408,7 +414,7 @@ A planner commits the floor's next working days, so the floor works from a fixed
 
 ### 13.5 where the floor sees it
 
-- The machine page's dispatch list shows every queued order of the machine numbered in the order the floor works it: by planned start, then queue sequence, the undated orders last. Around a pinned window, where other orders fill the time before it, the two orders differ; without pins they agree. The queue board lists every column the same way (`compareByPlannedStart`). An order past the first `dispatch_tolerance` entries offers Start Out Of Sequence, which asks for a confirmation and then starts as usual; starting is never blocked. The pool backlog below keeps the overdue and today rule.
+- The machine page's dispatch list shows every queued order of the machine numbered in the order the floor works it: the orders of released lots first, then by planned start, then queue sequence, the undated orders last. Around a pinned window, where other orders fill the time before it, the two orders differ; without pins they agree. The queue board lists every column the same way (`compareByPlannedStart`). An order past the first `dispatch_tolerance` entries offers Start Out Of Sequence, which asks for a confirmation and then starts as usual; starting is never blocked. The pool backlog below keeps the overdue and today rule.
 - A committed order shows its committed day on the queue card, the QA worklist and the infoscreen order cards (`committed_day` on the QA task and the feed's order and QA rows). The mark turns late once the forecast start falls after that day.
 
 ### 13.6 the planning board
@@ -416,9 +422,42 @@ A planner commits the floor's next working days, so the floor works from a fixed
 - The planning board on the Planning tab reads the schedule board and the overview: one lane per machine, each pool with its floating orders above its members, the manual work, crew over-hours per week and the open external steps.
 - A block shows the order's project, its part and its total time (`estimated_duration_minutes`, setup included) with its machine, for a floating order the member it likely runs on. Committed blocks are green and provisional ones grey, a block whose forecast lies past its committed day is orange, an overdue one carries a red bar and a crew over its hours is purple. The committed band names the last committed day and the horizon, a line marks the end of the horizon, and the legend names the newest commit.
 - A planner drags a queued block onto a day of a machine or the manual lane, or onto a pool's lane, or picks the target in Move To. `PUT /production-orders/{id}/placement` saves it (`place_production_order.py`) and needs `write:production_orders`, `manage:production_orders` and `write:production_plan`.
-- A drop is binding, since the planner may know a deadline Glados does not. On a machine or the manual lane the order moves there, its window starts on the day's first working moment, or now for today, it is pinned and it is committed for that day as an amendment. On a pool's lane it is unpinned, its machine and window are cleared and a committed order keeps its committed day, so the walk picks the member and the day again.
+- A drop is binding, since the planner may know a deadline Glados does not. On a machine or the manual lane the order moves there, its window starts on the day's first working moment, or now for today, it is pinned and it is committed for that day as an amendment. A drop on a day releases the order's lot if it was not released yet (section 14.3), and the toast says so; Undo keeps the release. On a pool's lane it is unpinned, its machine and window are cleared and a committed order keeps its committed day, so the walk picks the member and the day again.
 - A day that has passed or has no working time left, a machine without the capability and machine work on the manual lane are refused, and only a queued order moves.
 - An order joining another queue goes to its end, unless the request names a `queue_sequence` no live order of that queue holds (`next_queue_sequence` with `preferred`).
 - The board shows a move at once and reads itself again once the server answers; a refusal puts the block back. The toast's Undo puts the order back on its lane and back to its day, pin and commitment, and asks for its old `queue_sequence`, so it gets its place back unless another order took it meanwhile. A drop on a pool's lane takes no place along, because it hands the order back to the scheduler.
 - Show Stale keeps only the lanes of the stale resources (section 13.4). Highlight marks the orders that match every picked project, customer, lot, item, priority and conflict and fades the others; the customer matches by the name the lot's project carries.
+
+## 14 the release of lots
+
+A lot is released to the floor once everything it needs is in place. Release decides which lots the engine plans first and which orders are committed; it never blocks a start, which the material gate of the START intent already guards. The rules are in `domain/services/lot_release.py`, the writes in `application/services/lot_release.py`.
+
+### 14.1 when a lot is released
+
+- A lot is released while `released_at` is set; `released_by_id` names the planner, and is empty for a release the schedule made. A release is never taken back, also not by uncommitting.
+- A lot is ready for release (`ready_for_release`) when the material of its first step is in the house, or dated on or before the last day of the committed horizon (`resolve_material_readiness`, section 9.1, and `CommitHorizon.last_day`). The horizon and not the lot's forecast start is the yardstick, since the engine never starts a first step before its material day, so every dated lot would pass against its own forecast. An assumed date is no date, so a lot without a linked demand or without a delivery date on its order lines is not ready, while a rework lot is. A ready lot holds its place in the queue for at most one horizon, since its material arrives inside it.
+- `release_mode` (Planning settings, default `automatic`) decides what releases a lot by itself. Each schedule recompute stamps the open lots it releases before it builds the walk inputs (`release_due_lots`): with `off` every open lot, with `automatic` every ready lot, and in every mode a lot whose work has started. With `manual` only a planner releases, and the release dialog shows the same readiness.
+- The migration that added release stamped every lot that was open then, so an upgrade keeps every order in its place and every committed order on a released lot. Release applies to the lots created afterwards.
+- An automatic release writes no lot event and no changelog entry.
+
+### 14.2 what release changes
+
+- The engine plans the orders of unreleased lots behind the released ones in every machine and pool queue, a running order first and `queue_sequence` still deciding inside each part (`engine/repair.py`, `chain_cycles.py`). So an order waiting for dated material no longer holds the orders behind it.
+- Committing skips unreleased lots' orders: the extension, Auto-Plan's confirm and its re-plan (section 13).
+- The board, the queue card, the dispatch list and the infoscreen mark the orders of unreleased lots as not released and list them behind the rest (`lot_released` on the order and the board order, `released` on the infoscreen cards). The lot page shows the lot as not released and, once it is, when and by whom.
+
+### 14.3 releasing by hand
+
+- `GET /production-schedule/releases` lists the open unreleased lots that have open orders, with the material state and day, the forecast start and whether the lot is ready (section 14.1). There is no crew or machine load check, since with people planning an overload already shows as a later forecast.
+- `POST /production-schedule/releases` with `lot_ids` releases them and answers how many lots it released. A lot that is not ready is released all the same, and the dialog warns about it. It needs `write:production_plan`.
+- A release by hand stamps the lot and records a `lot_released` event; it commits nothing. The recompute after it plans the lot's orders in their place, and the next extension commits those inside the horizon at that forecast, as for a lot the release mode released. The recompute runs in the background by default, so the release cannot wait for the forecast it would commit. The commitment overview counts the released lot's orders inside the horizon among the orders an extension would commit (section 13).
+- The lot page's Release Lot and the board's Release Lots dialog use it; a drop on a day of the planning board releases the order's lot too (section 13.6).
+
+## 15 the expected setup
+
+- A planner or the floor enters the setup they expect for a queued order's run with `PUT /production-orders/{id}/expected-setup` (`set_expected_setup.py`): `expected_setup_minutes` from 0 to 1440, or null to clear it. It needs `write:production_orders`, on a pinned order `manage:production_orders`, and only a queued order takes it.
+- It records `expected_setup_predecessor_order_id`, the order before it on its machine by queue place at that moment.
+- The planning duration is the order's estimated duration with its steps' setup replaced by the expected setup, and never less than it (`planning_duration_minutes`). The engine puts the expected setup on the order's first step and none on the others.
+- Once another order stands before it, the order is flagged `setup_assessed_for_other_predecessor`, a soft conflict: the expected setup still counts, and the flag asks to check it again.
+- The queue card's menu, which the dispatch list shares, and the order dialog open it.
 

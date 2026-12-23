@@ -290,6 +290,8 @@ class LotMapper:
             canceled_at=entity.canceled_at,
             edit_version=entity.edit_version,
             force_completed_at=entity.force_completed_at,
+            released_at=entity.released_at,
+            released_by_id=entity.released_by_id,
             replacement_lot_ids=_replacement_lot_ids(entity),
             creator_id=entity.creator_id,
             creator=UserMapper.to_public_result(entity.creator) if entity.creator else None,

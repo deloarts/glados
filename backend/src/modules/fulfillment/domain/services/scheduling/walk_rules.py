@@ -55,6 +55,8 @@ def static_order_conflicts(ctx: OrderSchedulingContext) -> list[str]:
         conflicts.append(ScheduleConflictReason.EXTERNAL_DATE_BEFORE_PREDECESSOR.value)
     if ctx.machine_down and ctx.status not in TERMINAL_PRODUCTION_ORDER_STATUSES:
         conflicts.append(ScheduleConflictReason.MACHINE_DOWN.value)
+    if ctx.setup_assessed_for_other_predecessor:
+        conflicts.append(ScheduleConflictReason.SETUP_ASSESSED_FOR_OTHER_PREDECESSOR.value)
     # Flagged here so it also reaches schedule_unassigned_orders.
     if (
         not ctx.upstream_input_available

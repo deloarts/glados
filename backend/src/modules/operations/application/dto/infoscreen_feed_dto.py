@@ -63,6 +63,8 @@ class InfoscreenOrderCard(ResultModel):
     thumbnail_url: str | None
     # The day the floor was told, while the order is committed.
     committed_day: date | None = None
+    # False while the order's lot is not released to the floor yet.
+    released: bool = True
 
 
 class MachineBoardMachine(ResultModel):
@@ -312,6 +314,8 @@ class InfoscreenMachineOrder(ResultModel):
     drawing_url: str | None
     raw_material: InfoscreenRawMaterial | None
     lot: InfoscreenMachineLot | None
+    # False while the order's lot is not released to the floor yet.
+    released: bool = True
 
 
 class MachineDetailWidgetData(ResultModel):

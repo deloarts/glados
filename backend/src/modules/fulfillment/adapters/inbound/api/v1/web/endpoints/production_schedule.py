@@ -1,6 +1,6 @@
 """Deep scheduling: read-only schedule board + capacity, the manual
-auto-planner trigger, its live-progress SSE sibling, and the commitment of
-the floor's week.
+auto-planner trigger, its live-progress SSE sibling, the commitment of the
+floor's week and the release of lots to the floor.
 """
 
 import asyncio
@@ -20,6 +20,10 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production import (
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_extend_commitment_use_case,
 )
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    get_release_candidates_use_case,
+)
+from src.modules.fulfillment.adapters.inbound.api.deps.production import get_release_lots_use_case
 from src.modules.fulfillment.adapters.inbound.api.deps.production import get_schedule_board_use_case
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_commitment_schema import (
     CommitmentOverviewResponse,
@@ -29,6 +33,15 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_commitment_
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_commitment_schema import (
     ExtendCommitmentResponse,
+)
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_commitment_schema import (
+    ReleaseCandidateResponse,
+)
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_commitment_schema import (
+    ReleaseLotsRequest,
+)
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_commitment_schema import (
+    ReleaseLotsResponse,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_schedule_schema import (
     AutoPlanConfirmResponse,
@@ -58,6 +71,9 @@ from src.modules.fulfillment.application.dto.production_commitment_dto import (
     ExtendCommitmentCommand,
 )
 from src.modules.fulfillment.application.dto.production_commitment_dto import ExtendCommitmentResult
+from src.modules.fulfillment.application.dto.production_commitment_dto import ReleaseCandidateResult
+from src.modules.fulfillment.application.dto.production_commitment_dto import ReleaseLotsCommand
+from src.modules.fulfillment.application.dto.production_commitment_dto import ReleaseLotsResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanCommand
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanConfirmResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import AutoPlanProgress
@@ -67,6 +83,12 @@ from src.modules.fulfillment.application.use_cases.production_commitment.extend_
 )
 from src.modules.fulfillment.application.use_cases.production_commitment.get_commitment_overview import (
     GetCommitmentOverview,
+)
+from src.modules.fulfillment.application.use_cases.production_commitment.get_release_candidates import (
+    GetReleaseCandidates,
+)
+from src.modules.fulfillment.application.use_cases.production_commitment.release_lots import (
+    ReleaseLots,
 )
 from src.modules.fulfillment.application.use_cases.production_schedule.auto_plan import AutoPlan
 from src.modules.fulfillment.application.use_cases.production_schedule.get_schedule_board import (
@@ -235,3 +257,24 @@ async def extend_commitment(
     ends; with `redate`, every committed order also takes its forecast day.
     Needs write:production_plan."""
     return await use_case.execute(actor, ExtendCommitmentCommand(**body.model_dump()))
+
+
+@router.get("/releases", response_model=list[ReleaseCandidateResponse])
+async def read_release_candidates(
+    _: User = Depends(get_current_active_user),
+    use_case: GetReleaseCandidates = Depends(get_release_candidates_use_case),
+) -> list[ReleaseCandidateResult]:
+    """The open lots not released yet that have open orders, soonest
+    forecast start first, each with its material and whether it is ready."""
+    return await use_case.execute()
+
+
+@router.post("/releases", response_model=ReleaseLotsResponse)
+async def release_lots(
+    body: ReleaseLotsRequest,
+    actor: User = Depends(get_current_active_user),
+    use_case: ReleaseLots = Depends(get_release_lots_use_case),
+) -> ReleaseLotsResult:
+    """Releases the lots to the floor and commits their orders forecast to
+    start inside the committed horizon. Needs write:production_plan."""
+    return await use_case.execute(actor, ReleaseLotsCommand(**body.model_dump()))

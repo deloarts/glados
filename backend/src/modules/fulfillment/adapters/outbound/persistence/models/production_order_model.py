@@ -226,6 +226,18 @@ class ProductionOrderOrmModel(ChangedByColumns, Base):
         index=True,
     )
     committed_day: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # See production_order.py's matching field comment.
+    expected_setup_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    expected_setup_predecessor_order_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey(
+            "production_order_table.id",
+            name="fk_production_order_expected_setup_predecessor_order_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        index=True,
+    )
 
     machine_id: Mapped[int | None] = mapped_column(
         Integer,
