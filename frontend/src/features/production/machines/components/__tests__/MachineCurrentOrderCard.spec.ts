@@ -260,7 +260,7 @@ function setupApiMock(): void {
   postMock.mockReset()
 
   getMock.mockImplementation((url, config) => {
-    if (url === '/made-items-files') {
+    if (url === '/made-items-files/') {
       return Promise.resolve({ data: madeItemFilesOverride ?? madeItemFilesFixture })
     }
     if (url.includes('pictures')) return Promise.resolve({ data: [] })
@@ -274,7 +274,7 @@ function setupApiMock(): void {
         data: { items, total: items.length, limit: ids.length, skip: 0 },
       })
     }
-    if (url === '/source-items-files') {
+    if (url === '/source-items-files/') {
       return Promise.resolve({ data: sourceItemFilesFixture })
     }
     if (/^\/source-items\/\d+\/files\/\d+$/.test(url)) {

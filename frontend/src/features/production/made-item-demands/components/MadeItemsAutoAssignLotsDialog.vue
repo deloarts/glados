@@ -83,7 +83,9 @@ async function onConfirm(): Promise<void> {
             />
           </div>
           <span class="row-code">{{ madeItemLabel(group.item_part_number, group.item_revision) }}</span>
-          <span class="row-project">{{ group.project_number }}, {{ group.project_customer }}</span>
+          <span class="row-project">{{
+            [group.project_number, group.project_customer].filter(Boolean).join(', ')
+          }}</span>
           <div class="row-quantity">
             <span class="quantity-label">{{ t('madeItems.demands.autoAssign.lotQuantity') }}</span>
             <span class="quantity-value">{{ group.quantity }}</span>

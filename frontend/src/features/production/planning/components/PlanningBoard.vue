@@ -334,12 +334,20 @@ function hours(minutes: number): string {
             :item-name="block.item.order.made_item_part_number"
             size="2.25rem"
           />
-          <i
-            v-if="block.item.order.pinned"
-            class="mdi mdi-pin block-pin"
-            :aria-label="t('productionPlanning.board.pinned')"
-            data-testid="planning-block-pin"
-          />
+          <span v-if="block.item.order.pinned || !block.item.order.lot_released" class="block-marks">
+            <i
+              v-if="!block.item.order.lot_released"
+              class="mdi mdi-flag-outline"
+              :aria-label="t('productionSchedule.release.notReleasedTag')"
+              data-testid="planning-block-unreleased"
+            />
+            <i
+              v-if="block.item.order.pinned"
+              class="mdi mdi-pin"
+              :aria-label="t('productionPlanning.board.pinned')"
+              data-testid="planning-block-pin"
+            />
+          </span>
           <span class="block-lines">
             <span class="block-text">{{ block.item.order.project_number }}</span>
             <span class="block-text">{{ block.item.order.made_item_part_number }}</span>
@@ -645,10 +653,13 @@ a.block:focus-visible {
 }
 
 // In the top right corner, outside the flow, so it changes no height.
-.block-pin {
+// The pin and the mark of a lot not released yet, in the top right corner.
+.block-marks {
   position: absolute;
   top: calc(var(--space-1) / 2);
   right: calc(var(--space-1) / 2);
+  display: inline-flex;
+  gap: calc(var(--space-1) / 2);
   font-size: var(--font-size-sm);
   line-height: 1;
 }

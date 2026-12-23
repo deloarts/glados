@@ -111,3 +111,5 @@ class AdminPlanningSettingsOrmModel(Base):
     dispatch_tolerance: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=str(DEFAULT_DISPATCH_TOLERANCE)
     )
+    # ReleaseMode
+    release_mode: Mapped[str] = mapped_column(String, nullable=False, server_default="automatic")

@@ -82,6 +82,12 @@ from src.modules.fulfillment.application.use_cases.production_commitment.extend_
 from src.modules.fulfillment.application.use_cases.production_commitment.get_commitment_overview import (
     GetCommitmentOverview,
 )
+from src.modules.fulfillment.application.use_cases.production_commitment.get_release_candidates import (
+    GetReleaseCandidates,
+)
+from src.modules.fulfillment.application.use_cases.production_commitment.release_lots import (
+    ReleaseLots,
+)
 from src.modules.fulfillment.application.use_cases.production_commitment.uncommit_production_order import (
     UncommitProductionOrder,
 )
@@ -221,6 +227,9 @@ from src.modules.fulfillment.application.use_cases.production_order.scrap_lot_pi
 )
 from src.modules.fulfillment.application.use_cases.production_order.scrap_production_pieces import (
     ScrapProductionPieces,
+)
+from src.modules.fulfillment.application.use_cases.production_order.set_expected_setup import (
+    SetExpectedSetup,
 )
 from src.modules.fulfillment.application.use_cases.production_order.split_production_order import (
     SplitProductionOrder,
@@ -1073,6 +1082,14 @@ def get_place_production_order_use_case(
     )
 
 
+def get_set_expected_setup_use_case(
+    order_repo: IProductionOrderRepository = Depends(get_production_order_repo),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
+    recompute_schedule: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
+) -> SetExpectedSetup:
+    return SetExpectedSetup(order_repo, recompute_schedule, uow=uow)
+
+
 def get_start_production_order_use_case(
     order_repo: IProductionOrderRepository = Depends(get_production_order_repo),
     lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
@@ -1531,6 +1548,21 @@ def get_extend_commitment_use_case(
         recompute,
         uow=uow,
     )
+
+
+def get_release_candidates_use_case(
+    repos: SchedulingRepos = Depends(get_scheduling_repos),
+    calendar_repo: IMachineCalendarRepository = Depends(get_machine_calendar_repo),
+) -> GetReleaseCandidates:
+    return GetReleaseCandidates(repos, calendar_repo)
+
+
+def get_release_lots_use_case(
+    db: AsyncSession = Depends(get_db, scope="function"),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
+) -> ReleaseLots:
+    return ReleaseLots(get_production_lot_repo(db), recompute, uow=uow)
 
 
 def get_uncommit_production_order_use_case(

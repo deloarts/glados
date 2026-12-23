@@ -44,6 +44,8 @@ class ScheduleBoardOrderResult(BaseModel):
     trial_machine_id: int | None = None
     # The day the floor was told; None while the order is provisional.
     committed_day: date | None = None
+    # Whether the order's lot is released to the floor.
+    lot_released: bool = True
     # The order's edit version, which a drop on the board sends back.
     edit_version: int = 0
 

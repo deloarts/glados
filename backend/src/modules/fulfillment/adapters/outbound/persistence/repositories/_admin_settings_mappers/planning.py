@@ -11,6 +11,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.admin_settings
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import AdminPlanningSettings
 from src.modules.fulfillment.domain.value_objects.learning import LearningMode
+from src.modules.fulfillment.domain.value_objects.release_mode import ReleaseMode
 
 
 def to_entity(o: AdminPlanningSettingsOrmModel) -> AdminPlanningSettings:
@@ -34,6 +35,7 @@ def to_entity(o: AdminPlanningSettingsOrmModel) -> AdminPlanningSettings:
         plan_with_people=o.plan_with_people,
         commit_stale_working_days=o.commit_stale_working_days,
         dispatch_tolerance=o.dispatch_tolerance,
+        release_mode=ReleaseMode(o.release_mode),
     )
 
 
@@ -56,4 +58,5 @@ def to_dict(s: AdminPlanningSettings) -> dict[str, Any]:
         "plan_with_people": s.plan_with_people,
         "commit_stale_working_days": s.commit_stale_working_days,
         "dispatch_tolerance": s.dispatch_tolerance,
+        "release_mode": s.release_mode.value,
     }

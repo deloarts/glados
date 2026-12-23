@@ -102,6 +102,8 @@ const { FILES, lotFixture } = vi.hoisted(() => {
     source_rejected_by_id: null,
     source_rejected_date: null,
     source_rejection_reason: null,
+    released_at: '2026-08-24T06:00:00',
+    released_by_id: null,
   }
 
   return { FILES, lotFixture }
@@ -110,7 +112,7 @@ const { FILES, lotFixture } = vi.hoisted(() => {
 vi.mock('@/core/api', () => ({
   default: {
     get: vi.fn<(url: string) => Promise<{ data: unknown }>>(async (url) => {
-      if (url === '/made-items-files') return { data: FILES }
+      if (url === '/made-items-files/') return { data: FILES }
       if (url.endsWith('/changelog')) return { data: [] }
       return { data: { items: [], total: 0, limit: 1000, skip: 0 } }
     }),

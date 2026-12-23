@@ -22,7 +22,8 @@ import { useI18n } from 'vue-i18n'
 import { Permission } from '@/core/auth/permissions'
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { formatDecimal } from '@/core/utils/numbers'
-import { formatISODateTime } from '@/core/utils/dates'
+import { formatDateOrDash, formatISODateTime } from '@/core/utils/dates'
+import { formatUnit } from '@/shared/utils/units'
 import { useUsersStore } from '@/core/stores/usersStore'
 import UserAvatarPreview from '@/shared/components/user/UserAvatarPreview.vue'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
@@ -284,7 +285,7 @@ const rejectedTooltip = computed(() =>
           }}</span>
           <span class="field-value"
             >{{ formatDecimal(sourceItemDemandArrived) }} /
-            {{ formatDecimal(sourceItemDemand.quantity) }} {{ sourceItemDemand.unit }}</span
+            {{ formatDecimal(sourceItemDemand.quantity) }} {{ formatUnit(sourceItemDemand.unit) }}</span
           >
         </div>
         <div class="field">
@@ -346,7 +347,7 @@ const rejectedTooltip = computed(() =>
             t('production.lots.detail.record.sourceDemand.desiredBy')
           }}</span>
           <span class="field-value">{{
-            sourceItemDemand.desired_delivery_date ?? getEmptyPlaceholder()
+            formatDateOrDash(sourceItemDemand.desired_delivery_date)
           }}</span>
         </div>
         <div class="field">
@@ -408,7 +409,7 @@ const rejectedTooltip = computed(() =>
             </span>
             <span class="field-sublabel">
               {{ t('production.lots.detail.record.orderDetail.plannedDelivery') }}:
-              {{ row.item.expected_delivery_date ?? getEmptyPlaceholder() }}
+              {{ formatDateOrDash(row.item.expected_delivery_date) }}
             </span>
             <span v-if="row.item.expected_pickup_date" class="field-sublabel">
               {{ t('production.lots.detail.record.orderDetail.plannedPickup') }}:

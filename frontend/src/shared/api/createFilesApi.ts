@@ -11,9 +11,9 @@ import { postFile } from '@/core/api/postFile'
 import { webApi } from '@/core/api/webRequest'
 
 const FILE_ROUTES = {
-  bought: { owner: '/bought-items/{item_id}', param: 'item_id', batch: '/bought-items-files' },
-  made: { owner: '/made-items/{item_id}', param: 'item_id', batch: '/made-items-files' },
-  source: { owner: '/source-items/{item_id}', param: 'item_id', batch: '/source-items-files' },
+  bought: { owner: '/bought-items/{item_id}', param: 'item_id', batch: '/bought-items-files/' },
+  made: { owner: '/made-items/{item_id}', param: 'item_id', batch: '/made-items-files/' },
+  source: { owner: '/source-items/{item_id}', param: 'item_id', batch: '/source-items-files/' },
   product: { owner: '/products/{product_id}', param: 'product_id', batch: '/products-files/' },
   order: { owner: '/orders/{order_id}', param: 'order_id' },
   productionOrder: { owner: '/production-orders/{order_id}', param: 'order_id' },

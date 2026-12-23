@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useAppToast } from '@/core/composables/useAppToast'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
@@ -29,6 +30,7 @@ export interface QueueCardActionsOptions {
 export function useQueueCardActions(options: QueueCardActionsOptions) {
   const { t } = useI18n()
   const { withErrorToast } = useErrorToast()
+  const toast = useAppToast()
   const { hasPermission } = usePermissions()
   const store = useProductionQueueStore()
   const currentUserStore = useCurrentUserStore()
@@ -58,9 +60,13 @@ export function useQueueCardActions(options: QueueCardActionsOptions) {
   async function onCardStart(order: ProductionOrderResponse): Promise<void> {
     const needsMachineSelection = order.machine_pool_id != null && order.machine_id === null
     if (!currentUserStore.isSharedAccount && !needsMachineSelection) {
-      await withErrorToast(() => store.start(order.id), {
-        summary: t('productionQueue.card.startError'),
-      })
+      await withErrorToast(
+        async () => {
+          await store.start(order.id)
+          toast.success(order.production_order_number, t('productionQueue.card.started'))
+        },
+        { summary: t('productionQueue.card.startError') },
+      )
       return
     }
     openStart(order)

@@ -28,11 +28,22 @@ const deliveryLabel = computed(() =>
     ? t('orders.columns.deliveryDate')
     : t('orders.columns.expectedDelivery'),
 )
+// Without a date on the order itself, the earliest date of a line still to
+// come is what the buyer is waiting for. ISO dates sort as strings.
+const expectedDelivery = computed(() => {
+  if (!props.order) return null
+  if (props.order.expected_delivery_date) return props.order.expected_delivery_date
+  const lineDates = props.order.items
+    .filter((item) => !item.delivery_date && item.expected_delivery_date)
+    .map((item) => item.expected_delivery_date as string)
+  return lineDates.sort()[0] ?? null
+})
 const deliveryValue = computed(() => {
   if (!props.order) return null
-  return props.order.delivery_date
-    ? formatDateOrDash(props.order.delivery_date)
-    : (props.order.expected_delivery_date ?? t('orders.detail.noDeliveryDateSet'))
+  if (props.order.delivery_date) return formatDateOrDash(props.order.delivery_date)
+  return expectedDelivery.value
+    ? formatDateOrDash(expectedDelivery.value)
+    : t('orders.detail.noDeliveryDateSet')
 })
 const deliveryTooltip = computed(() =>
   props.order?.delivery_date ? formatDateTimeOrEmpty(props.order.delivery_date) : undefined,

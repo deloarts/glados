@@ -87,6 +87,30 @@ describe('machine board cards', () => {
     expect(lines).toHaveLength(4)
     expect(lines[3]!.text()).toContain('Committed for')
   })
+  it('say last that the lot of an order is not released yet', () => {
+    const w = mountWithApp(MachineBoardWidget, {
+      props: {
+        config: { type: 'machine_board', title: null, machine_ids: [1], pool_ids: [], next_count: 3 },
+        data: {
+          type: 'machine_board',
+          machines: [
+            {
+              machine_id: 1,
+              machine_name: 'Laser 1',
+              state: 'idle',
+              downtime_reason: null,
+              current: null,
+              next: [orderCardFixture({ released: false })],
+            },
+          ],
+          pools: [],
+        } as WidgetDataOf<'machine_board'>,
+      },
+    })
+
+    const lines = w.get('[data-testid="machine-next"]').findAll('.order-card-line')
+    expect(lines.at(-1)!.text()).toBe('Not released')
+  })
 })
 
 function delivery(overrides: Partial<InfoscreenDeliveryRow>): InfoscreenDeliveryRow {

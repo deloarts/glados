@@ -142,6 +142,7 @@ async def _lots(g: Graph, r: Any) -> None:
     forced.force_completed_at = datetime(2026, 2, 1, tzinfo=UTC)
     await r.save(forced)
     await r.get_force_completed_since(datetime(2026, 1, 1, tzinfo=UTC))
+    await r.get_unreleased_open()
     forced.force_completed_at = None
     await r.save(forced)
     await r.get_multi(LotFilterDto())

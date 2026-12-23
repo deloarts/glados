@@ -93,6 +93,14 @@ class PlaceProductionOrderCommand(BaseModel):
         return self
 
 
+class SetExpectedSetupCommand(BaseModel):
+    """The setup expected for the order's run in minutes; None clears it."""
+
+    expected_setup_minutes: int | None = Field(default=None, ge=0, le=24 * 60)
+    # The edit version the client read; a row that moved since answers 409.
+    expected_edit_version: int | None = None
+
+
 class UpdateProductionOrderCommand(BaseModel):
     """Planner-adjustable fields; only provided fields are updated.
 
@@ -289,6 +297,9 @@ class ProductionOrderResult(ResultBase):
     # Whether a planner committed the order, and the day the floor was told.
     committed: bool = False
     committed_day: date | None = None
+    lot_released: bool = True
+    expected_setup_minutes: int | None = None
+    expected_setup_predecessor_order_id: int | None = None
     machine_id: int | None
     machine_internal_name: str
     machine_pool_id: int | None = None

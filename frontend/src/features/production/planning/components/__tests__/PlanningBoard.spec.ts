@@ -20,6 +20,7 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     lot_id: 1,
     lot_number: 'LOT-10',
     committed_day: null,
+    lot_released: true,
     edit_version: 3,
     estimated_duration_minutes: 90,
     project_number: 'P-1',
@@ -242,6 +243,11 @@ describe('PlanningBoard', () => {
 
     expect(wrapper.emitted('move')).toBeUndefined()
     expect(wrapper.get('[data-testid="planning-block"]').classes()).not.toContain('block--movable')
+  })
+
+  it('marks an order whose lot is not released yet', () => {
+    expect(mountBoard(makeOrder({ lot_released: false })).find('[data-testid="planning-block-unreleased"]').exists()).toBe(true)
+    expect(mountBoard(makeOrder()).find('[data-testid="planning-block-unreleased"]').exists()).toBe(false)
   })
 
   it('marks a pinned order', () => {

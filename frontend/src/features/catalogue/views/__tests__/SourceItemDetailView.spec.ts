@@ -64,7 +64,7 @@ const { SOURCE_ITEM_FILES, sourceItemFilesRef, makeSourceItemFile } = vi.hoisted
 vi.mock('@/core/api', () => ({
   default: {
     get: vi.fn<(url: string) => Promise<{ data: unknown }>>(async (url) => {
-      if (url === '/source-items-files') return { data: sourceItemFilesRef.current }
+      if (url === '/source-items-files/') return { data: sourceItemFilesRef.current }
       if (url.includes('/pictures')) return { data: [] }
       return { data: { items: [], total: 0 } }
     }),

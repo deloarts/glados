@@ -422,7 +422,7 @@ const { cm, contextMenuItem, onRowContextMenu, contextMenuItems } = useLotsTable
         body-class="row-number"
         :show-filter-menu="false"
       >
-        <template #body="{ index }">{{ first + index + 1 }}</template>
+        <template #body="{ data, index }">{{ first + (data.lotIndex ?? index) + 1 }}</template>
       </Column>
       <Column
         :header="t('production.lots.columns.lotNumber')"

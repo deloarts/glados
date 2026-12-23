@@ -283,6 +283,16 @@ export function useLotDetailDialogs(lotId: Ref<number>, lot: Ref<LotResponse | n
     })
   }
 
+  async function releaseLotAction(): Promise<void> {
+    await withErrorToast(
+      async () => {
+        await detailStore.release(lotId.value)
+        toast.success(t('production.lots.detail.release'), t('production.lots.detail.released'))
+      },
+      { summary: t('production.lots.detail.releaseError') },
+    )
+  }
+
   return {
     sourceItemDemand,
     showDemandSourceItem,
@@ -324,5 +334,6 @@ export function useLotDetailDialogs(lotId: Ref<number>, lot: Ref<LotResponse | n
     openHold,
     submitHold,
     resumeLotAction,
+    releaseLotAction,
   }
 }

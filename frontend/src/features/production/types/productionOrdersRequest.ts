@@ -57,3 +57,5 @@ export type RecordManufacturingAssessmentRequest = Schemas['RecordManufacturingA
 export type ProductionOrderFilterParams = QueryOf<'/production-orders'>
 export type ProductionOrderSortBy = NonNullable<ProductionOrderFilterParams['order_by']>
 export type ProductionOrderSortDir = NonNullable<ProductionOrderFilterParams['order_dir']>
+
+export type SetExpectedSetupRequest = Schemas['SetExpectedSetupRequest']

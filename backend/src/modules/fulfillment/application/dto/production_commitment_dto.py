@@ -4,9 +4,12 @@ stands, extending it, and what an extension commits.
 """
 
 from datetime import date
+from datetime import datetime
 
 from pydantic import BaseModel
 from pydantic import Field
+
+from src.modules.fulfillment.domain.value_objects.promise_status import MaterialReadinessKind
 
 
 class ResourceCommitmentResult(BaseModel):
@@ -63,3 +66,29 @@ class ExtendCommitmentResult(BaseModel):
     redated: int
     promises: int
     committed_through: date
+
+
+class ReleaseCandidateResult(BaseModel):
+    """An open lot not released yet, with what release looks at: when the
+    material of its first step is there and when its first open order is
+    forecast to start (lot_release.py)."""
+
+    lot_id: int
+    lot_number: str
+    project_number: str
+    made_item_part_number: str
+    made_item_article_name: str
+    material: MaterialReadinessKind
+    material_day: date | None
+    forecast_start: datetime | None
+    ready: bool
+
+
+class ReleaseLotsCommand(BaseModel):
+    lot_ids: list[int] = Field(min_length=1)
+
+
+class ReleaseLotsResult(BaseModel):
+    """How many of the lots were released now."""
+
+    released: int

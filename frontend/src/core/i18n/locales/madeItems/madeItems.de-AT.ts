@@ -113,6 +113,7 @@ export default {
     },
     create: {
       title: 'Bedarf erstellen',
+      success: 'Bedarf #{id} erstellt.',
       replaceWarning: 'Der ausgewählte Artikel wurde durch einen anderen Artikel ersetzt.',
       useReplacement: 'Ersatzartikel verwenden',
       inactiveWarning: 'Der ausgewählte Artikel ist inaktiv.',

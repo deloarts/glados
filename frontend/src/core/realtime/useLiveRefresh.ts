@@ -8,6 +8,11 @@ export interface UseLiveRefreshOptions {
   debounceMs?: number
   /** Only a signal this accepts schedules a refetch, for views showing part of a resource. */
   filter?: (signal: LiveSignal) => boolean
+  /**
+   * While this answers true, as during the view's own save and reload, the
+   * signals are held and replayed as one refetch once it answers false.
+   */
+  paused?: () => boolean
 }
 
 /**
@@ -25,10 +30,12 @@ export function useLiveRefresh(
   refetch: () => unknown,
   options: UseLiveRefreshOptions = {},
 ): void {
-  const { debounceMs = 500, filter } = options
+  const { debounceMs = 500, filter, paused } = options
   const live = useLiveStore()
 
   let timer: ReturnType<typeof setTimeout> | null = null
+  // A signal arrived while paused.
+  let held = false
 
   function cancelScheduled(): void {
     if (timer) {
@@ -45,21 +52,39 @@ export function useLiveRefresh(
     }
   }
 
-  function scheduleRefetch(signal: LiveSignal): void {
-    if (filter && !filter(signal)) return
+  function schedule(): void {
     cancelScheduled()
+    if (paused?.()) {
+      held = true
+      return
+    }
     timer = setTimeout(() => {
       timer = null
-      runRefetch()
+      if (paused?.()) held = true
+      else runRefetch()
     }, debounceMs)
   }
 
+  function scheduleRefetch(signal: LiveSignal): void {
+    if (filter && !filter(signal)) return
+    schedule()
+  }
+
   const unsubscribes = resources.map((resource) => live.on(resource, scheduleRefetch))
+
+  if (paused) {
+    watch(paused, (isPaused) => {
+      if (isPaused || !held) return
+      held = false
+      schedule()
+    })
+  }
 
   watch(
     () => live.reconnectCount,
     () => {
       cancelScheduled()
+      held = false
       runRefetch()
     },
   )

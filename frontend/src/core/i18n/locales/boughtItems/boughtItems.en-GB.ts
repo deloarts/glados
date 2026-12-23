@@ -511,6 +511,7 @@ export default {
     },
     create: {
       title: 'Create Demand',
+      success: 'Demand #{id} created.',
       replaceWarning: 'The item you selected is replaced by another item.',
       useReplacement: 'Use replacement',
       inactiveWarning: 'The item you selected is inactive.',
@@ -672,6 +673,7 @@ export default {
       },
     },
     procure: {
+      added: '1 line added to the order. | {count} lines added to the order.',
       demandShare: 'Demand #{id}',
       separateDemand: 'Order separately',
       joinDemand: 'Order together again',

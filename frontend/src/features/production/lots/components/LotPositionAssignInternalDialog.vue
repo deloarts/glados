@@ -12,6 +12,8 @@ function createSplitRowId(): number {
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useAppToast } from '@/core/composables/useAppToast'
+
 import { extractApiError } from '@/core/utils/errors'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import { getProductionMachines } from '@/features/production-machines'
@@ -37,6 +39,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const toast = useAppToast()
 const detailStore = useProductionLotDetailStore()
 const { getCapableMachines, positionIsManual, getExternalRequiredSteps } = useMachineCapability()
 
@@ -131,6 +134,10 @@ async function onSubmit(): Promise<void> {
       })),
     })
     visible.value = false
+    toast.success(
+      t('production.lots.detail.assignInternal.title'),
+      t('production.lots.detail.assignInternal.success', rows.value.length),
+    )
     emit('assigned')
   } catch (e) {
     errorMessage.value =
@@ -181,6 +188,7 @@ async function onSubmit(): Promise<void> {
             :min="1"
             :max-fraction-digits="0"
             :placeholder="t('production.lots.detail.assignInternal.quantity')"
+            fluid
           />
           <Button
             icon="mdi mdi-delete-outline"

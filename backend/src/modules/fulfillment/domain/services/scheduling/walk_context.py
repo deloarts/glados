@@ -184,6 +184,13 @@ class OrderSchedulingContext:
     # A planner committed the order (commitment_rules.py): it draws people's
     # minutes right after the kept windows.
     committed: bool = False
+    # The order's lot is released to the floor (lot_release.py). An
+    # unreleased lot's orders are planned behind the released orders of
+    # their queue, each keeping its place among its own kind.
+    lot_released: bool = True
+    # Another order now stands before this one on its machine than the one
+    # its expected setup was entered for (expected_setup.py).
+    setup_assessed_for_other_predecessor: bool = False
     # Every step's fabrication method needs no machine, so the order is
     # walked against the admin default calendar instead of being flagged
     # NO_MACHINE_ASSIGNED.

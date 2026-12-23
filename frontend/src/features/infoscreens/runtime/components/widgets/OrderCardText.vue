@@ -6,7 +6,7 @@ import { formatDay } from '../../utils/infoscreenFormat'
 
 // The text beside an order's picture: the lot number, the part number, the
 // article name and the day the order is committed for, each on its own line,
-// and no times. A value the order does not have leaves its line out; an order
+// and no times. An order whose lot is not released yet says so last. A value the order does not have leaves its line out; an order
 // without any of them shows its id, so the card is never blank.
 const props = withDefaults(
   defineProps<{
@@ -14,10 +14,11 @@ const props = withDefaults(
     partNumber: string | null
     itemName: string | null
     committedDay?: string | null
+    released?: boolean
     fallback?: string | number | null
     size?: 'large' | 'normal'
   }>(),
-  { committedDay: null, fallback: null, size: 'normal' },
+  { committedDay: null, released: true, fallback: null, size: 'normal' },
 )
 
 const { t } = useI18n()
@@ -26,7 +27,8 @@ const lines = computed(() => {
   const committed = props.committedDay
     ? t('infoscreenRuntime.widgets.committedFor', { date: formatDay(props.committedDay) })
     : null
-  const set = [props.lotNumber, props.partNumber, props.itemName, committed].filter(
+  const notReleased = props.released ? null : t('infoscreenRuntime.widgets.notReleased')
+  const set = [props.lotNumber, props.partNumber, props.itemName, committed, notReleased].filter(
     (value): value is string => !!value,
   )
   if (set.length === 0 && props.fallback !== null) return [String(props.fallback)]

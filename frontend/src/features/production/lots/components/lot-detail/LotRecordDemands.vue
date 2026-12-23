@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import { formatISODateTime } from '@/core/utils/dates'
+import { formatDateOrDash, formatISODateTime } from '@/core/utils/dates'
 import { formatDecimal } from '@/core/utils/numbers'
+import { formatUnit } from '@/shared/utils/units'
 import { useMadeItemLabel } from '@/features/made-items'
 
 import type { LotDemandResponse } from '../../../types/productionLotsResponse'
@@ -67,7 +68,7 @@ const { format: madeItemLabel } = useMadeItemLabel()
               <span class="field-label">{{ t('production.lots.detail.record.demands.qty') }}</span>
               <span class="field-value"
                 >{{ formatDecimal(demand.allocated_quantity) }} /
-                {{ formatDecimal(demand.quantity) }} {{ demand.unit }}</span
+                {{ formatDecimal(demand.quantity) }} {{ formatUnit(demand.unit) }}</span
               >
             </div>
             <div class="field">
@@ -89,7 +90,7 @@ const { format: madeItemLabel } = useMadeItemLabel()
                 t('production.lots.detail.record.demands.desiredBy')
               }}</span>
               <span class="field-value">{{
-                demand.desired_delivery_date ?? getEmptyPlaceholder()
+                formatDateOrDash(demand.desired_delivery_date)
               }}</span>
             </div>
             <div class="field">

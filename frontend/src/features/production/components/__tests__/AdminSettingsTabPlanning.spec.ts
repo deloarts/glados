@@ -30,6 +30,7 @@ function makePlanningSettings(
     commit_horizon_working_days: 5,
     commit_stale_working_days: 2,
     dispatch_tolerance: 3,
+    release_mode: 'automatic',
     plan_retention_days: 400,
     booking_quality_since: '2026-11-27T08:00:00Z',
     buffer_margin_working_days: 2,
@@ -59,12 +60,12 @@ async function mountTab(permissions: string[], planning: AdminPlanningSettings) 
   return wrapper
 }
 
-function input(wrapper: ReturnType<typeof mount>, labelKey: string) {
+function input(wrapper: ReturnType<typeof mount>, labelKey: string, control = 'InputNumber') {
   const label = i18n.global.t(labelKey) as string
   const row = wrapper
     .findAll('.field-row')
     .find((r) => r.find('label').exists() && r.find('label').text().startsWith(label))
-  return row!.findComponent({ name: 'InputNumber' })
+  return row!.findComponent({ name: control })
 }
 
 function saveButton(wrapper: ReturnType<typeof mount>) {
@@ -107,6 +108,7 @@ describe('AdminSettingsTabPlanning', () => {
       commit_horizon_working_days: 10,
       commit_stale_working_days: 2,
       dispatch_tolerance: 3,
+      release_mode: 'automatic',
       plan_retention_days: 400,
       buffer_margin_working_days: 2,
       promise_hysteresis_minutes: 120,
@@ -138,7 +140,10 @@ describe('AdminSettingsTabPlanning', () => {
       'update:modelValue',
       90,
     )
-    await wrapper.findComponent({ name: 'Select' }).vm.$emit('update:modelValue', 'off')
+    await input(wrapper, 'adminSettings.planning.learningMode', 'Select').vm.$emit(
+      'update:modelValue',
+      'off',
+    )
     await saveButton(wrapper).trigger('click')
     await flushPromises()
 
@@ -150,6 +155,24 @@ describe('AdminSettingsTabPlanning', () => {
         learning_anchor_weight: 4,
         learning_min_samples: 5,
       }),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('sends a changed release mode', async () => {
+    putMock.mockResolvedValue({ data: makePlanningSettings({ release_mode: 'manual' }) })
+    const wrapper = await mountTab(['write:settings'], makePlanningSettings())
+
+    const release = input(wrapper, 'adminSettings.planning.releaseMode', 'Select')
+    expect(release.props('modelValue')).toBe('automatic')
+    await release.vm.$emit('update:modelValue', 'manual')
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(putMock).toHaveBeenCalledWith(
+      '/admin/settings/planning',
+      expect.objectContaining({ release_mode: 'manual' }),
     )
 
     wrapper.unmount()

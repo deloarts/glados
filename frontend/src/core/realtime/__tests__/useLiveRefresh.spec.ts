@@ -133,4 +133,53 @@ describe('useLiveRefresh', () => {
 
     expect(refetch).not.toHaveBeenCalled()
   })
+
+  it('holds the signals while paused and replays them as one refetch afterwards', async () => {
+    const refetch = vi.fn<() => void>()
+    const saving = ref(true)
+    const scope = setup(refetch, { paused: () => saving.value })
+
+    emit('orders')
+    emit('lots')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(refetch).not.toHaveBeenCalled()
+
+    saving.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(refetch).toHaveBeenCalledTimes(1)
+
+    scope.stop()
+  })
+
+  it('holds a refetch scheduled before the pause until it ends', async () => {
+    const refetch = vi.fn<() => void>()
+    const saving = ref(false)
+    const scope = setup(refetch, { paused: () => saving.value })
+
+    emit('orders')
+    saving.value = true
+    await vi.advanceTimersByTimeAsync(500)
+    expect(refetch).not.toHaveBeenCalled()
+
+    saving.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(refetch).toHaveBeenCalledTimes(1)
+
+    scope.stop()
+  })
+
+  it('does not refetch after a pause without signals', async () => {
+    const refetch = vi.fn<() => void>()
+    const saving = ref(true)
+    const scope = setup(refetch, { paused: () => saving.value })
+
+    saving.value = false
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(refetch).not.toHaveBeenCalled()
+
+    scope.stop()
+  })
 })

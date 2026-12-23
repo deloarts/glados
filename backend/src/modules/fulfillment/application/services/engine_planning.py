@@ -9,6 +9,7 @@ person's minutes alike.
 
 from collections.abc import Iterable
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import date
 from datetime import timedelta
 
@@ -82,6 +83,12 @@ def _order(
     if order is None:
         return OrderPlanning(DEFAULT_PRIORITY_RANK, ())
     steps = [_raw(step, order.quantity) for step in order_steps(order, lots_by_id)]
+    if order.expected_setup_minutes is not None and steps:
+        # The expected setup is the run's whole setup, paid before its first step.
+        steps = [
+            replace(step, setup_minutes=float(order.expected_setup_minutes) if index == 0 else 0.0)
+            for index, step in enumerate(steps)
+        ]
     return OrderPlanning(
         priority_rank=PRIORITY_RANK.get(order.priority.value, DEFAULT_PRIORITY_RANK),
         steps=scaled_step_times(steps, ctx.estimated_duration_minutes),

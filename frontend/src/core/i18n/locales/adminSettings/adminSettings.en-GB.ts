@@ -687,6 +687,12 @@ export default {
     dispatchTolerance: 'Dispatch Tolerance (orders)',
     dispatchToleranceHint:
       "The floor starts an order in sequence while it is among the first this many of its machine's dispatch list.",
+    releaseMode: 'Lot Release',
+    releaseModeHint:
+      'Automatic releases a lot once its material is in the house, manual leaves every release to a planner, off counts every lot as released. Only released lots are committed and planned ahead of the rest.',
+    releaseModeAutomatic: 'Automatic',
+    releaseModeManual: 'Manual',
+    releaseModeOff: 'Off',
     planRetentionDays: 'Plan Retention (days)',
     planRetentionHint: 'Recorded plans, the nightly baseline among them, are deleted after this many days.',
     bookingQualitySince: 'Booking Quality Since',

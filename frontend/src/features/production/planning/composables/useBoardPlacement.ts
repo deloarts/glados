@@ -75,7 +75,7 @@ export function useBoardPlacement(board: PlacementBoard) {
     const { order, from, to, day } = change
     await pending(order, async () => {
       showOn(movedOrder(order, to, day), to)
-      let saved: { edit_version: number }
+      let saved: { edit_version: number; lot_released: boolean }
       try {
         saved = await placeProductionOrder(order.order_id, {
           ...placementOf(to, day),
@@ -87,10 +87,16 @@ export function useBoardPlacement(board: PlacementBoard) {
       } finally {
         refresh()
       }
-      const detail =
+      const placed =
         to.poolId !== null
           ? t('productionPlanning.board.move.givenBack', { lane: to.name })
           : t('productionPlanning.board.move.placed', { lane: to.name, date: formatISODate(day) })
+      // A drop on a day releases a lot that was not released yet; Undo keeps
+      // the release, since a release is never taken back.
+      const detail =
+        !order.lot_released && saved.lot_released
+          ? `${placed} ${t('productionSchedule.release.dropReleased', { lot: order.lot_number })}`
+          : placed
       toast.success(order.production_order_number, detail, {
         life: UNDO_LIFE,
         action: { label: t('productionPlanning.board.move.undo'), run: () => void undo(change, saved.edit_version) },

@@ -18,6 +18,7 @@ class LotEventType(str, Enum):
     LOT_COMPLETED = "lot_completed"
     LOT_HELD = "lot_held"
     LOT_RESUMED = "lot_resumed"
+    LOT_RELEASED = "lot_released"
     # Written by the lifecycle reconciler: SCRAPPED when nothing is left to
     # produce, STATUS_CHANGED for any other change the facts bring about.
     LOT_SCRAPPED = "lot_scrapped"

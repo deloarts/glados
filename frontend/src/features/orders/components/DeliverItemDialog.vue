@@ -2,6 +2,8 @@
 import { extractApiError } from '@/core/utils/errors'
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+import { useAppToast } from '@/core/composables/useAppToast'
 import { HelpDrawer } from '@/shared/help'
 
 import { SCRAP_REASONS, scrapReasonLabelKey } from '@/shared/utils/scrapReasons'
@@ -23,6 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const toast = useAppToast()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const ordersStore = useOrdersStore()
@@ -149,6 +152,7 @@ async function confirm(): Promise<void> {
         ? { quantity_rejected: 0, create_replacement: true, ...rejection, ...material }
         : undefined,
     )
+    toast.success(t('orders.actions.deliver'), t('orders.actions.deliverSuccess', { quantity: quantity.value }))
     emit('update:visible', false)
   } catch (e) {
     error.value = extractApiError(e) ?? t('boughtItems.demands.detail.errors.unknown')

@@ -52,7 +52,7 @@ export default {
       'Sagt die Maschine, den Platz in der Warteschlange und den Tag jedes offenen Auftrags zu, der bis {date} beginnt, {days} Arbeitstage ab heute. Danach arbeitet die Fertigung nach diesem Plan.',
     columns: {
       resource: 'Ressource',
-      committedThrough: 'Zugesagt bis',
+      committedThrough: 'Letzter zugesagter Tag',
       lastCommit: 'Letzte Zusage',
       status: 'Status',
       newOrders: 'Neue Aufträge',
@@ -73,6 +73,35 @@ export default {
     extended: 'Zugesagt bis {date}. Neue Aufträge: {committed}, neu datiert: {redated}.',
     loadFailed: 'Die Zusage konnte nicht geladen werden.',
     extendFailed: 'Die Zusage konnte nicht verlängert werden.',
+  },
+  release: {
+    trigger: 'Lose freigeben',
+    title: 'Lose freigeben',
+    intro:
+      'Die offenen Lose, die noch nicht für die Fertigung freigegeben sind. Ein freigegebenes Los wird vor den wartenden eingeplant; mit „Zusage verlängern“ werden seine Aufträge im Zusagezeitraum zugesagt. Ein Los ist bereit, wenn sein Material im Haus ist oder bis zum Ende des Zusagezeitraums erwartet wird.',
+    columns: {
+      material: 'Material',
+      forecastStart: 'Prognose Start',
+      ready: 'Bereit',
+    },
+    material: {
+      ready: 'Im Haus',
+      dated: 'Erwartet',
+      assumed: 'Ohne Termin',
+    },
+    ready: 'Bereit',
+    notReady: 'Nicht bereit',
+    notReadyWarning:
+      '1 ausgewähltes Los ist nicht bereit; sein Material ist vielleicht nicht rechtzeitig da. | {count} ausgewählte Lose sind nicht bereit; ihr Material ist vielleicht nicht rechtzeitig da.',
+    empty: 'Alle offenen Lose sind freigegeben.',
+    submit: 'Auswahl freigeben',
+    released: 'Freigegebene Lose: {released}.',
+    loadFailed: 'Die freizugebenden Lose konnten nicht geladen werden.',
+    releaseFailed: 'Die Lose konnten nicht freigegeben werden.',
+    dropReleased: 'Los {lot} ist für die Fertigung freigegeben.',
+    notReleasedTag: 'Nicht freigegeben',
+    notReleasedTooltip:
+      'Das Los ist noch nicht für die Fertigung freigegeben, deshalb wird dieser Auftrag hinter den freigegebenen eingeplant und nicht zugesagt.',
   },
   autoPlan: {
     trigger: 'Auto-Planen',

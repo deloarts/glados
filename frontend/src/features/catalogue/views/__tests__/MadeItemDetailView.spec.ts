@@ -56,7 +56,7 @@ const { MADE_ITEM_FILES } = vi.hoisted(() => {
 vi.mock('@/core/api', () => ({
   default: {
     get: vi.fn<(url: string) => Promise<{ data: unknown }>>(async (url) => {
-      if (url === '/made-items-files') return { data: MADE_ITEM_FILES }
+      if (url === '/made-items-files/') return { data: MADE_ITEM_FILES }
       if (url.includes('/pictures')) return { data: [] }
       return { data: { items: [], total: 0 } }
     }),

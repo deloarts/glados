@@ -201,6 +201,7 @@ def _order_card(order: ProductionOrder, links: ThumbnailLinker) -> InfoscreenOrd
         status=order.status,
         thumbnail_url=links.url(ItemKind.MADE, order.made_item_id),
         committed_day=order.committed_day,
+        released=order.lot_released,
     )
 
 
@@ -891,6 +892,7 @@ class BuildInfoscreenFeed:
             picture_url=await ctx.links.image_url(ItemKind.MADE, order.made_item_id),
             drawing_url=drawing_url,
             raw_material=self._raw_material(item, lot, ctx),
+            released=order.lot_released,
             lot=(
                 InfoscreenMachineLot(
                     lot_id=lot.id,

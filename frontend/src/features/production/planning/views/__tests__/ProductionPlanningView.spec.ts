@@ -42,6 +42,7 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     lot_id: 1,
     lot_number: 'LOT-10',
     committed_day: TODAY,
+    lot_released: true,
     edit_version: 0,
     estimated_duration_minutes: 90,
     project_number: 'P-1',

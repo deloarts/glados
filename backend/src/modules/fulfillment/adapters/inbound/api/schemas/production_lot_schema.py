@@ -494,6 +494,10 @@ class LotResponse(EntityResponse):
     canceled_at: datetime | None = None
     edit_version: int = 0
     force_completed_at: datetime | None = None
+    # When the lot was released to the floor and by whom; no one for a
+    # release by the release mode.
+    released_at: datetime | None = None
+    released_by_id: int | None = None
     replacement_lot_ids: list[int] = Field(default_factory=list)
     creator_id: int
     creator: PublicUserResponse | None

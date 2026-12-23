@@ -114,6 +114,15 @@ class PlaceProductionOrderRequest(BaseModel):
         return self
 
 
+class SetExpectedSetupRequest(BaseModel):
+    """The setup expected for the order's run in minutes, at most a day;
+    null clears it."""
+
+    expected_setup_minutes: int | None = Field(default=None, ge=0, le=24 * 60)
+    # The edit version read; a row that moved since answers 409.
+    expected_edit_version: int
+
+
 class UpdateProductionOrderRequest(BaseModel):
     priority: UrgencyClass | None = None
     pinned: bool | None = None
@@ -355,6 +364,13 @@ class ProductionOrderResponse(EntityResponse):
     # it runs; a provisional order has neither.
     committed: bool = False
     committed_day: date | None = None
+    # Whether the order's lot is released to the floor; the floor's lists
+    # show an unreleased lot's orders last, marked.
+    lot_released: bool = True
+    # The setup expected for this run in minutes and the order that stood
+    # before it on its machine when it was entered.
+    expected_setup_minutes: int | None = None
+    expected_setup_predecessor_order_id: int | None = None
     machine_id: int | None
     machine_internal_name: str
     machine_pool_id: int | None = None

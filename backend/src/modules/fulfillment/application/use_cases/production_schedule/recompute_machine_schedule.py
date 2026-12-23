@@ -52,6 +52,7 @@ from anyio import fail_after
 from anyio import to_thread
 
 from src.modules.fulfillment.application.services.crew_load_service import CrewLoadReader
+from src.modules.fulfillment.application.services.lot_release import release_due_lots
 from src.modules.fulfillment.application.services.promise_service import IWalkObserver
 from src.modules.fulfillment.application.services.promise_service import walk_outcome
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
@@ -395,6 +396,15 @@ class RecomputeMachineSchedule:
             await self._observe(empty, now)
             return empty
 
+        # Read on every run, under the lock and in the read transaction, so a
+        # change of the planning settings takes effect with the next walk.
+        planning = await self._settings.get_planning()
+        # The release mode's releases are stamped first, so the dating
+        # already plans those lots' orders in their place.
+        lots = await self._repos.lots.get_by_ids(sorted({o.lot_id for o in orders}))
+        await release_due_lots(
+            lots, self._repos, self._settings, self._calendars, planning, zone=zone, now=now
+        )
         inputs = await build_schedule_walk_inputs(
             orders,
             self._repos,
@@ -406,6 +416,7 @@ class RecomputeMachineSchedule:
             downtime_repo=self._downtimes,
             now=now,
             extra_lot_ids=external_work_lot_ids,
+            lots_by_id={lot.id: lot for lot in lots},
             zone=zone,
         )
         # Read with the orders, so the walk's read transaction holds both.
@@ -416,9 +427,6 @@ class RecomputeMachineSchedule:
             settings.default_external_lead_days,
             zone=zone,
         )
-        # Read on every run, under the lock and in the read transaction, so a
-        # change of the planning settings takes effect with the next walk.
-        planning = await self._settings.get_planning()
         snapshot = await dating_snapshot(
             inputs,
             now,

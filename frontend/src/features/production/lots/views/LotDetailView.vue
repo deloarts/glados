@@ -38,6 +38,7 @@ const canWrite = computed(() => content.value?.canWrite ?? false)
 const canScrap = computed(() => content.value?.canScrap ?? false)
 const canScrapPosition = computed(() => content.value?.canScrapPosition ?? false)
 const canPrint = computed(() => content.value?.canPrint ?? false)
+const canRelease = computed(() => content.value?.canRelease ?? false)
 const manageMode = computed(() => content.value?.manageMode ?? false)
 // The lot's actions stay visible without the rights for them, disabled and
 // naming the missing permission.
@@ -45,6 +46,16 @@ const { missing, missingForAction } = useMissingPermission()
 // Ending a lot needs write:lots like any lot change, and manage:lots on top.
 const lotWriteBlocked = computed(() => (canWrite.value ? '' : missing(Permission.WRITE_LOTS)))
 const writeBlocked = computed(() => (canWrite.value ? '' : missing(Permission.WRITE_LOTS)))
+const releaseBlocked = computed(() =>
+  canRelease.value ? '' : missing(Permission.WRITE_PRODUCTION_PLAN),
+)
+// Only an open lot that is not released yet can be released.
+const releasable = computed(
+  () =>
+    !!lot.value &&
+    !lot.value.released_at &&
+    !['completed', 'canceled', 'scrapped'].includes(lot.value.status),
+)
 const scrapBlocked = computed(() =>
   canScrap.value ? '' : missing(Permission.WRITE_PRODUCTION_ORDERS),
 )
@@ -159,6 +170,17 @@ watch(pageHeading, setPageTitle, { immediate: true })
 
             <Divider layout="vertical" />
 
+            <span v-if="releasable" v-tooltip.bottom="releaseBlocked || undefined">
+              <Button
+                :label="t('production.lots.detail.release')"
+                icon="mdi mdi-flag-checkered"
+                severity="contrast"
+                text
+                :disabled="!canRelease"
+                data-testid="lot-release"
+                @click="content?.releaseLot()"
+              />
+            </span>
             <span v-if="hasAction(lot, 'hold')" v-tooltip.bottom="writeBlocked || undefined">
               <Button
                 :label="t('production.lots.detail.hold')"

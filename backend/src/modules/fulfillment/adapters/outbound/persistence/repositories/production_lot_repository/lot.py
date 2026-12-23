@@ -330,6 +330,30 @@ class SqlAlchemyProductionLotRepository(LotReadModelMixin):
         ).all()
         return await self.get_by_ids(list(ids))
 
+    async def get_unreleased_open(self) -> list[ProductionLot]:
+        ids = (
+            await self._db.scalars(
+                select(ProductionLotOrmModel.id)
+                .where(_live_lot(), ProductionLotOrmModel.released_at.is_(None))
+                .order_by(ProductionLotOrmModel.id)
+            )
+        ).all()
+        return await self.get_by_ids(list(ids))
+
+    async def save_automatic_releases(self, lot_ids: list[int], released_at: datetime) -> None:
+        if not lot_ids:
+            return
+        await self._db.execute(
+            update(ProductionLotOrmModel)
+            .where(
+                ProductionLotOrmModel.id.in_(sorted(lot_ids)),
+                ProductionLotOrmModel.released_at.is_(None),
+            )
+            .values(released_at=released_at, released_by_id=None)
+            .execution_options(synchronize_session="fetch")
+        )
+        await self._db.flush()
+
     def _filter_specs(self, filters: LotFilterDto, zone: tzinfo) -> list[FilterSpec]:
         # `created` is a timestamp, half-open bounds over days in `zone`, the
         # tenant's, keep the `_to` day whole instead of clipping it at

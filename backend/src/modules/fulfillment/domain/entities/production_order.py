@@ -88,6 +88,12 @@ class ProductionOrder(Entity):
     # the plan's entry; its times keep following the forecast.
     committed_plan_id: int | None = None
     committed_day: date | None = None
+    # The setup a planner or the floor expects for this run, in minutes, in
+    # place of the estimated setup of its steps, and the order that stood
+    # before it on its machine when it was entered (expected_setup.py). None
+    # while nobody entered one.
+    expected_setup_minutes: int | None = None
+    expected_setup_predecessor_order_id: int | None = None
 
     # When the order was canceled, None until then: the intent the order's
     # derived status reads (src/modules/fulfillment/domain/services/lifecycle/production_order.py).
@@ -110,6 +116,9 @@ class ProductionOrder(Entity):
     machine_pool_name: str = ""
     lot_id: int = 0
     lot_number: str = ""
+    # Whether the order's lot is released to the floor (lot_release.py), as
+    # the repository reads it; a copy built in memory counts as released.
+    lot_released: bool = True
     # public_ids of the lot/made item this order belongs to, for print
     # templates that QR-code a different record than the order itself.
     lot_public_id: UUID | None = None

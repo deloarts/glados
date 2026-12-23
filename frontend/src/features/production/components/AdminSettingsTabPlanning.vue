@@ -14,7 +14,8 @@ import { HelpButton } from '@/shared/help'
 // booking quality view counts bookings, and how the lot promise measures its
 // buffer and reports it in the morning digest, how learned estimates weigh
 // their samples, whether the constructive engine runs beside the walk, and
-// whether it draws people's minutes once it dates the orders.
+// whether it draws people's minutes once it dates the orders, and how lots
+// are released to the floor.
 // The booking quality start is set once and only shown.
 const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
@@ -30,6 +31,7 @@ interface Form {
   commit_horizon_working_days: number
   commit_stale_working_days: number
   dispatch_tolerance: number
+  release_mode: ReleaseMode
   plan_retention_days: number
   buffer_margin_working_days: number
   promise_hysteresis_minutes: number
@@ -47,11 +49,13 @@ interface Form {
 }
 
 type LearningMode = 'off' | 'show_only'
+type ReleaseMode = 'manual' | 'automatic' | 'off'
 
 const form = reactive<Form>({
   commit_horizon_working_days: 5,
   commit_stale_working_days: 2,
   dispatch_tolerance: 3,
+  release_mode: 'automatic',
   plan_retention_days: 400,
   buffer_margin_working_days: 2,
   promise_hysteresis_minutes: 120,
@@ -66,6 +70,12 @@ const form = reactive<Form>({
   engine_time_budget_seconds: 10,
   plan_with_people: true,
 })
+
+const releaseModeOptions = computed<{ label: string; value: ReleaseMode }[]>(() => [
+  { label: t('adminSettings.planning.releaseModeAutomatic'), value: 'automatic' },
+  { label: t('adminSettings.planning.releaseModeManual'), value: 'manual' },
+  { label: t('adminSettings.planning.releaseModeOff'), value: 'off' },
+])
 
 const learningModeOptions = computed<{ label: string; value: LearningMode }[]>(() => [
   { label: t('adminSettings.planning.learningModeOff'), value: 'off' },
@@ -94,6 +104,7 @@ watch(
     form.commit_horizon_working_days = p.commit_horizon_working_days
     form.commit_stale_working_days = p.commit_stale_working_days
     form.dispatch_tolerance = p.dispatch_tolerance
+    form.release_mode = p.release_mode
     form.plan_retention_days = p.plan_retention_days
     form.buffer_margin_working_days = p.buffer_margin_working_days
     form.promise_hysteresis_minutes = p.promise_hysteresis_minutes
@@ -180,6 +191,21 @@ defineExpose({ form })
           :min="1"
           :max="20"
           :use-grouping="false"
+        />
+      </div>
+      <div v-tooltip.top="writeBlocked" class="field-row">
+        <label :id="`${uid}-release-mode-label`" :for="`${uid}-release-mode`">
+          {{ t('adminSettings.planning.releaseMode') }}
+          <small class="hint">{{ t('adminSettings.planning.releaseModeHint') }}</small>
+        </label>
+        <Select
+          v-model="form.release_mode"
+          :input-id="`${uid}-release-mode`"
+          :aria-labelledby="`${uid}-release-mode-label`"
+          :options="releaseModeOptions"
+          option-label="label"
+          option-value="value"
+          :disabled="!canWrite"
         />
       </div>
       <div v-tooltip.top="writeBlocked" class="field-row">
