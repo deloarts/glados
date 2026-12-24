@@ -1,19 +1,44 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
+
+import { loginBackdrop, setLoginBackdropReady } from '@/core/boot/introScreen'
 
 const API_ROOT = import.meta.env.VITE_API_URL ?? ''
 const LOGIN_VIDEO_URL = `${API_ROOT}/api/v1/public/branding/login-video`
 
 const videoLoaded = ref(false)
 const videoAvailable = ref(true)
+// The video as a local object URL once it has downloaded in full.
+const videoSrc = ref<string | null>(null)
 
 function onVideoLoaded() {
   videoLoaded.value = true
+  setLoginBackdropReady(true)
 }
 
 function onVideoError() {
   videoAvailable.value = false
+  setLoginBackdropReady(true)
 }
+
+// The video downloads in full before it plays, so "ready" means the whole
+// file is here: on a fresh page load the intro screen stays up until then, and
+// the video never stutters once it shows. It starts at once, while the layout
+// is still being set up, so the login card it holds back never sees a ready
+// state left over from an earlier visit.
+const download = new AbortController()
+setLoginBackdropReady(false)
+void fetch(LOGIN_VIDEO_URL, { signal: download.signal })
+  .then((response) => {
+    if (!response.ok) throw new Error(`login video: ${response.status}`)
+    return response.blob()
+  })
+  .then((blob) => {
+    videoSrc.value = URL.createObjectURL(blob)
+  })
+  .catch(() => {
+    if (!download.signal.aborted) onVideoError()
+  })
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let animId = 0
@@ -131,13 +156,15 @@ function initWaves(canvas: HTMLCanvasElement) {
   return () => window.removeEventListener('resize', resize)
 }
 
-onMounted(() => {
-  if (canvasRef.value) {
-    removeResize = initWaves(canvasRef.value)
-  }
+// The waves start whenever their canvas comes in, which is once the video has
+// turned out to be missing.
+watch(canvasRef, (canvas) => {
+  if (canvas && !removeResize) removeResize = initWaves(canvas)
 })
 
 onBeforeUnmount(() => {
+  download.abort()
+  if (videoSrc.value) URL.revokeObjectURL(videoSrc.value)
   cancelAnimationFrame(animId)
   removeResize?.()
 })
@@ -145,12 +172,19 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="auth-layout">
-    <canvas v-if="!videoAvailable" ref="canvasRef" class="wave-canvas" />
+    <!-- On a fresh page load the backdrop comes in last, after the intro has
+         handed its wordmark to the login card and the card has built itself. -->
+    <canvas
+      v-if="!videoAvailable"
+      ref="canvasRef"
+      class="wave-canvas"
+      :class="{ 'is-shown': loginBackdrop.shown }"
+    />
     <video
-      v-if="videoAvailable"
+      v-if="videoAvailable && videoSrc"
       class="bg-video"
-      :class="{ 'is-loaded': videoLoaded }"
-      :src="LOGIN_VIDEO_URL"
+      :class="{ 'is-loaded': videoLoaded && loginBackdrop.shown }"
+      :src="videoSrc"
       autoplay
       muted
       loop
@@ -169,7 +203,7 @@ onBeforeUnmount(() => {
 .auth-layout {
   --auth-backdrop: #07090f;
   --auth-veil: rgb(7 9 15 / 45%);
-  --auth-card: rgb(6 8 14 / 88%);
+  --auth-card: rgb(10 13 22 / 38%);
   --auth-ink: #fff;
   --auth-text-strong: rgb(255 255 255 / 90%);
   --auth-text: rgb(255 255 255 / 65%);
@@ -187,11 +221,14 @@ onBeforeUnmount(() => {
   --auth-focus-fill: rgb(0 122 204 / 7%);
   --auth-hover-border: rgb(0 140 255 / 30%);
   --auth-focus-border: rgb(0 160 255 / 70%);
+  --auth-error-text: rgb(255 140 140);
+  --auth-error-border: rgb(255 100 100 / 55%);
+  --auth-error-sheen: rgb(255 120 120 / 30%);
   --auth-focus-glow: 0 0 0 3px rgb(0 122 204 / 12%), 0 0 18px rgb(0 122 204 / 16%);
   --auth-avatar-ring: 0 0 0 2px rgb(0 122 204 / 35%);
   --auth-card-shadow:
-    0 0 0 1px rgb(0 122 204 / 12%), inset 0 1px 0 rgb(255 255 255 / 6%), 0 12px 80px rgb(0 0 0 / 80%),
-    0 0 100px rgb(0 122 204 / 8%);
+    0 0 0 1px rgb(0 122 204 / 12%), inset 0 0 0 1px rgb(255 255 255 / 5%), inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 8px 36px rgb(0 0 0 / 30%);
   --auth-submit-shadow: 0 2px 18px rgb(0 122 204 / 30%);
   --auth-submit-shadow-hover: 0 4px 28px rgb(0 140 255 / 45%);
   --auth-submit-shadow-active: 0 1px 10px rgb(0 122 204 / 25%);
@@ -211,6 +248,12 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 2s ease;
+
+  &.is-shown {
+    opacity: 1;
+  }
 }
 
 .bg-video {
@@ -220,7 +263,7 @@ onBeforeUnmount(() => {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 2.6s ease;
+  transition: opacity 2s ease;
 
   &.is-loaded {
     opacity: 1;

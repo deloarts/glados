@@ -10,6 +10,15 @@ import { useHostStore } from '@/core/host/stores/hostStore'
 import { MODULE_FLAGS, type ModuleFeature } from '@/core/host/moduleFeatures'
 import { useLoadingBarStore } from '@/core/stores/loadingBarStore'
 import { isProductionPlanningResourcesPath } from './productionPlanningPaths'
+import { CATALOGUE_TABS } from '@/features/catalogue-section/catalogueTabs'
+// Deep import rather than the procurement feature's barrel, which re-exports
+// components and would pull them into the entry chunk. The file holds only
+// the lazy loaders of the section's tabs.
+// eslint-disable-next-line no-restricted-imports -- lazy tab loaders only, see above
+import { PROCUREMENT_TABS } from '@/features/procurement/procurementTabs'
+import { PRODUCTION_TABS } from '@/features/production-section/productionTabs'
+import { RESOURCES_TABS } from '@/features/resources/resourcesTabs'
+import { WORKSPACE_TABS } from '@/features/workspace/workspaceTabs'
 
 // A public id (UUID) as a route parameter pattern.
 const UUID_PATTERN = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
@@ -207,6 +216,7 @@ const router = createRouter({
       path: '/workspace/:tab?',
       name: 'Workspace',
       component: () => import('@/features/workspace/views/WorkspaceView.vue'),
+      beforeEnter: (to) => WORKSPACE_TABS.preload(to.params.tab),
       meta: {
         phone: { param: 'tab', tabs: ['projects'] },
         titleKey: 'main.sidebar.workspace.label',
@@ -216,6 +226,7 @@ const router = createRouter({
       path: '/resources/:tab?',
       name: 'Resources',
       component: () => import('@/features/resources/views/ResourcesView.vue'),
+      beforeEnter: (to) => RESOURCES_TABS.preload(to.params.tab),
       meta: {
         phone: { param: 'tab', tabs: ['customers', 'suppliers'] },
         titleKey: 'main.sidebar.resources.label',
@@ -246,6 +257,7 @@ const router = createRouter({
       path: '/catalogue/:tab?',
       name: 'Catalogue',
       component: () => import('@/features/catalogue-section/views/CatalogueView.vue'),
+      beforeEnter: (to) => CATALOGUE_TABS.preload(to.params.tab),
       meta: { phone: true, titleKey: 'main.sidebar.catalogue.label' },
     },
     {
@@ -271,18 +283,21 @@ const router = createRouter({
       path: '/procurement/:section?/:tab?',
       name: 'Procurement',
       component: () => import('@/features/procurement/views/ProcurementView.vue'),
+      beforeEnter: (to) => PROCUREMENT_TABS.preload(to.params.section),
       meta: { phone: true, titleKey: 'main.sidebar.procurement.label' },
     },
     {
       path: '/production/lots/timeline',
       name: 'ProductionLotsTimeline',
       component: () => import('@/features/production-section/views/ProductionView.vue'),
+      beforeEnter: () => PRODUCTION_TABS.preload('lots'),
       meta: { requiresProductionPlanning: true, titleKey: 'production.lots.tabLabel' },
     },
     {
       path: '/production/lots',
       name: 'ProductionLots',
       component: () => import('@/features/production-section/views/ProductionView.vue'),
+      beforeEnter: () => PRODUCTION_TABS.preload('lots'),
       // The same tab scope as the Production route below: the lots tab has a
       // route of its own, and its tab strip lists the other phone tabs.
       meta: {
@@ -332,6 +347,7 @@ const router = createRouter({
       path: '/production/:tab?',
       name: 'Production',
       component: () => import('@/features/production-section/views/ProductionView.vue'),
+      beforeEnter: (to) => PRODUCTION_TABS.preload(to.params.tab),
       meta: {
         phone: { param: 'tab', tabs: ['lots', 'queue', 'qa'] },
         requiresProductionPlanning: true,

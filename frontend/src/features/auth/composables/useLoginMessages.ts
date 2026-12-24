@@ -1,4 +1,4 @@
-import { computed, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useAuthStore } from '../stores/authStore'
@@ -6,7 +6,8 @@ import { useAuthStore } from '../stores/authStore'
 /**
  * The sign-in error the login card shows under the credentials. A bounce
  * reason from the api interceptor, session expired or maintenance lockout,
- * shows until the store reports an error of its own.
+ * shows until the store reports an error of its own. Wrong credentials are
+ * not among them: those show in the password field, see useLoginFieldError.
  */
 export function useLoginErrorMessage(sessionExpired: Ref<boolean>, maintenanceLockout: Ref<boolean>) {
   const { t } = useI18n()
@@ -22,8 +23,6 @@ export function useLoginErrorMessage(sessionExpired: Ref<boolean>, maintenanceLo
     }
 
     switch (authStore.error) {
-      case 'invalid_credentials':
-        return t('login.errors.invalidCredentials')
       case 'inactive':
         return t('login.errors.inactive')
       case 'local_login_disabled':
@@ -42,6 +41,47 @@ export function useLoginErrorMessage(sessionExpired: Ref<boolean>, maintenanceLo
         return null
     }
   })
+}
+
+/**
+ * Wrong credentials, written into the password field for a moment rather than
+ * under the form. `showFieldError` empties the field and shows the error after
+ * a refused sign-in; it goes again when the field has handed itself back
+ * (`hideFieldError`) or as soon as anything is typed. `wrongPasswordOnly` says
+ * the username is fixed, as under a remembered account, so only the password
+ * can be wrong.
+ */
+export function useLoginFieldError(password: Ref<string>, wrongPasswordOnly: () => boolean) {
+  const { t } = useI18n()
+  const authStore = useAuthStore()
+
+  const shown = ref(false)
+  // Counts the refused attempts, so each one plays the sweep again.
+  const fieldErrorAttempt = ref(0)
+
+  watch(password, (value) => {
+    if (value) shown.value = false
+  })
+
+  const fieldError = computed(() => {
+    if (!shown.value) return null
+    return t(
+      wrongPasswordOnly() ? 'login.errors.wrongPasswordShort' : 'login.errors.invalidCredentialsShort',
+    )
+  })
+
+  function showFieldError() {
+    if (authStore.error !== 'invalid_credentials') return
+    password.value = ''
+    fieldErrorAttempt.value++
+    shown.value = true
+  }
+
+  function hideFieldError() {
+    shown.value = false
+  }
+
+  return { fieldError, fieldErrorAttempt, showFieldError, hideFieldError }
 }
 
 /** Why the last passkey sign-in failed, or null. */

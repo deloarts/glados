@@ -9,6 +9,7 @@ import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
 import { LiveResource } from '@/core/realtime/resources'
 import { HelpButton } from '@/shared/help'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import InfoBar from '@/shared/components/resource-view/InfoBar.vue'
 import ViewsBar from '@/shared/components/resource-view/ViewsBar.vue'
 
@@ -97,7 +98,9 @@ const kindCounts = computed(() =>
       </ViewsBar>
     </template>
 
-    <PlanningExceptionsTable :rows="rows" />
+    <DeferredTable :loading="loading" :empty="rows.length === 0">
+      <PlanningExceptionsTable :rows="rows" />
+    </DeferredTable>
   </PageLayout>
 </template>
 

@@ -12,6 +12,7 @@ import { useErrorToast } from '@/core/composables/useErrorToast'
 import { HelpButton } from '@/shared/help'
 import ControlsBar from '@/shared/components/resource-view/ControlsBar.vue'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import ViewsBar from '@/shared/components/resource-view/ViewsBar.vue'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import {
@@ -331,21 +332,23 @@ function onBroadcastEnded(broadcast: TerminalBroadcastResponse): void {
       </Message>
     </template>
 
-    <TerminalsTable
-      :terminals="visibleRows"
-      :now="now"
-      :show-actions="showActions"
-      :can-manage="canManage"
-      :missing-hint="missingManage"
-      @details="openDetails"
-      @rename="openEdit($event, 'name')"
-      @change-screen="openEdit($event, 'screen')"
-      @display="openOverride"
-      @reload="onReload"
-      @identify="onIdentify"
-      @revoke="onRevoke"
-      @delete="onDelete"
-    />
+    <DeferredTable :loading="loading" :empty="terminals.length === 0">
+      <TerminalsTable
+        :terminals="visibleRows"
+        :now="now"
+        :show-actions="showActions"
+        :can-manage="canManage"
+        :missing-hint="missingManage"
+        @details="openDetails"
+        @rename="openEdit($event, 'name')"
+        @change-screen="openEdit($event, 'screen')"
+        @display="openOverride"
+        @reload="onReload"
+        @identify="onIdentify"
+        @revoke="onRevoke"
+        @delete="onDelete"
+      />
+    </DeferredTable>
   </PageLayout>
 
   <TerminalsWaitingDialog

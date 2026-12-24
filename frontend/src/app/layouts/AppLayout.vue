@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, h, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, h, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppSidebar from './AppSidebar.vue'
@@ -68,6 +68,18 @@ watch(
 const { isSidebarWide } = storeToRefs(useLayoutStore())
 const lotDetail = useLotDetail()
 const scan = useScan()
+
+// Each dialog mounts the first time it opens, so a page load never fetches
+// its chunk, and stays mounted after that so it can animate closed.
+function openedOnce(visible: Ref<boolean>) {
+  const opened = ref(visible.value)
+  watch(visible, (open) => {
+    if (open) opened.value = true
+  })
+  return computed(() => opened.value)
+}
+const lotDetailOpened = openedOnce(lotDetail.visible)
+const scanOpened = openedOnce(scan.visible)
 const { t } = useI18n()
 
 // Installed once here rather than in every view: AppLayout is the shell for
@@ -132,8 +144,12 @@ usePageTitle()
       <AppFooter />
     </footer>
 
-    <LotDetailDialog v-model:visible="lotDetail.visible.value" :lot-id="lotDetail.lotId.value" />
-    <ScanDialog v-model:visible="scan.visible.value" />
+    <LotDetailDialog
+      v-if="lotDetailOpened"
+      v-model:visible="lotDetail.visible.value"
+      :lot-id="lotDetail.lotId.value"
+    />
+    <ScanDialog v-if="scanOpened" v-model:visible="scan.visible.value" />
     <SystemUserWarningDialog />
     <AcknowledgementDialog />
   </div>

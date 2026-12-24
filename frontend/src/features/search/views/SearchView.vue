@@ -14,6 +14,7 @@ import SearchResultGroup from '../components/SearchResultGroup.vue'
 
 import type { GlobalSearchHit } from '../types/globalSearchResponse'
 import { apiErrorStatus } from '@/core/utils/errors'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -190,7 +191,7 @@ function onSelect(hit: GlobalSearchHit): void {
       <Panel v-if="!showResultGroups" :header="t('search.title')" class="search-summary">
         <template v-if="isUuidQuery">
           <div v-if="resolving" class="state-center">
-            <ProgressSpinner style="width: 2rem; height: 2rem" />
+            <GladosSpinner :size="28" />
             <span>{{ t('search.resolving') }}</span>
           </div>
           <div v-else-if="uuidNotFoundId !== null" class="state-center state-message">
@@ -216,7 +217,7 @@ function onSelect(hit: GlobalSearchHit): void {
 
         <template v-else>
           <div v-if="searchStore.loading" class="state-center">
-            <ProgressSpinner style="width: 2rem; height: 2rem" />
+            <GladosSpinner :size="28" />
           </div>
           <div v-else-if="searchStore.error" class="state-center">
             <Message severity="error" :closable="false">{{ t('search.error') }}</Message>

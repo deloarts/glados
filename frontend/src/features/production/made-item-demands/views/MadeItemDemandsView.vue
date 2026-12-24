@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
+import { useMadeItemsDemandsStore } from '@/features/made-items'
 import MadeItemsDemandsControls from '../components/MadeItemsDemandsControls.vue'
 import MadeItemsDemandsViews from '../components/MadeItemsDemandsViews.vue'
 import MadeItemsDemandsTable from '../components/MadeItemsDemandsTable.vue'
@@ -19,6 +21,7 @@ const { productionPlanningEnabled } = useProductionPlanning()
 const canWriteLots = computed(() => hasPermission(Permission.WRITE_LOTS))
 const canWriteAllocations = computed(() => hasPermission(Permission.WRITE_ALLOCATIONS))
 const filtersStore = useMadeItemsDemandsFiltersStore()
+const demandsStore = useMadeItemsDemandsStore()
 
 const {
   width: panelWidth,
@@ -58,7 +61,9 @@ const {
       />
       <PanelResizeHandle :width="panelWidth" :min="panelMin" @start="onResizeStart" @key="onResizeKey" />
     </template>
-    <MadeItemsDemandsTable />
+    <DeferredTable :loading="demandsStore.loading" :empty="demandsStore.items.length === 0">
+      <MadeItemsDemandsTable />
+    </DeferredTable>
   </PageLayout>
 </template>
 

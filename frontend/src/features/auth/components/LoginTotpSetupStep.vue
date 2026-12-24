@@ -5,12 +5,22 @@
 // enrolment swaps this step out before the request settles, and Vue drops
 // events from an unmounted component. The field, description and code input
 // styles are the card's form styles, which LoginView owns.
-import { ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import QRCode from 'qrcode'
 import { useI18n } from 'vue-i18n'
 
 import { useAuthStore } from '../stores/authStore'
+import { useHeldWhile } from '../composables/useHeldWhile'
 import { useTotpErrorMessage } from '../composables/useLoginMessages'
+
+const props = defineProps<{
+  /**
+   * LoginView is finishing a sign-in from this step. The store has already
+   * dropped the secret and the QR code, so the step keeps showing them, with
+   * the code input disabled, until the next page opens.
+   */
+  busy?: boolean
+}>()
 
 const emit = defineEmits<{
   submit: [code: string]
@@ -22,15 +32,25 @@ const uid = useId()
 const authStore = useAuthStore()
 const totpErrorMessage = useTotpErrorMessage()
 
+const working = computed(() => authStore.loading || props.busy)
+const setupSecret = useHeldWhile(
+  () => authStore.setupSecret,
+  () => props.busy,
+)
+const setupProvisioningUri = useHeldWhile(
+  () => authStore.setupProvisioningUri,
+  () => props.busy,
+)
+
 const setupQrDataUrl = ref<string | null>(null)
 const setupCode = ref('')
 const secretCopied = ref(false)
 
 async function onCopySecret() {
-  if (!authStore.setupSecret) return
+  if (!setupSecret.value) return
 
   try {
-    await navigator.clipboard.writeText(authStore.setupSecret)
+    await navigator.clipboard.writeText(setupSecret.value)
     secretCopied.value = true
     setTimeout(() => (secretCopied.value = false), 2000)
   } catch {
@@ -40,7 +60,7 @@ async function onCopySecret() {
 
 // Renders the QR as soon as the store has the URI.
 watch(
-  () => authStore.setupProvisioningUri,
+  setupProvisioningUri,
   async (uri) => {
     if (!uri) {
       setupQrDataUrl.value = null
@@ -83,10 +103,10 @@ defineExpose({ clear })
       class="totp-qr"
     />
 
-    <div v-if="authStore.setupSecret" class="totp-secret">
+    <div v-if="setupSecret" class="totp-secret">
       <span class="totp-secret-label">{{ t('login.totpSetup.manualEntry') }}</span>
       <div class="totp-secret-row">
-        <code class="totp-secret-value">{{ authStore.setupSecret }}</code>
+        <code class="totp-secret-value">{{ setupSecret }}</code>
         <Button
           type="button"
           :icon="secretCopied ? 'mdi mdi-check' : 'mdi mdi-content-copy'"
@@ -109,7 +129,7 @@ defineExpose({ clear })
         :model-value="setupCode"
         :length="6"
         integer-only
-        :disabled="authStore.loading"
+        :disabled="working"
         @update:model-value="onSetupInput($event as string)"
       />
     </div>

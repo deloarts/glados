@@ -70,6 +70,13 @@ npm run lint         # oxlint + eslint, with --fix
 
 `npm run dev` talks to the backend at `VITE_API_URL` (`frontend/.env.development`, defaults to `http://localhost:3000`), so either a host-run backend ([3](#3-configure-the-environment)) or the `backend` container ([4](#4-docker-containers)) needs to be up first.
 
+To try the app on a phone or another device on your network, leave `VITE_API_URL` empty and start the dev server on the network. The dev server then forwards the backend's paths itself, the way nginx does in production, because `localhost` on the phone would be the phone:
+
+```bash
+echo 'VITE_API_URL=' > .env.development.local   # gitignored, delete it to go back
+npm run dev -- --host                            # then open http://<your-ip>:5173
+```
+
 **Recommended IDE setup:** [VS Code](https://code.visualstudio.com/) with the [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) extension (disable Vetur if it's installed). TypeScript can't type-check `.vue` imports on its own, so builds and CI use `vue-tsc` (`npm run type-check`); Volar gives the editor the same awareness.
 
 ## 3 configure the environment

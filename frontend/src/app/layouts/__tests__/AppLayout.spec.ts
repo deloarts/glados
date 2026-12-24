@@ -74,8 +74,19 @@ describe('AppLayout, ScanDialog lazy loading', () => {
     wrapper.unmount()
   })
 
-  it('resolves ScanDialog once the chunk loads, and round-trips v-model:visible', async () => {
+  it('never loads ScanDialog while the scanner stays closed', async () => {
     const wrapper = await mountLayout()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'ScanDialog' }).exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('loads ScanDialog when the scanner opens, and round-trips v-model:visible', async () => {
+    const wrapper = await mountLayout()
+    useScan().openScan()
     // The dynamic import needs real macrotasks to resolve (module transform,
     // not just a microtask), so poll instead of a fixed wait: fast on the
     // happy path, tolerant under CI load.
@@ -86,15 +97,13 @@ describe('AppLayout, ScanDialog lazy loading', () => {
     await flushPromises()
 
     const scanDialog = wrapper.findComponent({ name: 'ScanDialog' })
-    expect(scanDialog.props('visible')).toBe(false)
-
-    useScan().openScan()
-    await flushPromises()
     expect(scanDialog.props('visible')).toBe(true)
 
     scanDialog.vm.$emit('update:visible', false)
     await flushPromises()
     expect(useScan().visible.value).toBe(false)
+    // It stays mounted once opened, so it can animate closed.
+    expect(wrapper.findComponent({ name: 'ScanDialog' }).props('visible')).toBe(false)
 
     wrapper.unmount()
   })

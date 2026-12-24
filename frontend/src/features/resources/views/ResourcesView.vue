@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Component } from 'vue'
 
@@ -8,9 +8,10 @@ import { usePhoneLayout } from '@/core/composables/usePhoneLayout'
 
 import { asyncTab } from '@/shared/utils/asyncTab'
 import { useRouteTab } from '@/shared/composables/useRouteTab'
+import { RESOURCES_TABS, type ResourcesTab } from '../resourcesTabs'
 
 interface TabConfig {
-  value: string
+  value: ResourcesTab
   labelKey: string
   icon: string
   component: Component
@@ -21,121 +22,109 @@ const TABS: TabConfig[] = [
     value: 'customers',
     labelKey: 'main.sidebar.resources.customers',
     icon: 'mdi-account-tie',
-    component: asyncTab(() => import('@/features/customers/views/CustomerManagementView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['customers']),
   },
   {
     value: 'suppliers',
     labelKey: 'main.sidebar.resources.suppliers',
     icon: 'mdi-store',
-    component: asyncTab(() => import('@/features/suppliers/views/SupplierManagementView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['suppliers']),
   },
   {
     value: 'contacts',
     labelKey: 'contacts.tabLabel',
     icon: 'mdi-card-account-mail-outline',
-    component: asyncTab(() => import('@/features/contacts/views/ContactManagementView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['contacts']),
   },
   {
     value: 'article-groups',
     labelKey: 'main.sidebar.resources.articleGroups',
     icon: 'mdi-tag',
-    component: asyncTab(() => import('@/features/article-groups/views/ArticleGroupManagementView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['article-groups']),
   },
   {
     value: 'product-families',
     labelKey: 'main.sidebar.resources.productFamilies',
     icon: 'mdi-shape-outline',
-    component: asyncTab(
-      () => import('@/features/product-families/views/ProductFamilyManagementView.vue'),
-    ),
+    component: asyncTab(RESOURCES_TABS.loaders['product-families']),
   },
   {
     value: 'fabrication-methods',
     labelKey: 'main.sidebar.resources.fabricationMethods',
     icon: 'mdi-label-variant',
-    component: asyncTab(
-      () => import('@/features/fabrication-method-management/views/FabricationMethodManagementView.vue'),
-    ),
+    component: asyncTab(RESOURCES_TABS.loaders['fabrication-methods']),
   },
   {
     value: 'inspection-methods',
     labelKey: 'main.sidebar.resources.inspectionMethods',
     icon: 'mdi-clipboard-check-outline',
-    component: asyncTab(
-      () => import('@/features/inspection-method-management/views/InspectionMethodManagementView.vue'),
-    ),
+    component: asyncTab(RESOURCES_TABS.loaders['inspection-methods']),
   },
   {
     value: 'product-devices',
     labelKey: 'main.sidebar.resources.productDevices',
     icon: 'mdi-engine-outline',
-    component: asyncTab(
-      () => import('@/features/product-devices/views/ProductDeviceResourcesView.vue'),
-    ),
+    component: asyncTab(RESOURCES_TABS.loaders['product-devices']),
   },
   {
     value: 'source-item-types',
     labelKey: 'main.sidebar.resources.sourceItemTypes',
     icon: 'mdi-cube-outline',
-    component: asyncTab(
-      () => import('@/features/source-item-types/views/SourceItemTypeManagementView.vue'),
-    ),
+    component: asyncTab(RESOURCES_TABS.loaders['source-item-types']),
   },
   {
     value: 'machines',
     labelKey: 'main.sidebar.resources.machines',
     icon: 'mdi-robot-industrial',
-    component: asyncTab(() => import('@/features/production-machines/views/ProductionMachinesView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['machines']),
   },
   {
     value: 'machine-pools',
     labelKey: 'main.sidebar.resources.machinePools',
     icon: 'mdi-view-grid-outline',
-    component: asyncTab(
-      () => import('@/features/production-machines/views/MachinePoolManagementView.vue'),
-    ),
+    component: asyncTab(RESOURCES_TABS.loaders['machine-pools']),
   },
   {
     value: 'crews',
     labelKey: 'crews.tabs.crews',
     icon: 'mdi-account-group-outline',
-    component: asyncTab(() => import('@/features/crews/views/CrewsView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['crews']),
   },
   {
     value: 'holidays',
     labelKey: 'main.sidebar.resources.holidays',
     icon: 'mdi-calendar-remove-outline',
-    component: asyncTab(() => import('@/features/holidays/views/HolidayManagementView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['holidays']),
   },
   {
     value: 'printers',
     labelKey: 'main.sidebar.resources.printers',
     icon: 'mdi-printer',
-    component: asyncTab(() => import('@/features/printers/views/PrinterManagementView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['printers']),
   },
   {
     value: 'print-labels',
     labelKey: 'main.sidebar.resources.printLabels',
     icon: 'mdi-tag-text-outline',
-    component: asyncTab(() => import('@/features/print-labels/views/PrintLabelManagementView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['print-labels']),
   },
   {
     value: 'print-dockets',
     labelKey: 'main.sidebar.resources.printDockets',
     icon: 'mdi-file-document-outline',
-    component: asyncTab(() => import('@/features/print-dockets/views/PrintDocketManagementView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['print-dockets']),
   },
   {
     value: 'terminals',
     labelKey: 'terminals.tabLabel',
     icon: 'mdi-monitor-dashboard',
-    component: asyncTab(() => import('@/features/terminals/views/TerminalsView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['terminals']),
   },
   {
     value: 'infoscreens',
     labelKey: 'infoscreens.tabLabel',
     icon: 'mdi-television-guide',
-    component: asyncTab(() => import('@/features/infoscreens/views/InfoscreensView.vue')),
+    component: asyncTab(RESOURCES_TABS.loaders['infoscreens']),
   },
 ]
 
@@ -156,16 +145,22 @@ const shownTabs = computed(() =>
 const activeTab = useRouteTab({
   param: 'tab',
   validTabs: VALID_TABS,
-  defaultTab: 'customers',
+  defaultTab: RESOURCES_TABS.defaultTab,
   basePath: '/resources',
   isAllowed: tabAllowed,
 })
 watch(
   () => tabAllowed(activeTab.value),
   (allowed) => {
-    if (!allowed) activeTab.value = 'customers'
+    if (!allowed) activeTab.value = RESOURCES_TABS.defaultTab
   },
 )
+
+onMounted(() => {
+  RESOURCES_TABS.preloadWhenIdle(
+    shownTabs.value.map((tab) => tab.value).filter((tab) => tab !== activeTab.value),
+  )
+})
 </script>
 
 <template>

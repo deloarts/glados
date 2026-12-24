@@ -11,6 +11,7 @@ import type {
   MadeItemDemandCancelImpact,
   MadeItemDemandResponse,
 } from '@/features/made-items'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 
 const props = defineProps<{
@@ -110,7 +111,7 @@ async function onConfirm(): Promise<void> {
     </template>
     <div class="cancel-impact">
       <div v-if="loading" class="loading-state">
-        <ProgressSpinner style="width: 2rem; height: 2rem" stroke-width="6" />
+        <GladosSpinner :size="28" />
         <span>{{ t('madeItems.demands.cancelDialog.loading') }}</span>
       </div>
 

@@ -1,5 +1,6 @@
 // Messages for common, merged into the de-AT locale.
 export default {
+  loading: 'Wird geladen…',
   save: 'Speichern',
   cancel: 'Abbrechen',
   close: 'Schließen',

@@ -1,5 +1,6 @@
 // Messages for common, merged into the en-GB locale.
 export default {
+  loading: 'Loading…',
   save: 'Save',
   cancel: 'Cancel',
   close: 'Close',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Component } from 'vue'
 
@@ -7,9 +7,10 @@ import { usePhoneLayout } from '@/core/composables/usePhoneLayout'
 
 import { asyncTab } from '@/shared/utils/asyncTab'
 import { useRouteTab } from '@/shared/composables/useRouteTab'
+import { PROCUREMENT_TABS, type ProcurementTab } from '../procurementTabs'
 
 interface TabConfig {
-  value: string
+  value: ProcurementTab
   labelKey: string
   icon: string
   component: Component
@@ -20,37 +21,37 @@ const TABS: TabConfig[] = [
     value: 'orders',
     labelKey: 'procurement.sections.orders',
     icon: 'mdi-cart',
-    component: asyncTab(() => import('@/features/orders/views/OrdersView.vue')),
+    component: asyncTab(PROCUREMENT_TABS.loaders['orders']),
   },
   {
     value: 'quotes',
     labelKey: 'procurement.sections.quotes',
     icon: 'mdi-scale-balance',
-    component: asyncTab(() => import('@/features/quote-requests/views/QuoteRequestsView.vue')),
+    component: asyncTab(PROCUREMENT_TABS.loaders['quotes']),
   },
   {
     value: 'external-work',
     labelKey: 'procurement.sections.externalWork',
     icon: 'mdi-truck-delivery-outline',
-    component: asyncTab(() => import('@/features/procurement/views/ExternalWorkView.vue')),
+    component: asyncTab(PROCUREMENT_TABS.loaders['external-work']),
   },
   {
     value: 'bought-items-demand',
     labelKey: 'procurement.sections.boughtItemsDemand',
     icon: 'mdi-format-list-checks',
-    component: asyncTab(() => import('@/features/procurement/views/BoughtItemDemandsView.vue')),
+    component: asyncTab(PROCUREMENT_TABS.loaders['bought-items-demand']),
   },
   {
     value: 'made-items-demand',
     labelKey: 'procurement.sections.madeItemsDemand',
     icon: 'mdi-format-list-checks',
-    component: asyncTab(() => import('@/features/production/made-item-demands/views/MadeItemDemandsView.vue')),
+    component: asyncTab(PROCUREMENT_TABS.loaders['made-items-demand']),
   },
   {
     value: 'source-items-demand',
     labelKey: 'procurement.sections.sourceItemsDemand',
     icon: 'mdi-format-list-checks',
-    component: asyncTab(() => import('@/features/production/source-item-demands/views/SourceItemDemandsView.vue')),
+    component: asyncTab(PROCUREMENT_TABS.loaders['source-items-demand']),
   },
 ]
 
@@ -63,8 +64,14 @@ const shownTabs = computed(() => TABS.filter((tab) => tabOffered(tab.value)))
 const activeTab = useRouteTab({
   param: 'section',
   validTabs: VALID_TABS,
-  defaultTab: 'orders',
+  defaultTab: PROCUREMENT_TABS.defaultTab,
   basePath: '/procurement',
+})
+
+onMounted(() => {
+  PROCUREMENT_TABS.preloadWhenIdle(
+    shownTabs.value.map((tab) => tab.value).filter((tab) => tab !== activeTab.value),
+  )
 })
 </script>
 

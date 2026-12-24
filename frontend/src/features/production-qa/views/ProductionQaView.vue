@@ -2,6 +2,7 @@
 import { watch } from 'vue'
 
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import { useServerTable } from '@/core/composables/useServerTable'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
@@ -74,6 +75,8 @@ useLiveRefresh([LiveResource.PRODUCTION_ORDERS, LiveResource.PRODUCTION_LOTS], (
     <template #views>
       <QaViews />
     </template>
-    <QaTaskTable :first="first" :rows="rows" @page="onPage" />
+    <DeferredTable :loading="tasksStore.loading" :empty="tasksStore.tasks.length === 0">
+      <QaTaskTable :first="first" :rows="rows" @page="onPage" />
+    </DeferredTable>
   </PageLayout>
 </template>

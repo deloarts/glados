@@ -14,6 +14,7 @@ import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
 import { HelpButton } from '@/shared/help'
 import ControlsBar from '@/shared/components/resource-view/ControlsBar.vue'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import ViewsBar from '@/shared/components/resource-view/ViewsBar.vue'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import {
@@ -222,18 +223,20 @@ function clearAll(): void {
       />
     </template>
 
-    <InfoscreensTable
-      :infoscreens="visibleRows"
-      :show-archived="showArchived"
-      :show-actions="showActions"
-      :can-write="canWrite"
-      :missing-hint="missingWrite"
-      @open="openEdit"
-      @preview="openPreview"
-      @schedule="openSchedule"
-      @archive="onArchive"
-      @restore="(row) => void onRestore(row)"
-    />
+    <DeferredTable :loading="loading" :empty="infoscreens.length === 0">
+      <InfoscreensTable
+        :infoscreens="visibleRows"
+        :show-archived="showArchived"
+        :show-actions="showActions"
+        :can-write="canWrite"
+        :missing-hint="missingWrite"
+        @open="openEdit"
+        @preview="openPreview"
+        @schedule="openSchedule"
+        @archive="onArchive"
+        @restore="(row) => void onRestore(row)"
+      />
+    </DeferredTable>
   </PageLayout>
 
   <InfoscreenEditorDialog

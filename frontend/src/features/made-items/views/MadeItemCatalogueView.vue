@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import MadeItemsCatalogueControls from '../components/MadeItemsCatalogueControls.vue'
 import MadeItemsCatalogueViews from '../components/MadeItemsCatalogueViews.vue'
 import MadeItemsCatalogueTable from '../components/MadeItemsCatalogueTable.vue'
@@ -59,7 +60,9 @@ const {
       <PanelResizeHandle :width="editWidth" :min="editWidthMin" @start="onEditResizeStart" @key="onEditResizeKey" />
     </template>
     <PdmPreviewPanel v-if="showPdmPreview" kind="made" class="pdm-preview-panel" />
-    <MadeItemsCatalogueTable />
+    <DeferredTable :loading="madeItemsStore.loading" :empty="madeItemsStore.items.length === 0">
+      <MadeItemsCatalogueTable />
+    </DeferredTable>
   </PageLayout>
 </template>
 

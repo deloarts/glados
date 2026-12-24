@@ -16,6 +16,7 @@ import type {
   IntegrationStatus,
   ServiceHealth,
 } from '../types/adminSettingsTypes'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 // CPU load is only meaningful live, so the tab polls rather than showing a
 // number frozen at the moment it was opened. The interval is cleared on
@@ -219,7 +220,7 @@ function serviceStatusText(service: ServiceHealth): string {
 <template>
   <AdminSettingsTabShell>
     <div v-if="loading" class="host-loading">
-      <ProgressSpinner style="width: 2rem; height: 2rem" />
+      <GladosSpinner :size="28" />
     </div>
 
     <Message v-else-if="errored" severity="error" :closable="false">

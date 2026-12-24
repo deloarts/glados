@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import ControlsBar from '@/shared/components/resource-view/ControlsBar.vue'
 import ViewsBar from '@/shared/components/resource-view/ViewsBar.vue'
 import { usePermissions } from '@/core/composables/usePermissions'
@@ -139,6 +140,8 @@ const createBlocked = computed(() =>
         @toggle-show-archived="config.store.toggleShowArchived?.()"
       />
     </template>
-    <slot />
+    <DeferredTable>
+      <slot />
+    </DeferredTable>
   </PageLayout>
 </template>

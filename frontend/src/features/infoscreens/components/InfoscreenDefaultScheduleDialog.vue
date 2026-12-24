@@ -14,6 +14,7 @@ import {
 } from '../utils/displaySchedule'
 
 import type { DisplayScheduleDefault } from '../types/infoscreenResponse'
+import GladosSpinner from '@/shared/components/GladosSpinner.vue'
 
 /**
  * Sets the default display schedule, which every infoscreen set to follow
@@ -114,7 +115,7 @@ async function onSave(): Promise<void> {
         {{ t('infoscreens.defaultScheduleDialog.intro', { count: followingCount }, followingCount) }}
       </p>
       <div v-if="loading" class="loading" data-testid="default-schedule-loading">
-        <ProgressSpinner style="width: 2rem; height: 2rem" stroke-width="6" />
+        <GladosSpinner :size="28" />
       </div>
       <p v-else-if="!loaded" class="empty-note" data-testid="default-schedule-unavailable">
         {{ t('infoscreens.defaultScheduleDialog.unavailable') }}

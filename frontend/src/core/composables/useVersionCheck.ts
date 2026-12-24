@@ -1,10 +1,11 @@
 import { ref } from 'vue'
 
 // Same base as connectionStore's PROBE_URL: dev talks straight to the
-// backend via VITE_API_URL (no vite dev-server proxy exists in this repo),
-// production leaves it empty and nginx proxies /health to the backend on
-// the same origin (see docker/nginx.conf). Unauthenticated, so this never
-// touches the api instance's Authorization header or 401 interceptor.
+// backend via VITE_API_URL unless it is left empty for the dev server's
+// proxy (see vite.config.ts), and production leaves it empty so nginx
+// proxies /health to the backend on the same origin (see docker/nginx.conf).
+// Unauthenticated, so this never touches the api instance's Authorization
+// header or 401 interceptor.
 const HEALTH_URL = `${import.meta.env.VITE_API_URL ?? ''}/health`
 
 // Captures the leading major.minor.patch triplet, so a pre-release suffix

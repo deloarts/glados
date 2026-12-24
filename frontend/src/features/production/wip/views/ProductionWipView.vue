@@ -9,6 +9,7 @@ import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
 import { LiveResource } from '@/core/realtime/resources'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import ControlsBar from '@/shared/components/resource-view/ControlsBar.vue'
 import ViewsBar from '@/shared/components/resource-view/ViewsBar.vue'
 import { HelpButton } from '@/shared/help'
@@ -88,6 +89,8 @@ onMounted(() => void fetchWip())
       />
     </template>
 
-    <ProductionWipTable ref="tableRef" :lots="lots" />
+    <DeferredTable card :loading="loading" :empty="lots.length === 0">
+      <ProductionWipTable ref="tableRef" :lots="lots" />
+    </DeferredTable>
   </PageLayout>
 </template>
