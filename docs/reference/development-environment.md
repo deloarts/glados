@@ -36,6 +36,9 @@ A gitleaks finding that is a deliberate test value is allowed through a `.gitlea
 - `DATABASE__URL` uses `localhost` for host execution and the service name `postgres` inside the Compose network.
 - `DATABASE__URL` names the psycopg 3 driver, `postgresql+psycopg://glados:change_me@localhost:5432/glados_dev`.
 - The app and Alembic always connect through `DATABASE__URL`.
+- The frontend calls the backend at `VITE_API_URL`, `http://localhost:3000` in `frontend/.env.development`. Left empty, as in a gitignored `frontend/.env.development.local`, it calls its own origin, and the Vite dev server proxies `/api`, `/health` and `/ready` to `http://localhost:3000` (`server.proxy` in `frontend/vite.config.ts`), the same paths nginx proxies in production. That is the setup for a phone on the LAN, with `npm run dev -- --host`.
+- Over the LAN the session cookie only works while `DEBUG` is on, since outside debug mode it is `Secure` and a plain-HTTP address that is not `localhost` drops it.
+- `/objects/`, the file storage route nginx serves in production, is not proxied: presigned file URLs point wherever `STORAGE__` settings say.
 
 ## 4 cloning staging data
 

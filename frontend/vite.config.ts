@@ -44,8 +44,25 @@ function stripVendorDeepSelectors(): Plugin {
   }
 }
 
+// The host-run backend of local development. By default the app calls it
+// directly through VITE_API_URL. With VITE_API_URL left empty, as in a
+// `.env.development.local`, the app calls its own origin instead and the dev
+// server forwards the backend's paths there, the way nginx does in production.
+// That lets a phone on the LAN use the dev server, where `localhost` would
+// name the phone itself.
+const DEV_BACKEND = 'http://localhost:3000'
+
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    // Host is passed through unchanged, like nginx's `Host $host`. The live
+    // SSE stream needs nothing extra: the proxy streams and never times out.
+    proxy: {
+      '/api': DEV_BACKEND,
+      '/health': DEV_BACKEND,
+      '/ready': DEV_BACKEND,
+    },
+  },
   plugins: [
     stripVendorDeepSelectors(),
     vue({ include: [/\.vue$/, MARKDOWN_INCLUDE] }),
