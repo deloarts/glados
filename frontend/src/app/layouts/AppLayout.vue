@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, h, ref, watch } from 'vue'
+import { defineAsyncComponent, h, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import AppSidebar from './AppSidebar.vue'
@@ -24,6 +24,13 @@ import { useScan } from '@/features/scan'
 import AsyncChunkLoading from '@/shared/components/layout/AsyncChunkLoading.vue'
 import DesktopOnlyNotice from '@/shared/components/layout/DesktopOnlyNotice.vue'
 
+// Both dialogs are mounted while hidden, so their chunks start loading with
+// the page. Their placeholder spinner therefore shows only once a dialog is
+// actually opening, not beside the page's own loading on every reload.
+function openingPlaceholder(visible: Ref<boolean>) {
+  return () => (visible.value ? h(AsyncChunkLoading, { overlay: true }) : null)
+}
+
 // AppLayout is reached statically from App.vue for every signed-in user, so
 // a static import here would drag LotDetailContent (the largest component
 // in the app) into the initial bundle for users who never open Production.
@@ -33,7 +40,7 @@ const LotDetailDialog = defineAsyncComponent({
   // which is a column flex container, so an in-flow placeholder becomes a
   // fourth flex item and pushes the footer up off the bottom of the screen
   // until the chunk lands.
-  loadingComponent: () => h(AsyncChunkLoading, { overlay: true }),
+  loadingComponent: openingPlaceholder(useLotDetail().visible),
   delay: 200,
 })
 
@@ -42,7 +49,7 @@ const LotDetailDialog = defineAsyncComponent({
 // even if they never open the scanner.
 const ScanDialog = defineAsyncComponent({
   loader: () => import('@/features/scan/components/ScanDialog.vue'),
-  loadingComponent: () => h(AsyncChunkLoading, { overlay: true }),
+  loadingComponent: openingPlaceholder(useScan().visible),
   delay: 200,
 })
 

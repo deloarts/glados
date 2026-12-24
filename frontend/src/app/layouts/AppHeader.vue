@@ -10,6 +10,7 @@ import { rollTestSubject, testSubjectName } from '@/core/utils/testSubject'
 import { NotificationPanel, useNotificationsStore } from '@/features/notifications'
 import { usePublicBrandingStore } from '@/core/stores/publicBrandingStore'
 import { useLoadingBarStore } from '@/core/stores/loadingBarStore'
+import GlobalLoadingBar from './GlobalLoadingBar.vue'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { useActivityHeartbeat } from '@/core/composables/useActivityHeartbeat'
 import { useSessionCountdown } from '@/core/composables/useSessionCountdown'
@@ -89,7 +90,7 @@ function logout() {
 
 <template>
   <div class="header">
-    <ProgressBar v-if="loadingBarStore.isLoading" mode="indeterminate" class="global-loading-bar" />
+    <GlobalLoadingBar :active="loadingBarStore.isLoading" />
     <div class="header-left">
       <OfficeLauncher />
 
@@ -262,14 +263,6 @@ function logout() {
   color: var(--header-fg);
   background-color: var(--p-primary-500);
   user-select: none;
-}
-
-.global-loading-bar {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
 }
 
 .header-left {
