@@ -10,7 +10,7 @@ function fakeSweep(currentTime: number) {
   const finished = new Promise<void>((resolve) => {
     resolveFinished = resolve
   })
-  const updateTiming = vi.fn()
+  const updateTiming = vi.fn<(timing: OptionalEffectTiming) => void>()
   const sweep = {
     currentTime,
     finished,
@@ -40,7 +40,7 @@ describe('GlobalLoadingBar', () => {
     const wrapper = mountBar(true)
     const runner = wrapper.find('.global-loading-bar-runner').element as HTMLElement
     const { sweep, updateTiming, end } = fakeSweep(2000)
-    const animate = vi.fn()
+    const animate = vi.fn<(keyframes: Keyframe[], options: KeyframeAnimationOptions) => void>()
     Object.assign(runner, { getAnimations: () => [sweep], animate })
 
     await wrapper.setProps({ active: false })
@@ -62,7 +62,7 @@ describe('GlobalLoadingBar', () => {
     const wrapper = mountBar(true)
     const runner = wrapper.find('.global-loading-bar-runner').element as HTMLElement
     const { sweep, updateTiming, end } = fakeSweep(400)
-    const fade = { cancel: vi.fn() }
+    const fade = { cancel: vi.fn<() => void>() }
     Object.assign(runner, { getAnimations: () => [sweep], animate: () => fade })
 
     await wrapper.setProps({ active: false })

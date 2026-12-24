@@ -5,17 +5,17 @@ import { createPinia, setActivePinia } from 'pinia'
 const loginMock = vi.fn<(...args: unknown[]) => Promise<unknown>>()
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn<(to: unknown) => Promise<void>>() }),
   useRoute: () => ({ query: {} }),
 }))
 
 vi.mock('@/core/stores/currentUserStore', () => ({
-  useCurrentUserStore: () => ({ refresh: vi.fn(), user: null }),
+  useCurrentUserStore: () => ({ refresh: vi.fn<() => Promise<void>>(), user: null }),
 }))
 
 vi.mock('@/features/auth/api/login', () => ({
   login: (...a: unknown[]) => loginMock(...a),
-  verifyTotp: vi.fn(),
+  verifyTotp: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 }))
 
 // jsdom has no WebAuthn; no passkey setup is offered.
