@@ -123,3 +123,19 @@ defineExpose({ focus, clear })
   </div>
 </template>
 
+
+<style scoped lang="scss">
+// Part of the login card, which keeps its fixed dark look in every theme. The
+// unchecked box shows the card through it, like the fields; a ticked box keeps
+// the theme's accent fill.
+/* stylelint-disable selector-disallowed-list -- the card draws its own checkbox skin, which the checkbox tokens cannot scope to this screen */
+.trust-device-field :deep(.p-checkbox:not(.p-checkbox-checked) .p-checkbox-box) {
+  background: transparent !important;
+  border-color: var(--auth-text-faint) !important;
+}
+
+.trust-device-field :deep(.p-checkbox:not(.p-checkbox-checked):hover .p-checkbox-box) {
+  border-color: var(--auth-hover-border) !important;
+}
+/* stylelint-enable selector-disallowed-list */
+</style>
