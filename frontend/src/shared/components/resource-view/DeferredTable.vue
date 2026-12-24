@@ -8,12 +8,17 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 // later and fades in once it has rows or its first load has finished. The
 // skeleton only stands in for that first load: later refetches, such as a
 // filter that matches nothing, keep the table and its filter row on screen.
-const props = defineProps<{
-  /** The table's store is fetching. */
-  loading: boolean
-  /** The table has no rows. */
-  empty: boolean
-}>()
+// A table that loads its rows on its own, without telling its page, leaves
+// both props out: its skeleton then stands only until it has mounted.
+const props = withDefaults(
+  defineProps<{
+    /** The table's rows are being fetched. */
+    loading?: boolean
+    /** The table has no rows. */
+    empty?: boolean
+  }>(),
+  { loading: false, empty: false },
+)
 
 /** Skeleton rows, enough to fill a typical screen behind the real ones. */
 const SKELETON_ROWS = 12

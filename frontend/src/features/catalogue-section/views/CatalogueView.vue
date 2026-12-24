@@ -13,12 +13,7 @@ import { boughtItemOrderDialogsKey } from '@/features/bought-items'
 import { madeItemLotDialogsKey } from '@/features/made-items'
 import { BoughtItemAddToOrderDialog, BoughtItemOrderHistoryDialog } from '@/features/orders'
 import { MadeItemHistoryDialog } from '@/features/production'
-import {
-  CATALOGUE_TAB_LOADERS,
-  DEFAULT_CATALOGUE_TAB,
-  preloadCatalogueTab,
-  type CatalogueTab,
-} from '../catalogueTabs'
+import { CATALOGUE_TABS, type CatalogueTab } from '../catalogueTabs'
 
 interface TabConfig {
   value: CatalogueTab
@@ -32,19 +27,19 @@ const TABS: TabConfig[] = [
     value: 'bought-items',
     labelKey: 'main.sidebar.boughtItems.label',
     icon: 'mdi-package',
-    component: asyncTab(CATALOGUE_TAB_LOADERS['bought-items']),
+    component: asyncTab(CATALOGUE_TABS.loaders['bought-items']),
   },
   {
     value: 'made-items',
     labelKey: 'main.sidebar.madeItems.label',
     icon: 'mdi-factory',
-    component: asyncTab(CATALOGUE_TAB_LOADERS['made-items']),
+    component: asyncTab(CATALOGUE_TABS.loaders['made-items']),
   },
   {
     value: 'source-items',
     labelKey: 'main.sidebar.sourceItems.label',
     icon: 'mdi-cube-outline',
-    component: asyncTab(CATALOGUE_TAB_LOADERS['source-items']),
+    component: asyncTab(CATALOGUE_TABS.loaders['source-items']),
   },
 ]
 
@@ -61,21 +56,12 @@ const { t } = useI18n()
 const activeTab = useRouteTab({
   param: 'tab',
   validTabs: VALID_TABS,
-  defaultTab: DEFAULT_CATALOGUE_TAB,
+  defaultTab: CATALOGUE_TABS.defaultTab,
   basePath: '/catalogue',
 })
 
-// The other tabs load once the page is idle, so switching tabs never waits
-// for code. Browsers without requestIdleCallback load them a moment later.
 onMounted(() => {
-  const preloadOthers = () => {
-    for (const tab of TABS) if (tab.value !== activeTab.value) preloadCatalogueTab(tab.value)
-  }
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(preloadOthers, { timeout: 3000 })
-  } else {
-    setTimeout(preloadOthers, 1500)
-  }
+  CATALOGUE_TABS.preloadWhenIdle(TABS.map((tab) => tab.value).filter((tab) => tab !== activeTab.value))
 })
 </script>
 

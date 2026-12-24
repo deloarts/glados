@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
+import { useProductionMachinesStore } from '../stores/productionMachinesStore'
 import ProductionMachinesControls from '../components/ProductionMachinesControls.vue'
 import ProductionMachinesViews from '../components/ProductionMachinesViews.vue'
 import ProductionMachinesTable from '../components/ProductionMachinesTable.vue'
@@ -15,6 +17,7 @@ import MachineDowntimesDialog from '../components/MachineDowntimesDialog.vue'
 import type { ProductionMachineResponse } from '../types/productionMachinesResponse'
 
 const tableRef = ref<InstanceType<typeof ProductionMachinesTable> | null>(null)
+const machinesStore = useProductionMachinesStore()
 const showFormDialog = ref(false)
 const editingMachine = ref<ProductionMachineResponse | null>(null)
 const showCalendarDialog = ref(false)
@@ -70,13 +73,15 @@ function onSaved(): void {
       <ProductionMachinesViews />
     </template>
 
-    <ProductionMachinesTable
-      ref="tableRef"
-      @edit="openEdit"
-      @manage-calendar="openCalendar"
-      @manage-planning="openPlanning"
-      @add-downtime="openAddDowntime"
-    />
+    <DeferredTable :loading="machinesStore.loading" :empty="machinesStore.items.length === 0">
+      <ProductionMachinesTable
+        ref="tableRef"
+        @edit="openEdit"
+        @manage-calendar="openCalendar"
+        @manage-planning="openPlanning"
+        @add-downtime="openAddDowntime"
+      />
+    </DeferredTable>
   </PageLayout>
 
   <ProductionMachineFormDialog

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import CalculationsControls from '../components/CalculationsControls.vue'
 import CalculationsTable from '../components/CalculationsTable.vue'
 import CalculationsViews from '../components/CalculationsViews.vue'
@@ -19,6 +20,8 @@ import CalculationsViews from '../components/CalculationsViews.vue'
     <template #views>
       <CalculationsViews context="page" />
     </template>
-    <CalculationsTable context="page" />
+    <DeferredTable>
+      <CalculationsTable context="page" />
+    </DeferredTable>
   </PageLayout>
 </template>

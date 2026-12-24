@@ -11,6 +11,7 @@ import { Permission } from '@/core/auth/permissions'
 import { HelpButton } from '@/shared/help'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import ControlsBar from '@/shared/components/resource-view/ControlsBar.vue'
 import ViewsBar from '@/shared/components/resource-view/ViewsBar.vue'
 import { useQuoteRequestsStore } from '../stores/quoteRequestsStore'
@@ -82,7 +83,9 @@ function openRequest(request: QuoteRequestResponse): void {
       </ViewsBar>
     </template>
 
-    <QuoteRequestsTable ref="table" :show-closed="showClosed" />
+    <DeferredTable :loading="store.loading" :empty="store.items.length === 0">
+      <QuoteRequestsTable ref="table" :show-closed="showClosed" />
+    </DeferredTable>
   </PageLayout>
 
   <QuoteRequestCreateDialog v-model:visible="showCreate" @created="openRequest" />

@@ -3,12 +3,15 @@ import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
+import { useOrdersStore } from '../stores/ordersStore'
 import AsyncChunkLoading from '@/shared/components/layout/AsyncChunkLoading.vue'
 import OrdersControls from '../components/OrdersControls.vue'
 import OrdersViews from '../components/OrdersViews.vue'
 import OrdersTable from '../components/OrdersTable.vue'
 
 const route = useRoute()
+const ordersStore = useOrdersStore()
 const isTimelineOpen = computed(() => route.params.tab === 'timeline')
 
 // The @svar-ui/vue-gantt chain OrdersTimelineView pulls in is heavy and only
@@ -34,7 +37,9 @@ const OrdersTimelineView = defineAsyncComponent({
       <OrdersViews />
     </template>
     <OrdersTimelineView v-if="isTimelineOpen" />
-    <OrdersTable v-else />
+    <DeferredTable v-else :loading="ordersStore.loading" :empty="ordersStore.items.length === 0">
+      <OrdersTable />
+    </DeferredTable>
   </PageLayout>
 </template>
 

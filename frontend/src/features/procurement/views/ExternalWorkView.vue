@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
+import { useExternalWorkStore } from '../stores/externalWorkStore'
 import ExternalWorkTable from '../components/ExternalWorkTable.vue'
 import ExternalWorkViews from '../components/ExternalWorkViews.vue'
+
+const externalWorkStore = useExternalWorkStore()
 </script>
 
 <template>
@@ -11,6 +15,8 @@ import ExternalWorkViews from '../components/ExternalWorkViews.vue'
     <template #views>
       <ExternalWorkViews />
     </template>
-    <ExternalWorkTable />
+    <DeferredTable :loading="externalWorkStore.loading" :empty="externalWorkStore.items.length === 0">
+      <ExternalWorkTable />
+    </DeferredTable>
   </PageLayout>
 </template>

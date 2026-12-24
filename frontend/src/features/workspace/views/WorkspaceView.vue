@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Component } from 'vue'
 
@@ -7,9 +7,10 @@ import { usePhoneLayout } from '@/core/composables/usePhoneLayout'
 
 import { asyncTab } from '@/shared/utils/asyncTab'
 import { useRouteTab } from '@/shared/composables/useRouteTab'
+import { WORKSPACE_TABS, type WorkspaceTab } from '../workspaceTabs'
 
 interface TabConfig {
-  value: string
+  value: WorkspaceTab
   labelKey: string
   icon: string
   component: Component
@@ -20,13 +21,13 @@ const TABS: TabConfig[] = [
     value: 'products',
     labelKey: 'main.sidebar.workspace.products',
     icon: 'mdi-package-variant',
-    component: asyncTab(() => import('@/features/products/views/ProductsManagementView.vue')),
+    component: asyncTab(WORKSPACE_TABS.loaders['products']),
   },
   {
     value: 'projects',
     labelKey: 'main.sidebar.workspace.projects',
     icon: 'mdi-briefcase',
-    component: asyncTab(() => import('@/features/projects/views/ProjectsManagementView.vue')),
+    component: asyncTab(WORKSPACE_TABS.loaders['projects']),
   },
 ]
 
@@ -42,6 +43,12 @@ const activeTab = useRouteTab({
   validTabs: VALID_TABS,
   defaultTab: phoneMode.value ? 'projects' : 'products',
   basePath: '/workspace',
+})
+
+onMounted(() => {
+  WORKSPACE_TABS.preloadWhenIdle(
+    shownTabs.value.map((tab) => tab.value).filter((tab) => tab !== activeTab.value),
+  )
 })
 </script>
 

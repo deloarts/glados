@@ -1,4 +1,6 @@
 import { vi } from 'vitest'
+import { config } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
 
 // jsdom does not implement matchMedia; PrimeVue's Select (and several other
 // components) call it in their mounted hook to bind a responsive-breakpoint
@@ -30,3 +32,15 @@ class ResizeObserverMock {
 }
 
 vi.stubGlobal('ResizeObserver', ResizeObserverMock)
+
+// DeferredTable mounts a page's table only after the page has painted, which
+// a spec of the page would have to wait out frame by frame. Every spec gets a
+// stand-in that renders the table at once instead; DeferredTable's own spec
+// mounts the real one, which a global stub never replaces.
+config.global.stubs = {
+  ...config.global.stubs,
+  DeferredTable: defineComponent({
+    name: 'DeferredTable',
+    setup: (_, { slots }) => () => h('div', { class: 'deferred-table' }, slots.default?.()),
+  }),
+}

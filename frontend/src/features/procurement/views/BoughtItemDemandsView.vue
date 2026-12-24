@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
+import { useBoughtItemsDemandsStore } from '@/features/bought-items'
 import BoughtItemsDemandsControls from '../components/BoughtItemsDemandsControls.vue'
 import BoughtItemsDemandsViews from '../components/BoughtItemsDemandsViews.vue'
 import BoughtItemsDemandsTable from '../components/BoughtItemsDemandsTable.vue'
@@ -18,6 +20,7 @@ const { hasPermission } = usePermissions()
 const canWrite = computed(() => hasPermission(Permission.WRITE_ORDERS))
 const canWriteAllocations = computed(() => hasPermission(Permission.WRITE_ALLOCATIONS))
 const filtersStore = useBoughtItemsDemandsFiltersStore()
+const demandsStore = useBoughtItemsDemandsStore()
 
 const {
   width: panelWidth,
@@ -62,7 +65,9 @@ const {
       />
       <PanelResizeHandle :width="panelWidth" :min="panelMin" @start="onResizeStart" @key="onResizeKey" />
     </template>
-    <BoughtItemsDemandsTable />
+    <DeferredTable :loading="demandsStore.loading" :empty="demandsStore.items.length === 0">
+      <BoughtItemsDemandsTable />
+    </DeferredTable>
   </PageLayout>
 </template>
 

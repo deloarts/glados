@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
+import { useSourceItemDemandsStore } from '@/features/source-items'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import SourceItemDemandsControls from '../components/SourceItemDemandsControls.vue'
@@ -18,6 +20,7 @@ const { hasPermission } = usePermissions()
 const canWriteOrders = computed(() => hasPermission(Permission.WRITE_ORDERS))
 const canWriteAllocations = computed(() => hasPermission(Permission.WRITE_ALLOCATIONS))
 const filtersStore = useSourceItemDemandsFiltersStore()
+const demandsStore = useSourceItemDemandsStore()
 
 const {
   width: panelWidth,
@@ -62,7 +65,9 @@ const {
       />
       <PanelResizeHandle :width="panelWidth" :min="panelMin" @start="onResizeStart" @key="onResizeKey" />
     </template>
-    <SourceItemDemandsTable />
+    <DeferredTable :loading="demandsStore.loading" :empty="demandsStore.items.length === 0">
+      <SourceItemDemandsTable />
+    </DeferredTable>
   </PageLayout>
 </template>
 

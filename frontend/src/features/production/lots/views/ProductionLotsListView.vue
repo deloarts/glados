@@ -14,6 +14,7 @@ import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { usePhoneLayout } from '@/core/composables/usePhoneLayout'
 import { useResizablePanelWidth } from '@/shared/composables/useResizablePanelWidth'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
+import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import AsyncChunkLoading from '@/shared/components/layout/AsyncChunkLoading.vue'
 import { MadeItemDetailDialog } from '@/features/made-items'
 import { useMadeItemDetail } from '@/features/made-items'
@@ -532,21 +533,22 @@ function onSourceAssigned(): void {
       @page="onPage"
       @open-lot="openLot"
     />
-    <LotsTable
-      v-else
-      :first="first"
-      :rows="rows"
-      :show-manage-orders="showManageOrders || showManageQuotes"
-      :show-manage-production="showManageProduction"
-      :show-manage-source="showManageSource"
-      :open-detail-by-id="madeItemDetail.openDetailById"
-      @page="onPage"
-      @open-lot="openLot"
-      @edit-steps="openEditSteps"
-      @force-status="openForceStatus"
-      @add-source-item="openAddSourceItem"
-      @demand-source-item="openDemandSourceItem"
-    />
+    <DeferredTable v-else :loading="lotsStore.loading" :empty="lotsStore.items.length === 0">
+      <LotsTable
+        :first="first"
+        :rows="rows"
+        :show-manage-orders="showManageOrders || showManageQuotes"
+        :show-manage-production="showManageProduction"
+        :show-manage-source="showManageSource"
+        :open-detail-by-id="madeItemDetail.openDetailById"
+        @page="onPage"
+        @open-lot="openLot"
+        @edit-steps="openEditSteps"
+        @force-status="openForceStatus"
+        @add-source-item="openAddSourceItem"
+        @demand-source-item="openDemandSourceItem"
+      />
+    </DeferredTable>
   </PageLayout>
 
   <MadeItemDetailDialog
