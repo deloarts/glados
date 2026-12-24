@@ -42,7 +42,6 @@ declare module 'vue' {
     Password: typeof import('openvue/password')['default']
     Popover: typeof import('openvue/popover')['default']
     ProgressBar: typeof import('openvue/progressbar')['default']
-    ProgressSpinner: typeof import('openvue/progressspinner')['default']
     RadioButton: typeof import('openvue/radiobutton')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

@@ -10,6 +10,7 @@ import { useHostStore } from '@/core/host/stores/hostStore'
 import { MODULE_FLAGS, type ModuleFeature } from '@/core/host/moduleFeatures'
 import { useLoadingBarStore } from '@/core/stores/loadingBarStore'
 import { isProductionPlanningResourcesPath } from './productionPlanningPaths'
+import { preloadCatalogueTab } from '@/features/catalogue-section/catalogueTabs'
 
 // A public id (UUID) as a route parameter pattern.
 const UUID_PATTERN = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
@@ -246,6 +247,8 @@ const router = createRouter({
       path: '/catalogue/:tab?',
       name: 'Catalogue',
       component: () => import('@/features/catalogue-section/views/CatalogueView.vue'),
+      // The opened tab's chunk loads alongside the section page, not after it.
+      beforeEnter: (to) => preloadCatalogueTab(to.params.tab),
       meta: { phone: true, titleKey: 'main.sidebar.catalogue.label' },
     },
     {

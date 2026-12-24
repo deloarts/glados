@@ -4,7 +4,7 @@
 // to Planning and fulfillment; the item features themselves never import
 // those features.
 import { useI18n } from 'vue-i18n'
-import { provide, type Component } from 'vue'
+import { onMounted, provide, type Component } from 'vue'
 
 // The tabs are lazy-loaded via the asyncTab helper
 import { asyncTab } from '@/shared/utils/asyncTab'
@@ -13,9 +13,15 @@ import { boughtItemOrderDialogsKey } from '@/features/bought-items'
 import { madeItemLotDialogsKey } from '@/features/made-items'
 import { BoughtItemAddToOrderDialog, BoughtItemOrderHistoryDialog } from '@/features/orders'
 import { MadeItemHistoryDialog } from '@/features/production'
+import {
+  CATALOGUE_TAB_LOADERS,
+  DEFAULT_CATALOGUE_TAB,
+  preloadCatalogueTab,
+  type CatalogueTab,
+} from '../catalogueTabs'
 
 interface TabConfig {
-  value: string
+  value: CatalogueTab
   labelKey: string
   icon: string
   component: Component
@@ -26,19 +32,19 @@ const TABS: TabConfig[] = [
     value: 'bought-items',
     labelKey: 'main.sidebar.boughtItems.label',
     icon: 'mdi-package',
-    component: asyncTab(() => import('@/features/bought-items/views/BoughtItemCatalogueView.vue')),
+    component: asyncTab(CATALOGUE_TAB_LOADERS['bought-items']),
   },
   {
     value: 'made-items',
     labelKey: 'main.sidebar.madeItems.label',
     icon: 'mdi-factory',
-    component: asyncTab(() => import('@/features/made-items/views/MadeItemCatalogueView.vue')),
+    component: asyncTab(CATALOGUE_TAB_LOADERS['made-items']),
   },
   {
     value: 'source-items',
     labelKey: 'main.sidebar.sourceItems.label',
     icon: 'mdi-cube-outline',
-    component: asyncTab(() => import('@/features/source-items/views/SourceItemCatalogueView.vue')),
+    component: asyncTab(CATALOGUE_TAB_LOADERS['source-items']),
   },
 ]
 
@@ -55,8 +61,21 @@ const { t } = useI18n()
 const activeTab = useRouteTab({
   param: 'tab',
   validTabs: VALID_TABS,
-  defaultTab: 'bought-items',
+  defaultTab: DEFAULT_CATALOGUE_TAB,
   basePath: '/catalogue',
+})
+
+// The other tabs load once the page is idle, so switching tabs never waits
+// for code. Browsers without requestIdleCallback load them a moment later.
+onMounted(() => {
+  const preloadOthers = () => {
+    for (const tab of TABS) if (tab.value !== activeTab.value) preloadCatalogueTab(tab.value)
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(preloadOthers, { timeout: 3000 })
+  } else {
+    setTimeout(preloadOthers, 1500)
+  }
 })
 </script>
 
