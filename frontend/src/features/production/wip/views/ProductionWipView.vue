@@ -89,7 +89,7 @@ onMounted(() => void fetchWip())
       />
     </template>
 
-    <DeferredTable :loading="loading" :empty="lots.length === 0">
+    <DeferredTable card :loading="loading" :empty="lots.length === 0">
       <ProductionWipTable ref="tableRef" :lots="lots" />
     </DeferredTable>
   </PageLayout>

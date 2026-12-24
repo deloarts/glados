@@ -533,7 +533,12 @@ function onSourceAssigned(): void {
       @page="onPage"
       @open-lot="openLot"
     />
-    <DeferredTable v-else :loading="lotsStore.loading" :empty="lotsStore.items.length === 0">
+    <DeferredTable
+      v-else
+      card
+      :loading="lotsStore.loading"
+      :empty="lotsStore.items.length === 0"
+    >
       <LotsTable
         :first="first"
         :rows="rows"

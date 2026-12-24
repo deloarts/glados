@@ -16,8 +16,13 @@ const props = withDefaults(
     loading?: boolean
     /** The table has no rows. */
     empty?: boolean
+    /**
+     * The table draws its own card, on a page without the standard content
+     * card, so the skeleton draws one too instead of sitting on the page.
+     */
+    card?: boolean
   }>(),
-  { loading: false, empty: false },
+  { loading: false, empty: false, card: false },
 )
 
 /** Skeleton rows, enough to fill a typical screen behind the real ones. */
@@ -63,7 +68,7 @@ watch(() => [props.loading, props.empty], settle)
     <div v-if="ready" class="deferred-table-content" :class="{ 'is-shown': settled }">
       <slot />
     </div>
-    <div v-if="!settled" class="deferred-table-skeleton" aria-hidden="true">
+    <div v-if="!settled" class="deferred-table-skeleton" :class="{ card }" aria-hidden="true">
       <div class="skeleton-head"><Skeleton height="1.25rem" /></div>
       <div class="skeleton-head"><Skeleton height="1.75rem" /></div>
       <div v-for="row in SKELETON_ROWS" :key="row" class="skeleton-row">

@@ -17,7 +17,7 @@ async function paint(wrapper: ReturnType<typeof mountTable>) {
   await wrapper.vm.$nextTick()
 }
 
-function mountTable(props: { loading: boolean; empty: boolean }) {
+function mountTable(props: { loading: boolean; empty: boolean; card?: boolean }) {
   return mountWithApp(DeferredTable, { props, slots: { default: () => h(TableStub) } })
 }
 
@@ -99,5 +99,10 @@ describe('DeferredTable', () => {
 
     expect(skeleton(wrapper).exists()).toBe(false)
     expect(content(wrapper).classes()).toContain('is-shown')
+  })
+
+  it('draws the skeleton in a card of its own for a table that draws its own card', () => {
+    expect(skeleton(mountTable({ loading: true, empty: true })).classes()).not.toContain('card')
+    expect(skeleton(mountTable({ loading: true, empty: true, card: true })).classes()).toContain('card')
   })
 })
