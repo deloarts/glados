@@ -18,7 +18,7 @@ The **Queue** tab under Production shows every open production order as a card, 
 
 ## Columns and days {#columns}
 
-**Manual Work** holds steps that need no machine and **Inspection** the QA steps, followed by the pools and machines in alphabetical order. Each step in **Manual Work** and **Inspection** is planned on its own, so a step that waits holds back no other, and both columns list their cards by planned start. **No Machine Assigned** appears only for old orders with neither machine nor pool. Click a machine name to open its [machine page](/handbook/production/machines).
+**Manual Work** holds steps that need no machine and **Inspection** the QA steps, followed by the pools and machines in alphabetical order. Each step in **Manual Work** and **Inspection** is planned on its own, so a step that waits holds back no other, and like every column they list their cards by planned start. **No Machine Assigned** appears only for old orders with neither machine nor pool. Click a machine name to open its [machine page](/handbook/production/machines).
 
 In a column, **In Process** lists the running orders, and the waiting ones follow by planned start day. The date range on the bar starts as today through Sunday and spans up to 31 days. Work planned before the range sits under **Overdue**, and work planned after it stays off the board.
 
@@ -44,7 +44,7 @@ Drag a card by its handle to reorder the queue, or onto another column in the sa
 
 ## Merging {#merge}
 
-**Merge** joins queued orders of the same lot position on the same machine and pool. Tick the orders and press **Merge**. The order furthest ahead in the queue keeps the total, the others are canceled, and the duration counts one setup again. A merge cannot be undone.
+**Merge** joins queued orders of the same lot position on the same machine and pool. Tick the orders and press **Merge**. The order furthest ahead in the queue keeps the total, the others are canceled, and the duration counts one setup again. A merge cannot be undone. **Expected Setup**, also under **More actions**, replaces the estimated setup of a queued order with the one you expect for this run, see [Expected setup](/handbook/production/expected-setup).
 
 ## Completing and canceling {#assessment}
 

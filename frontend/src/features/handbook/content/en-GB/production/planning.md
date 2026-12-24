@@ -1,39 +1,40 @@
 ---
 title: Planning
-summary: How to read the Gantt chart on the Planning tab, where its dates come from and where you change the plan it shows.
+summary: How to read the planning board on the Planning tab, what committed and provisional mean, which date counts for whom, and how to extend the commitment or start Auto-Plan from it.
 sourceRefs:
   - frontend/src/features/production/planning/views/ProductionPlanningView.vue
-  - frontend/src/features/production/utils/productionPlanningTasks.ts
-  - backend/src/modules/fulfillment/application/use_cases/production_schedule/recompute_machine_schedule.py
-lastVerified: 2026-11-26
+  - frontend/src/features/production/planning/utils/planningBoardLanes.ts
+  - backend/src/modules/fulfillment/application/use_cases/production_schedule/get_schedule_board.py
+  - backend/src/modules/fulfillment/application/use_cases/production_commitment/get_commitment_overview.py
+lastVerified: 2026-12-23
 ---
 
-The **Planning** tab under Production draws every queued, running and paused production order as a bar on a timeline, grouped by machine. It answers when each order is expected to run and what it waits for. The chart only reads the plan, so you cannot drag bars here. It updates by itself when an order, a lot or a machine changes.
+The **Planning** tab under Production shows the working days of the next four weeks as a board, with one lane per machine and every queued, running and paused order as a block on the days it is planned. You change the plan here by [moving a block](/handbook/production/planning-moves), through Auto-Plan or by extending the commitment.
 
-## Reading the chart {#rows}
+## Committed and provisional {#committed}
 
-Each machine is a group, named with the fabrication methods it covers, and its orders follow in queue order. **No Assignment** collects the orders without a machine, which includes orders on a pool that no machine has taken yet. **External Steps** shows the supplier steps of the same lots, labelled with the order number and the supplier. A supplier step without an expected delivery date is marked as date pending and sits at its earliest possible point.
+The band above the days reads **Committed through** with the last committed day. The floor works from the committed days in a fixed sequence, so a committed block is green. Later days are a forecast that moves with every change, so a provisional block is grey with a dashed edge, and only the lot promises are committed there. The legend below the board says when the last commit was made.
 
-A bar is labelled with the lot number, the part number, the position and its fabrication method. Its fill shows how much of the quantity is completed. The arrows connect each step of a lot to the step before it, supplier steps included, so you can follow why a bar starts where it does. The vertical line marks the current time.
+An orange block is forecast past the day it was committed for. The floor still has the committed day, so check whether the order can catch up or whether its lot's promise is at risk. A block with a red bar on its left is overdue: it should have ended before today, sits on the first day of the board, and its tooltip names that day.
 
-The table on the left lists **Machine / Order Number**, **Status**, **Start** and **Duration (days)**, and you can sort by each column. **Days**, **Weeks** and **Months** change the scale of the timeline.
+## Reading the lanes {#lanes}
 
-## Conflicts {#conflicts}
+Each block shows the project, the part and the total time of the order. A pin in its corner means a person fixed its day, and **Not released** means its lot is not yet [released to the floor](/handbook/production/lot-release), so it is planned behind the released work. A machine pool has a lane for the orders no machine has taken yet, with its member machines below it. **No Assignment** collects the manual work and the orders without a machine or pool. **Crews Over Their Hours** shows each crew that needs more hours in a week than its people have, and **External Work** shows the supplier steps of open lots.
 
-A bar with an orange outline has a scheduling conflict, for example **Past target date**, **Machine down** or **Waiting on material**. The same conflicts show as tags on the order's card on the [Queue Board](/handbook/production/queue), with a tooltip that explains each one.
+Click a block to open its production order, or the name of a lane to see all its orders in a dialog. In the views bar, **Date Range** shows other days and **Lanes** switches lanes off and on, which this browser remembers. **Show Stale** keeps only the lanes that need a new commitment. **Highlight** marks the orders of a project, customer, lot, item, priority or conflict and fades the others. **Clear** undoes all of it.
 
-## Where the dates come from {#dates}
+## Extending the commitment {#extend}
 
-The dates are the production schedule itself, worked out from each machine's queue, its working hours, the lot's steps and the material. A new order that the schedule has not dated yet gets a rough estimate until it has. A running order that runs late is drawn up to its later planned end, so the bar grows while the work overruns. The [Capacity](/handbook/production/capacity) tab shows the same schedule as booked and free hours per day.
+**Extend Commitment** commits every open order that starts within the horizon for its forecast day, together with the promises of their lots. It needs **Plan Production**, and shows disabled with a tooltip when you lack it. **Auto-Plan** rearranges the queues as described on [Auto-Plan](/handbook/production/auto-plan) and needs **Write Production Orders**.
 
-## Changing the plan {#changes}
+## Which date counts {#dates}
 
-To change the plan, reorder or move orders on the [Queue Board](/handbook/production/queue), assign steps through [Manage Production](/handbook/production/manage-production), or let [Auto-Plan](/handbook/production/auto-plan) rearrange the queues. The chart follows within moments.
+Each date of an order has its reader. The planned window is the scheduler's forecast, which planners read and which moves with every change. The committed day is what the floor was told, and it stays until the next commit. The promise says whether a lot is ready by its target date, which is what the office tells the customer, see [Promise](/handbook/production/promise). The baseline is the plan as it stood each morning, kept for later comparison, see [Planning settings](/handbook/production/planning-settings#baseline).
 
 ## Examples {#examples}
 
-A lot has a turning step and a milling step. The milling bar starts where the turning bar ends, and an arrow links the two.
+On Monday the band above the days says committed through Friday. Extend Commitment adds next Monday's and Tuesday's orders, and their blocks turn green.
 
-An order sits under **No Assignment**. It is on a pool, and it moves to a machine group once the operator starts it on one of the pool's machines.
+A lathe's block is orange. The order before it ran long, so its forecast moved past the committed day. Moving it up the queue can pull it back.
 
-A bar has an orange outline because its lot will miss the target date. Moving the order up its machine's queue on the Queue Board pulls the bar earlier, and the outline goes once the order ends in time.
+The crews lane shows the assembly crew over by six hours in the coming week. Shifting manual work to the following week, or adding a shift, removes the block.

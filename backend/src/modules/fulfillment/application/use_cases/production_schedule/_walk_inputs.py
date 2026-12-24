@@ -4,6 +4,7 @@ identical inputs."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from dataclasses import replace
 from datetime import date
 from datetime import datetime
 from datetime import tzinfo
@@ -18,7 +19,10 @@ from src.modules.fulfillment.domain.entities.admin_settings.production import (
     AdminProductionSettings,
 )
 from src.modules.fulfillment.domain.entities.machine_pool import MachinePool
+from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
+from src.modules.fulfillment.domain.services.expected_setup import assessed_for_other_predecessor
+from src.modules.fulfillment.domain.services.expected_setup import previous_order_ids
 from src.modules.fulfillment.domain.services.scheduling import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
@@ -68,12 +72,14 @@ async def build_schedule_walk_inputs(
     downtime_repo: IMachineDowntimeRepository | None = None,
     now: datetime | None = None,
     extra_lot_ids: Iterable[int] = (),
+    lots_by_id: dict[int, ProductionLot] | None = None,
     *,
     zone: tzinfo,
 ) -> ScheduleWalkInputs:
     """Builds the inputs for one global walk over `orders`.
 
-    `pools` is an optional pre-fetched roster. `extra_machine_ids` gives
+    `pools` is an optional pre-fetched roster and `lots_by_id` lots the
+    caller already holds. `extra_machine_ids` gives
     idle machines a calendar so the board can show their capacity. A pool
     without members is left out of `pool_members`, so its queue degrades to
     unassigned. With downtime_repo, down machines lose capacity and their
@@ -86,6 +92,7 @@ async def build_schedule_walk_inputs(
         orders,
         repos,
         pool_repo,
+        lots_by_id=lots_by_id,
         extra_lot_ids=extra_lot_ids,
         zone=zone,
         today=as_utc(now).astimezone(zone).date() if now is not None else None,
@@ -207,7 +214,9 @@ async def _build_machine_queues(
     machines_by_id = {m.id: m for m in await machine_repo.get_by_ids(list(machine_orders))}
     machine_queues: dict[int, list[OrderSchedulingContext]] = {}
     for machine_id, group in machine_orders.items():
-        machine_queues[machine_id] = await build_contexts(
+        previous = previous_order_ids(group)
+        flagged = {o.id for o in group if assessed_for_other_predecessor(o, previous[o.id])}
+        contexts = await build_contexts(
             group,
             repos,
             machine=machines_by_id.get(machine_id),
@@ -218,6 +227,12 @@ async def _build_machine_queues(
             internal_handoff_minutes=settings.internal_handoff_minutes,
             zone=zone,
         )
+        machine_queues[machine_id] = [
+            replace(ctx, setup_assessed_for_other_predecessor=True)
+            if ctx.order_id in flagged
+            else ctx
+            for ctx in contexts
+        ]
     return machine_queues
 
 

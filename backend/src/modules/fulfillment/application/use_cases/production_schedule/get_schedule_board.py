@@ -148,6 +148,7 @@ def _to_order_result(scheduled: ScheduledOrder, order: ProductionOrder) -> Sched
         pinned=order.pinned,
         planned_start=scheduled.planned_start,
         planned_end=scheduled.planned_end,
+        estimated_duration_minutes=order.estimated_duration_minutes,
         lot_position_sequence=order.lot_position_sequence,
         lot_position_count=order.lot_position_count,
         conflicts=scheduled.conflicts,
@@ -155,6 +156,8 @@ def _to_order_result(scheduled: ScheduledOrder, order: ProductionOrder) -> Sched
         is_floating=order.machine_id is None and order.machine_pool_id is not None,
         trial_machine_id=scheduled.trial_machine_id,
         committed_day=order.committed_day,
+        lot_released=order.lot_released,
+        edit_version=order.edit_version,
     )
 
 

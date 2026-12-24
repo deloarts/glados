@@ -169,6 +169,9 @@ const { url: drawingUrl, loading: drawingLoading } = useBlobObjectUrl(
   () => drawingFile.value?.id ?? null,
   (fileId) => (order.value ? getMadeItemFileBlob(order.value.made_item_id, fileId) : null),
 )
+// A browser without a PDF viewer, such as a headless one, leaves the frame
+// blank, so the tile offers the file as a download instead.
+const pdfInline = navigator.pdfViewerEnabled !== false
 
 interface PreviewTarget {
   name: string
@@ -389,7 +392,7 @@ function goBack(): void {
             <GladosSpinner :size="28" />
           </div>
           <div
-            v-else-if="drawingUrl"
+            v-else-if="drawingUrl && pdfInline"
             class="viewer-box drawing-box"
             role="button"
             tabindex="0"
@@ -403,6 +406,20 @@ function goBack(): void {
               :title="t('productionQa.detail.drawing')"
               class="drawing-frame"
               tabindex="-1"
+            />
+          </div>
+          <div v-else-if="drawingUrl" class="viewer-box viewer-state viewer-empty">
+            <i class="mdi mdi-file-pdf-box" aria-hidden="true" />
+            <span>{{ t('productionQa.detail.drawingNotInline') }}</span>
+            <Button
+              as="a"
+              :href="drawingUrl"
+              :download="drawingFile?.file_name"
+              :label="t('productionQa.detail.downloadDrawing')"
+              icon="mdi mdi-download"
+              size="small"
+              severity="secondary"
+              outlined
             />
           </div>
           <div v-else class="viewer-box viewer-state viewer-empty">

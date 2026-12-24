@@ -556,12 +556,16 @@ NON_LIFECYCLE_COMMITS = {
     "MarkOrderItemReadyForPickup.execute",
     "src/modules/fulfillment/application/use_cases/production_order/production_order_lifecycle.py:"
     "_ProductionOrderLifecycleBase._recompute_time_budget_if_needed",
+    "src/modules/fulfillment/application/use_cases/production_order/place_production_order.py:"
+    "PlaceProductionOrder.execute",
     "src/modules/fulfillment/application/use_cases/production_order/reassign_production_order_machine.py:"
     "ReassignProductionOrderMachine.execute",
     "src/modules/fulfillment/application/use_cases/production_order/record_manufacturing_assessment.py:"
     "RecordManufacturingAssessment.execute",
     "src/modules/fulfillment/application/use_cases/production_order/reorder_production_orders.py:"
     "ReorderProductionOrders.execute",
+    "src/modules/fulfillment/application/use_cases/production_order/set_expected_setup.py:"
+    "SetExpectedSetup.execute",
     "src/modules/fulfillment/application/use_cases/production_order/update_production_order.py:"
     "UpdateProductionOrder.execute",
     # Lot step estimates and notes, the duration snapshots and time budgets
@@ -590,11 +594,13 @@ NON_LIFECYCLE_COMMITS = {
     "src/modules/fulfillment/application/use_cases/production_schedule/recompute_machine_schedule.py:"
     "RecomputeMachineSchedule.date_scenario",
     # Commitments: which plan an order and a lot promise are committed to,
-    # and for which day; no derivation reads them.
+    # and for which day, and a lot's release; no derivation reads them.
     "src/modules/fulfillment/application/use_cases/production_commitment/extend_commitment.py:"
     "ExtendCommitment.execute",
     "src/modules/fulfillment/application/use_cases/production_commitment/uncommit_production_order.py:"
     "UncommitProductionOrder.execute",
+    "src/modules/fulfillment/application/use_cases/production_commitment/release_lots.py:"
+    "ReleaseLots.execute",
     # Auto-Plan's write of machines, pools and queue places.
     "src/modules/fulfillment/application/services/queue_plan_writer.py:QueuePlanWriter._write_once",
 }

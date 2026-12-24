@@ -166,6 +166,29 @@ class TestPoolScope:
 
         assert await count_rows(conn, select(ProductionOrderOrmModel)) == 2
 
+    @pytest.mark.parametrize(("preferred", "given"), [(None, 5), (2, 2), (3, 3), (4, 5)])
+    async def test_a_preferred_place_is_given_unless_a_live_order_of_the_pool_holds_it(
+        self, conn, preferred, given
+    ):
+        """Place 2 is held only by a finished order and place 3 only in a
+        machine's queue, so both are free in the pool; place 4 is taken."""
+        conn.add(_order_row(1, machine_pool_id=10, queue_sequence=1))
+        conn.add(
+            _order_row(
+                2,
+                machine_pool_id=10,
+                queue_sequence=2,
+                status=ProductionOrderStatus.COMPLETED.value,
+            )
+        )
+        conn.add(_order_row(3, machine_id=1, machine_pool_id=10, queue_sequence=3))
+        conn.add(_order_row(4, machine_pool_id=10, queue_sequence=4))
+        await conn.commit()
+
+        repo = SqlAlchemyProductionOrderRepository(conn)
+
+        assert await repo.next_queue_sequence(None, 10, preferred=preferred) == given
+
     async def test_pool_scope_is_independent_of_the_unassigned_scope(self, conn):
         """machine_id=None, machine_pool_id=10 and machine_id=None,
         machine_pool_id=None must not share a number space."""

@@ -25,6 +25,14 @@ const {
   return result.items
 })
 
+// Customer and description are optional, so the empty parts are left out
+// instead of leaving a dangling separator.
+function selectedText(project: ProjectRef): string {
+  return [project.project_number, project.customer?.name, project.description]
+    .filter(Boolean)
+    .join(' - ')
+}
+
 // The template root is a single element, so a disable comment in front
 // of it would turn the root into a fragment and stop attribute fallthrough.
 /* eslint-disable vuejs-accessibility/form-control-has-label -- the caller labels it, aria-labelledby falls through to the Select */
@@ -50,9 +58,7 @@ const {
       </div>
     </template>
     <template #value="{ value }">
-      <span v-if="value"
-        >{{ value.project_number }} - {{ value.customer?.name }} - {{ value.description }}</span
-      >
+      <span v-if="value">{{ selectedText(value) }}</span>
     </template>
   </Select>
 </template>

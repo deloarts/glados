@@ -51,12 +51,13 @@ def current_and_next(
     orders: Sequence[ProductionOrder], next_count: int
 ) -> tuple[ProductionOrder | None, list[ProductionOrder]]:
     """The order on the machine now, a running one before a paused one, and
-    the next `next_count` in queue order. `orders` are the machine's live
-    orders in queue order."""
+    the next `next_count` in queue order, the orders of lots not released to
+    the floor behind the rest. `orders` are the machine's live orders in queue
+    order."""
     current = next((o for o in orders if o.status == _RUNNING), None)
     if current is None:
         current = next((o for o in orders if o.status == _PAUSED), None)
-    upcoming = [o for o in orders if o is not current]
+    upcoming = sorted((o for o in orders if o is not current), key=lambda o: not o.lot_released)
     return current, upcoming[:next_count]
 
 

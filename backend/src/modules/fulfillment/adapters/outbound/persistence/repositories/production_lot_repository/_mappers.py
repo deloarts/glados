@@ -388,6 +388,8 @@ def lot_orm_to_entity(orm: ProductionLotOrmModel) -> ProductionLot:
         canceled_at=orm.canceled_at,
         edit_version=orm.edit_version,
         force_completed_at=orm.force_completed_at,
+        released_at=orm.released_at,
+        released_by_id=orm.released_by_id,
         made_item_part_number=(orm.made_item.part_number or "") if orm.made_item else "",
         made_item_article_name=orm.made_item.article_name if orm.made_item else "",
         made_item_revision=orm.made_item.revision if orm.made_item else "",
@@ -441,4 +443,6 @@ def lot_entity_to_dict(lot: ProductionLot) -> dict[str, Any]:
         "canceled_at": lot.canceled_at,
         "edit_version": lot.edit_version,
         "force_completed_at": lot.force_completed_at,
+        "released_at": lot.released_at,
+        "released_by_id": lot.released_by_id,
     }

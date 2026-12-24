@@ -7,6 +7,8 @@ that must resolve to a None ratio rather than a division by zero.
 from datetime import UTC
 from datetime import date
 from datetime import datetime
+from datetime import time
+from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from src.modules.fulfillment.domain.entities.production_order_interruption import (
@@ -212,6 +214,16 @@ class TestThroughputTime:
         assert result.median_days == 3.0
         assert result.count == 2
 
+    def test_lot_completed_before_it_was_created_is_left_out(self):
+        imported = _lot(
+            lot_id=3,
+            created=datetime(2026, 1, 10, tzinfo=UTC),
+            completed_at=datetime(2026, 1, 2, tzinfo=UTC),
+        )
+        result = kpi_rules.compute_throughput_time([imported])
+        assert result.median_days is None
+        assert result.count == 0
+
 
 class TestFirstPassYieldScrapRework:
     def test_empty_is_none(self):
@@ -280,6 +292,69 @@ class TestUtilization:
         leftover_row = next(r for r in rows if r.machine_id == 99)
         assert leftover_row.net_minutes == 60
         assert leftover_row.ratio.value is None
+
+
+def _day_shift(machine_id, start, end):
+    """Working windows from 08:00 to 16:00 UTC on every day touched."""
+    first = start.date()
+    return [
+        (
+            datetime.combine(first + timedelta(days=i), time(8), tzinfo=UTC),
+            datetime.combine(first + timedelta(days=i), time(16), tzinfo=UTC),
+        )
+        for i in range((end.date() - first).days + 1)
+    ]
+
+
+class TestWorkedMinutesWithin:
+    PERIOD = (datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 2, 1, tzinfo=UTC))
+
+    def test_order_left_running_overnight_counts_shift_hours_only(self):
+        order = _order(
+            actual_start=datetime(2026, 1, 5, 14, 0, tzinfo=UTC),
+            actual_end=datetime(2026, 1, 6, 10, 0, tzinfo=UTC),
+        )
+        minutes = kpi_rules.worked_minutes_within(order, *self.PERIOD, _day_shift)
+        # Two hours on the first day, two on the second, none in the night.
+        assert minutes == 240
+
+    def test_work_before_the_period_is_left_out(self):
+        order = _order(
+            actual_start=datetime(2025, 12, 31, 8, 0, tzinfo=UTC),
+            actual_end=datetime(2026, 1, 1, 12, 0, tzinfo=UTC),
+        )
+        assert kpi_rules.worked_minutes_within(order, *self.PERIOD, _day_shift) == 240
+
+    def test_pauses_are_left_out(self):
+        order = _order(
+            actual_start=datetime(2026, 1, 5, 8, 0, tzinfo=UTC),
+            actual_end=datetime(2026, 1, 5, 12, 0, tzinfo=UTC),
+            interruptions=[
+                _interruption(
+                    datetime(2026, 1, 5, 9, 0, tzinfo=UTC), datetime(2026, 1, 5, 10, 0, tzinfo=UTC)
+                )
+            ],
+        )
+        assert kpi_rules.worked_minutes_within(order, *self.PERIOD, _day_shift) == 180
+
+    def test_never_started_is_none(self):
+        order = _order(actual_start=None)
+        assert kpi_rules.worked_minutes_within(order, *self.PERIOD, _day_shift) is None
+
+    def test_utilization_with_clipped_minutes_stays_within_capacity(self):
+        order = _order(
+            actual_start=datetime(2026, 1, 5, 8, 0, tzinfo=UTC),
+            actual_end=datetime(2026, 1, 7, 16, 0, tzinfo=UTC),
+        )
+        capacity = [
+            kpi_rules.CapacityRow(machine_id=1, machine_internal_name="M1", available_minutes=1440)
+        ]
+        rows = kpi_rules.compute_utilization(
+            [order],
+            capacity,
+            lambda row: kpi_rules.worked_minutes_within(row, *self.PERIOD, _day_shift),
+        )
+        assert next(r for r in rows if r.machine_id == 1).ratio.value == 1.0
 
 
 class TestAvailability:

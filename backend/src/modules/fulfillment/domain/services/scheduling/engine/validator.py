@@ -28,7 +28,6 @@ from src.modules.fulfillment.domain.services.scheduling.engine.people import Peo
 from src.modules.fulfillment.domain.services.scheduling.engine.people_rules import PeopleRule
 from src.modules.fulfillment.domain.services.scheduling.engine.people_rules import phased_order_ids
 from src.modules.fulfillment.domain.services.scheduling.engine.people_rules import validate_people
-from src.modules.fulfillment.domain.services.scheduling.engine.repair import keeps_its_dates
 from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import EngineSnapshot
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import place
@@ -44,6 +43,7 @@ from src.modules.fulfillment.domain.services.scheduling.walk_context import Sche
 from src.modules.fulfillment.domain.services.scheduling.walk_context import (
     refresh_predecessor_readiness,
 )
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import keeps_its_dates
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import predecessor_ready_floor
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason

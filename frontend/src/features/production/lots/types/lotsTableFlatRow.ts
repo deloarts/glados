@@ -9,6 +9,8 @@ import type { LotStepGroup } from '../utils/lotPositionGroups'
 export interface FlatPositionRow {
   rowKey: string
   lotId: number
+  // The lot's place in the list, so the row number counts lots, not rows.
+  lotIndex: number
   lot: LotSummaryResponse
   group: LotStepGroup | null
 }

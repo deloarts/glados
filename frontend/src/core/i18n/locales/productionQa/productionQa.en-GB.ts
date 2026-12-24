@@ -93,6 +93,8 @@ export default {
     drawing: 'Drawing',
     noDrawing: 'No drawing on file',
     openDrawing: 'Open drawing',
+    drawingNotInline: 'This browser cannot show the drawing here',
+    downloadDrawing: 'Download drawing',
     inspection: 'Inspection',
     method: 'Method',
     evidenceRequired: 'Evidence required',

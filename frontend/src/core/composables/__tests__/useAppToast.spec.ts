@@ -97,4 +97,15 @@ describe('useAppToast', () => {
 
     expect(toastAddMock).toHaveBeenCalledWith(expect.objectContaining({ life: undefined }))
   })
+
+  it('carries the button of a toast along, in the default group', () => {
+    const { result } = mountComposable()
+    const action = { label: 'Undo', run: vi.fn<() => void>() }
+
+    result.success('PO-1', 'Moved.', { action })
+
+    expect(toastAddMock).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', data: action }))
+    expect(toastAddMock.mock.lastCall![0]).not.toHaveProperty('group')
+  })
 })
+

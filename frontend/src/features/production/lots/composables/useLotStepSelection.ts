@@ -9,6 +9,7 @@ import { useProductionLotsStore } from '../../stores/productionLotsStore'
 import { useMachineCapability } from '../../composables/useMachineCapability'
 import { pseudoPosition } from '../../utils/lotStepDisplay'
 import { lotPositionKindSeverity } from '../../utils/lotStatus'
+import { ordersWithoutMachine } from '../../utils/productionOrderConflicts'
 
 import type {
   LotPositionResponse,
@@ -37,6 +38,12 @@ export function useLotStepSelection(
     return null
   }
 
+  // The step's position has a queued order with neither a machine nor a pool.
+  function stepNeedsMachine(lot: LotSummaryResponse, step: LotSummaryStepResponse): boolean {
+    const position = lot.positions.find((p) => p.id === step.position_id)
+    return ordersWithoutMachine(position).length > 0
+  }
+
   function isStepClickable(lot: LotSummaryResponse, step: LotSummaryStepResponse): boolean {
     if (showManageOrders.value) {
       // The position offers an external assignment: no live order line, an
@@ -45,13 +52,14 @@ export function useLotStepSelection(
     }
     if (showManageProduction.value) {
       const position = pseudoPosition(lot, step.position_id)
+      const needsMachine = stepNeedsMachine(lot, step)
       // The position offers an internal assignment: quantity left on a lot
       // that is not finished. Unassigned starts an order, external tops up into
       // a mixed position, internal tops up its own share.
-      if (hasAction(step, 'assign_internal') && !step.position_needs_machine) {
+      if (hasAction(step, 'assign_internal') && !needsMachine) {
         return targetCoversPosition(position) ?? true
       }
-      if (step.position_needs_machine) {
+      if (needsMachine) {
         // Filling in a machine routes the order to one machine, so a pool cannot.
         const machine = selectionStore.selectedMachine
         if (!machine) return false
@@ -78,7 +86,7 @@ export function useLotStepSelection(
     const hasTarget = machine !== null || selectionStore.selectedPool !== null
     // Needs-machine steps are machine-only, so a pool never flags them.
     const targetable =
-      step.position_kind === 'unassigned' || (step.position_needs_machine && machine !== null)
+      step.position_kind === 'unassigned' || (machine !== null && stepNeedsMachine(lot, step))
     if (showManageProduction.value && hasTarget && targetable) {
       const position = pseudoPosition(lot, step.position_id)
       if (targetCoversPosition(position) === false) return 'danger'

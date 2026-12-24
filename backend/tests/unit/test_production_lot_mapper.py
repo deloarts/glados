@@ -1,9 +1,8 @@
 """
 Unit tests for LotMapper.to_summary's per-step position enrichment
-(position_kind, position_needs_machine), the lots-list feature needs this
-to know, without a full-lot fetch, whether a step's position is still
-assignable (kind == unassigned) or an already-internal position still
-needs a machine (nullable ProductionOrder.machine_id).
+(position_kind, status and quantities) and its per-order conflicts. The
+lots list reads these to decide, without a full-lot fetch, whether a step's
+position is still assignable.
 """
 
 from datetime import UTC
@@ -134,7 +133,6 @@ class TestLotMapperToSummary:
         result = LotMapper.to_summary(lot)
 
         assert result.steps[0].position_kind == LotPositionKind.UNASSIGNED.value
-        assert result.steps[0].position_needs_machine is False
 
     def test_carries_position_status_through(self):
         step = make_step(id=1, position_id=1)
@@ -188,38 +186,8 @@ class TestLotMapperToSummary:
         result = LotMapper.to_summary(lot)
 
         assert result.steps[0].position_kind == LotPositionKind.INTERNAL.value
-        assert result.steps[0].position_needs_machine is False
 
-    def test_internal_position_with_unassigned_machine_order(self):
-        step = make_step(id=1, position_id=1)
-        order = make_production_order(id=1, position_id=1, machine_id=None)
-        position = make_position(
-            id=1, kind=LotPositionKind.INTERNAL, steps=[step], production_orders=[order]
-        )
-        lot = make_lot([position])
-
-        result = LotMapper.to_summary(lot)
-
-        assert result.steps[0].position_kind == LotPositionKind.INTERNAL.value
-        assert result.steps[0].position_needs_machine is True
-
-    def test_internal_position_partially_routed_d13_split(self):
-        step = make_step(id=1, position_id=1)
-        routed = make_production_order(id=1, position_id=1, machine_id=5)
-        unrouted = make_production_order(id=2, position_id=1, machine_id=None)
-        position = make_position(
-            id=1,
-            kind=LotPositionKind.INTERNAL,
-            steps=[step],
-            production_orders=[routed, unrouted],
-        )
-        lot = make_lot([position])
-
-        result = LotMapper.to_summary(lot)
-
-        assert result.steps[0].position_needs_machine is True
-
-    def test_external_position_never_needs_machine(self):
+    def test_external_position_step(self):
         step = make_step(id=1, position_id=1)
         position = make_position(id=1, kind=LotPositionKind.EXTERNAL, steps=[step])
         lot = make_lot([position])
@@ -227,7 +195,6 @@ class TestLotMapperToSummary:
         result = LotMapper.to_summary(lot)
 
         assert result.steps[0].position_kind == LotPositionKind.EXTERNAL.value
-        assert result.steps[0].position_needs_machine is False
 
     def test_multiple_positions_each_step_gets_its_own_position_kind(self):
         step_a = make_step(id=1, position_id=1, sequence=1)

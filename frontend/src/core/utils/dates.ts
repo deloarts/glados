@@ -264,6 +264,15 @@ export function formatISODate(iso: string): string {
 }
 
 /**
+ * Renders a local `Date` that already sits on the tenant's calendar (a day a
+ * planner computed, a picker value, a Gantt bar) as a date in the user's
+ * current format preset.
+ */
+export function formatLocalDate(date: Date): string {
+  return formatISODate(toDateKey(date))
+}
+
+/**
  * Renders an instant as date + time-of-day in the display timezone.
  *
  * A calendar date has no time to show, so it falls through to
@@ -520,17 +529,4 @@ export function toDateKey(d: Date): string {
 /** `toDateKey` for an optional date, passing null through. */
 export function dateToParam(d: Date | null): string | null {
   return d ? toDateKey(d) : null
-}
-
-/**
- * Compact YYYY-MM-DD for a `planned_start`/`planned_end`/`actual_start`/
- * `actual_end`/`not_before` field in the production detail views, via
- * `dateToParam` rather than `formatISODate`, these are technical
- * scheduling fields, deliberately not subject to the display-format
- * preference. Empty placeholder for null.
- */
-export function formatPlanned(iso: string | null): string {
-  return iso
-    ? (dateToParam(parseBackendTimestamp(iso)) ?? getEmptyPlaceholder())
-    : getEmptyPlaceholder()
 }

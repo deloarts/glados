@@ -86,14 +86,15 @@ export function useLotsTableRowLayout(isTableStripedEnabled: Ref<boolean>, showM
   // lot-level columns. A lot without steps keeps one placeholder row.
   const flatPositionRows = computed<FlatPositionRow[]>(() => {
     if (!isColumnModeActive.value) return []
-    return visibleLots.value.flatMap((lot): FlatPositionRow[] => {
+    return visibleLots.value.flatMap((lot, lotIndex): FlatPositionRow[] => {
       const groups = positionGroups(lot)
       if (groups.length === 0) {
-        return [{ rowKey: `${lot.id}-none`, lotId: lot.id, lot, group: null }]
+        return [{ rowKey: `${lot.id}-none`, lotId: lot.id, lotIndex, lot, group: null }]
       }
       return groups.map((group) => ({
         rowKey: `${lot.id}-${group.positionId}`,
         lotId: lot.id,
+        lotIndex,
         lot,
         group,
       }))

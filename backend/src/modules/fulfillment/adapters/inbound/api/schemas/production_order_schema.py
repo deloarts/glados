@@ -92,6 +92,37 @@ class ReassignProductionOrderMachineRequest(BaseModel):
         return self
 
 
+class PlaceProductionOrderRequest(BaseModel):
+    """A drop on the planning board: a machine, or neither for manual work,
+    with the day the order starts on, or a pool without a day."""
+
+    machine_id: int | None = Field(default=None, gt=0)
+    machine_pool_id: int | None = Field(default=None, gt=0)
+    day: date | None = None
+    # The place in the target queue the order goes back to, as taking a move
+    # back sends it. When another order holds it, the order goes to the end.
+    queue_sequence: int | None = Field(default=None, gt=0)
+    # The edit version read; a row that moved since answers 409.
+    expected_edit_version: int
+
+    @model_validator(mode="after")
+    def validate_target(self) -> "PlaceProductionOrderRequest":
+        if self.machine_id is not None and self.machine_pool_id is not None:
+            raise ValueError("machine_id and machine_pool_id are mutually exclusive.")
+        if (self.machine_pool_id is None) != (self.day is not None):
+            raise ValueError("day is given exactly when the target is not a machine pool.")
+        return self
+
+
+class SetExpectedSetupRequest(BaseModel):
+    """The setup expected for the order's run in minutes, at most a day;
+    null clears it."""
+
+    expected_setup_minutes: int | None = Field(default=None, ge=0, le=24 * 60)
+    # The edit version read; a row that moved since answers 409.
+    expected_edit_version: int
+
+
 class UpdateProductionOrderRequest(BaseModel):
     priority: UrgencyClass | None = None
     pinned: bool | None = None
@@ -333,6 +364,13 @@ class ProductionOrderResponse(EntityResponse):
     # it runs; a provisional order has neither.
     committed: bool = False
     committed_day: date | None = None
+    # Whether the order's lot is released to the floor; the floor's lists
+    # show an unreleased lot's orders last, marked.
+    lot_released: bool = True
+    # The setup expected for this run in minutes and the order that stood
+    # before it on its machine when it was entered.
+    expected_setup_minutes: int | None = None
+    expected_setup_predecessor_order_id: int | None = None
     machine_id: int | None
     machine_internal_name: str
     machine_pool_id: int | None = None

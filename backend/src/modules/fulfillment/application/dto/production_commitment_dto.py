@@ -4,9 +4,12 @@ stands, extending it, and what an extension commits.
 """
 
 from datetime import date
+from datetime import datetime
 
 from pydantic import BaseModel
 from pydantic import Field
+
+from src.modules.fulfillment.domain.value_objects.promise_status import MaterialReadinessKind
 
 
 class ResourceCommitmentResult(BaseModel):
@@ -40,6 +43,13 @@ class CommitmentOverviewResult(BaseModel):
 
     horizon_working_days: int
     committed_through: date
+    # How many of a machine's first dispatch list entries the floor may
+    # start in sequence; the floor's views read it here, since the planning
+    # settings need read:settings.
+    dispatch_tolerance: int
+    # After how many working days without a commit a resource is stale,
+    # which the board explains with Show Stale.
+    stale_after_working_days: int
     resources: list[ResourceCommitmentResult] = Field(default_factory=list)
     shifted: list[CommitmentShiftResult] = Field(default_factory=list)
 
@@ -56,3 +66,29 @@ class ExtendCommitmentResult(BaseModel):
     redated: int
     promises: int
     committed_through: date
+
+
+class ReleaseCandidateResult(BaseModel):
+    """An open lot not released yet, with what release looks at: when the
+    material of its first step is there and when its first open order is
+    forecast to start (lot_release.py)."""
+
+    lot_id: int
+    lot_number: str
+    project_number: str
+    made_item_part_number: str
+    made_item_article_name: str
+    material: MaterialReadinessKind
+    material_day: date | None
+    forecast_start: datetime | None
+    ready: bool
+
+
+class ReleaseLotsCommand(BaseModel):
+    lot_ids: list[int] = Field(min_length=1)
+
+
+class ReleaseLotsResult(BaseModel):
+    """How many of the lots were released now."""
+
+    released: int

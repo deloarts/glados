@@ -105,6 +105,21 @@ function makeLotWithSteps(positionId: number, requiresMachine: boolean[]): LotRe
 }
 
 describe('ProductionOrderCard', () => {
+  it('marks a committed order late once its forecast start passes the committed day', () => {
+    const onTime = mountCard(
+      makeOrder({ committed: true, committed_day: '2026-08-25', planned_start: '2026-08-25T10:00:00Z' }),
+    )
+    const onTimeMark = onTime.get('[data-testid="order-card-committed"]')
+    expect(onTimeMark.classes()).not.toContain('committed-mark--late')
+
+    const late = mountCard(
+      makeOrder({ committed: true, committed_day: '2026-08-25', planned_start: '2026-08-26T10:00:00Z' }),
+    )
+    const lateMark = late.get('[data-testid="order-card-committed"]')
+    expect(lateMark.classes()).toContain('committed-mark--late')
+    expect(lateMark.attributes('aria-label')).toContain('now forecast later')
+  })
+
   it('shows the step sequence next to the part number for a multi-step lot', () => {
     const wrapper = mountCard(makeOrder({ lot_position_sequence: 2, lot_position_count: 3 }))
     expect(wrapper.find('.lot-link').text()).toBe('LOT-2026-0027')
@@ -180,6 +195,24 @@ describe('ProductionOrderCard', () => {
       wrapper.findComponent({ name: 'Menu' }).props('model') as { label?: string; disabled?: boolean }[]
     ).find((item) => item.label === 'Cancel')
     expect(cancel?.disabled).toBe(false)
+  })
+
+  it('marks an order whose lot is not released yet', () => {
+    expect(mountCard(makeOrder({ lot_released: false })).find('[data-testid="order-card-unreleased"]').exists()).toBe(true)
+    expect(mountCard(makeOrder()).find('[data-testid="order-card-unreleased"]').exists()).toBe(false)
+  })
+
+  it('offers the expected setup on a queued order, on a pinned one only with the right to manage it', () => {
+    const expectedSetup = (wrapper: ReturnType<typeof mountCard>) =>
+      (wrapper.findComponent({ name: 'Menu' }).props('model') as { label?: string; disabled?: boolean }[]).find(
+        (item) => item.label === 'Expected Setup',
+      )
+    expect(expectedSetup(mountCard(makeOrder()))?.disabled).toBe(false)
+    expect(
+      expectedSetup(mountCard(makeOrder({ pinned: true }), null, undefined, { canWrite: true, canManage: false }))
+        ?.disabled,
+    ).toBe(true)
+    expect(expectedSetup(mountCard(makeOrder({ status: 'in_progress' })))).toBeUndefined()
   })
 
   it('shows the actions disabled with the missing permission without write and manage rights', () => {

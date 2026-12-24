@@ -21,7 +21,6 @@ const BASE = {
   fabrication_method_required_external: false,
   fabrication_method_default_supplier_id: null,
   position_kind: 'internal' as const,
-  position_needs_machine: true,
   position_status: 'pending' as const,
   position_quantity: 10,
   position_quantity_remaining: 10,

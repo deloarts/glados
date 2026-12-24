@@ -18,7 +18,7 @@ Der Reiter **Warteschlange** unter Produktion zeigt jeden offenen Fertigungsauft
 
 ## Spalten und Tage {#columns}
 
-**Manuelle Arbeit** sammelt Schritte, die keine Maschine brauchen, und **Prüfung** die QS-Schritte, danach folgen die Pools und Maschinen alphabetisch. Jeder Schritt unter **Manuelle Arbeit** und **Prüfung** wird für sich geplant, ein wartender Schritt hält also keinen anderen auf, und beide Spalten listen ihre Karten nach geplantem Start. **Keine Maschine zugewiesen** erscheint nur für alte Aufträge ohne Maschine und ohne Pool. Ein Klick auf einen Maschinennamen öffnet ihre [Maschinenseite](/handbook/production/machines).
+**Manuelle Arbeit** sammelt Schritte, die keine Maschine brauchen, und **Prüfung** die QS-Schritte, danach folgen die Pools und Maschinen alphabetisch. Jeder Schritt unter **Manuelle Arbeit** und **Prüfung** wird für sich geplant, ein wartender Schritt hält also keinen anderen auf, und wie jede Spalte listen beide ihre Karten nach geplantem Start. **Keine Maschine zugewiesen** erscheint nur für alte Aufträge ohne Maschine und ohne Pool. Ein Klick auf einen Maschinennamen öffnet ihre [Maschinenseite](/handbook/production/machines).
 
 In einer Spalte listet **In Bearbeitung** die laufenden Aufträge, danach folgen die wartenden nach geplantem Starttag. Der **Zeitraum** in der Leiste reicht anfangs von heute bis Sonntag und umfasst bis zu 31 Tage. Was vor dem Zeitraum geplant ist, steht unter **Überfällig**, und was danach geplant ist, bleibt von der Tafel weg.
 
@@ -44,7 +44,7 @@ Zieh eine Karte an ihrem Griff, um die Warteschlange umzuordnen, oder auf eine a
 
 ## Zusammenführen {#merge}
 
-**Zusammenführen** vereint eingeplante Aufträge derselben Losposition auf derselben Maschine und demselben Pool. Hak die Aufträge an und drück **Zusammenführen**. Der Auftrag, der in der Warteschlange am weitesten vorne steht, übernimmt die Summe, die anderen werden storniert, und die Dauer rechnet wieder mit einer Rüstzeit. Ein Zusammenführen lässt sich nicht rückgängig machen.
+**Zusammenführen** vereint eingeplante Aufträge derselben Losposition auf derselben Maschine und demselben Pool. Hak die Aufträge an und drück **Zusammenführen**. Der Auftrag, der in der Warteschlange am weitesten vorne steht, übernimmt die Summe, die anderen werden storniert, und die Dauer rechnet wieder mit einer Rüstzeit. Ein Zusammenführen lässt sich nicht rückgängig machen. **Erwartete Rüstzeit**, ebenfalls unter **Weitere Aktionen**, ersetzt die geschätzte Rüstzeit eines eingeplanten Auftrags durch die, die du für diesen Lauf erwartest, siehe [Erwartete Rüstzeit](/handbook/production/expected-setup).
 
 ## Abschließen und stornieren {#assessment}
 

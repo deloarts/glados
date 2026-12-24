@@ -28,9 +28,13 @@ export interface LotStateSummaryInput {
 }
 
 // Informational conflicts that never surface as a blocker.
+// The delivery verdicts read from the forecast rather than from what happened.
+const FORECAST_VERDICTS = new Set(['deliveryOnTrack', 'deliveryWillBeLate'])
+
 const INFORMATIONAL_CONFLICTS = new Set<ScheduleConflict>([
   'estimate_from_time_budget',
   'waiting_on_predecessor',
+  'setup_assessed_for_other_predecessor',
 ])
 
 // What the lot is waiting on, for the record header. Terminal and on-hold
@@ -115,7 +119,8 @@ export function buildLotStateSummary(input: LotStateSummaryInput): LotStateSigna
     !!lot.input_demand_id &&
     !!sourceItemDemand &&
     sourceItemDemandArrived < sourceItemDemand.quantity
-  if (waitingOnOrder || waitingOnDemandFallback) {
+  const waitingOnMaterial = waitingOnOrder || waitingOnDemandFallback
+  if (waitingOnMaterial) {
     blockers.push({
       id: 'waitingOnMaterial',
       labelKey: 'production.lots.detail.state.waitingOnMaterial',
@@ -182,10 +187,22 @@ export function buildLotStateSummary(input: LotStateSummaryInput): LotStateSigna
     })
   }
 
+  if (!lot.released_at) {
+    blockers.push({
+      id: 'notReleased',
+      labelKey: 'production.lots.detail.state.notReleased',
+      tooltipKey: 'production.lots.detail.state.notReleasedTooltip',
+      severity: 'info',
+      icon: 'mdi mdi-flag-outline',
+    })
+  }
+
   const conflicts = new Set<ScheduleConflict>()
   for (const order of activeOrders) {
     for (const conflict of order.conflicts ?? []) {
       if (INFORMATIONAL_CONFLICTS.has(conflict)) continue
+      // The material signal above already says the lot waits for its material.
+      if (conflict === 'waiting_on_material' && waitingOnMaterial) continue
       // The delivery verdict already reports past_target_date when the lot has a
       // required date; without one the verdict is null and the chip stays.
       if (
@@ -207,25 +224,29 @@ export function buildLotStateSummary(input: LotStateSummaryInput): LotStateSigna
   }
 
   // Tested against the blockers alone, since the verdict chip must not hide
-  // the "In progress" chip.
+  // the "In progress" chip. "On track" only stands in when neither a verdict
+  // nor the promise tag says whether the lot is on time.
   if (blockers.length === 0) {
-    const inProgress = activeOrders.some((o) => o.status === 'in_progress')
-    blockers.push(
-      inProgress
-        ? {
-            id: 'inProgress',
-            labelKey: 'production.lots.detail.state.inProgress',
-            severity: 'warn',
-            icon: 'mdi mdi-progress-wrench',
-          }
-        : {
-            id: 'onTrack',
-            labelKey: 'production.lots.detail.state.onTrack',
-            severity: 'success',
-            icon: 'mdi mdi-check-circle-outline',
-          },
-    )
+    if (activeOrders.some((o) => o.status === 'in_progress')) {
+      blockers.push({
+        id: 'inProgress',
+        labelKey: 'production.lots.detail.state.inProgress',
+        severity: 'warn',
+        icon: 'mdi mdi-progress-wrench',
+      })
+    } else if (!verdict && !lot.promise) {
+      blockers.push({
+        id: 'onTrack',
+        labelKey: 'production.lots.detail.state.onTrack',
+        severity: 'success',
+        icon: 'mdi mdi-check-circle-outline',
+      })
+    }
   }
 
-  return verdict ? [verdict, ...blockers] : blockers
+  // The promise tag beside these signals already compares the forecast with
+  // the date, so a verdict that only forecasts is left out next to it.
+  const shownVerdict =
+    verdict && !(lot.promise && FORECAST_VERDICTS.has(verdict.id)) ? verdict : null
+  return shownVerdict ? [shownVerdict, ...blockers] : blockers
 }

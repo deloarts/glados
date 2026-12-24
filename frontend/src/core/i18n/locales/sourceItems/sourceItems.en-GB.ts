@@ -317,6 +317,7 @@ export default {
       },
     },
     procure: {
+      added: '1 line added to the order. | {count} lines added to the order.',
       demandShare: 'Demand #{id}',
       separateDemand: 'Order separately',
       joinDemand: 'Order together again',
@@ -332,6 +333,7 @@ export default {
       addToOrder: 'Add to Order',
       clearSelection: 'Clear selection',
       unitMismatch: 'This item appears with different units. Rows cannot be combined.',
+      expectedDeliveryDate: 'Expected delivery',
       pricePerUnit: 'Price / unit',
       substituteItem: 'Substitute material',
       substituteItemPlaceholder: 'Order a different material instead',

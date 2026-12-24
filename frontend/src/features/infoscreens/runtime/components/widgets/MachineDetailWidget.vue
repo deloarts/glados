@@ -153,6 +153,7 @@ const rawMaterial = computed(() => {
               :lot-number="order.lot_number"
               :part-number="order.part_number"
               :item-name="order.item_name"
+              :released="order.released"
               :fallback="order.production_order_id"
               size="large"
             />
@@ -203,6 +204,8 @@ const rawMaterial = computed(() => {
               :lot-number="card.lot_number"
               :part-number="card.part_number"
               :item-name="card.item_name"
+              :committed-day="card.committed_day"
+              :released="card.released"
               :fallback="card.production_order_id"
             />
           </li>

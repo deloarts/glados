@@ -93,6 +93,14 @@ class ProductionLotOrmModel(ChangedByColumns, Base):
     force_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # See production_lot.py's matching field comment.
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    released_by_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("user_table.id", name="fk_production_lot_released_by_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     # Row version for optimistic concurrency control: the mapper's version
     # column, so every ORM update and delete checks the version it read and
     # increments it. A writer whose copy is older than the row gets

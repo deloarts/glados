@@ -94,6 +94,8 @@ export default {
     drawing: 'Zeichnung',
     noDrawing: 'Keine Zeichnung hinterlegt',
     openDrawing: 'Zeichnung öffnen',
+    drawingNotInline: 'Dieser Browser kann die Zeichnung hier nicht anzeigen',
+    downloadDrawing: 'Zeichnung herunterladen',
     inspection: 'Prüfung',
     method: 'Methode',
     evidenceRequired: 'Nachweis erforderlich',

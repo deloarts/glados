@@ -168,10 +168,6 @@ def _to_summary_step(
     position = positions_by_id.get(step.position_id)
     position_kind = position.kind if position else LotPositionKind.UNASSIGNED
     position_status = position.status if position else LotPositionStatus.default()
-    position_needs_machine = position is not None and (
-        position.kind in (LotPositionKind.INTERNAL, LotPositionKind.MIXED)
-        and any(o.machine_id is None for o in position.production_orders)
-    )
     position_quantity = position.quantity if position else 0.0
     position_quantity_remaining = lot_position_remaining(position) if position else 0.0
     return LotSummaryStepResult(
@@ -200,7 +196,6 @@ def _to_summary_step(
         position_id=step.position_id,
         source_process_id=step.source_process_id,
         position_kind=position_kind,
-        position_needs_machine=position_needs_machine,
         position_status=position_status,
         position_quantity=position_quantity,
         position_quantity_remaining=position_quantity_remaining,
@@ -295,6 +290,8 @@ class LotMapper:
             canceled_at=entity.canceled_at,
             edit_version=entity.edit_version,
             force_completed_at=entity.force_completed_at,
+            released_at=entity.released_at,
+            released_by_id=entity.released_by_id,
             replacement_lot_ids=_replacement_lot_ids(entity),
             creator_id=entity.creator_id,
             creator=UserMapper.to_public_result(entity.creator) if entity.creator else None,

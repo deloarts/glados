@@ -3,8 +3,7 @@
 // for pickup.
 import { useI18n } from 'vue-i18n'
 
-import { formatISODateTime } from '@/core/utils/dates'
-import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import { formatDateOrDash, formatISODateTime } from '@/core/utils/dates'
 
 import type { OrderItemResponse } from '../types/ordersResponse'
 
@@ -17,7 +16,7 @@ const { t } = useI18n()
 
 <template>
   <div class="pickup-cell">
-    <span>{{ item.expected_pickup_date ?? getEmptyPlaceholder() }}</span>
+    <span>{{ formatDateOrDash(item.expected_pickup_date) }}</span>
     <i
       v-if="item.ready_for_pickup_date"
       class="mdi mdi-check-circle pickup-ready-icon"

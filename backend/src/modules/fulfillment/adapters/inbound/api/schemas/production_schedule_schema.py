@@ -55,6 +55,8 @@ class ScheduleBoardOrderResponse(ResponseModel):
     pinned: bool
     planned_start: datetime | None
     planned_end: datetime | None
+    # The working time the order is estimated to take, setup included.
+    estimated_duration_minutes: int
     lot_position_sequence: int
     lot_position_count: int
     conflicts: list[ScheduleConflictReason] = Field(default_factory=list)
@@ -69,6 +71,11 @@ class ScheduleBoardOrderResponse(ResponseModel):
     trial_machine_id: int | None = None
     # The day the floor was told; None while the order is provisional.
     committed_day: date | None = None
+    # Whether the order's lot is released to the floor; an unreleased lot's
+    # orders are planned behind the released ones.
+    lot_released: bool = True
+    # The order's edit version, which a drop on the board sends back.
+    edit_version: int
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -14,7 +14,6 @@ from src.modules.fulfillment.domain.services.scheduling.engine.repair import Eng
 from src.modules.fulfillment.domain.services.scheduling.engine.repair import EngineError
 from src.modules.fulfillment.domain.services.scheduling.engine.repair import EngineRun
 from src.modules.fulfillment.domain.services.scheduling.engine.repair import EngineTimeBudgetError
-from src.modules.fulfillment.domain.services.scheduling.engine.repair import keeps_its_dates
 from src.modules.fulfillment.domain.services.scheduling.engine.repair import repair_schedule
 from src.modules.fulfillment.domain.services.scheduling.engine.repair import (
     repair_schedule_with_people,
@@ -28,6 +27,7 @@ from src.modules.fulfillment.domain.services.scheduling.engine.snapshot import h
 from src.modules.fulfillment.domain.services.scheduling.engine.validator import PlanViolation
 from src.modules.fulfillment.domain.services.scheduling.engine.validator import ViolationRule
 from src.modules.fulfillment.domain.services.scheduling.engine.validator import validate_schedule
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import keeps_its_dates
 
 __all__ = [
     "CONSTRUCTIVE_ENGINE",

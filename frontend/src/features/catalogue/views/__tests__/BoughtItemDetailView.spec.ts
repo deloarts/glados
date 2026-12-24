@@ -49,7 +49,7 @@ const { BOUGHT_ITEM_FILES } = vi.hoisted(() => {
 vi.mock('@/core/api', () => ({
   default: {
     get: vi.fn<(url: string) => Promise<{ data: unknown }>>(async (url) => {
-      if (url === '/bought-items-files') return { data: BOUGHT_ITEM_FILES }
+      if (url === '/bought-items-files/') return { data: BOUGHT_ITEM_FILES }
       if (url.includes('/pictures')) return { data: [] }
       return { data: { items: [], total: 0 } }
     }),

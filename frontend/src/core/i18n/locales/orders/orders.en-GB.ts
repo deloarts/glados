@@ -81,6 +81,7 @@ export default {
   },
   create: {
     title: 'Create Order',
+    success: 'Order created at {supplier}.',
     fields: {
       supplier: 'Supplier',
       supplierPlaceholder: 'Select a supplier',
@@ -141,6 +142,10 @@ export default {
     cancelItem: 'Cancel Line',
     cancelItemConfirm: 'Cancel this line? Its demands are released.',
     cancelItemSuccess: 'Line canceled',
+    markOrderedSuccess: 'Line marked as ordered',
+    markRequestedSuccess: 'Line marked as requested',
+    markReadyForPickupSuccess: 'Line marked ready for pickup',
+    deliverSuccess: 'Delivery of {quantity} booked',
     closeShort: 'Close Short',
     closeShortConfirm: 'Close this line at {delivered} of {quantity}? The supplier sends nothing more for it.',
     closeShortSuccess: 'Line closed short',

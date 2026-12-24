@@ -7,7 +7,7 @@ import { getProjects } from '@/features/projects'
 import { getMadeItems } from '@/features/made-items'
 import { getBoughtItems } from '@/features/bought-items'
 import { sourceItemsApi } from '@/features/source-items'
-import { getOrder } from '@/features/orders'
+import { getOrdersByIds } from '@/features/orders'
 import { getLotDemands } from '../api/getLotDemands'
 import { getProductionOrders } from '../../api/getProductionOrders'
 import { getProductionOrderFiles } from '../../api/getProductionOrderFiles'
@@ -137,7 +137,7 @@ export function useLotRecordData() {
         orderIds.add(position.order_id)
       }
     }
-    const orders = await Promise.all([...orderIds].map((id) => getOrder(id)))
+    const orders = await getOrdersByIds([...orderIds])
     ordersById.value = new Map(orders.map((o) => [o.id, o]))
   }
 

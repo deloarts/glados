@@ -83,6 +83,8 @@ function stateLabel(machine: MachineBoardMachine): string {
                   :lot-number="card.lot_number"
                   :part-number="card.part_number"
                   :item-name="card.item_name"
+                  :committed-day="card.committed_day"
+                  :released="card.released"
                   :fallback="card.production_order_id"
                 />
               </li>
@@ -112,6 +114,8 @@ function stateLabel(machine: MachineBoardMachine): string {
               :lot-number="card.lot_number"
               :part-number="card.part_number"
               :item-name="card.item_name"
+              :committed-day="card.committed_day"
+              :released="card.released"
               :fallback="card.production_order_id"
             />
           </li>

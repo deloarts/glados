@@ -27,7 +27,7 @@ Manual steps need no machine and use the default working week, each one on its o
 
 ## Orders that keep their window {#kept}
 
-A running order stays at the moment it last started or resumed. When it runs late, its end moves out: once pieces are reported, to now plus the pieces still to make, and else to now, so the steps after it move too. A paused order uses no time. A pinned order keeps its window, and so does a queued order that starts within the **Frozen Window (hours)**, unless Auto-Plan or a planner moves it. The order after a kept window still starts after the order before it, and a kept window that overlaps its neighbour is flagged.
+A running order stays at the moment it last started or resumed. When it runs late, its end moves out: once pieces are reported, to now plus the pieces still to make, and else to now, so the steps after it move too. A paused order uses no time. A pinned order keeps its window, and a committed order keeps its machine, its place in the queue and its committed day, unless a planner moves it. The order after a kept window still starts after the order before it, and a kept window that overlaps its neighbour is flagged.
 
 ## Examples {#examples}
 

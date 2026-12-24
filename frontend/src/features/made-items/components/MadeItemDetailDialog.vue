@@ -13,6 +13,7 @@ import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSel
 import { getMadeItems } from '../api/getMadeItems'
 import { useMadeItemsStore } from '../stores/madeItemsStore'
 import { useHostStore } from '@/core/host/stores/hostStore'
+import { formatDateTimeOrDash } from '@/core/utils/dates'
 import MaterialSourceSelect from './MaterialSourceSelect.vue'
 import { isPdmLocked } from '@/shared/utils/pdmOwnedFields'
 import MadeItemDetailFields from './MadeItemDetailFields.vue'
@@ -92,9 +93,7 @@ async function loadRevisions(item: MadeItemResponse): Promise<void> {
 
 watch(
   () => props.item,
-  (item) => {
-    displayItem.value = item
-  },
+  (item) => (displayItem.value = item),
 )
 
 // editOnOpen waits for the revision lookup, so an old revision never opens
@@ -827,11 +826,11 @@ async function onSave(): Promise<void> {
           </div>
           <div class="meta-item">
             <span class="field-label">{{ t('madeItems.catalogue.columns.created') }}</span>
-            <span class="field-value">{{ displayItem.created }}</span>
+            <span class="field-value">{{ formatDateTimeOrDash(displayItem.created) }}</span>
           </div>
           <div v-if="displayItem.changed" class="meta-item">
             <span class="field-label">{{ t('madeItems.catalogue.columns.changed') }}</span>
-            <span class="field-value">{{ displayItem.changed }}</span>
+            <span class="field-value">{{ formatDateTimeOrDash(displayItem.changed) }}</span>
           </div>
         </div>
         <div class="footer-actions">

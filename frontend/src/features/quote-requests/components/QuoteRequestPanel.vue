@@ -33,8 +33,10 @@ const props = withDefaults(
     removableRows?: boolean
     /** The handbook page the header's help button opens; without one the header has none. */
     helpSlug?: string
+    /** What the empty list says, for a host whose rows do not come from a table selection. */
+    emptyMessage?: string
   }>(),
-  { suggestedSupplierIds: () => [], removableRows: false, helpSlug: undefined },
+  { suggestedSupplierIds: () => [], removableRows: false, helpSlug: undefined, emptyMessage: undefined },
 )
 
 const rows = defineModel<QuotePanelRow[]>('rows', { required: true })
@@ -176,7 +178,7 @@ onMounted(() => {
     </div>
 
     <div class="rows-section">
-      <EmptyState v-if="rows.length === 0" :message="t('quoteRequests.panel.noSelection')" icon="mdi mdi-checkbox-marked-outline" />
+      <EmptyState v-if="rows.length === 0" :message="props.emptyMessage ?? t('quoteRequests.panel.noSelection')" icon="mdi mdi-checkbox-marked-outline" />
       <div v-else class="rows-list">
         <div v-for="row in rows" :key="row.key" class="row-card" data-testid="quote-panel-row">
           <div class="row-item">

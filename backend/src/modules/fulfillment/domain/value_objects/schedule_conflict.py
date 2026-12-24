@@ -69,6 +69,10 @@ class ScheduleConflictReason(StrValueEnum):
     # predecessor on one machine, or waits on such a cycle. It stays undated
     # until someone reorders the queue, since every date would run away.
     CHAIN_CYCLE = "chain_cycle"
+    # The order's expected setup was entered for another order before it on
+    # its machine than the one standing there now, so the changeover it was
+    # assessed for no longer happens. Informational, like the others.
+    SETUP_ASSESSED_FOR_OTHER_PREDECESSOR = "setup_assessed_for_other_predecessor"
     # Only the constructive engine sets the next two, when it dates with
     # people. A pinned window keeps its place although its crew has
     # fewer minutes left that day than its steps draw.

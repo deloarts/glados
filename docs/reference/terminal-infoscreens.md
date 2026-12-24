@@ -40,7 +40,7 @@ The settings, bars and widgets of an infoscreen, everything its feed carries and
 ## 3 widgets and permissions
 
 - The widgets are `machine_board`, `machine_detail`, `lots_due`, `late_lots`, `qa_queue`, `deliveries_expected`, `external_work`, `products`, `projects`, `weather`, `message` and `clock`.
-- An order card shows the lot number, the part number and the article name, one per line, and no times; the feed's order cards carry no planned start or end.
+- An order card shows the lot number, the part number, the article name and, for a committed order, the day it is committed for, one per line, and no times; the feed's order cards carry no planned start or end.
 - Reading screens and the preview needs no permission beyond being signed in.
 - Creating, editing, archiving and restoring need `write:infoscreens`.
 - Screens are archived, not deleted, and a terminal keeps showing an archived screen until it is reassigned.

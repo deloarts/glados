@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { formatISODate, formatISODateTime, formatPlanned } from '@/core/utils/dates'
+import { HelpButton } from '@/shared/help'
+import { formatDateOrDash, formatISODate, formatISODateTime } from '@/core/utils/dates'
 import {
   conflictLabelKey,
   conflictSeverity,
@@ -16,6 +17,10 @@ import {
   productionOrderStatusSeverity,
 } from '../../utils/productionOrderStatus'
 import LotRecordMeta from './lot-detail/LotRecordMeta.vue'
+import ExpectedSetupDialog from '../../components/ExpectedSetupDialog.vue'
+import { usePermissions } from '@/core/composables/usePermissions'
+import { Permission } from '@/core/auth/permissions'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useMadeItemLabel } from '@/features/made-items'
 import { useSequencedFetch } from '@/core/composables/useSequencedFetch'
@@ -41,6 +46,25 @@ const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
 const { format: madeItemLabel } = useMadeItemLabel()
+const { hasPermission } = usePermissions()
+const { missing } = useMissingPermission()
+
+// The order as the expected setup last saved it here, so the field and a
+// second save see the new value before the opener reads the order again.
+const saved = ref<ProductionOrderResponse | null>(null)
+const setupOrder = computed(() =>
+  saved.value && saved.value.id === props.order?.id ? saved.value : props.order,
+)
+const showExpectedSetup = ref(false)
+// Updating the order needs write:production_orders, a pinned one
+// manage:production_orders.
+const expectedSetupBlocked = computed(() => {
+  if (!props.order) return ''
+  const needed = props.order.pinned
+    ? Permission.MANAGE_PRODUCTION_ORDERS
+    : Permission.WRITE_PRODUCTION_ORDERS
+  return hasPermission(needed) ? '' : missing(needed)
+})
 
 // The learned estimate, fetched when the dialog opens; null while learning
 // is off or the fetch failed, since it is only a hint.
@@ -62,9 +86,16 @@ watch(
   <Dialog
     v-model:visible="visible"
     modal
-    :header="order?.production_order_number ?? ''"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="po-detail-dialog-header">
+        <span class="p-dialog-title">{{ order?.production_order_number ?? '' }}</span>
+        <span class="po-detail-dialog-help">
+          <HelpButton slug="production/production-order-lifecycle" anchor="statuses" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div v-if="order" class="po-detail">
       <div class="po-detail-tags">
         <Tag
@@ -135,7 +166,7 @@ watch(
             t('production.lots.detail.record.execution.planned')
           }}</span>
           <span class="field-value">
-            {{ formatPlanned(order.planned_start) }} → {{ formatPlanned(order.planned_end) }} ({{
+            {{ formatDateOrDash(order.planned_start) }} → {{ formatDateOrDash(order.planned_end) }} ({{
               order.planned_by?.full_name ?? t('production.lots.plannedDate.autoPlanner')
             }})
           </span>
@@ -143,7 +174,7 @@ watch(
         <div v-if="order.actual_start" class="field field-wide">
           <span class="field-label">{{ t('production.lots.detail.record.execution.actual') }}</span>
           <span class="field-value">
-            {{ formatPlanned(order.actual_start) }} → {{ formatPlanned(order.actual_end) }}
+            {{ formatDateOrDash(order.actual_start) }} → {{ formatDateOrDash(order.actual_end) }}
           </span>
         </div>
         <div v-if="startedBy" class="field">
@@ -176,17 +207,16 @@ watch(
           <span class="field-label">{{ t('production.learning.label') }}</span>
           <span class="field-value"><LearnedEstimateValue :estimate="learned" /></span>
         </div>
-        <div class="field">
+        <div v-if="order.pinned || (order.committed && order.committed_day)" class="field">
           <span class="field-label">{{
-            t('production.lots.detail.record.execution.queuePosition')
+            t('production.lots.detail.record.execution.scheduling')
           }}</span>
           <span class="field-value">
-            {{ order.queue_sequence }}
             <template v-if="order.pinned">
-              · {{ t('production.lots.detail.record.execution.pinned') }}
+              {{ t('production.lots.detail.record.execution.pinned') }}
             </template>
             <template v-if="order.committed && order.committed_day">
-              ·
+              <template v-if="order.pinned">·</template>
               {{
                 t('production.lots.detail.record.execution.committed', {
                   date: formatISODate(order.committed_day),
@@ -195,11 +225,17 @@ watch(
             </template>
           </span>
         </div>
+        <div v-if="setupOrder?.expected_setup_minutes != null" class="field">
+          <span class="field-label">{{ t('productionQueue.expectedSetup.field') }}</span>
+          <span class="field-value" data-testid="order-expected-setup">{{
+            t('productionQueue.expectedSetup.value', { minutes: setupOrder.expected_setup_minutes })
+          }}</span>
+        </div>
         <div v-if="order.not_before" class="field">
           <span class="field-label">{{
             t('production.lots.detail.record.execution.notBefore')
           }}</span>
-          <span class="field-value">{{ formatPlanned(order.not_before) }}</span>
+          <span class="field-value">{{ formatDateOrDash(order.not_before) }}</span>
         </div>
         <div v-if="order.waiting_on_raw_material" class="field">
           <span class="field-label">{{
@@ -294,10 +330,42 @@ watch(
         :changed-by="{ user: null, name: null }"
       />
     </div>
+
+    <template v-if="order?.status === 'queued' && setupOrder" #footer>
+      <span v-tooltip.top="expectedSetupBlocked || undefined">
+        <Button
+          :label="t('productionQueue.card.actions.expectedSetup')"
+          icon="mdi mdi-timer-cog-outline"
+          severity="secondary"
+          :disabled="expectedSetupBlocked !== ''"
+          data-testid="order-expected-setup-open"
+          @click="showExpectedSetup = true"
+        />
+      </span>
+      <ExpectedSetupDialog
+        v-if="showExpectedSetup"
+        v-model:visible="showExpectedSetup"
+        :order="setupOrder"
+        @saved="saved = $event"
+      />
+    </template>
   </Dialog>
 </template>
 
 <style scoped lang="scss">
+.po-detail-dialog-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.po-detail-dialog-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .po-detail {
   display: flex;
   flex-direction: column;

@@ -35,6 +35,7 @@ from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.services import production_order_rules
+from src.modules.fulfillment.domain.services.expected_setup import planning_duration_minutes
 from src.modules.fulfillment.domain.services.lifecycle.intents import PRODUCTION_ORDER_INTENTS
 from src.modules.fulfillment.domain.services.lifecycle.intents import ProductionOrderContext
 from src.modules.fulfillment.domain.services.lot_rules import open_input
@@ -1096,7 +1097,8 @@ async def build_order_context(
         status=order.status,
         pinned=order.pinned,
         committed=order.committed_plan_id is not None,
-        estimated_duration_minutes=order.estimated_duration_minutes,
+        lot_released=lot.released_at is not None,
+        estimated_duration_minutes=planning_duration_minutes(order, steps),
         not_before=order.not_before,
         actual_start=order.actual_start,
         existing_planned_start=order.planned_start,

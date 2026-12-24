@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { extractApiError } from '@/core/utils/errors'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
+import { useAppToast } from '@/core/composables/useAppToast'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { getProductionMachines } from '@/features/production-machines'
 import { getMachinePools } from '@/features/production-machines'
@@ -13,6 +14,7 @@ import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { useMachineCapability } from '../../composables/useMachineCapability'
 import { useLotPositionAssignmentHelpers } from '../composables/useLotPositionAssignmentHelpers'
 import { stepMethodLabel } from '../../utils/lotStepDisplay'
+import { ordersWithoutMachine } from '../../utils/productionOrderConflicts'
 import { HelpButton } from '@/shared/help'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
@@ -20,10 +22,7 @@ import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSel
 
 import type { ProductionMachineResponse } from '@/features/production-machines'
 import type { MachinePoolResponse } from '@/features/production-machines'
-import type {
-  LotPositionProductionOrderSummary,
-  LotPositionResponse,
-} from '../../types/productionLotsResponse'
+import type { LotPositionResponse } from '../../types/productionLotsResponse'
 import type { AssignInternalPositionOrderInput } from '../../types/productionLotsRequest'
 import { bySequence } from '../../utils/sequence'
 import EmptyState from '@/shared/components/EmptyState.vue'
@@ -38,6 +37,7 @@ const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const { toastOnError } = useErrorToast()
+const toast = useAppToast()
 const detailStore = useProductionLotDetailStore()
 const queueStore = useProductionQueueStore()
 const {
@@ -170,6 +170,17 @@ function warningTooltip(position: LotPositionResponse): string {
   return t('production.lots.detail.manageProduction.incompatibleTooltip')
 }
 
+// Where a click on the row sends the position: the picked machine or pool,
+// else the pool the row resolves by itself. Empty when the row cannot go
+// there, so the tag never names a target the click would refuse.
+function targetName(position: LotPositionResponse): string | undefined {
+  if (!selectedTarget.value) {
+    return positionRequiresMachineAssignment(position) ? resolvedPoolFor(position)?.name : undefined
+  }
+  if (positionWarning(position) === 'incompatible') return undefined
+  return selectedMachine.value?.internal_name ?? selectedPool.value?.name
+}
+
 function isDisabled(position: LotPositionResponse): boolean {
   if (assigningId.value !== null) return true
   if (selectedTarget.value) {
@@ -218,6 +229,8 @@ async function doAssign(position: LotPositionResponse, target: AssignTarget): Pr
     await detailStore.assignInternal(props.lotId, position.id, {
       orders: [orderInput],
     })
+    const created = t('production.lots.detail.assignInternal.success', 1)
+    toast.success(t('production.lots.detail.manageProduction.title'), created)
   } catch (e) {
     errorMessage.value =
       extractApiError(e) ?? t('production.lots.detail.manageProduction.errors.unknown')
@@ -234,17 +247,10 @@ const needsMachinePositions = computed<LotPositionResponse[]>(() =>
   [...(detailStore.lot?.positions ?? [])]
     .filter(
       (p) =>
-        (p.kind === 'internal' || p.kind === 'mixed') &&
-        (p.production_orders ?? []).some((o) => (o.conflicts ?? []).includes('no_machine_assigned')),
+        (p.kind === 'internal' || p.kind === 'mixed') && ordersWithoutMachine(p).length > 0,
     )
     .sort(bySequence),
 )
-
-function unassignedOrders(position: LotPositionResponse): LotPositionProductionOrderSummary[] {
-  return (position.production_orders ?? []).filter((o) =>
-    (o.conflicts ?? []).includes('no_machine_assigned'),
-  )
-}
 
 function capableMachinesFor(position: LotPositionResponse): ProductionMachineResponse[] {
   return getCapableMachines(position, machines.value)
@@ -473,16 +479,8 @@ async function assignOrderMachine(orderId: number): Promise<void> {
               </span>
             </div>
             <Tag
-              v-if="
-                !selectedTarget &&
-                positionRequiresMachineAssignment(position) &&
-                resolvedPoolFor(position)
-              "
-              :value="
-                t('production.lots.detail.manageProduction.resolvedPool', {
-                  pool: resolvedPoolFor(position)!.name,
-                })
-              "
+              v-if="targetName(position)"
+              :value="t('production.lots.detail.manageProduction.resolvedPool', { pool: targetName(position) })"
               severity="info"
             />
             <span class="row-qty">{{ position.quantity_remaining }} / {{ position.quantity }}</span>
@@ -528,7 +526,7 @@ async function assignOrderMachine(orderId: number): Promise<void> {
             </div>
           </div>
 
-          <div v-for="order in unassignedOrders(position)" :key="order.id" class="order-route-row">
+          <div v-for="order in ordersWithoutMachine(position)" :key="order.id" class="order-route-row">
             <span :id="`${uid}-order-${order.id}`" class="order-route-number">{{ order.production_order_number }}</span>
             <span class="order-route-qty">{{ order.quantity }}</span>
             <div class="order-route-target">
@@ -599,21 +597,23 @@ async function assignOrderMachine(orderId: number): Promise<void> {
   gap: var(--space-1);
 }
 
+/* Each selector spans the same three rows (label, select, warning), so a
+   label that wraps keeps both selects on one line. */
 .target-selectors {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
 }
 
 .target-selector {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
 }
 
 .target-selector .field-label {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-1);
 }
 

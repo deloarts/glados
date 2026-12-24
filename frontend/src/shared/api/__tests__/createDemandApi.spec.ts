@@ -141,7 +141,7 @@ describe('createFilesApi', () => {
     await api.getBlob(7, 8)
 
     expect(calls.map((c) => [c.method, c.args[0]])).toEqual([
-      ['get', '/bought-items-files'],
+      ['get', '/bought-items-files/'],
       ['get', '/bought-items/7/files'],
       ['post', '/bought-items/7/files'],
       ['delete', '/bought-items/7/files/8'],

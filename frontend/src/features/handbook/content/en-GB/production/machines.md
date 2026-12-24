@@ -6,7 +6,7 @@ sourceRefs:
   - frontend/src/features/production/machines/components/MachineDetailContent.vue
   - frontend/src/features/production/machines/components/MachineCurrentOrderCard.vue
   - backend/src/modules/fulfillment/domain/services/lifecycle/intents.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-21
 ---
 
 The machine page shows one machine and its work, and it is meant to stay open on a screen at the machine for the whole shift. You open it by clicking a machine name on the [Queue Board](/handbook/production/queue) or a machine in the **Production Machines** list under Resources. It updates by itself whenever an order, a lot or the machine changes.
@@ -19,7 +19,7 @@ The top bar names the machine with its vendor and model, its fabrication methods
 
 **Current Order** shows the order running or paused on the machine. It has the item's 3D model or picture, the part, the lot, the **Order Number**, the quantity, when it **Started** and who started it. Below that come the item's files and data and the source material, with its order and the state of its material demand. If more than one order runs on the machine, the others are listed under **Also running on this machine**.
 
-**Queue** lists the orders queued on this machine for today or overdue, in queue order. For each pool the machine belongs to, a pool queue card lists the pool's orders that no machine has taken yet, also for today or overdue. The cards in both lists have the same buttons as on the Queue Board, without dragging.
+**Dispatch List** lists every order queued on this machine, numbered in the order the floor works them. A committed order shows a calendar mark with its committed day, and the mark turns red when the forecast has moved past that day. The first few entries start as usual. An order further down offers **Start Out Of Sequence** instead of **Start**, which asks you to confirm, since starting it skips the orders ahead of it and can move their committed days. Starting is never blocked. How many entries count as in sequence is set in the planning settings. For each pool the machine belongs to, a pool queue card lists the pool's orders that no machine has taken yet, also for today or overdue. The cards in both lists have the same buttons as on the Queue Board, without dragging.
 
 ## The buttons {#controls}
 

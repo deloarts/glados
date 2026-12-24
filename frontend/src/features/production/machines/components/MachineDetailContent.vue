@@ -16,9 +16,11 @@ import { extractApiError } from '@/core/utils/errors'
 import { MadeItemDetailDialog, getMadeItems } from '@/features/made-items'
 import { SourceItemDetailDialog } from '@/features/source-items'
 import { usePrint } from '@/shared/print'
+import { useConfirmAsync } from '@/shared/composables/useConfirmAsync'
 
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { getLotsBulk } from '../../api/getLotsBulk'
+import { getCommitmentOverview } from '../../api/getCommitmentOverview'
 import { formatDurationBetween, stepMethodLabel } from '../../utils/lotStepDisplay'
 import { productionOrderStatusSeverity } from '../../utils/productionOrderStatus'
 import {
@@ -60,7 +62,14 @@ const canManage = computed(() => hasPermission(Permission.MANAGE_PRODUCTION_ORDE
 // background.
 const ready = ref(store.loaded)
 
+// How many entries from the head of the dispatch list start in sequence.
+// Null while unknown, so a failed read marks nothing out of sequence.
+const dispatchTolerance = ref<number | null>(null)
+
 onMounted(async () => {
+  getCommitmentOverview()
+    .then((overview) => (dispatchTolerance.value = overview.dispatch_tolerance))
+    .catch(() => undefined)
   await withErrorToast(() => store.fetchAll(), {
     summary: t('production.machineDetail.loadError'),
   })
@@ -96,9 +105,18 @@ function isOverdueOrToday(order: ProductionOrderResponse): boolean {
   return true
 }
 
-const queuedOrders = computed(() =>
-  machineOrders.value.filter((o) => o.status === 'queued' && isOverdueOrToday(o)),
-)
+// The dispatch list: the machine's whole queue in the order the floor works
+// it, by planned start.
+const queuedOrders = computed(() => machineOrders.value.filter((o) => o.status === 'queued'))
+
+// The order's zero-based place in the dispatch list, or -1 when it is not on it.
+function dispatchIndex(order: ProductionOrderResponse): number {
+  return queuedOrders.value.findIndex((o) => o.id === order.id)
+}
+
+function isOutOfSequence(order: ProductionOrderResponse): boolean {
+  return dispatchTolerance.value !== null && dispatchIndex(order) >= dispatchTolerance.value
+}
 const primaryCurrentOrder = computed(() => currentOrders.value[0] ?? null)
 const nextQueuedOrder = computed(() => queuedOrders.value[0] ?? null)
 
@@ -143,18 +161,25 @@ const visibleOrders = computed<ProductionOrderResponse[]>(() => [
 ])
 
 const lotsById = ref(new Map<number, LotResponse>())
+// The lots asked for, so a change of the orders while a read is in flight
+// does not ask for the same lots again.
+const requestedLotIds = new Set<number>()
 
 watch(
   visibleOrders,
   async (orders) => {
     const missingIds = [...new Set(orders.map((o) => o.lot_id))].filter(
-      (id) => !lotsById.value.has(id),
+      (id) => !requestedLotIds.has(id),
     )
     if (missingIds.length === 0) return
+    for (const id of missingIds) requestedLotIds.add(id)
     // One bulk read, which leaves out a lot that no longer exists. A failed
-    // read fails soft: the cards fall back to denormalized fields until the
-    // next live signal.
-    const fetched = await getLotsBulk(missingIds).catch(() => [])
+    // read fails soft: the cards fall back to denormalized fields, and the
+    // lots are asked for again on the next change of the orders.
+    const fetched = await getLotsBulk(missingIds).catch(() => {
+      for (const id of missingIds) requestedLotIds.delete(id)
+      return []
+    })
     const next = new Map(lotsById.value)
     for (const lot of fetched) next.set(lot.id, lot)
     lotsById.value = next
@@ -186,8 +211,11 @@ const primaryCurrentLot = computed<LotResponse | null>(() =>
 )
 
 function cardBindings(order: ProductionOrderResponse) {
+  const index = dispatchIndex(order)
   return {
     order,
+    position: index >= 0 ? index + 1 : null,
+    outOfSequence: isOutOfSequence(order),
     canWrite: canWrite.value,
     canManage: canManage.value,
     draggable: false,
@@ -245,14 +273,59 @@ const showAssessment = ref(false)
 
 const scrapDialogRef = ref<InstanceType<typeof ScrapPiecesDialog> | null>(null)
 
+const { ask } = useConfirmAsync()
+
+// Starting is never blocked; skipping the orders ahead only asks first.
+function confirmOutOfSequence(order: ProductionOrderResponse): Promise<boolean> {
+  return ask({
+    header: t('production.machineDetail.outOfSequence.header'),
+    message: t('production.machineDetail.outOfSequence.message', {
+      number: order.production_order_number,
+      position: dispatchIndex(order) + 1,
+    }),
+    icon: 'mdi mdi-alert',
+    rejectProps: { label: t('common.cancel'), severity: 'secondary' },
+    acceptProps: {
+      label: t('productionQueue.card.actions.startOutOfSequence'),
+      severity: 'warn',
+    },
+  })
+}
+
+// A second order may run beside the first, but only after the operator says
+// so, since starting the wrong card is the more likely mistake.
+function confirmAlreadyRunning(order: ProductionOrderResponse): Promise<boolean> {
+  const running = currentOrders.value
+    .filter((o) => o.status === 'in_progress' && o.id !== order.id)
+    .map((o) => o.production_order_number)
+  if (running.length === 0) return Promise.resolve(true)
+  return ask({
+    header: t('production.machineDetail.alreadyRunning.header'),
+    message: t(
+      'production.machineDetail.alreadyRunning.message',
+      { running: running.join(', '), number: order.production_order_number },
+      running.length,
+    ),
+    icon: 'mdi mdi-alert',
+    rejectProps: { label: t('common.cancel'), severity: 'secondary' },
+    acceptProps: { label: t('production.machineDetail.alreadyRunning.accept'), severity: 'warn' },
+  })
+}
+
 // Skips the dialog when there is nothing to ask: no operator choice (shared
 // accounts only) and no machine choice (unresolved pool orders only).
 async function onCardStart(order: ProductionOrderResponse): Promise<void> {
+  if (!(await confirmAlreadyRunning(order))) return
+  if (isOutOfSequence(order) && !(await confirmOutOfSequence(order))) return
   const needsMachineSelection = order.machine_pool_id != null && order.machine_id === null
   if (!currentUserStore.isSharedAccount && !needsMachineSelection) {
-    await withErrorToast(() => store.start(order.id), {
-      summary: t('productionQueue.card.startError'),
-    })
+    await withErrorToast(
+      async () => {
+        await store.start(order.id)
+        toast.success(order.production_order_number, t('productionQueue.card.started'))
+      },
+      { summary: t('productionQueue.card.startError') },
+    )
     return
   }
 
@@ -462,6 +535,7 @@ useLiveRefresh([LiveResource.PRODUCTION_ORDERS, LiveResource.PRODUCTION_LOTS], (
   // A lot signal can mean changed steps or positions, so drop the whole cache
   // and re-fetch every visible lot.
   lotsById.value = new Map()
+  requestedLotIds.clear()
   refreshLive({ orders: true })
 })
 

@@ -14,6 +14,7 @@ import { useLotDetail } from '@/shared/composables/useLotDetail'
 import { useProductionLotsEditStore } from '../../stores/productionLotsEditStore'
 
 import type { LotResponse, LotSummaryResponse } from '../../../types/productionLotsResponse'
+import type { ScheduleConflict } from '../../../types/productionOrdersResponse'
 
 function makeSummaryLot(overrides: Partial<LotSummaryResponse> = {}): LotSummaryResponse {
   return {
@@ -76,7 +77,6 @@ function makeSummaryLot(overrides: Partial<LotSummaryResponse> = {}): LotSummary
         position_kind: 'unassigned',
         // An unassigned position with quantity left offers both assignments.
         actions: ['assign_external', 'assign_internal'],
-        position_needs_machine: false,
         position_status: 'pending',
         position_quantity: 10,
         position_quantity_remaining: 10,
@@ -104,7 +104,6 @@ function makeSummaryLot(overrides: Partial<LotSummaryResponse> = {}): LotSummary
         position_id: 2,
         source_process_id: null,
         position_kind: 'external',
-        position_needs_machine: false,
         position_status: 'pending',
         position_quantity: 10,
         position_quantity_remaining: 0,
@@ -309,6 +308,8 @@ function makeFullLot(overrides: Partial<LotResponse> = {}): LotResponse {
     source_rejected_by_id: null,
     source_rejected_date: null,
     source_rejection_reason: null,
+    released_at: '2026-08-24T06:00:00',
+    released_by_id: null,
     ...overrides,
   }
 }
@@ -467,7 +468,6 @@ describe('ProductionLotsListView step selection', () => {
                     position_id: 1,
                     source_process_id: null,
                     position_kind: 'internal',
-                    position_needs_machine: false,
                     position_status: 'in_progress',
                     position_quantity: 4,
                     position_quantity_remaining: 1,
@@ -610,7 +610,6 @@ describe('ProductionLotsListView step selection', () => {
                     position_kind: 'unassigned',
         // An unassigned position with quantity left offers both assignments.
         actions: ['assign_external', 'assign_internal'],
-                    position_needs_machine: false,
                     position_status: 'pending',
                     position_quantity: 10,
                     position_quantity_remaining: 10,
@@ -708,7 +707,6 @@ describe('ProductionLotsListView step selection', () => {
                     position_kind: 'unassigned',
         // An unassigned position with quantity left offers both assignments.
         actions: ['assign_external', 'assign_internal'],
-                    position_needs_machine: false,
                     position_status: 'pending',
                     position_quantity: 10,
                     position_quantity_remaining: 10,
@@ -924,6 +922,71 @@ describe('ProductionLotsListView step selection', () => {
     wrapper.unmount()
   })
 
+  it('Manage Production: a pool-queued order does not offer a machine, an order without one does', async () => {
+    // Both positions are fully committed to one queued order with no machine.
+    // Only the order without a pool carries no_machine_assigned; the pool is a
+    // planner decision, so that step must not be offered for a machine.
+    const order = (id: number, poolId: number | null, conflicts: ScheduleConflict[]) => ({
+      id,
+      status: 'queued' as const,
+      machine_id: null,
+      machine_internal_name: '',
+      machine_pool_id: poolId,
+      machine_pool_name: poolId ? 'Mill pool' : '',
+      planned_start: null,
+      planned_end: null,
+      actual_start: null,
+      actual_end: null,
+      quantity_completed: 0,
+      edit_version: 0,
+      planned_by_name: null,
+      conflicts,
+      earliest_start_reason: null,
+      earliest_start_date: null,
+    })
+    const base = makeSummaryLot()
+    const internalStep = {
+      ...base.steps[0]!,
+      position_kind: 'internal' as const,
+      position_status: 'ordered_or_queued' as const,
+      position_quantity_remaining: 0,
+      actions: [],
+    }
+    const lot = makeSummaryLot({
+      steps: [
+        internalStep,
+        { ...internalStep, id: 2, sequence: 2, position_id: 2, fabrication_method_name: { enGB: 'Deburring' } },
+      ],
+      positions: [
+        { ...base.positions[0]!, id: 1, kind: 'internal', production_orders: [order(11, null, ['no_machine_assigned'])] },
+        { ...base.positions[0]!, id: 2, kind: 'internal', production_orders: [order(12, 3, [])] },
+      ],
+    })
+    getMock.mockImplementation((url: string) => {
+      if (url === '/production-lots/') {
+        return Promise.resolve({ data: { items: [lot], total: 1, limit: 25, skip: 0 } })
+      }
+      if (url === '/production-machines/') {
+        const millA = { id: 1, internal_name: 'Mill A', fabrication_method_ids: [1], is_qa_machine: false }
+        return Promise.resolve({ data: { items: [millA], total: 1, limit: 200, skip: 0 } })
+      }
+      return Promise.resolve({ data: { items: [], total: 0, limit: 25, skip: 0 } })
+    })
+
+    const { wrapper } = mountView()
+    await flushPromises()
+    await flushPromises()
+    await openManageProduction(wrapper)
+    const targetSelect = wrapper.find('.machine-section').findComponent({ name: 'Select' })
+    await targetSelect.vm.$emit('update:modelValue', 'machine:1')
+    await flushPromises()
+
+    expect(findMethodButton(wrapper, 'Milling')).toBeTruthy()
+    expect(findMethodButton(wrapper, 'Deburring')).toBeFalsy()
+
+    wrapper.unmount()
+  })
+
   it('Manage Production: filters clickability by capability once a pool is selected', async () => {
     getMock.mockImplementation((url: string) => {
       if (url === '/production-lots/') {
@@ -1048,7 +1111,6 @@ describe('ProductionLotsListView step selection', () => {
                     position_id: 1,
                     source_process_id: null,
                     position_kind: 'external',
-                    position_needs_machine: false,
                     position_status: 'completed',
                     position_quantity: 10,
                     position_quantity_remaining: 0,

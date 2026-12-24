@@ -14,6 +14,7 @@ import { LOT_PRIORITIES } from '../../utils/lotStatus'
 
 import type { LotPriority, LotResponse, LotSummaryResponse } from '../../types/productionLotsResponse'
 import { sortedBySequence } from '../../utils/sequence'
+import { HelpButton } from '@/shared/help'
 
 const { t } = useI18n()
 
@@ -245,12 +246,15 @@ function onClear(): void {
   <Panel class="edit-panel fill-panel fit-fields">
     <template #header>
       <div class="panel-header-row">
-        <span class="panel-title">{{ t('production.lots.edit.title') }}</span>
-        <Tag
-          v-if="selectedItems.length > 0"
-          :value="t('production.lots.edit.selectionSummary', { count: selectedItems.length })"
-          severity="secondary"
-        />
+        <div class="panel-header-main">
+          <span class="panel-title">{{ t('production.lots.edit.title') }}</span>
+          <Tag
+            v-if="selectedItems.length > 0"
+            :value="t('production.lots.edit.selectionSummary', { count: selectedItems.length })"
+            severity="secondary"
+          />
+        </div>
+        <HelpButton slug="production/lots" anchor="create" size="small" rounded />
       </div>
     </template>
 
@@ -380,6 +384,13 @@ function onClear(): void {
   justify-content: space-between;
   width: 100%;
   gap: var(--space-2);
+}
+
+.panel-header-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .edit-form {

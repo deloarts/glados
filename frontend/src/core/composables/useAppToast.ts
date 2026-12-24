@@ -11,6 +11,14 @@ export interface AppToastOptions {
   life?: number
   /** Keeps the toast on screen until the user closes it, ignoring `life`. */
   sticky?: boolean
+  /** A button on the toast, such as Undo, which closes the toast when pressed. */
+  action?: ToastAction
+}
+
+/** The button of an action toast. */
+export interface ToastAction {
+  label: string
+  run: () => void
 }
 
 type ToastSeverity = 'success' | 'info' | 'warn' | 'error'
@@ -36,6 +44,7 @@ export function useAppToast() {
       summary,
       detail,
       life: options?.sticky ? undefined : (options?.life ?? defaultLife),
+      ...(options?.action ? { data: options.action } : {}),
     })
   }
 

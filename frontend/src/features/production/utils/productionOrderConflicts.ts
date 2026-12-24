@@ -31,6 +31,8 @@ export const conflictSeverity: Record<ScheduleConflict, string> = {
   crew_overload: 'warn',
   // Nobody qualified has minutes on shift for months: undated.
   no_crew_hours: 'danger',
+  // The expected setup was entered with another order ahead; it still counts.
+  setup_assessed_for_other_predecessor: 'info',
 }
 
 export function conflictLabelKey(conflict: ScheduleConflict): string {
@@ -39,4 +41,16 @@ export function conflictLabelKey(conflict: ScheduleConflict): string {
 
 export function conflictTooltipKey(conflict: ScheduleConflict): string {
   return `productionQueue.conflicts.${conflict}Tooltip`
+}
+
+// The orders of a position that still wait for a machine: neither a machine
+// nor a pool is chosen. Read off the backend's no_machine_assigned conflict,
+// so the lots list, the lot detail and the selection all apply one rule; a
+// pool assignment is a planner decision, not a missing machine.
+export function ordersWithoutMachine<T extends { conflicts?: readonly string[] | null }>(
+  position: { production_orders?: readonly T[] | null } | null | undefined,
+): T[] {
+  return (position?.production_orders ?? []).filter((o) =>
+    (o.conflicts ?? []).includes('no_machine_assigned'),
+  )
 }

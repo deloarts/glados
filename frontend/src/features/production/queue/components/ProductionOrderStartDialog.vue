@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { HelpDrawer } from '@/shared/help'
 import { useSubmitAction } from '@/shared/composables/useSubmitAction'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
+import { useAppToast } from '@/core/composables/useAppToast'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { getMachinePools } from '@/features/production-machines'
@@ -31,6 +32,7 @@ const explainVisible = ref(false)
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const { toastOnError } = useErrorToast()
+const toast = useAppToast()
 const store = useProductionQueueStore()
 const currentUserStore = useCurrentUserStore()
 
@@ -112,6 +114,7 @@ async function onSubmit(): Promise<void> {
     if (needsMachineSelection.value) payload.machine_id = machineId.value
 
     await store.start(order.id, payload)
+    toast.success(order.production_order_number, t('productionQueue.card.started'))
     visible.value = false
     emit('started')
   }, t('productionQueue.start.errors.unknown'))

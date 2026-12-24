@@ -514,6 +514,7 @@ export default {
     },
     create: {
       title: 'Bedarf erstellen',
+      success: 'Bedarf #{id} erstellt.',
       replaceWarning: 'Der ausgewählte Artikel wurde durch einen anderen Artikel ersetzt.',
       useReplacement: 'Ersatzartikel verwenden',
       inactiveWarning: 'Der ausgewählte Artikel ist inaktiv.',
@@ -679,6 +680,7 @@ export default {
       },
     },
     procure: {
+      added: '1 Position zur Bestellung hinzugefügt. | {count} Positionen zur Bestellung hinzugefügt.',
       demandShare: 'Bedarf #{id}',
       separateDemand: 'Separat bestellen',
       joinDemand: 'Wieder gemeinsam bestellen',

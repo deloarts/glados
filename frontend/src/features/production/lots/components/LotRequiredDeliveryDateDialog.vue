@@ -2,6 +2,7 @@
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { HelpButton } from '@/shared/help'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { dateToParam, toLocalDayStart } from '@/core/utils/dates'
 import { useProductionLotsStore } from '../../stores/productionLotsStore'
@@ -53,9 +54,16 @@ defineExpose({ open })
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('production.lots.requiredDeliveryDialog.title')"
     :style="{ width: 'var(--dialog-width-sm)' }"
   >
+    <template #header>
+      <div class="required-delivery-dialog-header">
+        <span class="p-dialog-title">{{ t('production.lots.requiredDeliveryDialog.title') }}</span>
+        <span class="required-delivery-dialog-help">
+          <HelpButton slug="production/lots" anchor="create" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div class="required-delivery-form">
       <div class="field">
         <label :for="`${uid}-required-delivery-dialog`">{{ t('production.lots.requiredDeliveryDialog.label') }}</label>
@@ -82,6 +90,19 @@ defineExpose({ open })
 </template>
 
 <style scoped lang="scss">
+.required-delivery-dialog-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.required-delivery-dialog-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .required-delivery-form {
   display: flex;
   flex-direction: column;

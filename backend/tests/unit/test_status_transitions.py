@@ -170,7 +170,7 @@ class TestSimpleEnumDefaults:
 
     def test_schedule_conflict_reason_values(self):
         values = ScheduleConflictReason.values()
-        assert len(values) == 17
+        assert len(values) == 18
         assert "no_working_time" in values
         assert "window_overlap" in values
         assert "window_before_predecessor" in values

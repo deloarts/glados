@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { MadeItemThumbnailCell, useMadeItemLabel } from '@/features/made-items'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import { HelpButton } from '@/shared/help'
 import {
   conflictLabelKey,
   conflictSeverity,
@@ -14,6 +15,7 @@ import {
 
 import type { ScheduleBoardOrderResponse } from '../../types/scheduleBoardResponse'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import { isMovable } from '../utils/planningBoardLanes'
 
 interface Props {
   machineName: string
@@ -23,10 +25,24 @@ interface Props {
    * reserved. Missing entries fall back to the generic tooltip.
    */
   machineNamesById?: Record<number, string>
+  /**
+   * Shows Move To on the queued orders: '' when the user may move them, else
+   * the tooltip of the disabled button. Left out, the list has no Move To.
+   */
+  moveBlocked?: string
+  // The order whose move is being saved.
+  pendingOrderId?: number | null
+  /** The handbook section the header's help button opens; without a slug the header has none. */
+  helpSlug?: string
+  helpAnchor?: string
 }
 
 const props = defineProps<Props>()
 const visible = defineModel<boolean>('visible', { default: false })
+
+const emit = defineEmits<{
+  moveTo: [order: ScheduleBoardOrderResponse]
+}>()
 
 const { t } = useI18n()
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
@@ -42,7 +58,15 @@ function floatingTooltip(order: ScheduleBoardOrderResponse): string {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal :header="machineName" :style="{ width: 'var(--dialog-width-full)' }">
+  <Dialog v-model:visible="visible" modal :style="{ width: 'var(--dialog-width-full)' }">
+    <template #header>
+      <div class="orders-header">
+        <span class="p-dialog-title">{{ machineName }}</span>
+        <span v-if="helpSlug" class="orders-help">
+          <HelpButton :slug="helpSlug" :anchor="helpAnchor" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <DataTable
       :value="orders"
       size="small"
@@ -119,6 +143,27 @@ function floatingTooltip(order: ScheduleBoardOrderResponse): string {
           </div>
         </template>
       </Column>
+      <Column v-if="moveBlocked !== undefined" class="column-fit">
+        <template #body="{ data }">
+          <span
+            v-if="isMovable(data as ScheduleBoardOrderResponse)"
+            v-tooltip.left="moveBlocked || null"
+            class="row-actions"
+          >
+            <Button
+              :label="t('productionPlanning.board.move.moveTo')"
+              icon="mdi mdi-cursor-move"
+              severity="contrast"
+              text
+              size="small"
+              :disabled="!!moveBlocked"
+              :loading="pendingOrderId === (data as ScheduleBoardOrderResponse).order_id"
+              data-testid="planning-move-to"
+              @click="emit('moveTo', data as ScheduleBoardOrderResponse)"
+            />
+          </span>
+        </template>
+      </Column>
       <template #empty>
         <EmptyState :message="t('productionSchedule.machineOrdersEmpty')" />
       </template>
@@ -131,6 +176,19 @@ function floatingTooltip(order: ScheduleBoardOrderResponse): string {
 </template>
 
 <style scoped lang="scss">
+.orders-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.orders-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .item-cell {
   display: flex;
   align-items: center;

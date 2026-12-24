@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { extractApiError } from '@/core/utils/errors'
 import { roundTo } from '@/core/utils/numbers'
+import { dateToParam, earlierDate, toLocalDayStart } from '@/core/utils/dates'
 import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+import { useAppToast } from '@/core/composables/useAppToast'
 
 import { useSourceItemDemandsSelectionStore } from '../stores/sourceItemDemandsSelectionStore'
 import { useSourceItemsAllocationsStore } from '../stores/sourceItemsAllocationsStore'
@@ -26,6 +29,7 @@ import { localizeLabel } from '@/shared/utils/localizeLabel'
 defineOptions({ inheritAttrs: false })
 
 const { t } = useI18n()
+const toast = useAppToast()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const { toastOnError } = useErrorToast()
@@ -85,6 +89,7 @@ interface EditableRow {
   hasMismatch: boolean
   substituteItem: SourceItemResponse | null
   substituteReason: string
+  expectedDeliveryDate: Date | null
 }
 
 function materialKey(d: SourceItemDemandResponse): string {
@@ -160,9 +165,12 @@ function rebuildRows(): void {
     const key = separatedDemandIds.value.has(d.id)
       ? `demand:${d.id}`
       : `${materialKey(d)}|${d.unit}|${d.project_id}`
+    // The line is expected by the earliest date one of its demands needs.
+    const demandDate = d.desired_delivery_date ? toLocalDayStart(d.desired_delivery_date) : null
     const existing = map.get(key)
     if (existing) {
       existing.demands.push({ id: d.id, quantity: share })
+      existing.expectedDeliveryDate = earlierDate(existing.expectedDeliveryDate, demandDate)
     } else {
       const kept = previous.get(key)
       map.set(key, {
@@ -181,6 +189,7 @@ function rebuildRows(): void {
         hasMismatch: false,
         substituteItem: kept?.substituteItem ?? null,
         substituteReason: kept?.substituteReason ?? '',
+        expectedDeliveryDate: kept?.expectedDeliveryDate ?? demandDate,
       })
     }
   }
@@ -262,8 +271,13 @@ async function onSubmit(): Promise<void> {
           .filter((d) => d.quantity > 0)
           .map((d) => ({ demand_item_id: d.id, quantity: d.quantity })),
         substitute_reason: row.substituteItem ? row.substituteReason.trim() || null : null,
+        expected_delivery_date: dateToParam(row.expectedDeliveryDate),
       })
     }
+    toast.success(
+      selectedOrder.value.order_number,
+      t('sourceItems.demands.procure.added', editableRows.value.length),
+    )
     selectionStore.clearSelection()
     selectionStore.triggerRefresh()
   } catch (e) {
@@ -403,6 +417,20 @@ onMounted(() => {
               fluid
               size="small"
             />
+
+            <div class="row-price">
+              <DatePicker
+                v-model="row.expectedDeliveryDate"
+                :aria-label="t('sourceItems.demands.procure.expectedDeliveryDate')"
+                show-button-bar
+                show-clear
+                size="small"
+                fluid
+              />
+              <span class="row-price-label">{{
+                t('sourceItems.demands.procure.expectedDeliveryDate')
+              }}</span>
+            </div>
           </div>
 
           <!-- The share of the line each demand takes -->

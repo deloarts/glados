@@ -10,6 +10,7 @@ denominator is zero, so a caller never divides by zero and never has to
 special-case an empty period itself.
 """
 
+from collections.abc import Callable
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC
@@ -21,6 +22,10 @@ from datetime import tzinfo
 from src.modules.fulfillment.domain.entities.production_order_interruption import (
     ProductionOrderInterruption,
 )
+from src.modules.fulfillment.domain.policies.booked_work import BookedOrder
+from src.modules.fulfillment.domain.policies.booked_work import Window
+from src.modules.fulfillment.domain.policies.booked_work import clip_to_windows
+from src.modules.fulfillment.domain.policies.booked_work import derive_work_spans
 from src.modules.fulfillment.domain.policies.scheduling import net_work_minutes
 from src.modules.platform.domain.value_objects.localized_text import LocalizedText
 from src.shared_kernel.domain.services.clock import start_of_iso_week
@@ -108,6 +113,42 @@ class CompletedOrderRow:
 
 def _net_minutes(row: CompletedOrderRow) -> int | None:
     return net_work_minutes(row.actual_start, row.actual_end, row.interruptions)
+
+
+def worked_minutes_within(
+    row: CompletedOrderRow,
+    period_start: datetime,
+    period_end: datetime,
+    windows_for: Callable[[int | None, datetime, datetime], Sequence[Window]],
+) -> int | None:
+    """The order's booked work inside [period_start, period_end) and inside
+    the working windows of its machine. Utilisation reads this rather than
+    the net minutes, which run on through nights and weekends while an
+    order is left running and include work done before the period, so a
+    machine could read as more than fully used. None for an order that
+    never started."""
+    if row.actual_start is None:
+        return None
+    spans = derive_work_spans(
+        BookedOrder(
+            actual_start=row.actual_start,
+            actual_end=row.actual_end,
+            canceled_at=None,
+            quantity=0.0,
+            first_started_operator_id=None,
+            interruptions=row.interruptions,
+            completions=(),
+        ),
+        until=row.actual_end,
+    )
+    if not spans:
+        return 0
+    windows = [
+        (max(start, period_start), min(end, period_end))
+        for start, end in windows_for(row.machine_id, spans[0].start, spans[-1].end)
+        if min(end, period_end) > max(start, period_start)
+    ]
+    return round(sum(span.minutes for span in clip_to_windows(spans, windows).inside))
 
 
 @dataclass(frozen=True)
@@ -320,11 +361,13 @@ def compute_on_time_delivery(lots: Sequence[LotRow], zone: tzinfo = UTC) -> Rati
 
 def compute_throughput_time(lots: Sequence[LotRow]) -> ThroughputResult:
     """Median and p90 of completed_at - created, in days, over every
-    completed lot in the period (a target date is not required here)."""
+    completed lot in the period (a target date is not required here). A lot
+    completed before it was created was entered after the fact, an import
+    of past work for instance, and has no throughput time to give."""
     days = [
         (lot.completed_at - lot.created).total_seconds() / 86400
         for lot in lots
-        if lot.completed_at is not None
+        if lot.completed_at is not None and lot.completed_at >= lot.created
     ]
     return ThroughputResult(
         median_days=median(days), p90_days=percentile(days, 0.9), count=len(days)
@@ -350,10 +393,14 @@ def compute_rework_ratio(completions: Sequence[CompletionRow]) -> Ratio:
 
 
 def compute_utilization(
-    orders: Sequence[CompletedOrderRow], capacity: Sequence[CapacityRow]
+    orders: Sequence[CompletedOrderRow],
+    capacity: Sequence[CapacityRow],
+    worked_minutes: Callable[[CompletedOrderRow], int | None] = _net_minutes,
 ) -> list[UtilizationRow]:
-    """Net work minutes of completed orders overlapping the period, per
-    machine, over that machine's available minutes. A machine present in
+    """Worked minutes of completed orders overlapping the period, per
+    machine, over that machine's available minutes. `worked_minutes` is the
+    net work time unless the caller passes worked_minutes_within, which the
+    KPI endpoints do. A machine present in
     `capacity` but with no completed orders still gets a 0-minute row (so
     the caller always sees every in-scope machine); a machine absent from
     `capacity` (e.g. archived mid-period) but present in `orders` still
@@ -362,7 +409,7 @@ def compute_utilization(
     present even when empty."""
     net_by_machine: dict[int | None, int] = {}
     for order in orders:
-        minutes = _net_minutes(order)
+        minutes = worked_minutes(order)
         if minutes is None:
             continue
         net_by_machine[order.machine_id] = net_by_machine.get(order.machine_id, 0) + minutes

@@ -95,6 +95,11 @@ class ProductionLot(Entity):
     # status or date (domain/services/edit_version.py).
     edit_version: int = 0
     force_completed_at: datetime | None = None
+    # When the lot was released to the floor, None while it is not
+    # (lot_release.py), and the planner who released it, None for a release
+    # by the release mode. Release is one way.
+    released_at: datetime | None = None
+    released_by_id: int | None = None
 
     # ── Denormalized (read-only, populated by repository mapper) ──────
     creator: User | None = None

@@ -47,12 +47,14 @@ def is_open(order: ProductionOrder) -> bool:
 
 
 def to_commit(orders: Iterable[ProductionOrder], horizon_end: datetime) -> list[ProductionOrder]:
-    """The open, provisional orders whose forecast starts before the horizon
-    ends. An undated order has no day to commit."""
+    """The open, provisional orders of released lots whose forecast starts
+    before the horizon ends. An undated order has no day to commit, and an
+    unreleased lot's orders stay provisional (lot_release.py)."""
     return [
         order
         for order in orders
         if is_open(order)
+        and order.lot_released
         and order.committed_plan_id is None
         and order.planned_start is not None
         and as_utc(order.planned_start) < horizon_end

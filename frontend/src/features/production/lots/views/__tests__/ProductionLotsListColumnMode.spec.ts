@@ -43,7 +43,6 @@ function makeStep(
     position_id: 1,
     source_process_id: null,
     position_kind: 'unassigned',
-    position_needs_machine: false,
     position_status: 'pending',
     position_quantity: 10,
     position_quantity_remaining: 10,

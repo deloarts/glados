@@ -36,6 +36,10 @@ Every night the system records the dates the scheduler has planned for every ope
 
 **Plan with People** is on by default. Switched on, the scheduler waits for crew members on shift with minutes left, and switched off it dates by the machines alone.
 
+## Lot release {#release}
+
+**Lot Release** decides who releases a lot to the floor. **Automatic**, the default, releases a lot once its material is in the house or due by the end of the committed horizon, **Manual** leaves it to a planner, and **Off** counts every lot as released. [Releasing lots](/handbook/production/lot-release) explains what a release changes.
+
 ## Examples {#examples}
 
 **Reading the horizon.** The horizon is 5 working days and the default calendar works Monday to Friday. The baseline recorded on a Thursday covers the orders that start before the next Thursday.

@@ -33,7 +33,7 @@ What `ci.yml`, `nightly.yml` and `release.yml` check and publish on each trigger
 
 | Job | What it does |
 | --- | ------------ |
-| `backend-tests` | Runs pytest in four parallel shards. The first shard then runs the backup and restore drill (`tests/pg/test_backup_restore_drill.py`) against its Postgres service on every run. |
+| `backend-tests` | Runs pytest in four parallel shards, without the wall-clock benchmarks, which run locally through `make test`. The first shard then runs the backup and restore drill (`tests/pg/test_backup_restore_drill.py`) against its Postgres service on every run. |
 | `backend-pg-races` | Runs the rest of `tests/pg`, the race tests and the Postgres-only queries, in four parallel shards, each against its own empty Postgres service, only for a `release/**` branch. pytest-split gives each shard the same number of tests, since `backend/.test_durations` records none for them. |
 | `backend-arm64` | Builds the backend's `dev` stage on a native `ubuntu-24.04-arm` runner and runs the suite in it, without the benchmarks and `tests/pg`, only for a `release/**` branch, so a dependency that behaves differently on arm64 fails before a release candidate exists. |
 | `backend-verify` | Requires all shards to have passed and runs pip-audit, ruff, the format check, mypy, import-linter, the complexipy ceiling of 25 per function, a report-only function length listing, the combined coverage gate, the [pat snapshot check](#2-the-pat-snapshot-check) with `--strict` and a check for a single Alembic head. |
@@ -80,7 +80,7 @@ The race tests run only on release branches because, at close to an hour in one 
 
 ### 1.6 the dependency audits
 
-- `backend-verify` runs `pip-audit`, which fails on any known vulnerability in the backend's dependencies.
+- `backend-verify` runs `pip-audit`, which fails on any known vulnerability in the backend's dependencies. An advisory with no fixed release is accepted with `--ignore-vuln <id>` on the audit step in `ci.yml`, with a comment saying why Glados cannot be hit, and the flag is removed in the pull request that updates the package.
 - `frontend-verify` runs `npm run check:audit` (`frontend/scripts/check-audit.ts`), which fails on a high or critical advisory in the production dependencies, the ones `npm audit --omit=dev` sees. It then runs `npm audit --audit-level=high` over every dependency, which only warns, since dev tooling reads nothing but our own sources.
 - An advisory with no fixed release would block every pull request, so `frontend/audit-allowlist.json` can accept one by its GHSA id. Each entry names the package, says why the advisory cannot be exploited in Glados and carries a `reviewBy` date. An entry without a reason or a valid date fails the check.
 - After its `reviewBy` date an entry no longer counts and the advisory fails the check again, so an accepted advisory is looked at again instead of being forgotten. Move the date only after checking that no fix has shipped and that the reason still holds.

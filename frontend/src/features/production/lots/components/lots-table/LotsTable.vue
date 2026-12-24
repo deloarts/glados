@@ -422,7 +422,7 @@ const { cm, contextMenuItem, onRowContextMenu, contextMenuItems } = useLotsTable
         body-class="row-number"
         :show-filter-menu="false"
       >
-        <template #body="{ index }">{{ first + index + 1 }}</template>
+        <template #body="{ data, index }">{{ first + (data.lotIndex ?? index) + 1 }}</template>
       </Column>
       <Column
         :header="t('production.lots.columns.lotNumber')"
@@ -515,7 +515,7 @@ const { cm, contextMenuItem, onRowContextMenu, contextMenuItems } = useLotsTable
         :header="t('production.lots.columns.project')"
         column-key="project"
         :field="groupField"
-        style="width: 12rem"
+        style="width: 12rem; min-width: 5.5rem"
         :show-filter-menu="false"
       >
         <template #body="{ data }">
@@ -534,7 +534,7 @@ const { cm, contextMenuItem, onRowContextMenu, contextMenuItems } = useLotsTable
         :header="t('production.lots.columns.quantity')"
         column-key="quantity"
         :field="groupField"
-        style="width: 11rem"
+        style="width: 11rem; min-width: 5.5rem"
         :show-filter-menu="false"
       >
         <template #body="{ data }">
@@ -633,7 +633,7 @@ const { cm, contextMenuItem, onRowContextMenu, contextMenuItems } = useLotsTable
         :header="t('production.lots.columns.sourceDeliveryDate')"
         column-key="sourceDeliveryDate"
         :field="groupField"
-        style="width: 10rem"
+        style="width: 10rem; min-width: 5.5rem"
         :show-filter-menu="false"
       >
         <template #body="{ data }">
@@ -672,7 +672,7 @@ const { cm, contextMenuItem, onRowContextMenu, contextMenuItems } = useLotsTable
           :key="`step-col-${spec.kind}`"
           :column-key="`step-col-${spec.kind}`"
           :header="t(spec.headerKey)"
-          :style="{ width: spec.bodyWidth }"
+          :style="{ width: spec.bodyWidth, minWidth: '5.5rem' }"
           :show-filter-menu="false"
         >
           <template #body="{ data }">
@@ -690,7 +690,7 @@ const { cm, contextMenuItem, onRowContextMenu, contextMenuItems } = useLotsTable
             v-for="spec in STEP_CELL_SPECS"
             :key="`step-group-body-${n}-${spec.kind}`"
             :column-key="`step-group-body-${n}-${spec.kind}`"
-            :style="{ width: spec.bodyWidth }"
+            :style="{ width: spec.bodyWidth, minWidth: '5.5rem' }"
             :show-filter-menu="false"
             :class="stepColumnClass(n)"
           >

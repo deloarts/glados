@@ -70,6 +70,37 @@ class ReassignProductionOrderMachineCommand(BaseModel):
         return self
 
 
+class PlaceProductionOrderCommand(BaseModel):
+    """Where a planner put an order on the planning board. A machine, or
+    neither for manual work, comes with the day the order starts on; a pool
+    comes without one, since the scheduler picks the member and the day."""
+
+    machine_id: int | None = Field(default=None, gt=0)
+    machine_pool_id: int | None = Field(default=None, gt=0)
+    day: date | None = None
+    # The place in the target queue the order goes back to, as taking a move
+    # back sends it. When another order holds it, the order goes to the end.
+    queue_sequence: int | None = Field(default=None, gt=0)
+    # The edit version the client read; a row that moved since answers 409.
+    expected_edit_version: int | None = None
+
+    @model_validator(mode="after")
+    def validate_target(self) -> "PlaceProductionOrderCommand":
+        if self.machine_id is not None and self.machine_pool_id is not None:
+            raise ValueError("machine_id and machine_pool_id are mutually exclusive.")
+        if (self.machine_pool_id is None) != (self.day is not None):
+            raise ValueError("day is given exactly when the target is not a machine pool.")
+        return self
+
+
+class SetExpectedSetupCommand(BaseModel):
+    """The setup expected for the order's run in minutes; None clears it."""
+
+    expected_setup_minutes: int | None = Field(default=None, ge=0, le=24 * 60)
+    # The edit version the client read; a row that moved since answers 409.
+    expected_edit_version: int | None = None
+
+
 class UpdateProductionOrderCommand(BaseModel):
     """Planner-adjustable fields; only provided fields are updated.
 
@@ -266,6 +297,9 @@ class ProductionOrderResult(ResultBase):
     # Whether a planner committed the order, and the day the floor was told.
     committed: bool = False
     committed_day: date | None = None
+    lot_released: bool = True
+    expected_setup_minutes: int | None = None
+    expected_setup_predecessor_order_id: int | None = None
     machine_id: int | None
     machine_internal_name: str
     machine_pool_id: int | None = None
@@ -380,6 +414,8 @@ class QaTaskResult(ResultBase):
     finished_by: PublicUserResult | None = None
     can_start: bool
     conflicts: list[str] = Field(default_factory=list)
+    # The day the floor was told, while the order is committed.
+    committed_day: date | None = None
 
     # ── Inspection step ───────────────────────────────────────────────
     inspection_method_id: int | None

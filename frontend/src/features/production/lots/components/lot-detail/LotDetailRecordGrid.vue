@@ -73,7 +73,7 @@ const positionsInProgress = computed(
   <div class="record-grid">
     <div class="record-column">
       <LotRecordLot
-        class="record-card record-card--scroll area-lot"
+        class="record-card area-lot"
         :lot="lot"
         :changelog="changelog"
         :variant="variant"
@@ -138,7 +138,7 @@ const positionsInProgress = computed(
         <TabPanel class="record-panel" value="source">
           <div class="source-pane">
             <LotRecordSource
-              class="record-card record-card--scroll area-source"
+              class="record-card area-source"
               :lot="lot"
               :source-item="recordData.sourceItem.value"
               :source-item-demand="sourceItemDemand"
@@ -220,25 +220,24 @@ const positionsInProgress = computed(
   }
 }
 
+// The Lot card's fields are few and short, so it keeps its full height and
+// the Item card, which carries thumbnails and files, takes the rest and
+// scrolls. A fixed share used to cut the Lot card's footer off. When even
+// the Lot card and the Item card's minimum do not fit, the column scrolls.
 .record-column {
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  overflow-y: auto;
 
-  > * {
-    flex: 1 1 0;
-    min-height: 12rem;
-  }
-
-  // The Lot card's fields are few and short, the Item card carries
-  // thumbnails and files, so Item gets the larger share of the column.
   > .area-lot {
-    flex-grow: 2;
+    flex: 0 0 auto;
   }
 
   > .area-item {
-    flex-grow: 3;
+    flex: 1 1 0;
+    min-height: 12rem;
   }
 }
 
@@ -315,18 +314,21 @@ const positionsInProgress = computed(
   }
 }
 
-// Source Material and Originating Demand side by side; both scroll on
-// their own, so the pane stays the height the tab hands it.
+// Source Material and Originating Demand side by side. The source card
+// keeps its full height, so its fields are never cut off above its footer,
+// the demand card scrolls within that row and the receipts take the rest.
+// When the pane is too short for all of it, the pane scrolls.
 .source-pane {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr) minmax(0, 0.7fr);
+  grid-template-rows: minmax(12rem, auto) minmax(10rem, 1fr);
   gap: var(--space-4);
   min-height: 0;
+  overflow-y: auto;
 
   @media (max-width: $bp-lg) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(12rem, auto) minmax(10rem, 1fr) minmax(10rem, 1fr);
   }
 }
 
@@ -345,8 +347,8 @@ const positionsInProgress = computed(
 
 // The layout of .record-card and .record-card--scroll lives in _openvue.scss.
 // Lot and Item keep their footer inside the scroll body; margin-top: auto
-// pins it to the bottom while the fields are short.
-.record-card--scroll {
+// pins it to the bottom of the Item card while the fields are short.
+.record-card {
   :deep(.card-scroll-body--with-meta) {
     display: flex;
     flex-direction: column;

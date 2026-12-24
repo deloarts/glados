@@ -31,4 +31,5 @@ class PlanningSettingsMapper:
             plan_with_people=e.plan_with_people,
             commit_stale_working_days=e.commit_stale_working_days,
             dispatch_tolerance=e.dispatch_tolerance,
+            release_mode=e.release_mode,
         )

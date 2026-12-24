@@ -313,6 +313,8 @@ class LotResult(ResultBase):
     canceled_at: datetime | None = None
     edit_version: int = 0
     force_completed_at: datetime | None = None
+    released_at: datetime | None = None
+    released_by_id: int | None = None
     # ids of follow_up_lots whose disposition is "replacement", for a
     # lightweight lineage link where the full follow_up_lots shape isn't
     # needed. See FollowUpLotResult for the full lineage entries.
@@ -394,11 +396,8 @@ class LotSummaryStepResult(ResultBase):
     source_process_id: int | None
     # Denormalized from the owning LotPosition, lets the lots list determine
     # per-step clickability (assign to order/machine) without a full-lot
-    # fetch. position_needs_machine mirrors ProductionOrder.machine_id's
-    # nullability (see reassign_production_order_machine.py): an internal
-    # position can be committed with no machine chosen yet.
+    # fetch.
     position_kind: str
-    position_needs_machine: bool
     position_status: str
     # Total quantity the position must cover vs. how much of it is not yet
     # committed to an order/production run, lets the lots list flag a step

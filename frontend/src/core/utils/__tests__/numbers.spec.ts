@@ -31,4 +31,13 @@ describe('formatDecimal', () => {
   it('accepts a custom fallback', () => {
     expect(formatDecimal(null, '0')).toBe('0')
   })
+
+  it('uses the separators of the given language', () => {
+    const expected = new Intl.NumberFormat('de-AT').format(2.5)
+    expect(formatDecimal(2.5, undefined, 'deAT')).toBe(expected)
+  })
+
+  it('never renders a negative zero', () => {
+    expect(formatDecimal(-0.04)).toBe('0')
+  })
 })

@@ -628,3 +628,14 @@ async def test_step_one_with_unknown_material_has_no_dates_and_its_successor_is_
     assert step_two_order.planned_start is None
     assert step_two_order.planned_end is None
     assert machine2_result.capacity[0].booked_minutes == 0
+
+
+async def test_a_board_order_carries_its_estimated_duration():
+    """The board shows each order's total working time on its block."""
+    lot = make_manual_lot(1)
+    order = make_order(1, lot_id=1, duration_minutes=45, queue_sequence=1, not_before=MONDAY)
+
+    board = _build_board(ClampingFakeMachineRepo([]), orders=[order], lots=[lot])
+    result = await board.execute(MONDAY, MONDAY)
+
+    assert result.unassigned[0].estimated_duration_minutes == 45

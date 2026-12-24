@@ -67,10 +67,11 @@ describe('HandbookIndexView', () => {
       .find((tile) => tile.text().includes('Production'))!
 
     expect(production.classes()).not.toContain('handbook-index-tile-empty')
-    expect(production.find('.handbook-index-tile-count').text()).toBe('31')
+    expect(production.find('.handbook-index-tile-count').text()).toBe('34')
     expect(production.findAll('.handbook-index-tile-link').map((l) => l.text())).toEqual([
       'Capacity',
       'Crew Load',
+      'Expected Setup',
       'How Auto-Plan places orders',
       'How Auto-Plan works',
       'Inspection Report',
@@ -88,6 +89,7 @@ describe('HandbookIndexView', () => {
       'Manage Quotes',
       'Manufacturing Assessment',
       'Material Source',
+      'Moving Orders on the Board',
       'Planning',
       'Planning Exceptions',
       'Planning Settings',
@@ -97,6 +99,7 @@ describe('HandbookIndexView', () => {
       'QA Inspections',
       'Queue Board',
       'Recording Completions',
+      'Releasing Lots',
       'Status Cascades',
       'When an order can start',
       'Work in Progress',

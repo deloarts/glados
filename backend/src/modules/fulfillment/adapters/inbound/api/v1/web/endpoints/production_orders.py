@@ -28,6 +28,9 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_pause_production_order_use_case,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    get_place_production_order_use_case,
+)
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_production_order_use_case,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
@@ -51,6 +54,9 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production import (
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_scrap_production_pieces_use_case,
+)
+from src.modules.fulfillment.adapters.inbound.api.deps.production import (
+    get_set_expected_setup_use_case,
 )
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_split_production_order_use_case,
@@ -80,6 +86,9 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schem
     PauseProductionOrderRequest,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schema import (
+    PlaceProductionOrderRequest,
+)
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schema import (
     ProductionOrderFilterParams,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schema import (
@@ -104,6 +113,9 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schem
     ScrapProductionPiecesRequest,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schema import (
+    SetExpectedSetupRequest,
+)
+from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schema import (
     SplitProductionOrderRequest,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_order_schema import (
@@ -123,6 +135,7 @@ from src.modules.fulfillment.application.dto.production_order_dto import (
     MergeProductionOrdersCommand,
 )
 from src.modules.fulfillment.application.dto.production_order_dto import PauseProductionOrderCommand
+from src.modules.fulfillment.application.dto.production_order_dto import PlaceProductionOrderCommand
 from src.modules.fulfillment.application.dto.production_order_dto import ProductionOrderResult
 from src.modules.fulfillment.application.dto.production_order_dto import (
     ReassignProductionOrderMachineCommand,
@@ -139,6 +152,7 @@ from src.modules.fulfillment.application.dto.production_order_dto import (
 from src.modules.fulfillment.application.dto.production_order_dto import (
     ScrapProductionPiecesCommand,
 )
+from src.modules.fulfillment.application.dto.production_order_dto import SetExpectedSetupCommand
 from src.modules.fulfillment.application.dto.production_order_dto import SplitProductionOrderCommand
 from src.modules.fulfillment.application.dto.production_order_dto import StartProductionOrderCommand
 from src.modules.fulfillment.application.dto.production_order_dto import (
@@ -163,6 +177,9 @@ from src.modules.fulfillment.application.use_cases.production_order.get_order im
 )
 from src.modules.fulfillment.application.use_cases.production_order.merge_production_orders import (
     MergeProductionOrders,
+)
+from src.modules.fulfillment.application.use_cases.production_order.place_production_order import (
+    PlaceProductionOrder,
 )
 from src.modules.fulfillment.application.use_cases.production_order.production_order_lifecycle import (
     CancelProductionOrder,
@@ -190,6 +207,9 @@ from src.modules.fulfillment.application.use_cases.production_order.reverse_prod
 )
 from src.modules.fulfillment.application.use_cases.production_order.scrap_production_pieces import (
     ScrapProductionPieces,
+)
+from src.modules.fulfillment.application.use_cases.production_order.set_expected_setup import (
+    SetExpectedSetup,
 )
 from src.modules.fulfillment.application.use_cases.production_order.split_production_order import (
     SplitProductionOrder,
@@ -278,6 +298,36 @@ async def reassign_production_order_machine(
     actions: LifecycleActions = Depends(get_lifecycle_actions),
 ) -> ProductionOrderResult:
     cmd = ReassignProductionOrderMachineCommand(**body.model_dump())
+    result = await use_case.execute(actor=actor, production_order_id=production_order_id, cmd=cmd)
+    await actions.production_orders([result], actor)
+    return result
+
+
+@router.put("/{production_order_id}/placement", response_model=ProductionOrderResponse)
+async def place_production_order(
+    production_order_id: int,
+    body: PlaceProductionOrderRequest,
+    actor: User = Depends(get_current_active_user),
+    use_case: PlaceProductionOrder = Depends(get_place_production_order_use_case),
+    actions: LifecycleActions = Depends(get_lifecycle_actions),
+) -> ProductionOrderResult:
+    """Places an order where a planner dropped it on the planning board."""
+    cmd = PlaceProductionOrderCommand(**body.model_dump())
+    result = await use_case.execute(actor=actor, production_order_id=production_order_id, cmd=cmd)
+    await actions.production_orders([result], actor)
+    return result
+
+
+@router.put("/{production_order_id}/expected-setup", response_model=ProductionOrderResponse)
+async def set_expected_setup(
+    production_order_id: int,
+    body: SetExpectedSetupRequest,
+    actor: User = Depends(get_current_active_user),
+    use_case: SetExpectedSetup = Depends(get_set_expected_setup_use_case),
+    actions: LifecycleActions = Depends(get_lifecycle_actions),
+) -> ProductionOrderResult:
+    """Enters or clears the setup expected for a queued order's run."""
+    cmd = SetExpectedSetupCommand(**body.model_dump())
     result = await use_case.execute(actor=actor, production_order_id=production_order_id, cmd=cmd)
     await actions.production_orders([result], actor)
     return result

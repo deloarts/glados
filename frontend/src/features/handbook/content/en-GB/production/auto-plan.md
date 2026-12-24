@@ -30,7 +30,7 @@ The result table lists every order the draft moves, with its machine or pool and
 
 Orders the run could not place are listed separately with a reason. **Waiting on material** means the raw material has neither arrived nor been ordered with a delivery date. **No eligible machine** and **No eligible pool** mean nothing in the run can do the work. **No pool member in scope** means a capable pool exists but none of its machines was ticked. **Machine down** means a capable machine exists but has an open downtime, so the run left it out. **Changed while planning** means someone changed that queue during the run, so run Auto-Plan again to place the order.
 
-**Re-dated by This Draft** lists the orders the run did not place but whose day changes once the draft is written, such as a manual step that can start today or a step after a late delivery. Each row shows **Before** and **After**, the **Shift** in days and the **Reason** the date has now. **All**, **Earlier** and **Later** filter the list, a click on a row opens the order, and a line below counts the orders that keep their day.
+**Re-dated** lists the orders the run did not place but whose day changes once the draft is written, such as a manual step that can start today or a step after a late delivery. Each row shows **Before** and **After**, the **Shift** in days and the **Reason** the date has now. **All**, **Earlier** and **Later** filter the list, a click on a row opens the order, and a line below counts the orders that keep their day.
 
 **Promises** lists the lots and projects whose promise the draft changes, with the **Target date** and the promise **Now** and **With the draft**. A **Turns** tag marks a promise whose status changes.
 

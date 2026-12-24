@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 import { formatDecimal } from '@/core/utils/numbers'
 import { formatMinutesDuration } from '../../utils/lotStepDisplay'
 
@@ -17,6 +18,9 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { formatNumber } = useLocaleFormat()
+// A factor always shows two decimals.
+const FACTOR_FORMAT: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
 
 const learned = computed(() => props.estimate.level !== 'anchor')
 
@@ -30,7 +34,7 @@ const minutes = computed(() => {
 const factor = computed(() =>
   props.estimate.source === 'none'
     ? t('production.learning.perPiece', { minutes: formatDecimal(props.estimate.factor) })
-    : `× ${props.estimate.factor.toFixed(2)}`,
+    : `× ${formatNumber(props.estimate.factor, FACTOR_FORMAT)}`,
 )
 
 const reason = computed(() =>

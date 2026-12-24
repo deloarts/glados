@@ -13,6 +13,7 @@ carries as `zone`.
 """
 
 from collections.abc import Iterable
+from collections.abc import Sequence
 from dataclasses import dataclass
 from dataclasses import field
 from datetime import date
@@ -29,6 +30,7 @@ from src.modules.fulfillment.domain.services.scheduling.machine_calendar import 
 from src.modules.fulfillment.domain.services.scheduling.walk_context import ExternalForecast
 from src.modules.fulfillment.domain.services.scheduling.walk_context import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling.walk_context import ScheduledOrder
+from src.modules.fulfillment.domain.services.scheduling.walk_rules import KeptWindow
 from src.modules.fulfillment.domain.services.scheduling.walk_rules import (
     QueuePlacement as QueuePlacement,
 )
@@ -133,12 +135,14 @@ def advance_machine_queue(
     cursor: datetime | None,
     calendar: MachineCalendar,
     now: datetime,
+    kept: Sequence[KeptWindow] = (),
 ) -> tuple[datetime | None, datetime | None, datetime | None]:
-    """Places one order against an already-known cursor and returns
-    (planned_start, planned_end, next_cursor), see place_on_queue. Auto-Plan
-    appends to queues only, so the cursor is the same for every trial at a
-    given point and trials need not re-walk the queue."""
-    placement = place_on_queue(ctx, cursor, calendar, now)
+    """Places one order against an already-known cursor and the machine's
+    kept windows and returns (planned_start, planned_end, next_cursor), see
+    place_on_queue. Auto-Plan appends to queues only, so the cursor is the
+    same for every trial at a given point and trials need not re-walk the
+    queue."""
+    placement = place_on_queue(ctx, cursor, calendar, now, kept)
     return placement.planned_start, placement.planned_end, placement.next_cursor
 
 

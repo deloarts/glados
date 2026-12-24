@@ -321,6 +321,7 @@ export default {
       },
     },
     procure: {
+      added: '1 Position zur Bestellung hinzugefügt. | {count} Positionen zur Bestellung hinzugefügt.',
       demandShare: 'Bedarf #{id}',
       separateDemand: 'Separat bestellen',
       joinDemand: 'Wieder gemeinsam bestellen',
@@ -338,6 +339,7 @@ export default {
       clearSelection: 'Auswahl zurücksetzen',
       unitMismatch:
         'Dieser Artikel hat verschiedene Einheiten. Zeilen können nicht zusammengeführt werden.',
+      expectedDeliveryDate: 'Erwartete Lieferung',
       pricePerUnit: 'Preis / Einheit',
       substituteItem: 'Ersatzmaterial',
       substituteItemPlaceholder: 'Anderes Material bestellen',

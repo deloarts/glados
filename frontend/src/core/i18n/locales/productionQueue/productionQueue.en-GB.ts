@@ -48,6 +48,7 @@ export default {
     printDocketFailed: 'Could not print the docket.',
     pinError: 'Failed to update the pin.',
     committed: 'Committed for {date}',
+    committedLate: 'Committed for {date}, now forecast later',
     uncommitError: 'Failed to uncommit the order.',
     cancelError: 'Failed to cancel the order.',
     cancelConfirm: {
@@ -57,6 +58,8 @@ export default {
     },
     cancelOthersTooltip:
       'Another user created this order, so canceling it needs the permission {permission}.',
+    outOfSequenceTooltip: 'Orders ahead of this one in the dispatch list are skipped.',
+    started: 'Production order started.',
     startError: 'Failed to start the production order.',
     reorderError: 'Failed to reorder the queue.',
     reassignError: 'Failed to reassign the order to that machine.',
@@ -91,6 +94,7 @@ export default {
     sourceOrdered: 'Order {number}',
     actions: {
       start: 'Start',
+      startOutOfSequence: 'Start Out Of Sequence',
       resume: 'Resume',
       pause: 'Pause',
       complete: 'Complete',
@@ -99,6 +103,7 @@ export default {
       scrap: 'Scrap Pieces',
       cancel: 'Cancel',
       uncommit: 'Uncommit',
+      expectedSetup: 'Expected Setup',
       more: 'More actions',
     },
   },
@@ -148,6 +153,20 @@ export default {
     no_crew_hours: 'No crew hours',
     no_crew_hoursTooltip:
       'No crew member qualified for a step of this order has minutes on shift for a long stretch of working days, so the order has no dates. Check the shifts, absences and crews.',
+    setup_assessed_for_other_predecessor: 'Setup assessed after another order',
+    setup_assessed_for_other_predecessorTooltip:
+      'The expected setup was entered while another order stood ahead of this one on the machine. It still counts; check it again.',
+  },
+  expectedSetup: {
+    title: 'Expected Setup for {order}',
+    hint: 'The setup you expect for this run, after the order that stands before it on the machine now. The scheduler plans the order with it instead of the setup estimated on its steps.',
+    minutes: 'Setup',
+    clear: 'Clear',
+    saved: 'Expected setup set to {minutes} min.',
+    cleared: 'Expected setup cleared; the estimated setup counts again.',
+    failed: 'The expected setup could not be saved.',
+    field: 'Expected Setup',
+    value: '{minutes} min',
   },
   operators: {
     label: 'Operator',

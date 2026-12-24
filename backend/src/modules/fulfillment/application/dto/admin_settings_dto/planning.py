@@ -41,6 +41,7 @@ from src.modules.fulfillment.domain.entities.admin_settings.planning import (
 )
 from src.modules.fulfillment.domain.entities.admin_settings.planning import MIN_PLAN_RETENTION_DAYS
 from src.modules.fulfillment.domain.value_objects.learning import LearningMode
+from src.modules.fulfillment.domain.value_objects.release_mode import ReleaseMode
 from src.modules.platform.application.dto.base import ResultBase
 
 
@@ -75,6 +76,7 @@ class UpdatePlanningSettingsCommand(BaseModel):
         default=None, ge=1, le=MAX_COMMIT_STALE_WORKING_DAYS
     )
     dispatch_tolerance: int | None = Field(default=None, ge=1, le=MAX_DISPATCH_TOLERANCE)
+    release_mode: ReleaseMode | None = None
 
 
 class AdminPlanningSettingsResult(ResultBase):
@@ -95,3 +97,4 @@ class AdminPlanningSettingsResult(ResultBase):
     plan_with_people: bool
     commit_stale_working_days: int
     dispatch_tolerance: int
+    release_mode: ReleaseMode

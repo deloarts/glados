@@ -135,6 +135,7 @@ export function useOrderItemRowMenus(
   async function markItemOrdered(itemId: number): Promise<void> {
     await markingOrdered.run(itemId, async () => {
       await ordersStore.markItemOrdered(props.order.id, itemId)
+      toast.success(t('orders.actions.markOrdered'), t('orders.actions.markOrderedSuccess'))
       handlers.updated()
     })
   }
@@ -142,6 +143,7 @@ export function useOrderItemRowMenus(
   async function markItemRequested(itemId: number): Promise<void> {
     await markingRequested.run(itemId, async () => {
       await ordersStore.markItemRequested(props.order.id, itemId)
+      toast.success(t('orders.actions.markRequested'), t('orders.actions.markRequestedSuccess'))
       handlers.updated()
     })
   }
@@ -149,6 +151,10 @@ export function useOrderItemRowMenus(
   async function markItemReadyForPickup(itemId: number): Promise<void> {
     await markingReadyForPickup.run(itemId, async () => {
       await ordersStore.markItemReadyForPickup(props.order.id, itemId)
+      toast.success(
+        t('orders.actions.markReadyForPickup'),
+        t('orders.actions.markReadyForPickupSuccess'),
+      )
       handlers.updated()
     })
   }

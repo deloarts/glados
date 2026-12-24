@@ -12,14 +12,12 @@ import {
   weekdayName,
 } from '@/core/utils/dates'
 import { getScheduleBoard } from '../api/getScheduleBoard'
-import { useProductionLotsStore } from '../../stores/productionLotsStore'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
 import SectionCard from '@/shared/components/resource-view/SectionCard.vue'
 import ProductionCapacityControls from '../components/ProductionCapacityControls.vue'
 import MachineOrdersDialog from '../components/MachineOrdersDialog.vue'
 import CrewLoadTable from '../components/CrewLoadTable.vue'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
-import { useErrorToast } from '@/core/composables/useErrorToast'
 import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
 import { LiveResource } from '@/core/realtime/resources'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
@@ -34,10 +32,7 @@ import type {
 } from '../../types/scheduleBoardResponse'
 
 const { t } = useI18n()
-const { toastOnError } = useErrorToast()
 const { formatNumber, formatDateTime } = useLocaleFormat()
-
-const lotsStore = useProductionLotsStore()
 
 const dateRange = ref<[Date, Date]>([
   startOfWeek(tenantTodayStart()),
@@ -226,17 +221,12 @@ function openOrders(row: CapacityRow): void {
   ordersDialogOrders.value = row.orders
   ordersDialogVisible.value = true
 }
-
-function onAutoPlanApplied(): void {
-  load().catch(toastOnError())
-  lotsStore.triggerRefresh()
-}
 </script>
 
 <template>
   <PageLayout :card="false">
     <template #controls>
-      <ProductionCapacityControls v-model:date-range="dateRange" @applied="onAutoPlanApplied" />
+      <ProductionCapacityControls v-model:date-range="dateRange" />
     </template>
 
     <div class="cards-column">
@@ -410,6 +400,8 @@ function onAutoPlanApplied(): void {
     :machine-name="ordersDialogName"
     :orders="ordersDialogOrders"
     :machine-names-by-id="machineNamesById"
+    help-slug="production/capacity"
+    help-anchor="grids"
   />
 </template>
 

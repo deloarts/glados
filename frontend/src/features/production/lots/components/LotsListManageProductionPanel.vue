@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { extractApiError } from '@/core/utils/errors'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
+import { useAppToast } from '@/core/composables/useAppToast'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { getProductionMachines } from '@/features/production-machines'
 import { getMachinePools } from '@/features/production-machines'
@@ -15,12 +16,12 @@ import { useProductionLotsSelectionStore } from '../stores/productionLotsSelecti
 import { useMachineCapability } from '../../composables/useMachineCapability'
 import { useLotPositionAssignmentHelpers } from '../composables/useLotPositionAssignmentHelpers'
 import { stepMethodLabel } from '../../utils/lotStepDisplay'
+import { ordersWithoutMachine } from '../../utils/productionOrderConflicts'
 import { HelpButton } from '@/shared/help'
 
 import type { ProductionMachineResponse } from '@/features/production-machines'
 import type { MachinePoolResponse } from '@/features/production-machines'
 import type { SelectedItem } from '../stores/productionLotsSelectionStore'
-import type { LotPositionProductionOrderSummary } from '../../types/productionLotsResponse'
 import type { AssignInternalPositionOrderInput } from '../../types/productionLotsRequest'
 import EmptyState from '@/shared/components/EmptyState.vue'
 
@@ -34,6 +35,7 @@ const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const { toastOnError } = useErrorToast()
+const toast = useAppToast()
 const lotsStore = useProductionLotsStore()
 const selectionStore = useProductionLotsSelectionStore()
 const { positionHasExternalMethods } = useMachineCapability()
@@ -143,17 +145,11 @@ watch(
   () => selectionStore.clearItems(),
 )
 
-function unassignedOrders(item: SelectedItem): LotPositionProductionOrderSummary[] {
-  return (item.position.production_orders ?? []).filter((o) =>
-    (o.conflicts ?? []).includes('no_machine_assigned'),
-  )
-}
-
 // A position that offers an internal assignment gets a fresh order, capped at
 // the remaining quantity, unless it waits for a machine on a queued order,
 // which the row then routes.
 function isFreshAssignRow(item: SelectedItem): boolean {
-  return hasAction(item.position, 'assign_internal') && unassignedOrders(item).length === 0
+  return hasAction(item.position, 'assign_internal') && ordersWithoutMachine(item.position).length === 0
 }
 
 // ── Auto-pool flow ─────────────────────────────────────────────────
@@ -163,6 +159,15 @@ function isFreshAssignRow(item: SelectedItem): boolean {
 const hasExplicitTarget = computed<boolean>(
   () => !!selectionStore.selectedMachine || !!selectionStore.selectedPool,
 )
+
+// Where submitting sends the row: the picked machine or pool, else the pool
+// a fresh row resolves by itself.
+function targetName(item: SelectedItem): string | undefined {
+  const picked = selectionStore.selectedMachine?.internal_name ?? selectionStore.selectedPool?.name
+  if (picked) return picked
+  if (!isFreshAssignRow(item) || !positionRequiresMachineAssignment(item.position)) return undefined
+  return resolvedPoolFor(item.position)?.name
+}
 
 // Only a fresh machine-requiring row without explicit target depends on a
 // covering pool.
@@ -207,7 +212,7 @@ async function onSubmit(): Promise<void> {
   submitting.value = true
   errorMessage.value = null
   const failedLabels: string[] = []
-  let anySucceeded = false
+  let succeeded = 0
 
   for (const item of selectionStore.items) {
     // Stays in the list, disabled, until a pool covers it or a target is picked.
@@ -231,17 +236,17 @@ async function onSubmit(): Promise<void> {
         const machine = selectionStore.selectedMachine
         const pool = selectionStore.selectedPool
         if (machine) {
-          for (const order of unassignedOrders(item)) {
+          for (const order of ordersWithoutMachine(item.position)) {
             await reassignProductionOrderMachine(order.id, { machine_id: machine.id })
           }
         } else if (pool) {
-          for (const order of unassignedOrders(item)) {
+          for (const order of ordersWithoutMachine(item.position)) {
             await reassignProductionOrderMachine(order.id, { machine_pool_id: pool.id })
           }
         }
       }
       selectionStore.removeItem(item.lotId, item.position.id)
-      anySucceeded = true
+      succeeded += 1
     } catch (e) {
       failedLabels.push(`${item.lotNumber} #${item.position.sequence}`)
       errorMessage.value =
@@ -250,7 +255,11 @@ async function onSubmit(): Promise<void> {
   }
 
   submitting.value = false
-  if (anySucceeded) lotsStore.triggerRefresh()
+  if (succeeded > 0) {
+    lotsStore.triggerRefresh()
+    const assigned = t('production.lots.listManage.assigned', succeeded)
+    toast.success(t('production.lots.detail.manageProduction.title'), assigned)
+  }
   if (failedLabels.length > 0) {
     errorMessage.value = t('production.lots.listManage.batchError', {
       items: failedLabels.join(', '),
@@ -365,17 +374,8 @@ function onClear(): void {
               </span>
             </div>
             <Tag
-              v-if="
-                !hasExplicitTarget &&
-                isFreshAssignRow(item) &&
-                positionRequiresMachineAssignment(item.position) &&
-                resolvedPoolFor(item.position)
-              "
-              :value="
-                t('production.lots.detail.manageProduction.resolvedPool', {
-                  pool: resolvedPoolFor(item.position)!.name,
-                })
-              "
+              v-if="targetName(item)"
+              :value="t('production.lots.detail.manageProduction.resolvedPool', { pool: targetName(item) })"
               severity="info"
             />
             <Button
@@ -400,7 +400,7 @@ function onClear(): void {
             />
           </div>
           <div v-else class="order-route-rows">
-            <div v-for="order in unassignedOrders(item)" :key="order.id" class="order-route-row">
+            <div v-for="order in ordersWithoutMachine(item.position)" :key="order.id" class="order-route-row">
               <span class="order-route-number">{{ order.production_order_number }}</span>
               <span class="order-route-qty">{{ order.quantity }}</span>
             </div>

@@ -249,6 +249,7 @@ export default {
       selectedCount: '{count} ausgewählt',
       clearSelection: 'Auswahl zurücksetzen',
       batchError: 'Zuweisung fehlgeschlagen: {items}. Der Rest wurde zugewiesen, siehe Tabelle.',
+      assigned: '1 Position zugewiesen. | {count} Positionen zugewiesen.',
       removeFromSelection: 'Aus Auswahl entfernen',
     },
     manageSource: {
@@ -413,7 +414,7 @@ export default {
       stepAfter: 'Nächster Schritt',
       recomputeEnd: 'Enddatum automatisch neu berechnen',
       recomputeEndHint:
-        'Standardmäßig deaktiviert: Das obige Enddatum wird unverändert übernommen. Wenn aktiviert, wird es aus dem Startdatum und der eigenen Dauer dieses Auftrags berechnet, unter Berücksichtigung des echten Maschinenkalenders (Wochenenden, Feiertage).',
+        'Standardmäßig aktiviert: Das Enddatum wird aus dem Startdatum und der eigenen Dauer dieses Auftrags berechnet, unter Berücksichtigung des echten Maschinenkalenders (Wochenenden, Feiertage). Wenn deaktiviert, wird das obige Enddatum unverändert übernommen.',
       errors: {
         unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
       },
@@ -496,10 +497,14 @@ export default {
       complete: 'Los abschließen',
       completeError: 'Abschluss des Loses fehlgeschlagen.',
       hold: 'Pausieren',
+      holdTitle: 'Los pausieren',
       holdReason: 'Grund',
       holdError: 'Pausieren des Loses fehlgeschlagen.',
       resume: 'Fortsetzen',
       resumeError: 'Fortsetzen des Loses fehlgeschlagen.',
+      release: 'Los freigeben',
+      releaseError: 'Freigabe des Loses fehlgeschlagen.',
+      released: 'Los freigegeben. Mit „Zusage verlängern“ werden seine Aufträge zugesagt.',
       scrapPieces: 'Teile verschrotten',
       print: {
         docket: 'Laufzettel drucken',
@@ -519,6 +524,9 @@ export default {
         notPlanned:
           'Keine ungeplanten Positionen | 1 Position nicht eingeplant | {count} Positionen nicht eingeplant',
         waitingOnSupplier: 'Wartet auf Lieferung',
+        notReleased: 'Nicht freigegeben',
+        notReleasedTooltip:
+          'Das Los ist noch nicht für die Fertigung freigegeben, deshalb werden seine Aufträge hinter den freigegebenen eingeplant und nicht zugesagt.',
         inProgress: 'In Bearbeitung',
         onTrack: 'Im Plan',
         deliveryLate: 'Verspätet',
@@ -614,6 +622,9 @@ export default {
           publicId: 'UUID',
           note: 'Notiz',
           completedAt: 'Abgeschlossen',
+          releasedAt: 'Freigegeben',
+          releasedAutomatically: 'automatisch',
+          releasedBy: 'von {name}',
           origin: {
             rework: 'Erstellt aus fehlgeschlagener Prüfung in Los {lotNumber} (Nacharbeit)',
             replacement:
@@ -836,7 +847,7 @@ export default {
           fromBudgetTooltip:
             'Aus dem Projekt-Zeitbudget umgelegt, für diesen Schritt wurde noch nichts gemessen.',
           estimated: 'Geschätzt',
-          queuePosition: 'Warteschlangenposition',
+          scheduling: 'Einplanung',
           pinned: 'Angeheftet',
           committed: 'Zugesagt für {date}',
           notBefore: 'Nicht vor',
@@ -927,6 +938,7 @@ export default {
           lot_source_approved: 'Rohblock freigegeben',
           lot_source_rejected: 'Rohblock abgelehnt',
           lot_closed_short: 'Los verkürzt abgeschlossen (QA-Ausschuss)',
+          lot_released: 'Los für die Fertigung freigegeben',
           rework_lot_created: 'Nacharbeits-Los erstellt',
           replacement_lot_created: 'Neufertigungs-Los erstellt',
           positions_regrouped: 'Positionen neu gruppiert',
@@ -954,6 +966,53 @@ export default {
           pieces_lost_at_receipt: 'Bei Wareneingang verloren',
           wip_dropped: 'Teile in Arbeit verworfen',
           raw_material_left_over: 'Rohmaterial übrig',
+        },
+        descriptions: {
+          reason: 'Grund: {reason}',
+          lot_created: 'Los mit einer Menge von {quantity} erstellt.',
+          lot_material_source_switched: 'Materialquelle gewechselt.',
+          lot_canceled: 'Los storniert.',
+          lot_completed: 'Los abgeschlossen.',
+          lot_force_completed: 'Los vorzeitig bei {quantity} von {originalQuantity} Stück abgeschlossen.',
+          lot_held: 'Los pausiert.',
+          lot_resumed: 'Los wieder fortgesetzt.',
+          lot_released: 'Los für die Fertigung freigegeben.',
+          lot_scrapped: 'Los verschrottet, es ist nichts mehr zu fertigen.',
+          lot_status_changed: 'Status: {from} → {to}.',
+          lot_source_approved: 'Rohblock freigegeben.',
+          lot_source_rejected: 'Rohblock abgelehnt.',
+          lot_closed_short: 'Los um {rejected} Stück Ausschuss verkürzt, Menge jetzt {quantity}.',
+          rework_lot_created: 'Nacharbeits-Los {lotNumber} für {quantity} Stück erstellt.',
+          replacement_lot_created: 'Neufertigungs-Los {lotNumber} für {quantity} Stück erstellt.',
+          replacement_skipped:
+            'Kein Neufertigungs-Los für {quantity} Stück Ausschuss erstellt, stattdessen wurde die Bedarfsdeckung verringert.',
+          pieces_scrapped: '{quantity} Stück an Position {position} verschrottet.',
+          pieces_lost_at_receipt: '{quantity} Stück beim Wareneingang verloren.',
+          wip_dropped:
+            '{pieces} Stück, die an Position {sequence} fertig waren, haben die nächste Position nicht erreicht und wurden beim vorzeitigen Abschluss des Loses verworfen.',
+          raw_material_left_over: '{quantity} {unit} Rohmaterial wurden geliefert und nicht verbraucht.',
+          positions_regrouped: 'Schrittstruktur geändert.',
+          position_appended: 'Position {position} angehängt.',
+          position_assigned_external: 'Position {position} der Bestellung {order} zugewiesen.',
+          position_unassigned_external: 'Position {position} von ihrer Bestellung gelöst.',
+          position_provision_recorded: 'Bereitstellung von {quantity} für Position {position} erfasst.',
+          position_assigned_internal:
+            'Position {position} dem Fertigungsauftrag {list} zugewiesen. | Position {position} den Fertigungsaufträgen {list} zugewiesen.',
+          step_added: 'Schritt {step} hinzugefügt.',
+          step_updated: 'Schritt {step} aktualisiert.',
+          step_deleted: 'Schritt {step} gelöscht.',
+          steps_reordered: 'Schritte neu geordnet.',
+          order_started: 'Fertigungsauftrag {order} gestartet.',
+          order_paused: 'Fertigungsauftrag {order} pausiert.',
+          order_canceled: 'Fertigungsauftrag {order} storniert.',
+          order_split: 'Fertigungsauftrag {order} in Teile zu {quantities} geteilt.',
+          order_merged:
+            'Fertigungsauftrag {list} in {order} zusammengeführt, Menge jetzt {quantity}. | Fertigungsaufträge {list} in {order} zusammengeführt, Menge jetzt {quantity}.',
+          order_completion_recorded: '{quantity} Stück auf Fertigungsauftrag {order} fertig gemeldet.',
+          order_completion_reversed:
+            'Fertigmeldung über {quantity} Stück auf Fertigungsauftrag {order} storniert.',
+          inspection_recorded:
+            'Prüfung ({method}) auf Fertigungsauftrag {order}: {accepted} in Ordnung, {rejected} abgelehnt.',
         },
       },
       steps: {
@@ -996,6 +1055,7 @@ export default {
         perPieceMinutes: 'Zeit/Stück (min)',
         unattendedShare: 'Ohne Bedienung (%)',
         unattendedShareDefault: 'Maschinenstandard',
+        unattendedSharePlaceholder: 'Standard',
         unattendedShareHint:
           'Der Teil der Bearbeitung, der ohne Personen läuft. Leer übernimmt den Standard der Maschine; ein Schritt ohne Maschine ist durchgehend bedient.',
         note: 'Notiz',
@@ -1024,6 +1084,7 @@ export default {
       },
       manageQuotes: {
         toggle: 'Angebote verwalten',
+        noPositions: 'Keine Position dieses Loses kann noch an einen Lieferanten gehen.',
       },
       manageOrders: {
         toggle: 'Bestellungen verwalten',
@@ -1098,6 +1159,7 @@ export default {
       },
       assignInternal: {
         title: 'Position intern vergeben',
+        success: '1 Fertigungsauftrag angelegt. | {count} Fertigungsaufträge angelegt.',
         action: 'Intern vergeben',
         selectMachine: 'Maschine auswählen',
         quantity: 'Menge',
@@ -1165,8 +1227,19 @@ export default {
       orderDetails: 'Bestelldetails',
     },
     queue: {
-      title: 'Warteschlange',
+      title: 'Abarbeitungsliste',
       empty: 'Keine Aufträge in der Warteschlange dieser Maschine.',
+    },
+    alreadyRunning: {
+      header: 'Maschine läuft bereits',
+      message:
+        '{running} läuft bereits auf dieser Maschine. Startest du {number} jetzt, laufen beide gleichzeitig. Trotzdem starten? | {running} laufen bereits auf dieser Maschine. Startest du {number} jetzt, laufen alle gleichzeitig. Trotzdem starten?',
+      accept: 'Trotzdem starten',
+    },
+    outOfSequence: {
+      header: 'Außer der Reihe starten',
+      message:
+        '{number} ist Nummer {position} in der Abarbeitungsliste. Startest du ihn jetzt, überspringst du die Aufträge davor und ihre zugesagten Tage können sich verschieben. Trotzdem starten?',
     },
     pool: {
       title: 'Pool-Warteschlange {pool}',
@@ -1233,9 +1306,9 @@ export default {
     projectLots: '{green} von {total} Losen grün',
     projectDecidingLot: 'Bestimmt durch Los {lot}',
     status: {
-      green: 'Im Plan',
+      green: 'Sicher',
       yellow: 'Knapp',
-      red: 'Verspätet',
+      red: 'Gefährdet',
       unknown: 'Unbekannt',
       no_target: 'Kein Zieltermin',
     },

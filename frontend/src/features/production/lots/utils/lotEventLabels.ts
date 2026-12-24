@@ -15,6 +15,7 @@ export const LOT_EVENT_ICONS: Record<LotEventType, string> = {
   lot_source_approved: 'mdi-thumb-up-outline',
   lot_source_rejected: 'mdi-thumb-down-outline',
   lot_closed_short: 'mdi-content-cut',
+  lot_released: 'mdi-flag-checkered',
   rework_lot_created: 'mdi-wrench-outline',
   replacement_lot_created: 'mdi-recycle',
   positions_regrouped: 'mdi-group',

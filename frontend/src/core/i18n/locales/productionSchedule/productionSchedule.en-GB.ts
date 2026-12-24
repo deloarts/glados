@@ -52,7 +52,7 @@ export default {
       'Commits the machine, the place in the queue and the day of every open order that starts up to {date}, {days} working days from today. The shop floor then works from that.',
     columns: {
       resource: 'Resource',
-      committedThrough: 'Committed Through',
+      committedThrough: 'Last Committed Day',
       lastCommit: 'Last Commit',
       status: 'Status',
       newOrders: 'New Orders',
@@ -73,6 +73,35 @@ export default {
     extended: 'Committed through {date}. New orders: {committed}, re-dated: {redated}.',
     loadFailed: 'The commitment could not be loaded.',
     extendFailed: 'The commitment could not be extended.',
+  },
+  release: {
+    trigger: 'Release Lots',
+    title: 'Release Lots',
+    intro:
+      'The open lots not yet released to the floor. Releasing a lot plans its orders ahead of the lots still waiting; Extend Commitment then commits those inside the horizon. A lot is ready when its material is in the house or due by the end of the committed horizon.',
+    columns: {
+      material: 'Material',
+      forecastStart: 'Forecast Start',
+      ready: 'Ready',
+    },
+    material: {
+      ready: 'In the house',
+      dated: 'Due',
+      assumed: 'No date',
+    },
+    ready: 'Ready',
+    notReady: 'Not ready',
+    notReadyWarning:
+      '1 selected lot is not ready; its material may not be there in time. | {count} selected lots are not ready; their material may not be there in time.',
+    empty: 'Every open lot is released.',
+    submit: 'Release Selected',
+    released: 'Released lots: {released}.',
+    loadFailed: 'The lots to release could not be loaded.',
+    releaseFailed: 'The lots could not be released.',
+    dropReleased: 'Lot {lot} is released to the floor.',
+    notReleasedTag: 'Not released',
+    notReleasedTooltip:
+      'The lot is not released to the floor yet, so this order is planned behind the released ones and is not committed.',
   },
   autoPlan: {
     trigger: 'Auto-Plan',

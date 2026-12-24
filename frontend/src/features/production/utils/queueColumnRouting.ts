@@ -31,19 +31,26 @@ export function isStaticColumn(kind: BoardColumnKind): boolean {
   return kind === 'manual' || kind === 'inspection'
 }
 
-type ColumnOrder = Pick<ProductionOrderResponse, 'id' | 'queue_sequence' | 'planned_start'>
+type ColumnOrder = Pick<ProductionOrderResponse, 'id' | 'queue_sequence' | 'planned_start'> & {
+  lot_released?: boolean
+}
 
 function plannedStartTime(order: ColumnOrder): number {
   return order.planned_start ? new Date(order.planned_start).getTime() : Number.POSITIVE_INFINITY
 }
 
-// Manual and inspection orders wait behind no other order, so their queue
-// place dates nothing and their columns list them by planned start, the
-// undated ones last. Every other column lists its queue in order.
-export function sortColumnOrders<T extends ColumnOrder>(columnKey: string, orders: T[]): T[] {
-  const byQueue = (a: T, b: T) => a.queue_sequence - b.queue_sequence || a.id - b.id
-  if (columnKey !== 'manual' && columnKey !== 'inspection') return orders.sort(byQueue)
-  return orders.sort((a, b) => plannedStartTime(a) - plannedStartTime(b) || byQueue(a, b))
+// Work is listed in the order the floor does it: the orders of lots not
+// released to the floor behind the rest, then by planned start, then by
+// queue place, the undated orders last. Other orders fill the time before a
+// pinned window, so around a pin the queue place and the time can differ;
+// without pins both give the same order.
+export function compareByPlannedStart(a: ColumnOrder, b: ColumnOrder): number {
+  return (
+    Number(a.lot_released === false) - Number(b.lot_released === false) ||
+    plannedStartTime(a) - plannedStartTime(b) ||
+    a.queue_sequence - b.queue_sequence ||
+    a.id - b.id
+  )
 }
 
 // A resolved machine wins, then an unresolved pool, then the manual,

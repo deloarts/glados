@@ -72,6 +72,8 @@ const { lotFixture } = vi.hoisted(() => {
     source_rejected_by_id: null,
     source_rejected_date: null,
     source_rejection_reason: null,
+    released_at: '2026-08-24T06:00:00',
+    released_by_id: null,
   }
   return { lotFixture }
 })

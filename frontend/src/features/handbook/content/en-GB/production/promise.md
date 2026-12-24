@@ -16,7 +16,7 @@ Every open lot carries a promise: a forecast of when the pieces of its last step
 
 ## What the colours mean {#statuses}
 
-The target date is the lot's own date under **Required Delivery**, else the earliest date of its demands, else its project's **Required Delivery Date (Made Items)**. **On Track** finishes at least the safety margin of working days before the target date, **Tight** finishes inside that margin, and **Late** finishes after the target date. **Unknown** means a step has no basis for a forecast. **No Target** means no target date exists.
+The target date is the lot's own date under **Required Delivery**, else the earliest date of its demands, else its project's **Required Delivery Date (Made Items)**. **Safe** finishes at least the safety margin of working days before the target date, **Tight** finishes inside that margin, and **At Risk** finishes after the target date. **Unknown** means a step has no basis for a forecast. **No Target** means no target date exists.
 
 ## Where you see it {#where}
 
@@ -26,7 +26,7 @@ A completed lot keeps its promise as it stood, and the tooltip says **Kept as it
 
 ## When a colour counts {#hold-time}
 
-A new colour counts only after it has held for the hold time, two hours by default. Until then the tag keeps the old colour and the tooltip says, for example, **Turns Late once that holds.** A forecast that swings back in time changes nothing.
+A new colour counts only after it has held for the hold time, two hours by default. Until then the tag keeps the old colour and the tooltip says, for example, **Turns At Risk once that holds.** A forecast that swings back in time changes nothing.
 
 ## All Made Parts Ready {#project}
 
@@ -38,7 +38,7 @@ The **Exceptions** tab lists a lot whose promise is late as **Promise red**, nex
 
 ## Who hears about it {#signals}
 
-Everyone with **Plan Production** gets a notification in the app, never by mail, when a promise changes between **On Track**, **Tight** and **Late**. It says so when the forecast rests on estimates or an assumed material date. The **Todo** page lists every lot whose promise is late as a blocker. A morning digest lists the late, tight and unknown lots.
+Everyone with **Plan Production** gets a notification in the app, never by mail, when a promise changes between **Safe**, **Tight** and **At Risk**. It says so when the forecast rests on estimates or an assumed material date. The **Todo** page lists every lot whose promise is late as a blocker. A morning digest lists the late, tight and unknown lots.
 
 The margin, the hold time, the assumed material lead time and the morning digest are set under Settings, **Planning**, see [Planning Settings](/handbook/production/planning-settings).
 

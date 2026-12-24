@@ -231,13 +231,15 @@ jobs:
         run: poetry install --no-interaction
 
       # --cov-fail-under=0: one shard covers only part of src, the threshold
-      # is checked on the combined data in backend-verify.
+      # is checked on the combined data in backend-verify. The benchmarks are
+      # left out because a wall-clock limit is not reliable on a shared runner
+      # under coverage, after thousands of other tests in the same process.
       - name: pytest (shard ${{ matrix.shard }} of 4)
         env:
           GLADOS_TEST_PG_URL: postgresql+psycopg://glados_ci:glados_ci@localhost:5432/glados_ci
           COVERAGE_FILE: .coverage.shard${{ matrix.shard }}
         run: |
-          poetry run pytest tests --ignore=tests/pg \
+          poetry run pytest tests --ignore=tests/pg -m "not benchmark" \
             --splits 4 --group ${{ matrix.shard }} --splitting-algorithm least_duration \
             -q --cov=src --cov-report= --cov-fail-under=0 --hypothesis-profile ci
 
@@ -353,8 +355,8 @@ jobs:
   # own Python and the tests, and runs pytest in it with the entrypoint
   # replaced, since that would migrate a database. Like backend-pg-races it
   # runs only for a release branch, on its pushes and its pull request. The
-  # benchmarks are left out because their timings belong to the amd64
-  # runners, and tests/pg because it needs a Postgres.
+  # benchmarks are left out as in backend-tests, and tests/pg because it
+  # needs a Postgres.
   backend-arm64:
     needs: quick-checks
     if: >-
@@ -442,10 +444,12 @@ jobs:
       - name: Dependency vulnerability audit
         # pip itself is audited too, so it is upgraded inside the venv first.
         # --skip-editable leaves out the project's own editable install, which
-        # is not on PyPI and never will be.
+        # is not on PyPI and never will be. GHSA-rr9w-vmjp-9cg9 (Pillow
+        # ImageMath integer divide and modulo) has no fixed release yet, and
+        # Glados never uses ImageMath; remove the flag once Pillow ships a fix.
         run: |
           poetry run python -m pip install --upgrade pip "pip-audit==${PIP_AUDIT_VERSION}"
-          poetry run pip-audit --skip-editable
+          poetry run pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
       # Ruff and import-linter ran in quick-checks.
       - name: mypy

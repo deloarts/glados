@@ -48,6 +48,7 @@ export default {
     printDocketFailed: 'Der Laufzettel konnte nicht gedruckt werden.',
     pinError: 'Anheften konnte nicht aktualisiert werden.',
     committed: 'Zugesagt für {date}',
+    committedLate: 'Zugesagt für {date}, jetzt später geplant',
     uncommitError: 'Die Zusage konnte nicht aufgehoben werden.',
     cancelError: 'Auftrag konnte nicht storniert werden.',
     cancelConfirm: {
@@ -58,6 +59,8 @@ export default {
     },
     cancelOthersTooltip:
       'Diesen Auftrag hat jemand anderer angelegt, zum Stornieren brauchst du deshalb die Berechtigung {permission}.',
+    outOfSequenceTooltip: 'Aufträge vor diesem in der Abarbeitungsliste werden übersprungen.',
+    started: 'Fertigungsauftrag gestartet.',
     startError: 'Fertigungsauftrag konnte nicht gestartet werden.',
     reorderError: 'Warteschlange konnte nicht neu sortiert werden.',
     reassignError: 'Auftrag konnte nicht auf diese Maschine verschoben werden.',
@@ -92,6 +95,7 @@ export default {
     sourceOrdered: 'Bestellung {number}',
     actions: {
       start: 'Starten',
+      startOutOfSequence: 'Außer der Reihe starten',
       resume: 'Fortsetzen',
       pause: 'Pausieren',
       complete: 'Abschließen',
@@ -100,6 +104,7 @@ export default {
       scrap: 'Teile verschrotten',
       cancel: 'Stornieren',
       uncommit: 'Zusage aufheben',
+      expectedSetup: 'Erwartete Rüstzeit',
       more: 'Weitere Aktionen',
     },
   },
@@ -153,6 +158,20 @@ export default {
     no_crew_hours: 'Keine Teamstunden',
     no_crew_hoursTooltip:
       'Kein für einen Schritt dieses Auftrags qualifiziertes Teammitglied hat über viele Arbeitstage Minuten in Schicht, deshalb hat der Auftrag keine Termine. Prüf die Schichten, Abwesenheiten und Teams.',
+    setup_assessed_for_other_predecessor: 'Rüstzeit nach anderem Auftrag geschätzt',
+    setup_assessed_for_other_predecessorTooltip:
+      'Die erwartete Rüstzeit wurde eingetragen, als ein anderer Auftrag vor diesem auf der Maschine stand. Die Rüstzeit zählt weiter; prüf sie neu.',
+  },
+  expectedSetup: {
+    title: 'Erwartete Rüstzeit für {order}',
+    hint: 'Die Rüstzeit, die du für diesen Lauf erwartest, nach dem Auftrag, der jetzt davor auf der Maschine steht. Die Planung rechnet damit statt mit der auf den Schritten geschätzten Rüstzeit.',
+    minutes: 'Rüstzeit',
+    clear: 'Entfernen',
+    saved: 'Erwartete Rüstzeit auf {minutes} min gesetzt.',
+    cleared: 'Erwartete Rüstzeit entfernt; die geschätzte Rüstzeit zählt wieder.',
+    failed: 'Die erwartete Rüstzeit konnte nicht gespeichert werden.',
+    field: 'Erwartete Rüstzeit',
+    value: '{minutes} min',
   },
   operators: {
     label: 'Bediener',

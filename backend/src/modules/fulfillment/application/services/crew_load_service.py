@@ -6,12 +6,14 @@ and computes the load (crew_capacity.py). It reads the same dates the machine
 rows show, so the two never disagree.
 """
 
+from collections.abc import Iterable
 from collections.abc import Mapping
 from dataclasses import dataclass
 from dataclasses import field
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+from datetime import tzinfo
 
 from src.modules.fulfillment.application.dto.production_schedule_dto import CrewLoadCrewResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import CrewLoadResult
@@ -172,69 +174,71 @@ def shift_calendars(sources: CrewLoadSources, plant: MachineCalendar) -> dict[in
 
 
 def people_capacities(sources: CrewLoadSources, plant: MachineCalendar) -> list[PersonCapacity]:
-    """Every crew member's capacity, by user id. Their calendar is their
-    default shift's with their shift exceptions on top."""
-    calendars = shift_calendars(sources, plant)
-    exceptions: dict[int, list[PersonShiftException]] = {}
-    for exception in sources.shift_exceptions:
-        exceptions.setdefault(exception.user_id, []).append(exception)
+    """Every crew member's capacity, by user id."""
+    user_ids = sorted({m.user_id for crew in sources.crews for m in crew.members})
+    calendars = person_shift_calendars(
+        user_ids,
+        sources.plannings,
+        shift_calendars(sources, plant),
+        sources.shift_exceptions,
+        zone=plant.zone,
+        holidays=plant.holidays,
+    )
     return [
-        _person(
-            user_id,
-            sources.plannings.get(user_id),
-            calendars,
-            exceptions.get(user_id, []),
-            plant,
-        )
-        for user_id in sorted({m.user_id for crew in sources.crews for m in crew.members})
+        _person(user_id, sources.plannings.get(user_id), calendars[user_id]) for user_id in user_ids
     ]
 
 
 def _person(
-    user_id: int,
-    planning: PersonPlanning | None,
-    calendars: dict[int, MachineCalendar],
-    exceptions: list[PersonShiftException],
-    plant: MachineCalendar,
+    user_id: int, planning: PersonPlanning | None, calendar: MachineCalendar | None
 ) -> PersonCapacity:
     planning = planning or PersonPlanning.default_for(user_id)
-    shift_id = planning.default_shift_id
-    default = calendars.get(shift_id) if shift_id is not None else None
     return PersonCapacity(
         user_id=user_id,
-        shift_id=shift_id,
-        shift_calendar=_with_exceptions(default, exceptions, calendars, plant),
+        shift_id=planning.default_shift_id,
+        shift_calendar=calendar,
         max_daily_minutes=planning.max_daily_minutes,
         plannable_share=planning.plannable_share,
     )
 
 
-def _with_exceptions(
-    default: MachineCalendar | None,
-    exceptions: list[PersonShiftException],
-    calendars: dict[int, MachineCalendar],
-    plant: MachineCalendar,
-) -> MachineCalendar | None:
-    """The default shift's calendar with the exception days on top. Without
-    a default shift the exception days stand alone on a calendar without
+def person_shift_calendars(
+    user_ids: Iterable[int],
+    plannings: Mapping[int, PersonPlanning],
+    calendars: Mapping[int, MachineCalendar],
+    exceptions: Iterable[PersonShiftException],
+    *,
+    zone: tzinfo,
+    holidays: frozenset[date],
+) -> dict[int, MachineCalendar | None]:
+    """Each person's working calendar by user id: their default shift's
+    calendar from `calendars` with their shift exceptions on top. Without a
+    default shift the exception days stand alone on a calendar without
     weekly hours, and without either the person has no calendar."""
-    if not exceptions:
-        return default
-    base = default or MachineCalendar(
-        weekly={}, exceptions={}, zone=plant.zone, holidays=plant.holidays
-    )
-    days = {
-        e.exception_date: _exception_day(e, base, calendars, plant.holidays) for e in exceptions
-    }
-    return MachineCalendar(
-        weekly=base.weekly, exceptions=days, zone=base.zone, holidays=base.holidays
-    )
+    by_user: dict[int, list[PersonShiftException]] = {}
+    for exception in exceptions:
+        by_user.setdefault(exception.user_id, []).append(exception)
+    result: dict[int, MachineCalendar | None] = {}
+    for user_id in user_ids:
+        planning = plannings.get(user_id)
+        shift_id = planning.default_shift_id if planning is not None else None
+        default = calendars.get(shift_id) if shift_id is not None else None
+        own = by_user.get(user_id)
+        if not own:
+            result[user_id] = default
+            continue
+        base = default or MachineCalendar(weekly={}, exceptions={}, zone=zone, holidays=holidays)
+        days = {e.exception_date: _exception_day(e, base, calendars, holidays) for e in own}
+        result[user_id] = MachineCalendar(
+            weekly=base.weekly, exceptions=days, zone=base.zone, holidays=base.holidays
+        )
+    return result
 
 
 def _exception_day(
     exception: PersonShiftException,
     base: MachineCalendar,
-    calendars: dict[int, MachineCalendar],
+    calendars: Mapping[int, MachineCalendar],
     holidays: frozenset[date],
 ) -> tuple[WorkInterval, ...]:
     """The intervals of the exception's day: the named shift's hours on its

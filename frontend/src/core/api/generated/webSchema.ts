@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-20T16:45:56.778Z
+ * Generated: 2026-12-22T19:14:15.713Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -8843,6 +8843,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/production-orders/{production_order_id}/expected-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Expected Setup
+         * @description Enters or clears the setup expected for a queued order's run.
+         */
+        put: operations["set_expected_setup_api_v1_web_production_orders__production_order_id__expected_setup_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/production-orders/{production_order_id}/machine": {
         parameters: {
             query?: never;
@@ -8871,6 +8891,26 @@ export interface paths {
         put?: never;
         /** Pause Production Order */
         post: operations["pause_production_order_api_v1_web_production_orders__production_order_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-orders/{production_order_id}/placement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Place Production Order
+         * @description Places an order where a planner dropped it on the planning board.
+         */
+        put: operations["place_production_order_api_v1_web_production_orders__production_order_id__placement_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9119,6 +9159,32 @@ export interface paths {
          *     Needs write:production_plan.
          */
         post: operations["extend_commitment_api_v1_web_production_schedule_commitments_extend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-schedule/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Release Candidates
+         * @description The open lots not released yet that have open orders, soonest
+         *     forecast start first, each with its material and whether it is ready.
+         */
+        get: operations["read_release_candidates_api_v1_web_production_schedule_releases_get"];
+        put?: never;
+        /**
+         * Release Lots
+         * @description Releases the lots to the floor and commits their orders forecast to
+         *     start inside the committed horizon. Needs write:production_plan.
+         */
+        post: operations["release_lots_api_v1_web_production_schedule_releases_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13159,6 +13225,7 @@ export interface components {
              * Format: uuid
              */
             public_id: string;
+            release_mode: components["schemas"]["ReleaseMode"];
         };
         /** AdminProductionSettingsResponse */
         AdminProductionSettingsResponse: {
@@ -15854,12 +15921,16 @@ export interface components {
              * Format: date
              */
             committed_through: string;
+            /** Dispatch Tolerance */
+            dispatch_tolerance: number;
             /** Horizon Working Days */
             horizon_working_days: number;
             /** Resources */
             resources: components["schemas"]["ResourceCommitmentResponse"][];
             /** Shifted */
             shifted: components["schemas"]["CommitmentShiftResponse"][];
+            /** Stale After Working Days */
+            stale_after_working_days: number;
         };
         /**
          * CommitmentShiftResponse
@@ -18187,6 +18258,11 @@ export interface components {
             /** Quantity Completed */
             quantity_completed: number;
             raw_material: components["schemas"]["InfoscreenRawMaterial"] | null;
+            /**
+             * Released
+             * @default true
+             */
+            released: boolean;
             /** Revision */
             revision: string | null;
             /** Status */
@@ -18198,6 +18274,8 @@ export interface components {
         };
         /** InfoscreenOrderCard */
         InfoscreenOrderCard: {
+            /** Committed Day */
+            committed_day: string | null;
             /** Item Name */
             item_name: string | null;
             /** Lot Number */
@@ -18210,6 +18288,11 @@ export interface components {
             project_number: string | null;
             /** Quantity */
             quantity: number | null;
+            /**
+             * Released
+             * @default true
+             */
+            released: boolean;
             /** Status */
             status: string;
             /** Thumbnail Url */
@@ -18271,6 +18354,8 @@ export interface components {
         };
         /** InfoscreenQaRow */
         InfoscreenQaRow: {
+            /** Committed Day */
+            committed_day: string | null;
             /** Item Name */
             item_name: string | null;
             /** Lot Number */
@@ -19106,7 +19191,7 @@ export interface components {
          * @description What kind of thing happened to a lot (or one of its owned children).
          * @enum {string}
          */
-        LotEventType: "lot_created" | "lot_updated" | "lot_material_source_switched" | "lot_canceled" | "lot_completed" | "lot_held" | "lot_resumed" | "lot_scrapped" | "lot_status_changed" | "lot_source_approved" | "lot_source_rejected" | "lot_closed_short" | "rework_lot_created" | "replacement_lot_created" | "pieces_scrapped" | "replacement_skipped" | "pieces_lost_at_receipt" | "wip_dropped" | "raw_material_left_over" | "positions_regrouped" | "position_appended" | "position_assigned_external" | "position_unassigned_external" | "position_provision_recorded" | "position_assigned_internal" | "step_added" | "step_updated" | "step_deleted" | "steps_reordered" | "order_started" | "order_paused" | "order_canceled" | "order_split" | "order_merged" | "order_completion_recorded" | "order_completion_reversed" | "inspection_recorded";
+        LotEventType: "lot_created" | "lot_updated" | "lot_material_source_switched" | "lot_canceled" | "lot_completed" | "lot_held" | "lot_resumed" | "lot_released" | "lot_scrapped" | "lot_status_changed" | "lot_source_approved" | "lot_source_rejected" | "lot_closed_short" | "rework_lot_created" | "replacement_lot_created" | "pieces_scrapped" | "replacement_skipped" | "pieces_lost_at_receipt" | "wip_dropped" | "raw_material_left_over" | "positions_regrouped" | "position_appended" | "position_assigned_external" | "position_unassigned_external" | "position_provision_recorded" | "position_assigned_internal" | "step_added" | "step_updated" | "step_deleted" | "steps_reordered" | "order_started" | "order_paused" | "order_canceled" | "order_split" | "order_merged" | "order_completion_recorded" | "order_completion_reversed" | "inspection_recorded";
         /** LotLearnedEstimatesResponse */
         LotLearnedEstimatesResponse: {
             mode: components["schemas"]["LearningMode"];
@@ -19463,6 +19548,10 @@ export interface components {
              * @default 0
              */
             quantity_scrapped: number;
+            /** Released At */
+            released_at: string | null;
+            /** Released By Id */
+            released_by_id: number | null;
             /** Replacement Lot Ids */
             replacement_lot_ids: number[];
             /** Required Delivery Date */
@@ -19853,8 +19942,6 @@ export interface components {
             /** Position Id */
             position_id: number;
             position_kind: components["schemas"]["LotPositionKind"];
-            /** Position Needs Machine */
-            position_needs_machine: boolean;
             /** Position Quantity */
             position_quantity: number;
             /** Position Quantity Remaining */
@@ -21328,6 +21415,15 @@ export interface components {
              */
             public_id: string;
         };
+        /**
+         * MaterialReadinessKind
+         * @description How the raw material of a lot's first step counts in the promise.
+         *     READY is there or not needed, DATED has a delivery day, and ASSUMED
+         *     arrives after the default material lead time, since nothing gives it a
+         *     day.
+         * @enum {string}
+         */
+        MaterialReadinessKind: "ready" | "dated" | "assumed";
         /**
          * MeetingAttendanceStatus
          * @description Present and excused attend or miss the meeting; distribution only
@@ -25020,6 +25116,23 @@ export interface components {
             unit: string;
         };
         /**
+         * PlaceProductionOrderRequest
+         * @description A drop on the planning board: a machine, or neither for manual work,
+         *     with the day the order starts on, or a pool without a day.
+         */
+        PlaceProductionOrderRequest: {
+            /** Day */
+            day?: string | null;
+            /** Expected Edit Version */
+            expected_edit_version: number;
+            /** Machine Id */
+            machine_id?: number | null;
+            /** Machine Pool Id */
+            machine_pool_id?: number | null;
+            /** Queue Sequence */
+            queue_sequence?: number | null;
+        };
+        /**
          * PlanningExceptionKind
          * @description LOST_AT_RECEIPT and CLOSED_SHORT: a bought or raw material demand has
          *     a rest open again because its order line lost pieces or was closed
@@ -27100,6 +27213,10 @@ export interface components {
             edit_version: number;
             /** Estimated Duration Minutes */
             estimated_duration_minutes: number;
+            /** Expected Setup Minutes */
+            expected_setup_minutes: number | null;
+            /** Expected Setup Predecessor Order Id */
+            expected_setup_predecessor_order_id: number | null;
             /** Id */
             id: number;
             /** Interruptions */
@@ -27114,6 +27231,11 @@ export interface components {
             lot_position_id: number;
             /** Lot Position Sequence */
             lot_position_sequence: number;
+            /**
+             * Lot Released
+             * @default true
+             */
+            lot_released: boolean;
             /** Machine Id */
             machine_id: number | null;
             /** Machine Internal Name */
@@ -27682,6 +27804,8 @@ export interface components {
             actual_start: string | null;
             /** Can Start */
             can_start: boolean;
+            /** Committed Day */
+            committed_day: string | null;
             /** Conflicts */
             conflicts: components["schemas"]["ScheduleConflictReason"][];
             /** Evidence Files */
@@ -28387,6 +28511,45 @@ export interface components {
          * @enum {string}
          */
         RejectionOutcome: "redeliver" | "lost";
+        /**
+         * ReleaseCandidateResponse
+         * @description An open lot not released yet. `material` is ready, dated or assumed,
+         *     and `ready` says whether the lot may go to the floor now.
+         */
+        ReleaseCandidateResponse: {
+            /** Forecast Start */
+            forecast_start: string | null;
+            /** Lot Id */
+            lot_id: number;
+            /** Lot Number */
+            lot_number: string;
+            /** Made Item Article Name */
+            made_item_article_name: string;
+            /** Made Item Part Number */
+            made_item_part_number: string;
+            material: components["schemas"]["MaterialReadinessKind"];
+            /** Material Day */
+            material_day: string | null;
+            /** Project Number */
+            project_number: string;
+            /** Ready */
+            ready: boolean;
+        };
+        /** ReleaseLotsRequest */
+        ReleaseLotsRequest: {
+            /** Lot Ids */
+            lot_ids: number[];
+        };
+        /** ReleaseLotsResponse */
+        ReleaseLotsResponse: {
+            /** Released */
+            released: number;
+        };
+        /**
+         * ReleaseMode
+         * @enum {string}
+         */
+        ReleaseMode: "manual" | "automatic" | "off";
         /** ReorderLotStepsRequest */
         ReorderLotStepsRequest: {
             /** Ordered Step Ids */
@@ -28732,6 +28895,10 @@ export interface components {
             committed_day: string | null;
             /** Conflicts */
             conflicts: components["schemas"]["ScheduleConflictReason"][];
+            /** Edit Version */
+            edit_version: number;
+            /** Estimated Duration Minutes */
+            estimated_duration_minutes: number;
             /**
              * Is Floating
              * @default false
@@ -28745,6 +28912,11 @@ export interface components {
             lot_position_count: number;
             /** Lot Position Sequence */
             lot_position_sequence: number;
+            /**
+             * Lot Released
+             * @default true
+             */
+            lot_released: boolean;
             /** Machine Pool Id */
             machine_pool_id: number | null;
             /** Made Item Id */
@@ -28807,7 +28979,7 @@ export interface components {
          * ScheduleConflictReason
          * @enum {string}
          */
-        ScheduleConflictReason: "no_machine_assigned" | "capability_mismatch" | "uncategorized_step" | "position_not_fully_queued" | "waiting_on_predecessor" | "waiting_on_material" | "estimate_from_time_budget" | "missing_time_estimate" | "past_target_date" | "external_date_before_predecessor" | "machine_down" | "no_working_time" | "window_overlap" | "window_before_predecessor" | "chain_cycle" | "crew_overload" | "no_crew_hours";
+        ScheduleConflictReason: "no_machine_assigned" | "capability_mismatch" | "uncategorized_step" | "position_not_fully_queued" | "waiting_on_predecessor" | "waiting_on_material" | "estimate_from_time_budget" | "missing_time_estimate" | "past_target_date" | "external_date_before_predecessor" | "machine_down" | "no_working_time" | "window_overlap" | "window_before_predecessor" | "chain_cycle" | "setup_assessed_for_other_predecessor" | "crew_overload" | "no_crew_hours";
         /** ScrapByReasonRowResult */
         ScrapByReasonRowResult: {
             /** Quantity */
@@ -29426,6 +29598,17 @@ export interface components {
         SetAcknowledgementEnabledRequest: {
             /** Enabled */
             enabled: boolean;
+        };
+        /**
+         * SetExpectedSetupRequest
+         * @description The setup expected for the order's run in minutes, at most a day;
+         *     null clears it.
+         */
+        SetExpectedSetupRequest: {
+            /** Expected Edit Version */
+            expected_edit_version: number;
+            /** Expected Setup Minutes */
+            expected_setup_minutes?: number | null;
         };
         /** SetLotPositionComplexityRequest */
         SetLotPositionComplexityRequest: {
@@ -32131,6 +32314,7 @@ export interface components {
             plan_with_people?: boolean | null;
             /** Promise Hysteresis Minutes */
             promise_hysteresis_minutes?: number | null;
+            release_mode?: components["schemas"]["ReleaseMode"] | null;
         };
         /** UpdateProductionOrderRequest */
         UpdateProductionOrderRequest: {
@@ -51592,6 +51776,41 @@ export interface operations {
             };
         };
     };
+    set_expected_setup_api_v1_web_production_orders__production_order_id__expected_setup_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                production_order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetExpectedSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reassign_production_order_machine_api_v1_web_production_orders__production_order_id__machine_put: {
         parameters: {
             query?: never;
@@ -51639,6 +51858,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PauseProductionOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionOrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_production_order_api_v1_web_production_orders__production_order_id__placement_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                production_order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceProductionOrderRequest"];
             };
         };
         responses: {
@@ -52036,6 +52290,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtendCommitmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_release_candidates_api_v1_web_production_schedule_releases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseCandidateResponse"][];
+                };
+            };
+        };
+    };
+    release_lots_api_v1_web_production_schedule_releases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseLotsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseLotsResponse"];
                 };
             };
             /** @description Validation Error */

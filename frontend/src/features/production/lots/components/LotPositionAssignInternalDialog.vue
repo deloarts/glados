@@ -12,6 +12,9 @@ function createSplitRowId(): number {
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { HelpButton } from '@/shared/help'
+import { useAppToast } from '@/core/composables/useAppToast'
+
 import { extractApiError } from '@/core/utils/errors'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import { getProductionMachines } from '@/features/production-machines'
@@ -37,6 +40,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const toast = useAppToast()
 const detailStore = useProductionLotDetailStore()
 const { getCapableMachines, positionIsManual, getExternalRequiredSteps } = useMachineCapability()
 
@@ -131,6 +135,10 @@ async function onSubmit(): Promise<void> {
       })),
     })
     visible.value = false
+    toast.success(
+      t('production.lots.detail.assignInternal.title'),
+      t('production.lots.detail.assignInternal.success', rows.value.length),
+    )
     emit('assigned')
   } catch (e) {
     errorMessage.value =
@@ -145,9 +153,16 @@ async function onSubmit(): Promise<void> {
   <Dialog
     v-model:visible="visible"
     modal
-    :header="t('production.lots.detail.assignInternal.title')"
     :style="{ width: 'var(--dialog-width-md)' }"
   >
+    <template #header>
+      <div class="assign-internal-dialog-header">
+        <span class="p-dialog-title">{{ t('production.lots.detail.assignInternal.title') }}</span>
+        <span class="assign-internal-dialog-help">
+          <HelpButton slug="production/manage-production" anchor="commit" icon="mdi mdi-help" rounded />
+        </span>
+      </div>
+    </template>
     <div class="assign-internal">
       <div class="rows">
         <div v-for="row in rows" :key="row.id" class="row">
@@ -181,6 +196,7 @@ async function onSubmit(): Promise<void> {
             :min="1"
             :max-fraction-digits="0"
             :placeholder="t('production.lots.detail.assignInternal.quantity')"
+            fluid
           />
           <Button
             icon="mdi mdi-delete-outline"
@@ -253,6 +269,19 @@ async function onSubmit(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.assign-internal-dialog-header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.assign-internal-dialog-help :deep(.mdi) {
+  font-size: var(--font-size-sm);
+}
+
 .assign-internal {
   display: flex;
   flex-direction: column;
