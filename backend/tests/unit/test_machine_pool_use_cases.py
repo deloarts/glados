@@ -97,7 +97,7 @@ class FakeMachinePoolRepository:
     async def get_by_id(self, id: int) -> MachinePool | None:
         return self._pools.get(id)
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 
@@ -136,7 +136,7 @@ class FakeProductionMachineRepository:
     async def get_by_id(self, id: int) -> ProductionMachine | None:
         return self._machines.get(id)
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 

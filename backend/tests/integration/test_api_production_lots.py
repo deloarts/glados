@@ -27,12 +27,18 @@ from src.modules.catalogue.domain.value_objects.made_item_status import MadeItem
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository.lot import (
     SqlAlchemyProductionLotRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
+    SqlAlchemyProductionOrderRepository,
+)
 from src.modules.fulfillment.domain.entities.admin_settings.production import (
     AdminProductionSettings,
 )
 from src.modules.fulfillment.domain.entities.lot_position import LotPosition
+from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
+from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
+from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.workspace.adapters.outbound.persistence.repositories.project_repository import (
@@ -305,6 +311,76 @@ async def test_read_lots_bulk_returns_full_lot_response(
     assert position["sequence"] == 1
     assert position["steps"] == []
     assert position["supplier_name"] == ""
+
+
+async def test_read_lots_bulk_leaves_out_production_orders_on_request(
+    auth_client,
+    made_item_and_project: tuple[int, int],
+    owner: User,
+    db: Session,
+    allow_lifecycle_drift: None,
+) -> None:
+    """The quantity still to plan is derived from the orders, so it must
+    not change when they are left out of the answer."""
+    made_item_id, project_id = made_item_and_project
+    client = await auth_client(permissions=[Permission.WRITE_LOTS])
+    lot = await _create_lot(client, made_item_id, project_id)
+    position = await SqlAlchemyProductionLotRepository(db).save_position(
+        LotPosition(
+            id=0,
+            created=datetime.now(UTC),
+            changed=None,
+            changes=[],
+            sequence=1,
+            kind=LotPositionKind.INTERNAL,
+            status=LotPositionStatus.ORDERED_OR_QUEUED,
+            quantity=10.0,
+            quantity_completed=0.0,
+            note=None,
+            creator_id=owner.id,
+            lot_id=lot["id"],
+        )
+    )
+    await SqlAlchemyProductionOrderRepository(db).save(
+        ProductionOrder(
+            id=0,
+            created=datetime.now(UTC),
+            changed=None,
+            changes=[],
+            production_order_number="PO-BULK-1",
+            status=ProductionOrderStatus.QUEUED,
+            priority=UrgencyClass.NORMAL,
+            pinned=False,
+            queue_sequence=1,
+            quantity=4.0,
+            quantity_completed=0.0,
+            estimated_duration_minutes=60,
+            note=None,
+            planned_start=None,
+            planned_end=None,
+            not_before=None,
+            actual_start=None,
+            actual_end=None,
+            creator_id=owner.id,
+            lot_position_id=position.id,
+            machine_id=None,
+            machine_pool_id=None,
+        )
+    )
+    await db.commit()
+
+    full = (await client.get(f"{BASE}/bulk", params={"ids": [lot["id"]]})).json()
+    slim = (
+        await client.get(
+            f"{BASE}/bulk", params={"ids": [lot["id"]], "with_production_orders": False}
+        )
+    ).json()
+
+    assert len(full[0]["positions"][0]["production_orders"]) == 1
+    assert slim[0]["positions"][0]["production_orders"] == []
+    assert full[0]["positions"][0]["quantity_remaining"] == 6.0
+    full[0]["positions"][0]["production_orders"] = []
+    assert slim == full
 
 
 async def test_read_lots_bulk_omits_unknown_ids_without_404ing(

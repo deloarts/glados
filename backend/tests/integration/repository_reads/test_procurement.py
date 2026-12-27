@@ -92,8 +92,10 @@ async def _order_items(g: Graph, r: Any) -> None:
     await r.get_by_id(bought.id)
     await r.get_by_id_for_update(bought.id)
     await r.get_by_ids([bought.id, source.id, made.id])
+    await r.get_by_ids([bought.id, source.id, made.id], facts_only=True)
     await r.get_by_lot_position_id(made.lot_position_id)
     await r.get_by_lot_position_ids([made.lot_position_id])
+    await r.get_by_lot_position_ids([made.lot_position_id], facts_only=True)
     await r.get_by_order_id(bought.order_id)
     await r.get_by_order_ids([bought.order_id])
     bought.quantity_rejected_lost = 1.0

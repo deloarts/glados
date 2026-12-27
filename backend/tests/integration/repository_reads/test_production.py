@@ -135,6 +135,7 @@ async def _lots(g: Graph, r: Any) -> None:
     await r.get_by_public_id(lot.public_id)
     await r.get_by_id_for_update(lot.id)
     await r.get_by_ids([lot.id])
+    await r.get_by_ids([lot.id], facts_only=True)
     await r.get_ids_after(0, 10)
     await r.get_ids_with_external_work()
     await r.get_external_work_page(ExternalWorkFilterDto(today=TODAY))
@@ -179,6 +180,7 @@ async def _production_orders(g: Graph, r: Any) -> None:
     await r.count_live_by_machine_ids([machine_id])
     await r.get_by_lot_position_id(order.lot_position_id)
     await r.get_by_lot_position_ids([order.lot_position_id])
+    await r.get_by_lot_position_ids([order.lot_position_id], facts_only=True)
     await r.get_by_machine_id(machine_id)
     await r.get_live_by_machine_ids([machine_id])
     await r.get_completion_by_id(completion.id)
@@ -304,6 +306,7 @@ async def _promises(g: Graph, r: Any) -> None:
     )
     await g.db.commit()
     await r.get_open_lot_ids()
+    await r.get_completed_lot_ids()
     # Back to the status its rows derive, for the drift check after the test.
     await g.db.execute(
         update(ProductionLotOrmModel)

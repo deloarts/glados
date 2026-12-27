@@ -191,10 +191,8 @@ class UserOrmModel(Base):
         secondary=shared_account_member_table,
         primaryjoin=lambda: UserOrmModel.id == shared_account_member_table.c.shared_account_id,
         secondaryjoin=lambda: UserOrmModel.id == shared_account_member_table.c.member_id,
-        # Loaded explicitly like every other relationship (user_load_options
-        # and the `.selectinload(UserOrmModel.members)` on every loader that
-        # reaches a user): a default eager loader does not refresh a user
-        # already in the session, which surfaced as an implicit load.
+        # Only the user repository loads them, every other loader that reaches
+        # a user leaves them alone (see User.member_ids).
         lazy="raise_on_sql",
     )
     # The groups this user belongs to. Only the user repository loads them,

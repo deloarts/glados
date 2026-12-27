@@ -47,6 +47,9 @@ function createSchedule(store: QueueStore): SharedSchedule {
   // Bumped per call, so a refresh that finds a newer one started after an
   // await drops its stale result.
   let refreshToken = 0
+  // Stops the lots read under way, which is large, once a newer one starts
+  // or the last view leaves.
+  let abortLots: AbortController | null = null
   let consumers = 0
   let scope: EffectScope | null = null
   // The active lot ids the loaded lots belong to, sorted and joined.
@@ -60,9 +63,15 @@ function createSchedule(store: QueueStore): SharedSchedule {
   async function refresh(): Promise<void> {
     const token = ++refreshToken
     const lotIds = activeLotIds()
+    abortLots?.abort()
+    const abort = new AbortController()
+    abortLots = abort
     loading.value = true
     try {
-      const fetched = await getLotsBulk(lotIds)
+      const fetched = await getLotsBulk(lotIds, {
+        withProductionOrders: false,
+        signal: abort.signal,
+      })
       if (token !== refreshToken) return
 
       lotsById.value = new Map(fetched.map((lot) => [lot.id, lot]))
@@ -88,6 +97,9 @@ function createSchedule(store: QueueStore): SharedSchedule {
         nextOrderedDates.set(position.id, item?.ordered_date ?? order?.ordered_date ?? null)
       }
       orderedDateByPositionId.value = nextOrderedDates
+    } catch (error) {
+      // An aborted read was superseded or nobody shows it any more.
+      if (!abort.signal.aborted) throw error
     } finally {
       if (token === refreshToken) loading.value = false
     }
@@ -136,6 +148,8 @@ function createSchedule(store: QueueStore): SharedSchedule {
     scope?.stop()
     scope = null
     refreshToken++
+    abortLots?.abort()
+    abortLots = null
     loading.value = false
   }
 

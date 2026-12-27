@@ -1,4 +1,4 @@
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 
 import { useSequencedFetch } from '@/core/composables/useSequencedFetch'
@@ -7,12 +7,13 @@ import { SEARCH_DEBOUNCE_MS } from '@/core/constants/table'
 import type { LookupFetch, LookupOption } from './lookupMultiSelect'
 
 /**
- * The server-side search behind the lookup filters: the first page loads on
- * mount, typing narrows it after a debounce, and hiding the panel goes back
- * to the unfiltered page. Searches run through useSequencedFetch, so an
- * answer to an older query is ignored when a newer one is already out. A
- * failed search keeps the previous page and, when it is the latest,
- * rethrows its error so the app's error handler reports it.
+ * The server-side search behind the lookup filters: the first page loads
+ * when the panel first opens, so a table with several filters asks for none
+ * of them until someone uses one. Typing narrows it after a debounce, and
+ * hiding the panel goes back to the unfiltered page. Searches run through
+ * useSequencedFetch, so an answer to an older query is ignored when a newer
+ * one is already out. A failed search keeps the previous page and, when it is
+ * the latest, rethrows its error so the app's error handler reports it.
  */
 export function useLookupSearch(fetch: LookupFetch) {
   const fetched = ref<LookupOption[]>([])
@@ -31,12 +32,25 @@ export function useLookupSearch(fetch: LookupFetch) {
   // The query the user last typed. The debounced callback checks it so a
   // keystroke that was superseded (or cleared by hiding the panel) is dropped.
   let pendingQuery = ''
+  let opened = false
 
   async function search(query: string): Promise<void> {
     const outcome = await searchFetch.run(query)
     if (!outcome) return
     if (!outcome.ok) throw outcome.error
     fetched.value = outcome.options
+  }
+
+  // A failed first page is asked for again on the next open.
+  async function onOpen(): Promise<void> {
+    if (opened) return
+    opened = true
+    try {
+      await search('')
+    } catch (error) {
+      opened = false
+      throw error
+    }
   }
 
   const debouncedSearch = useDebounceFn((query: string) => {
@@ -57,7 +71,5 @@ export function useLookupSearch(fetch: LookupFetch) {
     void search('')
   }
 
-  onMounted(() => search(''))
-
-  return { fetched, loading, onFilter, onHide }
+  return { fetched, loading, onOpen, onFilter, onHide }
 }

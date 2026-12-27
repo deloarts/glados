@@ -9,5 +9,5 @@ export async function getBuckets(
   resourceType: BucketResourceType,
   params?: BucketFilterParams,
 ): Promise<PageResponse<BucketResponse>> {
-  return webApi.get(BUCKET_API_BASE[resourceType], { query: params })
+  return webApi.get(`${BUCKET_API_BASE[resourceType]}/`, { query: params })
 }

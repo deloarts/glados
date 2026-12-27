@@ -135,7 +135,9 @@ class FakeProductionLotRepository:
             if lot is not None and lot.released_at is None:
                 lot.released_at = released_at
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[ProductionLot]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[ProductionLot]:
         return [self._hydrate(self._lots[i]) for i in ids if i in self._lots]
 
     async def lock_for_update(self, ids: list[int]) -> None:
@@ -477,7 +479,7 @@ class FakeProductionMachineRepository:
         machine = self._machines.get(id)
         return machine if machine and not machine.archived else None
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 
@@ -547,7 +549,9 @@ class FakeOrderItemRepository:
     async def get_by_id_for_update(self, id: int) -> OrderItem | None:
         return self._items.get(id)
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[OrderItem]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[OrderItem]:
         return [self._items[i] for i in ids if i in self._items]
 
     async def get_by_order_id(self, order_id: int) -> list[OrderItem]:
@@ -571,7 +575,7 @@ class FakeOrderItemRepository:
         return lines[0] if lines else None
 
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[OrderItem]:
         return [i for i in self._items.values() if i.lot_position_id in lot_position_ids]
 
@@ -682,14 +686,16 @@ class FakeProductionOrderRepository:
         return [o for o in self._orders.values() if o.lot_position_id == lot_position_id]
 
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[ProductionOrder]:
         return sorted(
             (o for o in self._orders.values() if o.lot_position_id in lot_position_ids),
             key=lambda o: o.id,
         )
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[ProductionOrder]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[ProductionOrder]:
         return [self._orders[i] for i in ids if i in self._orders]
 
     async def lock_for_update(self, ids: list[int]) -> None:

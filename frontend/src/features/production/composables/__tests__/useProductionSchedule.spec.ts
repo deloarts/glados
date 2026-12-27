@@ -9,11 +9,17 @@ import type { Pinia } from 'pinia'
 import type { LotResponse } from '../../types/productionLotsResponse'
 import type { OrderResponse } from '@/features/orders'
 
-const getLotsBulkMock = vi.fn<(ids: Iterable<number>) => Promise<LotResponse[]>>()
+interface BulkOptions {
+  withProductionOrders?: boolean
+  signal?: AbortSignal
+}
+
+const getLotsBulkMock =
+  vi.fn<(ids: Iterable<number>, options: BulkOptions) => Promise<LotResponse[]>>()
 const getOrdersByIdsMock = vi.fn<(ids: number[]) => Promise<OrderResponse[]>>()
 
 vi.mock('../../api/getLotsBulk', () => ({
-  getLotsBulk: (ids: Iterable<number>) => getLotsBulkMock(ids),
+  getLotsBulk: (ids: Iterable<number>, options: BulkOptions) => getLotsBulkMock(ids, options),
 }))
 
 vi.mock('@/features/orders', () => ({
@@ -191,6 +197,32 @@ describe('useProductionSchedule', () => {
 
     expect(getLotsBulkMock).toHaveBeenCalledTimes(3)
     expect(wrapper.vm.lotsById.has(20)).toBe(true)
+  })
+
+  it('stops a lots read that a newer one replaces or that no view waits for any more', async () => {
+    // Like axios, a read under way rejects once its signal aborts.
+    getLotsBulkMock.mockImplementation(
+      (_ids, { signal }) =>
+        new Promise((_resolve, reject) => {
+          signal!.addEventListener('abort', () => reject(new Error('canceled')))
+        }),
+    )
+    const signalOfCall = (index: number) => getLotsBulkMock.mock.calls[index]![1].signal!
+    const store = useProductionQueueStore()
+    store.orders = [makeProductionOrderResponse({ id: 1, lot_id: 10, status: 'queued' })]
+    const wrapper = mountView()
+    await flushPromises()
+    expect(getLotsBulkMock.mock.calls[0]![1].withProductionOrders).toBe(false)
+
+    store.orders = [makeProductionOrderResponse({ id: 2, lot_id: 20, status: 'queued' })]
+    await flushPromises()
+    expect(signalOfCall(0).aborted).toBe(true)
+    expect(signalOfCall(1).aborted).toBe(false)
+    expect(wrapper.vm.loading).toBe(true)
+
+    wrapper.unmount()
+    await flushPromises()
+    expect(signalOfCall(1).aborted).toBe(true)
   })
 
   it('reads the ordered date of each external position from its order in one request', async () => {

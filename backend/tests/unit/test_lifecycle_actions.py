@@ -63,7 +63,9 @@ class _ByIds:
         self._rows = {row.id: row for row in rows}
         self.calls: list[list[int]] = []
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[Any]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[Any]:
         self.calls.append(list(ids))
         return [self._rows[i] for i in ids if i in self._rows]
 

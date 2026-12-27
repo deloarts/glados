@@ -348,12 +348,16 @@ class TestLotWorkLockTargets:
 
 
 class _NoOrders:
-    async def get_by_lot_position_ids(self, ids: list[int], *, refresh: bool = False) -> list:
+    async def get_by_lot_position_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list:
         return []
 
 
 class _NoLines:
-    async def get_by_lot_position_ids(self, ids: list[int], *, refresh: bool = False) -> list:
+    async def get_by_lot_position_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list:
         return []
 
 

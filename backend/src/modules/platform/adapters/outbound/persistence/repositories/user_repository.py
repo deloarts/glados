@@ -23,7 +23,6 @@ from src.modules.platform.adapters.outbound.persistence.statements import by_id
 from src.modules.platform.adapters.outbound.persistence.statements import fetch_page
 from src.modules.platform.adapters.outbound.persistence.statements import load_by_ids
 from src.modules.platform.adapters.outbound.persistence.statements import order_term
-from src.modules.platform.adapters.outbound.persistence.user_loading import user_load_options
 from src.modules.platform.adapters.outbound.persistence.user_loading import user_orm_to_entity
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import UserNotFoundError
@@ -68,15 +67,16 @@ def _entity_to_orm_dict(user: User) -> dict[str, Any]:
 
 @lru_cache(maxsize=1)
 def _user_options() -> tuple[ORMOption, ...]:
-    """user_load_options plus the groups. Every other repository that maps a
-    user leaves the groups unloaded, see User.group_ids; this one is the
-    source of every user that is permission checked, so it always loads
-    them."""
-    return (*user_load_options(), selectinload(UserOrmModel.groups))
+    """The shared account members and the groups. Every other repository that
+    maps a user leaves both unloaded, see User.member_ids and User.group_ids;
+    this one is the source of every user that acts or is permission checked,
+    so it always loads them."""
+    return (selectinload(UserOrmModel.members), selectinload(UserOrmModel.groups))
 
 
 def _to_entity(orm: UserOrmModel) -> User:
     user = user_orm_to_entity(orm)
+    user.member_ids = [m.id for m in orm.members]
     user.group_ids = sorted(g.id for g in orm.groups)
     user.group_permissions = sorted({p for g in orm.groups for p in (g.permissions or [])})
     return user

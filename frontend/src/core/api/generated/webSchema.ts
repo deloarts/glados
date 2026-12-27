@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-27T12:19:18.565Z
+ * Generated: 2026-12-27T14:12:29.195Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -48869,6 +48869,7 @@ export interface operations {
         parameters: {
             query: {
                 ids: number[];
+                with_production_orders?: boolean;
             };
             header?: never;
             path?: never;

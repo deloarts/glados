@@ -561,7 +561,9 @@ class FakeLots:
     def __init__(self, world: FakeWorld) -> None:
         self._world = world
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[ProductionLot]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[ProductionLot]:
         self._world.reads += 1
         return [self._world.hydrated_lot(i) for i in ids if i in self._world.lots]
 
@@ -597,13 +599,15 @@ class FakeProductionOrders:
     def __init__(self, world: FakeWorld) -> None:
         self._world = world
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[ProductionOrder]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[ProductionOrder]:
         self._world.reads += 1
         orders = self._world.production_orders
         return [self._world.production_order_view(orders[i]) for i in ids if i in orders]
 
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[ProductionOrder]:
         self._world.reads += 1
         wanted = set(lot_position_ids)
@@ -678,7 +682,9 @@ class FakeOrderItems:
             if keep(i)
         ]
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[OrderItem]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[OrderItem]:
         wanted = set(ids)
         return self._where(lambda i: i.id in wanted)
 
@@ -689,7 +695,7 @@ class FakeOrderItems:
         return self._where(lambda i: i.order_id in wanted)
 
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[OrderItem]:
         wanted = set(lot_position_ids)
         return self._where(lambda i: i.lot_position_id in wanted)

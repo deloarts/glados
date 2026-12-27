@@ -19,7 +19,6 @@ from src.modules.platform.adapters.outbound.persistence.mapping_common import cr
 from src.modules.platform.adapters.outbound.persistence.mapping_common import soft_delete_kwargs
 from src.modules.platform.adapters.outbound.persistence.models.base import Base
 from src.modules.platform.adapters.outbound.persistence.models.user_model import UserOrmModel
-from src.modules.platform.adapters.outbound.persistence.user_loading import user_load_options
 
 for _module_name in model_module_names():
     importlib.import_module(_module_name)
@@ -67,7 +66,6 @@ class TestCreatorKwargs:
         self.user_orm = db.scalars(
             select(UserOrmModel)
             .where(UserOrmModel.id == self.user_orm.id)
-            .options(*user_load_options())
             .execution_options(populate_existing=True)
         ).one()
 

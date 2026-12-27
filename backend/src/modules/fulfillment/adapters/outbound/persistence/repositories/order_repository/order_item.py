@@ -24,6 +24,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_re
     order_item_entity_to_dict,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_repository._mappers import (
+    order_item_facts_load_options,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_repository._mappers import (
     order_item_load_options,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_repository._mappers import (
@@ -44,6 +47,10 @@ def _delete_load_options() -> tuple[ORMOption, ...]:
         selectinload(OrderItemOrmModel.allocations),
         selectinload(OrderItemOrmModel.source_item_allocations),
     )
+
+
+def _load_options(facts_only: bool) -> tuple[ORMOption, ...]:
+    return order_item_facts_load_options() if facts_only else order_item_load_options()
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -80,18 +87,20 @@ class SqlAlchemyOrderItemRepository:
         )
         return order_item_orm_to_entity(orm) if orm else None
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[OrderItem]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[OrderItem]:
         if not ids:
             return []
         rows = (
             await self._db.scalars(
                 select(OrderItemOrmModel)
-                .options(*order_item_load_options())
+                .options(*_load_options(facts_only))
                 .where(OrderItemOrmModel.id.in_(ids))
                 .execution_options(populate_existing=refresh)
             )
         ).all()
-        return [order_item_orm_to_entity(r) for r in rows]
+        return [order_item_orm_to_entity(r, facts_only=facts_only) for r in rows]
 
     async def lock_for_update(self, ids: list[int]) -> None:
         await lock_rows(self._db, OrderItemOrmModel, OrderItemOrmModel.id, ids)
@@ -187,7 +196,7 @@ class SqlAlchemyOrderItemRepository:
         return order_item_orm_to_entity(orm) if orm else None
 
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[OrderItem]:
         """Batch counterpart to get_by_lot_position_id, one query for many
         positions instead of one query per position, mirroring
@@ -199,12 +208,12 @@ class SqlAlchemyOrderItemRepository:
         rows = (
             await self._db.scalars(
                 select(OrderItemOrmModel)
-                .options(*order_item_load_options())
+                .options(*_load_options(facts_only))
                 .where(OrderItemOrmModel.lot_position_id.in_(lot_position_ids))
                 .execution_options(populate_existing=refresh)
             )
         ).all()
-        return [order_item_orm_to_entity(r) for r in rows]
+        return [order_item_orm_to_entity(r, facts_only=facts_only) for r in rows]
 
     async def get_by_source_item_id(self, source_item_id: int) -> list[OrderItem]:
         """Used by AutoAllocateSourceItemDemand to find eligible order items."""

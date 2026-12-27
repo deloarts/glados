@@ -115,7 +115,7 @@ describe('SourceItemDemandCreateDialog source approval (picker mode)', () => {
 
     await clickSave(wrapper)
     expect(postMock).toHaveBeenCalledWith(
-      '/source-item-demands',
+      '/source-item-demands/',
       expect.objectContaining({ lot_id: 9 }),
     )
 

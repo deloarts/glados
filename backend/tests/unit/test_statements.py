@@ -28,7 +28,6 @@ from src.modules.platform.adapters.outbound.persistence.statements import fetch_
 from src.modules.platform.adapters.outbound.persistence.statements import load_by_ids
 from src.modules.platform.adapters.outbound.persistence.statements import order_term
 from src.modules.platform.adapters.outbound.persistence.user_loading import load_user
-from src.modules.platform.adapters.outbound.persistence.user_loading import user_load_options
 from src.modules.platform.const import DEFAULT_PAGE_SIZE
 
 
@@ -93,7 +92,9 @@ class TestById:
         assert "populate_existing" not in statement.get_execution_options()
 
     def test_by_id_locks_and_refreshes_on_request(self) -> None:
-        statement = by_id(UserOrmModel, 3, *user_load_options(), for_update=True, refresh=True)
+        statement = by_id(
+            UserOrmModel, 3, selectinload(UserOrmModel.groups), for_update=True, refresh=True
+        )
 
         sql = _sql(statement.limit(1))
         assert sql.endswith("WHERE user_table.id = 3 LIMIT 1 FOR NO KEY UPDATE")
@@ -159,12 +160,10 @@ class TestLoadByIds:
 
 
 class TestLoadUser:
-    def test_load_user_appends_the_memberships_to_a_selectin_chain(self) -> None:
+    def test_load_user_is_a_selectin_chain_that_ends_at_the_user(self) -> None:
         built = load_user(MachinePoolOrmModel.machines, ProductionMachineOrmModel.creator)
-        by_hand = (
-            selectinload(MachinePoolOrmModel.machines)
-            .selectinload(ProductionMachineOrmModel.creator)
-            .selectinload(UserOrmModel.members)
+        by_hand = selectinload(MachinePoolOrmModel.machines).selectinload(
+            ProductionMachineOrmModel.creator
         )
 
         assert [(e.path, e.strategy) for e in built.context] == [

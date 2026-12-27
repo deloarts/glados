@@ -97265,6 +97265,16 @@
               "title": "Ids",
               "type": "array"
             }
+          },
+          {
+            "in": "query",
+            "name": "with_production_orders",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "With Production Orders",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

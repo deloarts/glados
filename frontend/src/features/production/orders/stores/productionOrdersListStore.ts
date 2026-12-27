@@ -15,11 +15,16 @@ interface ListPage {
   lots: LotResponse[]
 }
 
-// One page of orders and the full lots behind them: the project, the
+// The rows are the orders, so the lots come without theirs.
+function fetchLots(ids: Iterable<number>): Promise<LotResponse[]> {
+  return getLotsBulk(ids, { withProductionOrders: false })
+}
+
+// One page of orders and the lots behind them: the project, the
 // customer, the source material and the position's steps live on the lot.
 async function fetchPage(params: ProductionOrderFilterParams): Promise<ListPage> {
   const page = await getProductionOrders(params)
-  const lots = await getLotsBulk(new Set(page.items.map((order) => order.lot_id)))
+  const lots = await fetchLots(new Set(page.items.map((order) => order.lot_id)))
   return { items: page.items, total: page.total, lots }
 }
 
@@ -70,7 +75,7 @@ export const useProductionOrdersListStore = defineStore('productionOrdersList', 
     const missing = new Set(
       page.items.map((order) => order.lot_id).filter((id) => !lotsById.value.has(id)),
     )
-    mergeLots(await getLotsBulk(missing))
+    mergeLots(await fetchLots(missing))
     return page.items
   }
 
@@ -87,7 +92,7 @@ export const useProductionOrdersListStore = defineStore('productionOrdersList', 
 
   /** Reloads the given lots, after they changed. */
   async function refreshLots(ids: Iterable<number>): Promise<void> {
-    mergeLots(await getLotsBulk(ids))
+    mergeLots(await fetchLots(ids))
   }
 
   function triggerRefresh(): void {

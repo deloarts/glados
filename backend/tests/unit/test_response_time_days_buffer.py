@@ -159,7 +159,7 @@ class FakeOrderItemRepo:
     def __init__(self, items: list[OrderItem]) -> None:
         self._by_id = {i.id: i for i in items}
 
-    async def get_by_ids(self, ids: list[int]) -> list[OrderItem]:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list[OrderItem]:
         return [self._by_id[i] for i in ids if i in self._by_id]
 
     async def get_by_lot_position_id(self, lot_position_id: int) -> OrderItem | None:
@@ -195,7 +195,7 @@ class FakeEmptyRepo:
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
         return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         return []
 
     async def get_by_lot_id(self, lot_id: int) -> list:

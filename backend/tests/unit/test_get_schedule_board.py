@@ -116,7 +116,9 @@ class FakeOrderRepo:
     async def get_by_lot_position_id(self, lot_position_id: int) -> list[ProductionOrder]:
         return [o for o in self.orders.values() if o.lot_position_id == lot_position_id]
 
-    async def get_by_lot_position_ids(self, lot_position_ids: list[int]) -> list[ProductionOrder]:
+    async def get_by_lot_position_ids(
+        self, lot_position_ids: list[int], *, facts_only: bool = False
+    ) -> list[ProductionOrder]:
         return [o for o in self.orders.values() if o.lot_position_id in lot_position_ids]
 
     async def get_by_machine_id(self, machine_id: int | None) -> list[ProductionOrder]:
@@ -140,7 +142,7 @@ class FakeEmptyRepo:
     async def get_by_id(self, id: int):
         return None
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         return []
 
     async def get_by_lot_id(self, lot_id: int) -> list:
@@ -152,7 +154,9 @@ class FakeEmptyRepo:
     async def get_by_lot_position_id(self, lot_position_id: int):
         return None
 
-    async def get_by_lot_position_ids(self, lot_position_ids: list[int]) -> list:
+    async def get_by_lot_position_ids(
+        self, lot_position_ids: list[int], *, facts_only: bool = False
+    ) -> list:
         return []
 
     async def get_by_demand_item_id(self, demand_item_id: int) -> list:
@@ -214,7 +218,7 @@ class ClampingFakeMachineRepo:
     async def get_by_id(self, id: int) -> ProductionMachine | None:
         return self.machines.get(id)
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 
@@ -236,7 +240,7 @@ class ClampingFakePoolRepo:
     async def get_by_id(self, id: int) -> MachinePool | None:
         return self.pools.get(id)
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 

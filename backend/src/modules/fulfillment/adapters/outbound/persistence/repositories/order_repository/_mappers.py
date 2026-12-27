@@ -62,7 +62,7 @@ from src.modules.workspace.domain.value_objects.project_status import ProjectSta
 # registered yet, so building them at module scope breaks unrelated mappers.
 # Each set lists every relationship its mapper dereferences, because all
 # relationships are lazy="raise_on_sql" and a missing one fails at mapping time.
-# UserOrmModel.members, read by user_orm_to_entity, is lazy="selectin" itself.
+# user_orm_to_entity reads columns only.
 
 # ── Order ─────────────────────────────────────────────────────────────
 
@@ -196,7 +196,18 @@ def order_item_load_options() -> tuple[ORMOption, ...]:
     )
 
 
-def order_item_orm_to_entity(orm: OrderItemOrmModel) -> OrderItem:
+@lru_cache(maxsize=1)
+def order_item_facts_load_options() -> tuple[ORMOption, ...]:
+    """Everything order_item_orm_to_entity() dereferences with facts_only."""
+    return (
+        selectinload(OrderItemOrmModel.supplier),
+        selectinload(OrderItemOrmModel.lot_position),
+    )
+
+
+def _order_item_display_fields(orm: OrderItemOrmModel) -> dict[str, Any]:
+    """The users and the names of the records a line refers to, which only
+    screens and documents read."""
     # Display identity is resolved per line type, always from the live
     # catalogue row so a rename propagates to lines already on an order:
     #   BOUGHT  → orm.bought_item
@@ -263,40 +274,9 @@ def order_item_orm_to_entity(orm: OrderItemOrmModel) -> OrderItem:
         item_mass = bought_item.mass
         item_manufacturer = bought_item.manufacturer.name if bought_item.manufacturer else None
 
-    return OrderItem(
-        id=orm.id,
-        public_id=orm.public_id,
-        created=orm.created,
-        changed=orm.changed,
-        changes=list(orm.changes or []),
-        status=OrderItemStatus(orm.status),
-        position=orm.position,
-        quantity=orm.quantity,
-        quantity_delivered=orm.quantity_delivered,
-        quantity_rejected=orm.quantity_rejected,
-        quantity_rejected_lost=orm.quantity_rejected_lost,
-        unit=orm.unit,
-        items_per_unit=orm.items_per_unit,
-        price=orm.price,
-        note=orm.note,
-        ordered_date=orm.ordered_date,
-        expected_delivery_date=orm.expected_delivery_date,
-        delivery_date=orm.delivery_date,
-        storage_place=orm.storage_place,
-        expected_pickup_date=orm.expected_pickup_date,
-        ready_for_pickup_date=orm.ready_for_pickup_date,
+    return dict(
         **creator_kwargs(orm.creator_id, orm.creator),
         **changed_by_kwargs(orm.changed_by_id, orm.changed_by),
-        orderer_id=orm.orderer_id,
-        receiver_id=orm.receiver_id,
-        bought_item_id=orm.bought_item_id,
-        order_id=orm.order_id,
-        supplier_id=orm.supplier_id,
-        project_id=orm.project_id,
-        line_type=OrderLineType(orm.line_type),
-        lot_position_id=orm.lot_position_id,
-        source_item_id=orm.source_item_id,
-        quote_request_line_id=orm.quote_request_line_id,
         quote_request_id=(
             orm.quote_request_line.quote_request_id if orm.quote_request_line else None
         ),
@@ -305,12 +285,6 @@ def order_item_orm_to_entity(orm: OrderItemOrmModel) -> OrderItem:
             if orm.quote_request_line and orm.quote_request_line.quote_request
             else ""
         ),
-        virtual_name=orm.virtual_name,
-        requested_at=orm.requested_at,
-        canceled_at=orm.canceled_at,
-        edit_version=orm.edit_version,
-        closed_short_at=orm.closed_short_at,
-        closed_short_from=orm.closed_short_from,
         orderer=user_orm_to_entity(orm.orderer) if orm.orderer else None,
         receiver=user_orm_to_entity(orm.receiver) if orm.receiver else None,
         # A MadeItem has no order code of its own; its part number is
@@ -339,9 +313,6 @@ def order_item_orm_to_entity(orm: OrderItemOrmModel) -> OrderItem:
         item_manufacturer=item_manufacturer,
         made_item_id=made_item.id if made_item else None,
         supplier_name=orm.supplier.name if orm.supplier else "",
-        supplier_external_lead_time_days=(
-            orm.supplier.external_lead_time_days if orm.supplier else None
-        ),
         project_number=orm.project.project_number if orm.project else "",
         product_number=(
             orm.project.product.product_number if orm.project and orm.project.product else None
@@ -351,7 +322,6 @@ def order_item_orm_to_entity(orm: OrderItemOrmModel) -> OrderItem:
         else "",
         project_description=(orm.project.description or "") if orm.project else "",
         project_status=ProjectStatus(orm.project.status) if orm.project else ProjectStatus.ARCHIVED,
-        lot_id=orm.lot_position.lot_id if orm.lot_position else None,
         lot_number=orm.lot_position.lot.lot_number
         if orm.lot_position and orm.lot_position.lot
         else "",
@@ -364,6 +334,60 @@ def order_item_orm_to_entity(orm: OrderItemOrmModel) -> OrderItem:
         )
         if orm.lot_position
         else "",
+    )
+
+
+def order_item_orm_to_entity(orm: OrderItemOrmModel, *, facts_only: bool = False) -> OrderItem:
+    """With facts_only, the users and the display fields stay empty, so the
+    relationships behind them need not be loaded."""
+    display = (
+        {"creator_id": orm.creator_id, "changed_by_id": orm.changed_by_id}
+        if facts_only
+        else _order_item_display_fields(orm)
+    )
+    return OrderItem(
+        id=orm.id,
+        public_id=orm.public_id,
+        created=orm.created,
+        changed=orm.changed,
+        changes=list(orm.changes or []),
+        status=OrderItemStatus(orm.status),
+        position=orm.position,
+        quantity=orm.quantity,
+        quantity_delivered=orm.quantity_delivered,
+        quantity_rejected=orm.quantity_rejected,
+        quantity_rejected_lost=orm.quantity_rejected_lost,
+        unit=orm.unit,
+        items_per_unit=orm.items_per_unit,
+        price=orm.price,
+        note=orm.note,
+        ordered_date=orm.ordered_date,
+        expected_delivery_date=orm.expected_delivery_date,
+        delivery_date=orm.delivery_date,
+        storage_place=orm.storage_place,
+        expected_pickup_date=orm.expected_pickup_date,
+        ready_for_pickup_date=orm.ready_for_pickup_date,
+        orderer_id=orm.orderer_id,
+        receiver_id=orm.receiver_id,
+        bought_item_id=orm.bought_item_id,
+        order_id=orm.order_id,
+        supplier_id=orm.supplier_id,
+        project_id=orm.project_id,
+        line_type=OrderLineType(orm.line_type),
+        lot_position_id=orm.lot_position_id,
+        source_item_id=orm.source_item_id,
+        quote_request_line_id=orm.quote_request_line_id,
+        virtual_name=orm.virtual_name,
+        requested_at=orm.requested_at,
+        canceled_at=orm.canceled_at,
+        edit_version=orm.edit_version,
+        closed_short_at=orm.closed_short_at,
+        closed_short_from=orm.closed_short_from,
+        supplier_external_lead_time_days=(
+            orm.supplier.external_lead_time_days if orm.supplier else None
+        ),
+        lot_id=orm.lot_position.lot_id if orm.lot_position else None,
+        **display,
     )
 
 

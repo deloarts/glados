@@ -18,6 +18,13 @@ function mountSelect(fetch: LookupFetch, modelValue: number | null = null, fetch
   })
 }
 
+async function open(wrapper: ReturnType<typeof mountSelect>) {
+  const select = wrapper.findComponent({ name: 'Select' })
+  select.vm.$emit('before-show')
+  await flushPromises()
+  return select
+}
+
 describe('LookupSelect', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -27,12 +34,13 @@ describe('LookupSelect', () => {
     vi.useRealTimers()
   })
 
-  it('loads the first page on mount and narrows it on the server while typing', async () => {
+  it('loads the first page on the first open and narrows it on the server while typing', async () => {
     const fetch = vi.fn<LookupFetch>().mockResolvedValue(ALL)
     const wrapper = mountSelect(fetch)
     await flushPromises()
+    expect(fetch).not.toHaveBeenCalled()
 
-    const select = wrapper.findComponent({ name: 'Select' })
+    const select = await open(wrapper)
     expect(fetch).toHaveBeenCalledWith('')
     expect(select.props('options')).toEqual(ALL)
 
@@ -47,8 +55,7 @@ describe('LookupSelect', () => {
   it('emits the chosen id and keeps it listed when a later search drops it', async () => {
     const fetch = vi.fn<LookupFetch>().mockResolvedValue(ALL)
     const wrapper = mountSelect(fetch)
-    await flushPromises()
-    const select = wrapper.findComponent({ name: 'Select' })
+    const select = await open(wrapper)
 
     select.vm.$emit('update:modelValue', 1)
     await wrapper.setProps({ modelValue: 1 })

@@ -64,17 +64,21 @@ class _OrderItemRepo:
     async def get_by_lot_position_id(self, lot_position_id: int) -> OrderItem | None:
         return next((i for i in self.items if i.lot_position_id == lot_position_id), None)
 
-    async def get_by_lot_position_ids(self, lot_position_ids: list[int]) -> list[OrderItem]:
+    async def get_by_lot_position_ids(
+        self, lot_position_ids: list[int], *, facts_only: bool = False
+    ) -> list[OrderItem]:
         return [i for i in self.items if i.lot_position_id in lot_position_ids]
 
-    async def get_by_ids(self, ids: list[int]) -> list[OrderItem]:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list[OrderItem]:
         return [i for i in self.items if i.id in ids]
 
 
 class _SourceDemandRepo(FakeEmptyRepo):
     """One raw-material demand, id 1, the one make_lot links."""
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list:
         return [SimpleNamespace(id=1)] if 1 in ids else []
 
 

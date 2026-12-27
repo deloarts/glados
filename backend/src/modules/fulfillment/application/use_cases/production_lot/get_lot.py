@@ -7,10 +7,10 @@ from src.modules.fulfillment.application.dto.promise_dto import LotPromiseResult
 from src.modules.fulfillment.application.mappers.production_lot_mapper import LotMapper
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.services.scheduling_context import (
-    compute_conflicts_for_orders,
+    compute_conflicts_and_explanations_for_orders,
 )
 from src.modules.fulfillment.application.services.scheduling_context import (
-    compute_schedule_explanations_for_orders,
+    compute_conflicts_for_orders,
 )
 from src.modules.fulfillment.application.services.scheduling_context import (
     describe_lot_target_dates,
@@ -144,10 +144,10 @@ class GetLots:
             o for lot in lots for position in lot.positions for o in position.production_orders
         ]
         lots_by_id = {lot.id: lot for lot in lots}
-        conflicts_by_order_id = await compute_conflicts_for_orders(
-            orders, self._repos, self._machines, lots_by_id=lots_by_id, pool_repo=self._pools
-        )
-        explanations_by_order_id = await compute_schedule_explanations_for_orders(
+        (
+            conflicts_by_order_id,
+            explanations_by_order_id,
+        ) = await compute_conflicts_and_explanations_for_orders(
             orders, self._repos, self._machines, lots_by_id=lots_by_id, pool_repo=self._pools
         )
         lead_days_by_position_id = _lead_days_by_position_id(
@@ -190,8 +190,19 @@ class GetLotsByIds:
         self._machines = machine_repo
         self._pools = pool_repo
 
-    async def execute(self, ids: list[int], actor: User | None = None) -> list[LotResult]:
+    async def execute(
+        self, ids: list[int], actor: User | None = None, *, with_production_orders: bool = True
+    ) -> list[LotResult]:
+        """Without production orders, the positions' orders are left out of
+        the result, and with them the conflicts and actions only they
+        carry. The quantities derived from them stay."""
         lots = await self._lots.get_by_ids(ids)
+        if not with_production_orders:
+            results = [LotMapper.to_result(lot) for lot in lots]
+            for result in results:
+                for position in result.positions:
+                    position.production_orders = []
+            return results
         orders = [
             o for lot in lots for position in lot.positions for o in position.production_orders
         ]

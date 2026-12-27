@@ -10,11 +10,14 @@ count that grows with the number of lots.
 """
 
 import itertools
+from dataclasses import replace
 from datetime import UTC
 from datetime import date
 from datetime import datetime
+from typing import Any
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy import update
 
 from src.bootstrap.adapters.outbound.persistence.repositories.admin_settings_repository import (
@@ -30,6 +33,9 @@ from src.modules.catalogue.domain.entities.made_item import MadeItem
 from src.modules.catalogue.domain.value_objects.data_source import DataSource
 from src.modules.catalogue.domain.value_objects.made_item_status import MadeItemCatalogueStatus
 from src.modules.catalogue.domain.value_objects.made_item_status import MadeItemDemandStatus
+from src.modules.fulfillment.adapters.outbound.persistence.models.lot_position_provision_model import (
+    LotPositionProvisionOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.made_item_allocation_model import (
     MadeItemAllocationOrmModel,
 )
@@ -39,6 +45,12 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.order_item_mod
 from src.modules.fulfillment.adapters.outbound.persistence.models.order_model import OrderOrmModel
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_completion_model import (
+    ProductionOrderCompletionOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_model import (
+    ProductionOrderOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_allocation_model import (
     SourceItemAllocationOrmModel,
@@ -98,6 +110,7 @@ from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.entities.source_item_demand_item import SourceItemDemandItem
+from src.modules.fulfillment.domain.services.lot_rules import pieces_processed_at
 from src.modules.fulfillment.domain.services.scheduling import ExternalForecast
 from src.modules.fulfillment.domain.value_objects.lifecycle_aggregate import LifecycleAggregate
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
@@ -125,22 +138,22 @@ _seq = itertools.count(1)
 # lot count. A per-lot lookup creeping back in makes the larger
 # parametrization exceed them. The board and the recompute each read the
 # planning settings once too, for the engine's planning inputs.
-_WALK_INPUT_STATEMENTS = 97
-_BOARD_STATEMENTS = 129
+_WALK_INPUT_STATEMENTS = 45
+_BOARD_STATEMENTS = 73
 # The recompute, and a confirmed Auto-Plan draft through it, also reads the
 # ids of the lots with external work; their rows come with the batch reads.
 # Before dating it releases the lots the release mode releases, reading the
 # committed horizon, the material of the unreleased ones in one batch and
 # stamping them at once.
-_RECOMPUTE_STATEMENTS = 144
+_RECOMPUTE_STATEMENTS = 87
 # An Auto-Plan run places the candidates and dates its draft in memory,
 # reading the inputs once for the placement and once for the dating, plus
 # the open orders before and after it and the lots of the orders it re-dated.
 # It writes nothing.
-_AUTO_PLAN_EXECUTE_STATEMENTS = 260
+_AUTO_PLAN_EXECUTE_STATEMENTS = 151
 # The confirm locks and reads the draft's queues again, writes the
 # placements in one batch and then runs the recompute.
-_AUTO_PLAN_CONFIRM_STATEMENTS = 190
+_AUTO_PLAN_CONFIRM_STATEMENTS = 130
 
 
 @pytest.fixture(autouse=True)
@@ -169,6 +182,21 @@ def _scheduling_repos(db) -> SchedulingRepos:
         made_item_demands=SqlAlchemyMadeItemDemandItemRepository(db),
         settings=SqlAlchemyAdminSettingsRepository(db),
     )
+
+
+class _FullReads:
+    """A repository whose planning reads load everything."""
+
+    def __init__(self, repo: Any) -> None:
+        self._repo = repo
+
+    def __getattr__(self, name: str) -> Any:
+        method = getattr(self._repo, name)
+
+        async def read(*args: Any, facts_only: bool = False, **kwargs: Any) -> Any:
+            return await method(*args, **kwargs)
+
+        return read
 
 
 def _recompute(db) -> RecomputeMachineSchedule:
@@ -575,6 +603,96 @@ async def test_walk_inputs_query_count_does_not_grow_with_lots(
     count = await _walk_input_statements(db, query_counter)
 
     assert count == _WALK_INPUT_STATEMENTS, count
+
+
+async def _process_pieces(db, user_id: int) -> None:
+    """Books 4 pieces on every production order, 3 of them rejected, and
+    hands 5 to the supplier of every external position, which delivered 2."""
+    now = datetime.now(UTC)
+    for order in (await db.scalars(select(ProductionOrderOrmModel))).all():
+        db.add(
+            ProductionOrderCompletionOrmModel(
+                created=now,
+                production_order_id=order.id,
+                quantity=4.0,
+                quantity_accepted=1.0,
+                quantity_rejected=3.0,
+                completion_date=now.date(),
+                operator_id=user_id,
+                recorded_by_id=user_id,
+            )
+        )
+    lines = await db.scalars(
+        select(OrderItemOrmModel).where(OrderItemOrmModel.lot_position_id.is_not(None))
+    )
+    for line in lines.all():
+        line.quantity_delivered = 2.0
+        db.add(
+            LotPositionProvisionOrmModel(
+                created=now,
+                lot_position_id=line.lot_position_id,
+                quantity=5.0,
+                provision_date=now.date(),
+                creator_id=user_id,
+            )
+        )
+    await db.commit()
+    db.expunge_all()
+
+
+async def test_facts_only_reads_give_the_same_contexts_as_full_reads(
+    db, create_user, allow_lifecycle_drift
+) -> None:
+    """The planning reads leave out users and names. A context field built
+    from something they leave out would differ from the full read. The pieces
+    are written without the reconciler, since only the reads are compared."""
+    user = await _seed_schedule(db, create_user, 2)
+    await _process_pieces(db, user.id)
+    settings = await SqlAlchemyAdminSettingsRepository(db).get_production()
+
+    async def inputs(repos: SchedulingRepos) -> tuple[Any, ...]:
+        db.expunge_all()
+        built = await build_schedule_walk_inputs(
+            await repos.orders.get_all_non_terminal(),
+            repos,
+            SqlAlchemyProductionMachineRepository(db),
+            SqlAlchemyMachineCalendarRepository(db),
+            SqlAlchemyMachinePoolRepository(db),
+            settings,
+            settings.response_time_days,
+            now=datetime(2026, 10, 1, tzinfo=UTC),
+            zone=UTC,
+        )
+        return (
+            built.machine_queues,
+            built.pool_queues,
+            built.manual_queue,
+            built.unassigned,
+            built.prefetch.target_date_by_lot,
+            built.prefetch.material_ready_at_by_lot,
+            built.prefetch.raw_material_arrived_by_demand,
+            {
+                position.id: pieces_processed_at(position)
+                for lot in built.prefetch.lots_by_id.values()
+                if lot is not None
+                for position in lot.positions
+            },
+        )
+
+    facts = await inputs(_scheduling_repos(db))
+    repos = _scheduling_repos(db)
+    full = await inputs(
+        replace(
+            repos,
+            lots=_FullReads(repos.lots),
+            orders=_FullReads(repos.orders),
+            order_items=_FullReads(repos.order_items),
+        )
+    )
+
+    assert facts[0] and facts[1]
+    assert set(facts[-1].values()) == {4.0, 5.0}
+    assert facts == full
 
 
 @pytest.mark.parametrize("lot_count", [2, 6])

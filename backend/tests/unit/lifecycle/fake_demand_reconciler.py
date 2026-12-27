@@ -36,7 +36,9 @@ class ReconcilerDemands:
         self._aggregate = aggregate
         self._lock_log = lock_log
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[Any]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[Any]:
         found = [await self._fake.get_by_id(i) for i in ids]
         return [demand for demand in found if demand is not None]
 

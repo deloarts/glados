@@ -699,7 +699,7 @@ async def _prefetch_sibling_orders_by_position(
     position_ids = [p.id for lot in lots for p in lot.positions]
     if not position_ids:
         return {}
-    orders = await repos.orders.get_by_lot_position_ids(position_ids)
+    orders = await repos.orders.get_by_lot_position_ids(position_ids, facts_only=True)
     grouped: dict[int, list[ProductionOrder]] = {}
     for o in orders:
         grouped.setdefault(o.lot_position_id, []).append(o)
@@ -716,7 +716,7 @@ async def _prefetch_order_items_by_position(
     position_ids = [p.id for lot in lots for p in lot.positions]
     if not position_ids:
         return {}
-    order_items = await repos.order_items.get_by_lot_position_ids(position_ids)
+    order_items = await repos.order_items.get_by_lot_position_ids(position_ids, facts_only=True)
     return {
         oi.lot_position_id: oi
         for oi in sorted(order_items, key=lambda item: item.id)
@@ -727,14 +727,11 @@ async def _prefetch_order_items_by_position(
 async def _prefetch_order_item_ids_by_demand(
     demand_ids: list[int], repos: SchedulingRepos
 ) -> dict[int, list[int]]:
-    """The order item ids allocated to each of `demand_ids` that resolves to
-    an existing demand, in two queries. A demand that cannot be found has no
-    entry, one without order-item-backed allocations maps to an empty list."""
-    found_demand_ids = [d.id for d in await repos.source_item_demands.get_by_ids(demand_ids)]
-    order_item_ids_by_demand: dict[int, list[int]] = {d: [] for d in found_demand_ids}
-    if not found_demand_ids:
-        return order_item_ids_by_demand
-    for allocation in await repos.source_item_allocations.get_by_demand_item_ids(found_demand_ids):
+    """The order item ids allocated to each of `demand_ids`, in one query. A
+    demand without order-item-backed allocations, or one that does not
+    exist, maps to an empty list."""
+    order_item_ids_by_demand: dict[int, list[int]] = {d: [] for d in demand_ids}
+    for allocation in await repos.source_item_allocations.get_by_demand_item_ids(demand_ids):
         if allocation.order_item_id is not None:
             order_item_ids_by_demand[allocation.demand_item_id].append(allocation.order_item_id)
     return order_item_ids_by_demand
@@ -743,7 +740,7 @@ async def _prefetch_order_item_ids_by_demand(
 async def _prefetch_material_ready_at_by_lot(
     lots: list[ProductionLot], repos: SchedulingRepos, zone: tzinfo, today: date
 ) -> dict[int, date | None]:
-    """resolve_material_ready_at for every lot, in three queries."""
+    """resolve_material_ready_at for every lot, in two queries."""
     result: dict[int, date | None] = {lot.id: None for lot in lots}
     demand_ids = sorted({lot.input_demand_id for lot in lots if lot.input_demand_id is not None})
     if not demand_ids:
@@ -751,7 +748,10 @@ async def _prefetch_material_ready_at_by_lot(
     order_item_ids_by_demand = await _prefetch_order_item_ids_by_demand(demand_ids, repos)
     all_order_item_ids = sorted({i for ids in order_item_ids_by_demand.values() for i in ids})
     order_items_by_id = (
-        {oi.id: oi for oi in await repos.order_items.get_by_ids(all_order_item_ids)}
+        {
+            oi.id: oi
+            for oi in await repos.order_items.get_by_ids(all_order_item_ids, facts_only=True)
+        }
         if all_order_item_ids
         else {}
     )
@@ -811,7 +811,9 @@ async def prefetch_scheduling_data(
     today: date | None = None,
 ) -> SchedulingPrefetch:
     """Loads everything build_order_context reads for the active orders in
-    a fixed number of queries. `lots_by_id` pre-seeds lots the caller holds,
+    a fixed number of queries. The lots, sibling orders and order lines it
+    loads carry facts only, no users and no names, since planning reads
+    neither. `lots_by_id` pre-seeds lots the caller holds,
     `extra_lot_ids` adds lots no active order belongs to, such as the lots
     of external work, and material readiness is a day of `zone`. A passed
     expected arrival counts as `today`, the current day of `zone` unless
@@ -823,7 +825,9 @@ async def prefetch_scheduling_data(
     wanted_lot_ids = {o.lot_id for o in active} | set(extra_lot_ids)
     missing_lot_ids = sorted(lot_id for lot_id in wanted_lot_ids if lot_id not in lot_cache)
     if missing_lot_ids:
-        fetched = {lot.id: lot for lot in await repos.lots.get_by_ids(missing_lot_ids)}
+        fetched = {
+            lot.id: lot for lot in await repos.lots.get_by_ids(missing_lot_ids, facts_only=True)
+        }
         for lot_id in missing_lot_ids:
             lot_cache[lot_id] = fetched.get(lot_id)
     lots_loaded = [lot for lot in lot_cache.values() if lot is not None]
@@ -1362,7 +1366,7 @@ async def _fill_actions_without_context(
     known = dict(lots_by_id or {})
     missing = sorted({o.lot_id for o in orders if o.lot_id not in known})
     if missing:
-        known.update({lot.id: lot for lot in await repos.lots.get_by_ids(missing)})
+        known.update({lot.id: lot for lot in await repos.lots.get_by_ids(missing, facts_only=True)})
     for order in orders:
         lot = known.get(order.lot_id)
         if lot is None:
@@ -1395,10 +1399,21 @@ async def compute_conflicts_for_orders(
     without a scheduling context, a completed one for instance, still gets
     its actions, judged from its lot alone. Days are compared in the
     tenant's timezone."""
-    now = now_utc()
     built = await _build_order_contexts(
         orders, repos, machine_repo, lots_by_id, pool_repo, zone=await tenant_zone(repos.settings)
     )
+    return await _conflicts_of(orders, built, repos, lots_by_id, actor)
+
+
+async def _conflicts_of(
+    orders: list[ProductionOrder],
+    built: dict[int, tuple[ProductionLot, OrderSchedulingContext]],
+    repos: SchedulingRepos,
+    lots_by_id: dict[int, ProductionLot] | None,
+    actor: User | None,
+) -> dict[int, list[str]]:
+    """compute_conflicts_for_orders from contexts already built."""
+    now = now_utc()
     result: dict[int, list[str]] = {}
     unbuilt = [o for o in orders if o.id not in built]
     if actor is not None and unbuilt:
@@ -1427,6 +1442,20 @@ async def compute_conflicts_for_orders(
     return result
 
 
+def _explanations_of(
+    orders: list[ProductionOrder],
+    built: dict[int, tuple[ProductionLot, OrderSchedulingContext]],
+) -> dict[int, EarliestStartExplanation]:
+    """compute_schedule_explanations_for_orders from contexts already built."""
+    machineless_ids = {o.id for o in orders if o.machine_id is None and o.machine_pool_id is None}
+    return {
+        order_id: explain_earliest_start(
+            ctx, on_queue=not (ctx.is_manual_step and order_id in machineless_ids)
+        )
+        for order_id, (_lot, ctx) in built.items()
+    }
+
+
 async def compute_schedule_explanations_for_orders(
     orders: list[ProductionOrder],
     repos: SchedulingRepos,
@@ -1441,10 +1470,20 @@ async def compute_schedule_explanations_for_orders(
     built = await _build_order_contexts(
         orders, repos, machine_repo, lots_by_id, pool_repo, zone=await tenant_zone(repos.settings)
     )
-    machineless_ids = {o.id for o in orders if o.machine_id is None and o.machine_pool_id is None}
-    return {
-        order_id: explain_earliest_start(
-            ctx, on_queue=not (ctx.is_manual_step and order_id in machineless_ids)
-        )
-        for order_id, (_lot, ctx) in built.items()
-    }
+    return _explanations_of(orders, built)
+
+
+async def compute_conflicts_and_explanations_for_orders(
+    orders: list[ProductionOrder],
+    repos: SchedulingRepos,
+    machine_repo: IProductionMachineRepository,
+    lots_by_id: dict[int, ProductionLot] | None = None,
+    pool_repo: IMachinePoolRepository | None = None,
+) -> tuple[dict[int, list[str]], dict[int, EarliestStartExplanation]]:
+    """compute_conflicts_for_orders and compute_schedule_explanations_for_orders
+    from one build of the contexts, for a page that shows both."""
+    built = await _build_order_contexts(
+        orders, repos, machine_repo, lots_by_id, pool_repo, zone=await tenant_zone(repos.settings)
+    )
+    conflicts = await _conflicts_of(orders, built, repos, lots_by_id, None)
+    return conflicts, _explanations_of(orders, built)

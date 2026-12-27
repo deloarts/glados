@@ -160,7 +160,7 @@ class FakeLotRepository:
     async def get_by_id(self, id: int):
         raise NotImplementedError
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         return []
 
     async def get_multi(self, filters):

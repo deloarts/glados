@@ -35,7 +35,7 @@ import { useSourceItemDemandsFiltersStore } from '../../stores/sourceItemDemands
 
 function demandRequestParams(): Record<string, unknown>[] {
   return get.mock.calls
-    .filter(([url]) => url === '/source-item-demands')
+    .filter(([url]) => url === '/source-item-demands/')
     .map(([, config]) => config?.params ?? {})
 }
 

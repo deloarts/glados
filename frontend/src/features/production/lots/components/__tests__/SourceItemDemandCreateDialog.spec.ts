@@ -78,7 +78,7 @@ describe('SourceItemDemandCreateDialog', () => {
     await clickSave(wrapper)
 
     expect(postMock).toHaveBeenCalledWith(
-      '/source-item-demands',
+      '/source-item-demands/',
       expect.objectContaining({ lot_id: 7, quantity: 12, unit: 'PCS' }),
     )
 
@@ -124,7 +124,7 @@ describe('SourceItemDemandCreateDialog', () => {
     await clickSave(wrapper)
 
     expect(postMock).toHaveBeenCalledWith(
-      '/source-item-demands',
+      '/source-item-demands/',
       expect.objectContaining({ lot_id: 9, quantity: 25, unit: 'PCS' }),
     )
 

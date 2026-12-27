@@ -65,7 +65,7 @@ class _FakeLotRepo:
     async def get_by_id(self, lot_id: int) -> _FakeLot | None:
         return self._lot
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 
@@ -75,7 +75,9 @@ class _FakeOrderRepo:
         self._orders = orders or []
         self.queried_position_ids: list[int] | None = None
 
-    async def get_by_lot_position_ids(self, lot_position_ids: list[int]) -> list[_FakeOrder]:
+    async def get_by_lot_position_ids(
+        self, lot_position_ids: list[int], *, facts_only: bool = False
+    ) -> list[_FakeOrder]:
         self.queried_position_ids = list(lot_position_ids)
         return [o for o in self._orders if o.lot_position_id in lot_position_ids]
 

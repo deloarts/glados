@@ -158,7 +158,7 @@ class FakeProductionMachineRepository:
         machine = self._machines.get(id)
         return machine if machine and not machine.archived else None
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 

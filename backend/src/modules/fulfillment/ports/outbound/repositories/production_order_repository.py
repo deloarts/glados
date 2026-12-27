@@ -139,8 +139,10 @@ class IProductionOrderRepository(Protocol):
     # Batch counterpart in one query, so the scheduler avoids an N+1. With
     # refresh, rows the session already holds are re-read, as the lifecycle
     # reconciler needs.
+    # With facts_only, the users and every denormalized field except the lot
+    # id and the position sequence stay empty, for planning.
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[ProductionOrder]: ...
 
     # Machine queue listing (ordered by queue_sequence).

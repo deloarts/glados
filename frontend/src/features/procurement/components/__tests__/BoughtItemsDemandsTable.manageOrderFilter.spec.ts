@@ -38,7 +38,7 @@ import { useBoughtItemsDemandsFiltersStore } from '../../stores/boughtItemsDeman
 /** Params of every request the table made to the demands list endpoint. */
 function demandRequestParams(): Record<string, unknown>[] {
   return get.mock.calls
-    .filter(([url]) => url === '/bought-items-demands')
+    .filter(([url]) => url === '/bought-items-demands/')
     .map(([, config]) => config?.params ?? {})
 }
 

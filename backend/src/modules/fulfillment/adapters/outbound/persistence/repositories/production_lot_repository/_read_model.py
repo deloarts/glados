@@ -45,6 +45,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
     order_orm_to_entity,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
+    production_order_facts_load_options,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
     production_order_load_options,
 )
 from src.modules.fulfillment.domain.entities.lot_position import EarlierOrderLine
@@ -60,7 +63,6 @@ from src.modules.fulfillment.domain.value_objects.order_status import OrderItemS
 from src.modules.fulfillment.domain.value_objects.source_item_demand_status import (
     SourceItemDemandStatus,
 )
-from src.modules.platform.adapters.outbound.persistence.models.user_model import UserOrmModel
 
 # Sorts undated order items below any dated sibling while still picking
 # them when nothing else exists.
@@ -83,13 +85,16 @@ class LotReadModelMixin:
 
     _db: AsyncSession
 
-    async def _enrich_lots_with_position_info(self, lots: list[ProductionLot]) -> None:
-        """Runs both position enrichers over the whole page at once."""
+    async def _enrich_lots_with_position_info(
+        self, lots: list[ProductionLot], *, facts_only: bool = False
+    ) -> None:
+        """Runs both position enrichers over the whole page at once. With
+        facts_only, the production orders carry no users and no names."""
         positions = [position for lot in lots for position in lot.positions]
         if not positions:
             return
         await self._enrich_positions_with_order_info(positions)
-        await self._enrich_positions_with_production_orders(positions)
+        await self._enrich_positions_with_production_orders(positions, facts_only=facts_only)
 
     async def _enrich_positions_with_order_info(
         self, positions: list[LotPosition], *, refresh: bool = False
@@ -115,8 +120,8 @@ class LotReadModelMixin:
                 .options(
                     joinedload(OrderItemOrmModel.order),
                     joinedload(OrderItemOrmModel.supplier),
-                    joinedload(OrderItemOrmModel.orderer).selectinload(UserOrmModel.members),
-                    joinedload(OrderItemOrmModel.creator).selectinload(UserOrmModel.members),
+                    joinedload(OrderItemOrmModel.orderer),
+                    joinedload(OrderItemOrmModel.creator),
                     selectinload(OrderItemOrmModel.delivery_records),
                 )
                 .where(
@@ -212,7 +217,7 @@ class LotReadModelMixin:
         )
 
     async def _enrich_positions_with_production_orders(
-        self, positions: list[LotPosition], *, refresh: bool = False
+        self, positions: list[LotPosition], *, refresh: bool = False, facts_only: bool = False
     ) -> None:
         """Attaches the production orders of every position, each with its
         interruptions as the order repository reads them, because the
@@ -228,7 +233,13 @@ class LotReadModelMixin:
             await self._db.scalars(
                 select(ProductionOrderOrmModel)
                 .where(ProductionOrderOrmModel.lot_position_id.in_(position_ids))
-                .options(*production_order_load_options())
+                .options(
+                    *(
+                        production_order_facts_load_options()
+                        if facts_only
+                        else production_order_load_options()
+                    )
+                )
                 .order_by(ProductionOrderOrmModel.queue_sequence)
                 .execution_options(populate_existing=refresh)
             )
@@ -240,7 +251,10 @@ class LotReadModelMixin:
         for row in rows:
             by_position_id.setdefault(row.lot_position_id, []).append(row)
         for position in positions:
-            orders = [order_orm_to_entity(r) for r in by_position_id.get(position.id, [])]
+            orders = [
+                order_orm_to_entity(r, facts_only=facts_only)
+                for r in by_position_id.get(position.id, [])
+            ]
             for order in orders:
                 order.interruptions = interruptions_by_order_id.get(order.id, [])
             position.production_orders = orders

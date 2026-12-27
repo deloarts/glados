@@ -134,7 +134,12 @@ from src.modules.workspace.adapters.outbound.persistence.models.project_model im
 # ── ORM <-> Entity converters ────────────────────────────────────────
 
 
-def completion_orm_to_entity(orm: ProductionOrderCompletionOrmModel) -> ProductionOrderCompletion:
+def completion_orm_to_entity(
+    orm: ProductionOrderCompletionOrmModel, *, facts_only: bool = False
+) -> ProductionOrderCompletion:
+    """With facts_only, the users behind the completion stay out."""
+    operator = None if facts_only else orm.operator
+    recorded_by = None if facts_only else orm.recorded_by
     return ProductionOrderCompletion(
         id=orm.id,
         public_id=orm.public_id,
@@ -151,8 +156,8 @@ def completion_orm_to_entity(orm: ProductionOrderCompletionOrmModel) -> Producti
         operator_id=orm.operator_id,
         recorded_by_id=orm.recorded_by_id,
         created=orm.created,
-        operator=user_orm_to_entity(orm.operator) if orm.operator else None,
-        recorded_by=user_orm_to_entity(orm.recorded_by) if orm.recorded_by else None,
+        operator=user_orm_to_entity(operator) if operator else None,
+        recorded_by=user_orm_to_entity(recorded_by) if recorded_by else None,
         reverses_completion_id=orm.reverses_completion_id,
         machine_id=orm.machine_id,
     )
@@ -228,9 +233,50 @@ def _pause_cause(stored: str | None) -> PauseCause | None:
         return None
 
 
-def order_orm_to_entity(orm: ProductionOrderOrmModel) -> ProductionOrder:
+def _order_display_fields(orm: ProductionOrderOrmModel) -> dict[str, Any]:
+    """The users and the names of the records an order refers to, which only
+    screens and documents read."""
+    lot = orm.lot_position.lot if orm.lot_position else None
+    made_item = lot.made_item if lot else None
+    project = lot.project if lot else None
+    return {
+        **creator_kwargs(orm.creator_id, orm.creator),
+        **changed_by_kwargs(orm.changed_by_id, orm.changed_by),
+        "planned_by": user_orm_to_entity(orm.planned_by) if orm.planned_by else None,
+        "started_operator": (
+            user_orm_to_entity(orm.started_operator) if orm.started_operator else None
+        ),
+        "machine_internal_name": orm.machine.internal_name if orm.machine else "",
+        "machine_pool_name": orm.machine_pool.name if orm.machine_pool else "",
+        "lot_number": lot.lot_number if lot else "",
+        "lot_released": lot is not None and lot.released_at is not None,
+        "lot_public_id": lot.public_id if lot else None,
+        "made_item_public_id": made_item.public_id if made_item else None,
+        "project_id": lot.project_id if lot else None,
+        "project_number": project.project_number if project else "",
+        "product_id": project.product_id if project else None,
+        "product_number": project.product.product_number if project and project.product else None,
+        "made_item_part_number": (made_item.part_number or "") if made_item else "",
+        "made_item_id": lot.made_item_id if lot else 0,
+        "made_item_revision": made_item.revision if made_item else "",
+        "made_item_article_name": made_item.article_name if made_item else "",
+        "made_item_material": made_item.material if made_item else None,
+        "made_item_mass": made_item.mass if made_item else None,
+        "made_item_base_size": made_item.base_size if made_item else None,
+    }
+
+
+def order_orm_to_entity(
+    orm: ProductionOrderOrmModel, *, facts_only: bool = False
+) -> ProductionOrder:
+    """With facts_only, the users and the display fields stay empty, so the
+    relationships behind them need not be loaded."""
     lot_position = orm.lot_position
-    lot = lot_position.lot if lot_position else None
+    display = (
+        {"creator_id": orm.creator_id, "changed_by_id": orm.changed_by_id}
+        if facts_only
+        else _order_display_fields(orm)
+    )
     return ProductionOrder(
         id=orm.id,
         public_id=orm.public_id,
@@ -251,8 +297,6 @@ def order_orm_to_entity(orm: ProductionOrderOrmModel) -> ProductionOrder:
         not_before=orm.not_before,
         actual_start=orm.actual_start,
         actual_end=orm.actual_end,
-        **creator_kwargs(orm.creator_id, orm.creator),
-        **changed_by_kwargs(orm.changed_by_id, orm.changed_by),
         machine_id=orm.machine_id,
         machine_pool_id=orm.machine_pool_id,
         lot_position_id=orm.lot_position_id,
@@ -268,34 +312,10 @@ def order_orm_to_entity(orm: ProductionOrderOrmModel) -> ProductionOrder:
         canceled_at=orm.canceled_at,
         edit_version=orm.edit_version,
         version=orm.version,
-        planned_by=user_orm_to_entity(orm.planned_by) if orm.planned_by else None,
-        started_operator=(
-            user_orm_to_entity(orm.started_operator) if orm.started_operator else None
-        ),
-        machine_internal_name=orm.machine.internal_name if orm.machine else "",
-        machine_pool_name=orm.machine_pool.name if orm.machine_pool else "",
-        lot_id=lot.id if lot else 0,
-        lot_number=lot.lot_number if lot else "",
-        lot_released=lot is not None and lot.released_at is not None,
-        lot_public_id=lot.public_id if lot else None,
-        made_item_public_id=(lot.made_item.public_id if lot and lot.made_item else None),
-        project_id=(lot.project_id if lot else None),
-        project_number=(lot.project.project_number if lot and lot.project else ""),
-        product_id=(lot.project.product_id if lot and lot.project else None),
-        product_number=(
-            lot.project.product.product_number
-            if lot and lot.project and lot.project.product
-            else None
-        ),
-        made_item_part_number=((lot.made_item.part_number or "") if lot and lot.made_item else ""),
-        made_item_id=(lot.made_item_id if lot else 0),
-        made_item_revision=(lot.made_item.revision if lot and lot.made_item else ""),
-        made_item_article_name=(lot.made_item.article_name if lot and lot.made_item else ""),
-        made_item_material=(lot.made_item.material if lot and lot.made_item else None),
-        made_item_mass=(lot.made_item.mass if lot and lot.made_item else None),
-        made_item_base_size=(lot.made_item.base_size if lot and lot.made_item else None),
+        lot_id=lot_position.lot_id if lot_position else 0,
         lot_position_sequence=lot_position.sequence if lot_position else 0,
-        completions=[completion_orm_to_entity(c) for c in orm.completions],
+        completions=[completion_orm_to_entity(c, facts_only=facts_only) for c in orm.completions],
+        **display,
     )
 
 
@@ -333,6 +353,15 @@ def production_order_load_options() -> tuple[ORMOption, ...]:
         load_user(
             ProductionOrderOrmModel.completions, ProductionOrderCompletionOrmModel.recorded_by
         ),
+    )
+
+
+@lru_cache(maxsize=1)
+def production_order_facts_load_options() -> tuple[ORMOption, ...]:
+    """Everything order_orm_to_entity dereferences with facts_only."""
+    return (
+        selectinload(ProductionOrderOrmModel.lot_position),
+        selectinload(ProductionOrderOrmModel.completions),
     )
 
 
@@ -900,7 +929,7 @@ class SqlAlchemyProductionOrderRepository:
         return await self._to_entities(list(rows))
 
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[ProductionOrder]:
         """get_by_lot_position_id for many positions in one query."""
         if not lot_position_ids:
@@ -908,12 +937,22 @@ class SqlAlchemyProductionOrderRepository:
         rows = (
             await self._db.scalars(
                 select(ProductionOrderOrmModel)
-                .options(*production_order_load_options())
+                .options(
+                    *(
+                        production_order_facts_load_options()
+                        if facts_only
+                        else production_order_load_options()
+                    )
+                )
                 .where(ProductionOrderOrmModel.lot_position_id.in_(lot_position_ids))
                 .order_by(ProductionOrderOrmModel.id)
                 .execution_options(populate_existing=refresh)
             )
         ).all()
+        if facts_only:
+            entities = [order_orm_to_entity(r, facts_only=True) for r in rows]
+            await self._enrich_interruptions(entities, refresh=refresh)
+            return entities
         return await self._to_entities(list(rows), refresh=refresh)
 
     async def get_by_machine_id(self, machine_id: int | None) -> list[ProductionOrder]:

@@ -72,7 +72,8 @@ The rules for models, repositories, sessions and commits, for soft delete, and f
 - Each repository has an `@lru_cache` load-options function, such as `made_item_load_options()`, that every query feeding a mapper applies with `.options(...)`.
 - A write re-reads its row through `_reload` with those options and `populate_existing=True`.
 - A forgotten option is a runtime error, so cover new read paths with a test.
-- A user relationship is eager-loaded with `load_user(...)` from the user repository, which adds the memberships `user_orm_to_entity` reads.
+- A user relationship is eager-loaded with `load_user(...)` from `persistence/user_loading.py`. It leaves the shared account members and the groups unloaded; only the user repository fills `User.member_ids` and `User.group_ids`.
+- The planning reads load many lots, production orders and order lines at once and pass `facts_only=True`. Such a read leaves out the users, item names and other display fields and is never the source of an API answer or of a save. A field a planning rule starts to read must also be loaded there, which `test_facts_only_reads_give_the_same_contexts_as_full_reads` checks.
 
 ### 1.6 shared statements and paging
 

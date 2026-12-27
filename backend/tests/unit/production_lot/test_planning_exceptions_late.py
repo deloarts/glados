@@ -33,7 +33,9 @@ class _Orders:
     def __init__(self, orders: list[ProductionOrder]) -> None:
         self._orders = orders
 
-    async def get_by_lot_position_ids(self, ids: list[int]) -> list[ProductionOrder]:
+    async def get_by_lot_position_ids(
+        self, ids: list[int], *, facts_only: bool = False
+    ) -> list[ProductionOrder]:
         return [o for o in self._orders if o.lot_position_id in ids]
 
 

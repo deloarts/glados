@@ -34,7 +34,7 @@ import { useBoughtItemsDemandsFiltersStore } from '../../stores/boughtItemsDeman
 /** Params of every request the table made to the demands list endpoint. */
 function demandRequestParams(): Record<string, unknown>[] {
   return get.mock.calls
-    .filter(([url]) => url === '/bought-items-demands')
+    .filter(([url]) => url === '/bought-items-demands/')
     .map(([, config]) => config?.params ?? {})
 }
 
@@ -126,8 +126,14 @@ describe('BoughtItemsDemandsTable column filters', () => {
     expect(params.order_id).toBeUndefined()
   })
 
-  it('loads the order lookup options with the pinned page size', async () => {
-    mountTable()
+  it('loads the order lookup options with the pinned page size once a filter opens', async () => {
+    const wrapper = mountTable()
+    await flushPromises()
+    expect(orderRequestParams()).toHaveLength(0)
+
+    for (const filter of wrapper.findAllComponents({ name: 'MultiSelect' })) {
+      filter.vm.$emit('before-show')
+    }
     await flushPromises()
 
     const params = orderRequestParams()

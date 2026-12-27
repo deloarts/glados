@@ -5,11 +5,9 @@ related user uses these, so they sit next to the other persistence helpers
 rather than inside the user repository.
 """
 
-from functools import lru_cache
 from typing import Any
 
 from sqlalchemy.orm import selectinload
-from sqlalchemy.orm.interfaces import ORMOption
 from sqlalchemy.orm.strategy_options import _AbstractLoad
 
 from src.modules.platform.adapters.outbound.persistence.models.user_model import UserOrmModel
@@ -23,30 +21,24 @@ from src.modules.platform.domain.value_objects.theme import ThemeSurface
 from src.shared_kernel.domain.services.clock import as_utc
 
 
-@lru_cache(maxsize=1)
-def user_load_options() -> tuple[ORMOption, ...]:
-    """What user_orm_to_entity reads beyond columns. Every query that maps
-    users loads it explicitly: relationships never load implicitly, and a
-    user already in the session is only refreshed by an explicit option."""
-    return (selectinload(UserOrmModel.members),)
-
-
 def load_user(*path: Any) -> _AbstractLoad:
     """Selectin-loads the user at the end of the relationship `path`, which
-    runs from the queried model to a user relationship, together with the
-    memberships user_orm_to_entity reads. Every hop is a selectinload, so
-    `load_user(A.b, B.creator)` is
-    `selectinload(A.b).selectinload(B.creator).selectinload(UserOrmModel.members)`."""
+    runs from the queried model to a user relationship. Every hop is a
+    selectinload, so `load_user(A.b, B.creator)` is
+    `selectinload(A.b).selectinload(B.creator)`. The user's own relationships
+    stay unloaded, because user_orm_to_entity reads columns only."""
     head, *rest = path
     loader = selectinload(head)
     for relationship in rest:
         loader = loader.selectinload(relationship)
-    return loader.selectinload(UserOrmModel.members)
+    return loader
 
 
 def user_orm_to_entity(orm: UserOrmModel) -> User:
     """Convert an ORM row to a domain entity. Reused by other repositories that
-    need to resolve a related user (e.g. creator/orderer/receiver references)."""
+    need to resolve a related user (e.g. creator/orderer/receiver references).
+    It reads columns only and leaves member_ids and the group fields empty,
+    see User.member_ids; the user repository fills them."""
     return User(
         id=orm.id,
         public_id=orm.public_id,
@@ -71,7 +63,6 @@ def user_orm_to_entity(orm: UserOrmModel) -> User:
         is_service_account=orm.is_service_account,
         is_shared_account=orm.is_shared_account,
         auth_provider=orm.auth_provider,
-        member_ids=[m.id for m in orm.members],
         permissions=list(orm.permissions or []),
         language=Language(orm.language),
         date_format=DateFormat(orm.date_format),

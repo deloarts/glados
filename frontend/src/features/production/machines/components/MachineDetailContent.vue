@@ -176,7 +176,7 @@ watch(
     // One bulk read, which leaves out a lot that no longer exists. A failed
     // read fails soft: the cards fall back to denormalized fields, and the
     // lots are asked for again on the next change of the orders.
-    const fetched = await getLotsBulk(missingIds).catch(() => {
+    const fetched = await getLotsBulk(missingIds, { withProductionOrders: false }).catch(() => {
       for (const id of missingIds) requestedLotIds.delete(id)
       return []
     })

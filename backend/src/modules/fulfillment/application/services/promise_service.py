@@ -61,7 +61,6 @@ from src.modules.fulfillment.domain.services.promise import promise_status
 from src.modules.fulfillment.domain.services.scheduling import MachineCalendar
 from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
 from src.modules.fulfillment.domain.services.scheduling import build_machine_calendar
-from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_status import (
     ACTIVE_PRODUCTION_ORDER_STATUSES,
 )
@@ -423,10 +422,16 @@ class RefreshPromises:
             production.default_weekly_hours, None, {}, zone=zone, holidays=holidays
         )
         open_ids = await self._promises.get_open_lot_ids()
-        lots = await self._repos.lots.get_by_ids(open_ids, refresh=True) if open_ids else []
+        lots = (
+            await self._repos.lots.get_by_ids(open_ids, refresh=True, facts_only=True)
+            if open_ids
+            else []
+        )
         position_ids = [p.id for lot in lots for p in lot.positions]
         orders = (
-            await self._repos.orders.get_by_lot_position_ids(position_ids, refresh=True)
+            await self._repos.orders.get_by_lot_position_ids(
+                position_ids, refresh=True, facts_only=True
+            )
             if position_ids
             else []
         )
@@ -641,17 +646,17 @@ class RefreshPromises:
         self, stored: Mapping[int, LotPromiseStatus], open_ids: set[int], now: datetime
     ) -> None:
         """Freezes the row of a lot that completed and deletes the row of
-        one that is a draft again, ended otherwise or is gone."""
+        one that is a draft again, ended otherwise or is gone. Completed
+        lots add up for good, so only their ids are read, never the lots."""
         closed_ids = sorted(lot_id for lot_id in stored if lot_id not in open_ids)
         if not closed_ids:
             return
-        closed = {lot.id: lot for lot in await self._repos.lots.get_by_ids(closed_ids)}
+        completed = await self._promises.get_completed_lot_ids()
         freeze: list[LotPromiseStatus] = []
         drop: list[int] = []
         for lot_id in closed_ids:
-            lot = closed.get(lot_id)
             row = stored[lot_id]
-            if lot is not None and lot.status == LotStatus.COMPLETED:
+            if lot_id in completed:
                 if row.frozen_at is None:
                     freeze.append(replace(row, frozen_at=now, walk_at=now, computed_at=now))
                 continue

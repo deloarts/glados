@@ -26,10 +26,14 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production import build_s
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository.lot import (
+    SqlAlchemyProductionLotRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_status_repository import (
     SqlAlchemyPromiseStatusRepository,
 )
 from src.modules.fulfillment.application.services.promise_service import WalkOutcome
+from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.promise_status import LotPromiseStatus
 from src.modules.fulfillment.domain.services.promise import ScheduledEnd
 from src.modules.fulfillment.domain.value_objects.promise_status import PromiseReason
@@ -166,6 +170,57 @@ async def test_a_completed_lot_keeps_its_promise_frozen(db: AsyncSession) -> Non
     assert row.frozen_at is not None
     [project_row] = await SqlAlchemyPromiseStatusRepository(db).get_all_project_statuses()
     assert project_row.frozen_at is not None
+
+
+async def test_a_canceled_lot_loses_its_promise(db: AsyncSession) -> None:
+    project = await _project(db)
+    lot_id, order_id = await _lot_with_order(db, project)
+    await build_refresh_promises(db).execute(_outcome(order_id, MONDAY + timedelta(hours=2)))
+    await db.execute(
+        update(ProductionLotOrmModel)
+        .where(ProductionLotOrmModel.id == lot_id)
+        .values(status="canceled")
+    )
+    await db.commit()
+
+    await build_refresh_promises(db).execute(
+        WalkOutcome(walk_at=MONDAY + timedelta(hours=1), scheduled={})
+    )
+
+    repo = SqlAlchemyPromiseStatusRepository(db)
+    assert await repo.get_lot_statuses_by_lot_ids([lot_id]) == []
+
+
+async def test_a_walk_never_loads_the_completed_lots(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Completed lots keep their promise for good, so loading them would
+    make every walk slower than the one before."""
+    project = await _project(db)
+    lot_id, order_id = await _lot_with_order(db, project)
+    await build_refresh_promises(db).execute(_outcome(order_id, MONDAY + timedelta(hours=2)))
+    await db.execute(
+        update(ProductionLotOrmModel)
+        .where(ProductionLotOrmModel.id == lot_id)
+        .values(status="completed")
+    )
+    await db.commit()
+    loaded: list[int] = []
+    get_by_ids = SqlAlchemyProductionLotRepository.get_by_ids
+
+    async def recording(
+        self: SqlAlchemyProductionLotRepository, ids: list[int], **options: bool
+    ) -> list[ProductionLot]:
+        loaded.extend(ids)
+        return await get_by_ids(self, ids, **options)
+
+    monkeypatch.setattr(SqlAlchemyProductionLotRepository, "get_by_ids", recording)
+
+    await build_refresh_promises(db).execute(
+        WalkOutcome(walk_at=MONDAY + timedelta(hours=1), scheduled={})
+    )
+
+    assert loaded == []
 
 
 async def test_the_reads_carry_the_promise(db: AsyncSession, auth_client) -> None:

@@ -27,7 +27,7 @@ import { useMadeItemsDemandsFiltersStore } from '../../stores/madeItemsDemandsFi
 import { mountWithApp } from '@/test-utils/mountWithApp'
 
 function lastDemandsRequestParams(): Record<string, unknown> {
-  const calls = get.mock.calls.filter(([url]) => url === '/made-items-demands')
+  const calls = get.mock.calls.filter(([url]) => url === '/made-items-demands/')
   const last = calls[calls.length - 1]
   return last?.[1]?.params ?? {}
 }

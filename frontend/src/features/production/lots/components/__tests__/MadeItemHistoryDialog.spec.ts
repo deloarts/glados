@@ -120,7 +120,7 @@ describe('MadeItemHistoryDialog', () => {
     // Both lists are scoped to this item: the dialog must never show another
     // item's production record.
     expect(get.mock.calls.map((call) => [call[0], call[1]?.params?.made_item_id])).toEqual([
-      ['/made-items-demands', 1],
+      ['/made-items-demands/', 1],
       ['/production-lots/', 1],
     ])
 
