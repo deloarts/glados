@@ -21,7 +21,7 @@ The **Production Orders** tab under Production shows every production order, eit
 
 ## Reading the list {#list}
 
-Each row is one order. **Order** shows the order number, a pin when the order is pinned, and below it the lot and the position. **State** says whether a waiting order is **Ready** to start, and **Not Ready** lists the reasons when you point at it. **Status** shows the order's status and **Late** when it should have started before today, and pointing at **Paused** tells you since when and why. **Pcs** counts the finished pieces against the quantity, with rejected and scrapped pieces below.
+Each row is one order. **Order** shows the order number, a pin when the order is pinned, and below it the lot and the position. **State** says whether a queued order is **Ready** to start, and **Not Ready** lists the reasons when you point at it. An order being worked on shows **Running**, a paused one **Paused**. **Status** shows the order's status and **Late** when it should have started before today, and pointing at **Paused** tells you since when and why. **Pcs** counts the finished pieces against the quantity, with the lost pieces below: scrapped, in rework, or rejected while neither is decided.
 
 A cell turns orange when something about it needs attention, for example **Estimated** when the time comes from the project budget, or **Planned End** when a running order is past it. **Planned End** also shows the date the lot is due. Click a row to open the order.
 

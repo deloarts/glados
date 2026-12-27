@@ -72,6 +72,24 @@ describe('useProductionOrderRowMenu', () => {
     expect(find(items(), 'Print Docket')).toBeDefined()
   })
 
+  it('names the reason on every step the status rules out', () => {
+    const row = { lot: null, canWrite: true, canManage: true }
+    const queued = mountMenu({ ...row, order: makeProductionOrderResponse({ status: 'queued' }) })
+    expect(find(queued.items(), 'Pause')?.title).toBe('Only a running order can be paused.')
+    expect(find(queued.items(), 'Complete')?.title).toBe('Only a running order can be completed.')
+
+    const running = mountMenu({
+      ...row,
+      order: makeProductionOrderResponse({ status: 'in_progress' }),
+    })
+    expect(find(running.items(), 'Start')?.title).toBe('The order is already running.')
+
+    const done = mountMenu({ ...row, order: makeProductionOrderResponse({ status: 'completed' }) })
+    for (const label of ['Start', 'Pause', 'Complete']) {
+      expect(find(done.items(), label)?.title).toBe('The order is finished.')
+    }
+  })
+
   it('opens with Open and Open in New Tab first', () => {
     const order = makeProductionOrderResponse()
     const { items } = mountMenu({ order, lot: null, canWrite: true, canManage: true })

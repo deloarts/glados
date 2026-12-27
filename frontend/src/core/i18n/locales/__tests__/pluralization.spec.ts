@@ -395,6 +395,18 @@ describe('forceStatus.{complete,cancel}.warning (two independent counts composed
   })
 })
 
+describe('production.scrap.preview (German has one form)', () => {
+  it('pluralizes the English sentence only', () => {
+    setLocale('enGB')
+    expect(t('production.scrap.preview', 1)).toBe('Replacement lot with 1 piece.')
+    expect(t('production.scrap.preview', 5)).toBe('Replacement lot with 5 pieces.')
+
+    setLocale('deAT')
+    expect(t('production.scrap.preview', 1)).toBe('Neufertigungs-Los mit 1 Stück.')
+    expect(t('production.scrap.preview', 5)).toBe('Neufertigungs-Los mit 5 Stück.')
+  })
+})
+
 describe('dead users.* keys removed (11-Low)', () => {
   it('no longer resolve - t() falls through to the raw key path', () => {
     setLocale('enGB')

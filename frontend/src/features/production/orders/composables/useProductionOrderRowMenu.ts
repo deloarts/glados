@@ -34,8 +34,9 @@ export interface ProductionOrderRowActions {
  * The right click menu of the production orders list in the shape every
  * context menu keeps: Open and Open in New Tab, then the order's lot and
  * item, then every action of the queue card with the card's guards. A step
- * the row cannot take stays in the menu, disabled, and a disabled entry
- * names what blocks it in its title, which `disabledItemTooltipPt` shows.
+ * the row cannot take stays in the menu, disabled, and every disabled entry
+ * names what blocks it, the order's status or a missing right, in its title,
+ * which `disabledItemTooltipPt` shows.
  * The expected setup dialog outlives the menu, so the order it edits is
  * kept apart from the menu's row.
  */
@@ -116,6 +117,8 @@ export function useProductionOrderRowMenu(options: {
     // The card's action bar. A step the order's status rules out stays,
     // disabled, so the menu keeps its shape from row to row.
     const waiting = order.status === 'queued' || order.status === 'paused'
+    const statusBlocks = (needsRunning: string): string =>
+      terminal ? t('productionOrders.contextMenu.blocked.finished') : needsRunning
     const canPause = !terminal && hasAction(order, 'pause')
     const canComplete = !terminal && hasAction(order, 'record_completion')
     result.push(
@@ -127,30 +130,33 @@ export function useProductionOrderRowMenu(options: {
               ? t('productionQueue.card.actions.resume')
               : t('productionQueue.card.actions.start'),
           icon: order.status === 'paused' ? 'mdi mdi-play-circle-outline' : 'mdi mdi-play',
-          disabled: !waiting,
           command: () => row.onStart?.(order),
         },
-        waiting && (guards.startBlocked.value || !row.canWrite)
-          ? (guards.startBlockedTooltip.value ?? guards.writeBlocked.value)
-          : undefined,
+        !waiting
+          ? statusBlocks(t('productionOrders.contextMenu.blocked.alreadyRunning'))
+          : guards.startBlocked.value || !row.canWrite
+            ? (guards.startBlockedTooltip.value ?? guards.writeBlocked.value)
+            : undefined,
       ),
       blockedItem(
         {
           label: t('productionQueue.card.actions.pause'),
           icon: 'mdi mdi-pause',
-          disabled: !canPause,
           command: () => row.onPause?.(order),
         },
-        canPause ? guards.writeBlocked.value || undefined : undefined,
+        canPause
+          ? guards.writeBlocked.value || undefined
+          : statusBlocks(t('productionOrders.contextMenu.blocked.pauseNotRunning')),
       ),
       blockedItem(
         {
           label: t('productionQueue.card.actions.complete'),
           icon: 'mdi mdi-check',
-          disabled: !canComplete,
           command: () => row.onComplete?.(order),
         },
-        canComplete ? guards.completeBlocked.value : undefined,
+        canComplete
+          ? guards.completeBlocked.value
+          : statusBlocks(t('productionOrders.contextMenu.blocked.completeNotRunning')),
       ),
     )
 

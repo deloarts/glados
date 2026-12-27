@@ -105,4 +105,33 @@ describe('productionOrdersListStore', () => {
     expect([...getLotsBulkMock.mock.calls[0]![0]]).toEqual([9])
     expect(store.lotsById.get(9)?.project_number).toBe('P-9')
   })
+
+  it('reloads quietly without the loading state', async () => {
+    getProductionOrdersMock.mockResolvedValue(page([makeProductionOrderResponse({ id: 5 })], 9))
+    getLotsBulkMock.mockResolvedValue([])
+    const store = useProductionOrdersListStore()
+
+    const reload = store.refreshQuietly({ skip: 0, limit: 25 })
+    expect(store.loading).toBe(false)
+    await reload
+
+    expect(store.items.map((o) => o.id)).toEqual([5])
+    expect(store.total).toBe(9)
+  })
+
+  it('drops a quiet reload the user overtook with a page of their own', async () => {
+    let answerQuiet: (value: PageResponse<ProductionOrderResponse>) => void = () => {}
+    getProductionOrdersMock
+      .mockReturnValueOnce(new Promise((resolve) => (answerQuiet = resolve)))
+      .mockResolvedValueOnce(page([makeProductionOrderResponse({ id: 2 })]))
+    getLotsBulkMock.mockResolvedValue([])
+    const store = useProductionOrdersListStore()
+
+    const quiet = store.refreshQuietly({ skip: 0, limit: 25 })
+    await store.refresh({ skip: 25, limit: 25 })
+    answerQuiet(page([makeProductionOrderResponse({ id: 1 })]))
+    await quiet
+
+    expect(store.items.map((o) => o.id)).toEqual([2])
+  })
 })

@@ -29,6 +29,9 @@ async function fetchPage(params: ProductionOrderFilterParams): Promise<ListPage>
  */
 export const useProductionOrdersListStore = defineStore('productionOrdersList', () => {
   const { loading, error, run } = useSequencedFetch(fetchPage)
+  // A reload in the background, sequenced on its own so it never raises
+  // `loading`. A page the user asked for discards one still in flight.
+  const quiet = useSequencedFetch(fetchPage)
   const items = ref<ProductionOrderResponse[]>([])
   const total = ref(0)
   const lotsById = ref(new Map<number, LotResponse>())
@@ -41,12 +44,21 @@ export const useProductionOrdersListStore = defineStore('productionOrdersList', 
     lotsById.value = next
   }
 
-  async function refresh(params: ProductionOrderFilterParams): Promise<void> {
-    const page = await run(params)
+  function showPage(page: ListPage | undefined): void {
     if (!page) return
     items.value = page.items
     total.value = page.total
     lotsById.value = new Map(page.lots.map((lot) => [lot.id, lot]))
+  }
+
+  async function refresh(params: ProductionOrderFilterParams): Promise<void> {
+    quiet.invalidate()
+    showPage(await run(params))
+  }
+
+  /** Reloads the page behind the rows shown, without the loading state. */
+  async function refreshQuietly(params: ProductionOrderFilterParams): Promise<void> {
+    showPage(await quiet.run(params))
   }
 
   /**
@@ -93,6 +105,7 @@ export const useProductionOrdersListStore = defineStore('productionOrdersList', 
     fetchRows,
     patchRows,
     refreshLots,
+    refreshQuietly,
     triggerRefresh,
   }
 })

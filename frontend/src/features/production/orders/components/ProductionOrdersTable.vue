@@ -180,8 +180,9 @@ function onRowContextMenu(event: DataTableRowContextMenuEvent): void {
   contextMenu.value?.show(event.originalEvent)
 }
 
-// A row whose action waits on the server dims and takes no clicks until the
-// answer arrives, and the rest of the table stays usable.
+// A row whose action waits on the server dims, apart from the spinner in its
+// number cell, and takes no clicks until the answer arrives. The rest of the
+// table stays usable.
 const queueStore = useProductionQueueStore()
 
 function isBusy(order: OrderRow): boolean {
@@ -240,6 +241,7 @@ const showExpectedSetup = computed({
     </template>
 
     <Column
+      frozen
       :header="t('productionOrders.columns.rowNumber')"
       class="phone-row-number column-fit"
       body-class="row-number"
@@ -252,6 +254,7 @@ const showExpectedSetup = computed({
     </Column>
 
     <Column
+      frozen
       filter-field="order"
       :header="t('productionOrders.columns.order')"
       class="phone-col column-fit"
@@ -588,8 +591,11 @@ const showExpectedSetup = computed({
 
 <style scoped lang="scss">
 :deep(.order-row--busy) {
-  opacity: 0.55;
   pointer-events: none;
+
+  > td:not(.row-number) > * {
+    opacity: 0.55;
+  }
 }
 
 .orders-table {

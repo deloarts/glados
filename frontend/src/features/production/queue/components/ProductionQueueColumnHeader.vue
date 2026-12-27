@@ -30,7 +30,11 @@ const { t } = useI18n()
         >{{ column.vendor }} {{ column.model }}</span
       >
       <span v-else-if="column.kind === 'pool'" class="column-subtitle">{{
-        t('productionQueue.board.poolMachineCount', { count: column.poolMachineCount })
+        t(
+          'productionQueue.board.poolMachineCount',
+          { count: column.poolMachineCount },
+          column.poolMachineCount ?? 0,
+        )
       }}</span>
       <span v-else-if="column.kind === 'unassigned'" class="column-subtitle">{{
         t('productionQueue.board.noMachineSubtitle')

@@ -32,10 +32,19 @@ describe('ProductionOrderStateCell', () => {
     expect(wrapper.find('[data-testid="order-row-state"]').attributes('data-pd-tooltip')).toBeUndefined()
   })
 
-  it('shows no state for a running order, whose status says it', () => {
+  it('shows Running for a running order', () => {
     const wrapper = mountCell(makeProductionOrderResponse({ status: 'in_progress' }))
 
-    expect(wrapper.find('[data-testid="order-row-state"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="order-row-state"]').text()).toBe('Running')
+  })
+
+  it('shows Paused for a paused order, whatever readiness is stored', () => {
+    const wrapper = mountCell(
+      makeProductionOrderResponse({ status: 'paused', ready_to_start: false }),
+    )
+
+    expect(wrapper.find('[data-testid="order-row-state"]').text()).toBe('Paused')
+    expect(wrapper.text()).not.toContain('Not Ready')
   })
 
   it('shows no state for a finished order', () => {

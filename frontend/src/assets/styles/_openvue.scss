@@ -102,6 +102,7 @@
   // Beats the desktop widths the columns set inline.
   .phone-col {
     width: auto !important;
+    min-width: 0 !important;
     white-space: normal !important;
     // break-word, not anywhere: a column never shrinks below its longest
     // word, so a status tag or a part number stays in one piece.

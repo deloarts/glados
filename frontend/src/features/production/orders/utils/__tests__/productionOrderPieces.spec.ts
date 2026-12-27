@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { orderRejectedAndScrap } from '../productionOrderPieces'
+import { orderPieceLosses } from '../productionOrderPieces'
 
 import type { ProductionOrderResponse } from '../../../types/productionOrdersResponse'
 
@@ -14,6 +14,7 @@ function completion(overrides: Partial<Completion>): Completion {
     quantity_accepted: 1,
     quantity_rejected: 0,
     quantity_scrap: 0,
+    quantity_rework: 0,
     completion_date: '2026-12-01',
     note: null,
     operator_id: 1,
@@ -25,27 +26,35 @@ function completion(overrides: Partial<Completion>): Completion {
   } as Completion
 }
 
-describe('orderRejectedAndScrap', () => {
-  it('sums the rejected and scrapped pieces of every completion', () => {
+describe('orderPieceLosses', () => {
+  it('names a scrapped piece once, not as rejected too', () => {
     expect(
-      orderRejectedAndScrap({
+      orderPieceLosses({
+        completions: [completion({ quantity_rejected: 1, quantity_scrap: 1 })],
+      }),
+    ).toEqual({ scrap: 1, rework: 0, undecided: 0 })
+  })
+
+  it('splits the rejected pieces of every completion', () => {
+    expect(
+      orderPieceLosses({
         completions: [
-          completion({ id: 1, quantity_rejected: 2, quantity_scrap: 1 }),
+          completion({ id: 1, quantity_rejected: 3, quantity_scrap: 1, quantity_rework: 2 }),
           completion({ id: 2, quantity_rejected: 1 }),
         ],
       }),
-    ).toEqual({ rejected: 3, scrap: 1 })
+    ).toEqual({ scrap: 1, rework: 2, undecided: 1 })
   })
 
   it('leaves out a reversed completion and its reversal', () => {
     expect(
-      orderRejectedAndScrap({
+      orderPieceLosses({
         completions: [
           completion({ id: 1, quantity_rejected: 2 }),
           completion({ id: 2, quantity: -1, quantity_rejected: 0, reverses_completion_id: 1 }),
-          completion({ id: 3, quantity_scrap: 4 }),
+          completion({ id: 3, quantity_rejected: 4, quantity_scrap: 4 }),
         ],
       }),
-    ).toEqual({ rejected: 0, scrap: 4 })
+    ).toEqual({ scrap: 4, rework: 0, undecided: 0 })
   })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
@@ -40,11 +40,24 @@ const filtersStore = useProductionOrdersFiltersStore()
 const { items, total, lotsById, loading } = storeToRefs(listStore)
 watchLoadingBar(loading)
 
+function pageParams({ first, rows }: { first: number; rows: number }) {
+  return buildProductionOrderListParams(filtersStore, { skip: first, limit: rows })
+}
 const { first, rows, fetchItems, resetAndFetch, resetAndFetchDebounced, onPage } = useServerTable({
-  fetchParams: ({ first, rows }) =>
-    buildProductionOrderListParams(filtersStore, { skip: first, limit: rows }),
+  fetchParams: pageParams,
   fetch: (params) => listStore.refresh(params),
 })
+
+// Clear resets the typed filters too, whose own watcher would send the same
+// request a second time.
+let clearing = false
+watch(
+  () => filtersStore.clearTrigger,
+  () => {
+    clearing = true
+    void nextTick(() => (clearing = false))
+  },
+)
 
 // Pickers, toggles, the grouping and the sort refetch at once and from the
 // first page, so a narrower filter never strands the table on an empty page.
@@ -93,7 +106,9 @@ watch(
     filtersStore.estimatedMinutesMin,
     filtersStore.estimatedMinutesMax,
   ],
-  resetAndFetchDebounced,
+  () => {
+    if (!clearing) resetAndFetchDebounced()
+  },
 )
 
 watch(() => listStore.refreshTrigger, fetchItems)
@@ -101,13 +116,17 @@ watch(() => listStore.refreshTrigger, fetchItems)
 // A changed order is refetched alone with the list's filters. A schedule
 // walk often moves more orders than the server names one by one and sends a
 // bulk signal instead, which refetches the rows shown in place rather than
-// reloading the page. A changed lot is reloaded alone when a row shows it.
+// reloading the page. A new order or one that left the filters reloads the
+// page behind the rows shown, without the loading bar. A changed lot is
+// reloaded alone when a row shows it.
 useLiveRows<ProductionOrderResponse>({
   resource: LiveResource.PRODUCTION_ORDERS,
   items,
   total,
   fetchByIds: (ids) => listStore.fetchRows({ ...buildProductionOrderFilterParams(filtersStore), ids }),
   onFullRefresh: fetchItems,
+  onQuietRefresh: () =>
+    void listStore.refreshQuietly(pageParams({ first: first.value, rows: rows.value })),
   bulk: 'visible',
 })
 useLiveOrderLots({
@@ -214,5 +233,5 @@ const empty = computed(() => items.value.length === 0)
     @recorded="onCompletionRecorded"
   />
   <ManufacturingAssessmentDialog v-model:visible="showAssessment" :order="assessmentTarget" />
-  <ScrapPiecesDialog ref="scrapDialogRef" @scrapped="listStore.triggerRefresh()" />
+  <ScrapPiecesDialog ref="scrapDialogRef" />
 </template>

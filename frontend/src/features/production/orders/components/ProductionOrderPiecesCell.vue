@@ -3,13 +3,14 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
-import { orderRejectedAndScrap } from '../utils/productionOrderPieces'
+import { orderPieceLosses } from '../utils/productionOrderPieces'
 
 import type { ProductionOrderResponse } from '../../types/productionOrdersResponse'
 
-// The pieces done of the order's quantity, with the rejected and scrapped
-// pieces below in orange once there are any, so a quality problem shows
-// in the list without opening the order.
+// The pieces done of the order's quantity, with the lost pieces below in
+// orange once there are any, so a quality problem shows in the list without
+// opening the order. Each lost piece is named once: as scrapped, as rework,
+// or as rejected while neither is recorded.
 const props = defineProps<{
   order: ProductionOrderResponse
 }>()
@@ -18,10 +19,11 @@ const { t } = useI18n()
 const { formatNumber } = useLocaleFormat()
 
 const losses = computed(() => {
-  const { rejected, scrap } = orderRejectedAndScrap(props.order)
+  const { scrap, rework, undecided } = orderPieceLosses(props.order)
   return [
-    rejected > 0 ? t('productionOrders.pieces.rejected', { n: formatNumber(rejected) }) : null,
     scrap > 0 ? t('productionOrders.pieces.scrapped', { n: formatNumber(scrap) }) : null,
+    rework > 0 ? t('productionOrders.pieces.rework', { n: formatNumber(rework) }) : null,
+    undecided > 0 ? t('productionOrders.pieces.rejected', { n: formatNumber(undecided) }) : null,
   ].filter((line): line is string => line !== null)
 })
 </script>

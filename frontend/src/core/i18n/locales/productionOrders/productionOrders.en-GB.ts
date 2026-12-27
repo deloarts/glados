@@ -92,6 +92,7 @@ export default {
   },
   ready: {
     running: 'Running',
+    paused: 'Paused',
     ready: 'Ready',
     notReady: 'Not Ready',
   },
@@ -109,10 +110,17 @@ export default {
     openInNewTab: 'Open in New Tab',
     openLot: 'Open Lot',
     openItem: 'Open Item',
+    blocked: {
+      finished: 'The order is finished.',
+      alreadyRunning: 'The order is already running.',
+      pauseNotRunning: 'Only a running order can be paused.',
+      completeNotRunning: 'Only a running order can be completed.',
+    },
   },
   pieces: {
     rejected: '{n} rejected',
     scrapped: '{n} scrapped',
+    rework: '{n} rework',
   },
   work: {
     pool: 'Pool',

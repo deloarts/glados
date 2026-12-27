@@ -92,6 +92,7 @@ export default {
   },
   ready: {
     running: 'Läuft',
+    paused: 'Pausiert',
     ready: 'Bereit',
     notReady: 'Nicht bereit',
   },
@@ -109,10 +110,17 @@ export default {
     openInNewTab: 'In neuem Tab öffnen',
     openLot: 'Los öffnen',
     openItem: 'Artikel öffnen',
+    blocked: {
+      finished: 'Der Auftrag ist beendet.',
+      alreadyRunning: 'Der Auftrag läuft bereits.',
+      pauseNotRunning: 'Nur ein laufender Auftrag kann pausiert werden.',
+      completeNotRunning: 'Nur ein laufender Auftrag kann fertiggestellt werden.',
+    },
   },
   pieces: {
     rejected: '{n} zurückgewiesen',
     scrapped: '{n} Ausschuss',
+    rework: '{n} Nacharbeit',
   },
   work: {
     pool: 'Pool',

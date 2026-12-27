@@ -400,8 +400,8 @@ defineExpose({
       <Message v-if="createReplacement && quantity" severity="info" :closable="false">
         {{
           previewDate
-            ? t('production.scrap.previewWithDate', { n: quantity, date: previewDate })
-            : t('production.scrap.preview', { n: quantity })
+            ? t('production.scrap.previewWithDate', { n: quantity, date: previewDate }, quantity)
+            : t('production.scrap.preview', { n: quantity }, quantity)
         }}
       </Message>
       <Message v-else-if="!createReplacement" severity="info" :closable="false">

@@ -4,13 +4,16 @@ import { useI18n } from 'vue-i18n'
 
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 
+import { useOrderPauseTooltip } from '../composables/useOrderPauseTooltip'
+
 import type { ProductionOrderResponse } from '../../types/productionOrdersResponse'
 import type { OrderCellWarning } from '../utils/productionOrderCellWarnings'
 
-// Whether a waiting order can start, from the stored readiness: a Ready
-// tag, or a quiet Not Ready whose tooltip names what keeps the order from
-// starting. A running or finished order has no state, since its status
-// already says all there is.
+// Where an open order stands. A queued order shows the stored readiness: a
+// Ready tag, or a quiet Not Ready whose tooltip names what keeps the order
+// from starting. A running order shows Running and a paused one Paused with
+// its cause, since both started already and readiness says nothing about
+// them. A finished order has no state.
 const props = defineProps<{
   order: ProductionOrderResponse
   warnings: OrderCellWarning[]
@@ -18,7 +21,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 
-const waiting = computed(() => props.order.status === 'queued' || props.order.status === 'paused')
+const pauseTooltip = useOrderPauseTooltip(() => props.order)
 
 const tooltip = computed(() =>
   props.warnings.length === 0
@@ -28,7 +31,7 @@ const tooltip = computed(() =>
 </script>
 
 <template>
-  <template v-if="waiting">
+  <template v-if="order.status === 'queued'">
     <Tag
       v-if="order.ready_to_start"
       :value="t('productionOrders.ready.ready')"
@@ -40,6 +43,19 @@ const tooltip = computed(() =>
       {{ t('productionOrders.ready.notReady') }}
     </span>
   </template>
+  <Tag
+    v-else-if="order.status === 'in_progress'"
+    :value="t('productionOrders.ready.running')"
+    severity="info"
+    data-testid="order-row-state"
+  />
+  <Tag
+    v-else-if="order.status === 'paused'"
+    :value="t('productionOrders.ready.paused')"
+    severity="warn"
+    v-tooltip.top="pauseTooltip"
+    data-testid="order-row-state"
+  />
   <span v-else class="text-muted">{{ getEmptyPlaceholder() }}</span>
 </template>
 

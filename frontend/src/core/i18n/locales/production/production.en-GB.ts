@@ -1265,8 +1265,9 @@ export default {
     note: 'Note',
     createReplacement: 'Create replacement lot',
     printScrapTag: 'Print scrap tag',
-    preview: 'Replacement lot with {n} pieces.',
-    previewWithDate: 'Replacement lot with {n} pieces, required delivery {date}.',
+    preview: 'Replacement lot with {n} piece. | Replacement lot with {n} pieces.',
+    previewWithDate:
+      'Replacement lot with {n} piece, required delivery {date}. | Replacement lot with {n} pieces, required delivery {date}.',
     previewNoReplacement:
       'No replacement lot will be created, so the demand coverage is reduced instead.',
     submit: 'Scrap Pieces',

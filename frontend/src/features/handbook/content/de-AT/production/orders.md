@@ -21,7 +21,7 @@ Der Reiter **Fertigungsaufträge** unter Produktion zeigt jeden Fertigungsauftra
 
 ## Die Liste lesen {#list}
 
-Jede Zeile ist ein Auftrag. **Auftrag** zeigt die Auftragsnummer, eine Stecknadel, wenn der Auftrag angepinnt ist, und darunter das Los und die Position. **Zustand** sagt, ob ein wartender Auftrag **Bereit** zum Start ist, und **Nicht bereit** nennt die Gründe, wenn du darauf zeigst. **Status** zeigt den Status des Auftrags und **Verspätet**, wenn er vor heute hätte beginnen sollen, und wenn du auf **Pausiert** zeigst, erfährst du, seit wann und warum. **Stk.** zählt die fertigen Stück gegen die Menge, darunter stehen zurückgewiesene Stück und Ausschuss.
+Jede Zeile ist ein Auftrag. **Auftrag** zeigt die Auftragsnummer, eine Stecknadel, wenn der Auftrag angepinnt ist, und darunter das Los und die Position. **Zustand** sagt, ob ein eingeplanter Auftrag **Bereit** zum Start ist, und **Nicht bereit** nennt die Gründe, wenn du darauf zeigst. Ein Auftrag in Arbeit zeigt **Läuft**, ein pausierter **Pausiert**. **Status** zeigt den Status des Auftrags und **Verspätet**, wenn er vor heute hätte beginnen sollen, und wenn du auf **Pausiert** zeigst, erfährst du, seit wann und warum. **Stk.** zählt die fertigen Stück gegen die Menge, darunter stehen die verlorenen Stück: Ausschuss, Nacharbeit oder zurückgewiesen, solange beides noch nicht feststeht.
 
 Eine Zelle wird orange, wenn etwas an ihr Aufmerksamkeit braucht, zum Beispiel **Geschätzt**, wenn die Zeit aus dem Projektbudget stammt, oder **Geplantes Ende**, wenn ein laufender Auftrag darüber ist. **Geplantes Ende** zeigt auch, wann das Los fällig ist. Ein Klick auf eine Zeile öffnet den Auftrag.
 

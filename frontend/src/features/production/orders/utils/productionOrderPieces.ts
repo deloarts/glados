@@ -1,13 +1,16 @@
 import type { ProductionOrderResponse } from '../../types/productionOrdersResponse'
 
 /**
- * The rejected and scrapped pieces booked on an order. A reversal takes
- * back only accepted pieces, so a reversed completion and the reversal
- * itself are both left out rather than netted.
+ * What happened to the rejected pieces of an order. Every rejected piece is
+ * either reworked or scrapped, so the two are parts of the rejected total
+ * and `undecided` is what neither accounts for. A reversal takes back only
+ * accepted pieces, so a reversed completion and the reversal itself are both
+ * left out rather than netted.
  */
-export function orderRejectedAndScrap(order: Pick<ProductionOrderResponse, 'completions'>): {
-  rejected: number
+export function orderPieceLosses(order: Pick<ProductionOrderResponse, 'completions'>): {
   scrap: number
+  rework: number
+  undecided: number
 } {
   const completions = order.completions ?? []
   const reversed = new Set(
@@ -15,10 +18,12 @@ export function orderRejectedAndScrap(order: Pick<ProductionOrderResponse, 'comp
   )
   let rejected = 0
   let scrap = 0
+  let rework = 0
   for (const completion of completions) {
     if (completion.reverses_completion_id != null || reversed.has(completion.id)) continue
     rejected += completion.quantity_rejected
     scrap += completion.quantity_scrap ?? 0
+    rework += completion.quantity_rework ?? 0
   }
-  return { rejected, scrap }
+  return { scrap, rework, undecided: Math.max(0, rejected - scrap - rework) }
 }
