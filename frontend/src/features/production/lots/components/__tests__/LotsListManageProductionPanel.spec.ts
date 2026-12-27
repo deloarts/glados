@@ -305,7 +305,9 @@ describe('LotsListManageProductionPanel', () => {
     const milled = makePosition({ id: 1 })
     const turned = makePosition({
       id: 2,
-      steps: milled.steps!.map((step) => ({ ...step, fabrication_method_id: 2 })),
+      steps: milled.steps!.map(
+        (step) => ({ ...step, fabrication_method_id: 2 }) as typeof step,
+      ),
     })
     selectionStore.items = [milled, turned].map((position) => ({
       lotId: 1,

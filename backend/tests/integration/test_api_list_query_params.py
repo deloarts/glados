@@ -29,7 +29,6 @@ LIST_QUERY_FIELDS = {
     "/api/v1/web/source-item-demands/": {"ids", "bucket_id", "lot_id", "order_id"},
     "/api/v1/web/production-lots/": {"ids", "statuses"},
     "/api/v1/web/admin/settings/pdm/runs": {"trigger"},
-    "/api/v1/web/production-qa/": {"status", "inspection_method_id", "finished_by_id"},
 }
 
 
