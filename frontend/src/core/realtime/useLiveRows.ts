@@ -27,6 +27,14 @@ export interface UseLiveRowsOptions<T extends RowLike> {
    * reconnect. These are expected to show the normal loading state.
    */
   onFullRefresh: () => void
+  /**
+   * What a bulk signal does. 'full' (the default) refetches the whole table.
+   * 'visible' refetches only the rows on screen in place, for a table whose
+   * bulk signals mostly come from a recompute that touches many rows at once
+   * and rarely adds or removes one. A row that left the filtered set still
+   * falls back to the full refresh.
+   */
+  bulk?: 'full' | 'visible'
 }
 
 /**
@@ -92,8 +100,15 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
         }
         break
       }
-      case 'created':
       case 'bulk':
+        if (options.bulk === 'visible') {
+          for (const item of options.items.value) pending.add(item.id)
+          scheduleFlush()
+        } else {
+          options.onFullRefresh()
+        }
+        break
+      case 'created':
         options.onFullRefresh()
         break
       case 'updated': {
