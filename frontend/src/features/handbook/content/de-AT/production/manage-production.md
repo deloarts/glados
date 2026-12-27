@@ -27,7 +27,7 @@ Nachdem du auf der Losseite auf **Verwalten** geklickt hast, vergibt die Spalte 
 
 ## Die Maschine festlegen {#resolve}
 
-Ein Poolauftrag zeigt ein Pool-Tag, bis er eine Maschine hat, die auf einem von vier Wegen gewählt wird. Der Dialog **Fertigungsauftrag starten** fragt nach der **Maschine** und bei einem gemeinsamen Konto auch nach dem **Bediener**. Du kannst die Karte auf der [Warteschlange](/handbook/production/queue) in eine Maschinenspalte ziehen, in der Schrittliste eine Maschine wählen oder [Auto-Planen](/handbook/production/auto-plan) auf der Ebene **Maschinen** ausführen.
+Ein Poolauftrag steht auf dem Board in der Spalte seines Pools und trägt in der Liste ein Tag **Pool**, bis er eine Maschine hat, die auf einem von vier Wegen gewählt wird. Der Dialog **Fertigungsauftrag starten** fragt nach der **Maschine** und bei einem gemeinsamen Konto auch nach dem **Bediener**. Du kannst die Karte auf dem [Board](/handbook/production/orders#board) in eine Maschinenspalte ziehen, in der Schrittliste eine Maschine wählen oder [Auto-Planen](/handbook/production/auto-plan) auf der Ebene **Maschinen** ausführen.
 
 Ein Auftrag kann nur starten, solange sein Los nicht pausiert ist und Stück aus dem vorherigen Schritt oder Rohmaterial verfügbar sind.
 

@@ -26,7 +26,7 @@ The four Manage buttons open a panel beside the table, explained in [Manage Orde
 
 ## Finding lots {#views}
 
-**Timeline** shows the lots as bars over time. **Column Mode**, the default, gives each step of a lot its own row, **Simple Mode** puts all steps into one cell, and **Widescreen Mode** gives each step its own columns. Grouping by status, priority or project switches to Widescreen Mode. **Hide Completed**, **Hide Canceled**, **Needs Assignment** and **Needs Approval** narrow the list. **Smart Filter** is on by default and, while a Manage panel is open, shows only lots with something left to do there. On a narrow screen the modes and these filters fold into two buttons, and **Filters** counts the ones that are on.
+**Timeline** shows the lots as bars over time. **Column Mode**, the default, gives each step of a lot its own row, **Simple Mode** puts all steps into one cell, and **Widescreen Mode** gives each step its own columns. Grouping by status, priority or project switches to Widescreen Mode. **Hide Completed**, **Hide Canceled**, **Needs Assignment** and **Needs Approval** narrow the list. **In Work** keeps the lots that are planned at least in part and not yet finished, the lots whose pieces are on the shop floor right now. **Smart Filter** is on by default and, while a Manage panel is open, shows only lots with something left to do there. On a narrow screen the modes and these filters fold into two buttons, and **Filters** counts the ones that are on.
 
 In the filter row, the item and source columns search their two lines separately, and quantity, setup and per piece take a minimum and a maximum.
 

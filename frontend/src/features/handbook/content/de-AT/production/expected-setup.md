@@ -12,7 +12,7 @@ Die Rüstzeit eines Fertigungsauftrags kommt aus den Schritten seines Loses und 
 
 ## Wo du sie einträgst {#where}
 
-Öffne **Weitere Aktionen** auf der Karte des Auftrags in der [Warteschlange](/handbook/production/queue) und wähl **Erwartete Rüstzeit**, oder drück **Erwartete Rüstzeit** im Dialog des Fertigungsauftrags. Trag die Minuten unter **Rüstzeit** ein, zwischen 0 und 1440, und speichere. Der Dialog des Auftrags zeigt den Wert dann unter **Erwartete Rüstzeit**.
+Öffne **Weitere Aktionen** auf der Zeile oder Karte des Auftrags unter [Fertigungsaufträge](/handbook/production/orders) und wähl **Erwartete Rüstzeit**, oder drück **Erwartete Rüstzeit** im Dialog des Fertigungsauftrags. Trag die Minuten unter **Rüstzeit** ein, zwischen 0 und 1440, und speichere. Der Dialog des Auftrags zeigt den Wert dann unter **Erwartete Rüstzeit**.
 
 Nur ein eingeplanter Auftrag nimmt eine erwartete Rüstzeit, weil ein laufender schon gerüstet ist. Dafür brauchst du **Fertigungsaufträge schreiben**, und **Fertigungsaufträge verwalten**, wenn der Auftrag angeheftet ist. Ein Menüeintrag oder eine Schaltfläche, für die dir die Berechtigung fehlt, ist deaktiviert und nennt die Berechtigung.
 

@@ -9,7 +9,7 @@ sourceRefs:
 lastVerified: 2026-12-21
 ---
 
-The machine page shows one machine and its work, and it is meant to stay open on a screen at the machine for the whole shift. You open it by clicking a machine name on the [Queue Board](/handbook/production/queue) or a machine in the **Production Machines** list under Resources. It updates by itself whenever an order, a lot or the machine changes.
+The machine page shows one machine and its work, and it is meant to stay open on a screen at the machine for the whole shift. You open it by clicking a machine name on the [production orders board](/handbook/production/orders#board) or a machine in the **Production Machines** list under Resources. It updates by itself whenever an order, a lot or the machine changes.
 
 ## The bar at the top {#info}
 
@@ -23,7 +23,7 @@ The top bar names the machine with its vendor and model, its fabrication methods
 
 ## The buttons {#controls}
 
-The buttons in the controls bar act on the current order, or on the first order of the queue when nothing runs. **Start** or **Resume**, **Pause**, **Complete**, **Scrap Pieces** and **Cancel** work as described on the [Queue Board](/handbook/production/queue), and **Complete** opens the dialog from [Recording Completions](/handbook/production/completions). **Print Docket** prints the order's docket, and its menu also offers **Print Label**. **Open Item**, **Open Source Material** and **Open Order** show the details in a dialog. **Downtimes** opens the machine's downtimes, as described under [Production Machines](/handbook/resources/machines).
+The buttons in the controls bar act on the current order, or on the first order of the queue when nothing runs. **Start** or **Resume**, **Pause**, **Complete**, **Scrap Pieces** and **Cancel** work as described under [Production Orders](/handbook/production/orders), and **Complete** opens the dialog from [Recording Completions](/handbook/production/completions). **Print Docket** prints the order's docket, and its menu also offers **Print Label**. **Open Item**, **Open Source Material** and **Open Order** show the details in a dialog. **Downtimes** opens the machine's downtimes, as described under [Production Machines](/handbook/resources/machines).
 
 The order buttons need **Write Production Orders**, and printing needs **Print Documents**. A button whose permission you lack shows disabled with a tooltip that names the permission.
 

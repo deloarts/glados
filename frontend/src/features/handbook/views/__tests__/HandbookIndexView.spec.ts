@@ -67,7 +67,7 @@ describe('HandbookIndexView', () => {
       .find((tile) => tile.text().includes('Production'))!
 
     expect(production.classes()).not.toContain('handbook-index-tile-empty')
-    expect(production.find('.handbook-index-tile-count').text()).toBe('34')
+    expect(production.find('.handbook-index-tile-count').text()).toBe('33')
     expect(production.findAll('.handbook-index-tile-link').map((l) => l.text())).toEqual([
       'Capacity',
       'Crew Load',
@@ -95,14 +95,13 @@ describe('HandbookIndexView', () => {
       'Planning Settings',
       'Production Order Lifecycle',
       'Production Order Transitions',
+      'Production Orders',
       'Promise',
       'QA Inspections',
-      'Queue Board',
       'Recording Completions',
       'Releasing Lots',
       'Status Cascades',
       'When an order can start',
-      'Work in Progress',
     ])
   })
 
