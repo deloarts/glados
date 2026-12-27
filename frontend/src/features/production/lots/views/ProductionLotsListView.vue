@@ -94,6 +94,7 @@ const {
   changedTo,
   needsAssignmentOnly,
   needsApprovalOnly,
+  inWorkOnly,
   hideCompleted,
   hideCanceled,
   lotNumber,
@@ -124,6 +125,14 @@ const {
   sortBy,
   sortDir,
 } = storeToRefs(filtersStore)
+
+// The former work in progress tab, /production/wip, redirects here with
+// `inWork` in the query, which turns the In Work filter on before the first
+// fetch.
+if (route.query.inWork !== undefined) {
+  filtersStore.inWorkOnly = true
+  void router.replace({ query: {} })
+}
 
 // Filters without paging or sort, shared with the live ids refetch.
 function buildFilterParams(): LotFilterParams {
@@ -206,6 +215,7 @@ watch(
     creatorFilter,
     needsAssignmentOnly,
     needsApprovalOnly,
+    inWorkOnly,
     hideCompleted,
     hideCanceled,
     createdFrom,

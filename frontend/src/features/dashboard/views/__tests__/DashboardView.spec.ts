@@ -9,7 +9,7 @@ import { i18n } from '@/core/i18n'
 import enGB from '@/core/i18n/locales/en-GB'
 
 import type { ProductionOrderResponse } from '@/features/production'
-import type { WipLotResponse } from '@/features/production'
+import type { LotSummaryResponse } from '@/features/production'
 import type { RecentCatalogueItem, StatusCounts } from '../../composables/useDashboardSummary'
 import type { TodoTask } from '@/features/todo'
 
@@ -18,7 +18,7 @@ interface DashboardSummaryMock {
   madeDemandCounts: StatusCounts
   boughtDemandCounts: StatusCounts
   sourceDemandCounts: StatusCounts
-  wipLots: WipLotResponse[]
+  wipLots: LotSummaryResponse[]
   overdueOrders: ProductionOrderResponse[]
   todayOrders: ProductionOrderResponse[]
   recentItems: RecentCatalogueItem[]

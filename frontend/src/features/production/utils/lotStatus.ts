@@ -17,6 +17,16 @@ export const LOT_STATUSES: LotStatus[] = [
   'scrapped',
 ]
 
+// Lots with work under way or about to start: planned at least in part and
+// neither finished nor canceled. The lots table's In Work filter and the
+// dashboard's progress panel read these.
+export const IN_WORK_LOT_STATUSES: LotStatus[] = [
+  'partially_planned',
+  'planned',
+  'in_progress',
+  'on_hold',
+]
+
 export const lotStatusSeverity: Record<LotStatus, string> = {
   draft: 'secondary',
   partially_planned: 'info',

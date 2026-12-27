@@ -159,6 +159,8 @@ export default {
       hideCanceled: 'Storniert ausblenden',
       simpleMode: 'Einfacher Modus',
       widescreenMode: 'Breitbildmodus',
+      inWork: 'In Arbeit',
+      inWorkTooltip: 'Zeigt nur Lose, die zumindest teilweise geplant und noch nicht fertig sind',
       needsAssignment: 'Zuweisung erforderlich',
       needsAssignmentTooltip: 'Zeigt nur Lose, die nicht oder nur teilweise geplant sind',
       needsApproval: 'Freigabe erforderlich',
@@ -1194,7 +1196,7 @@ export default {
     },
   },
   orderDetail: {
-    back: 'Zurück zur Warteschlange',
+    back: 'Zurück zu den Fertigungsaufträgen',
     notFound: 'Dieser Fertigungsauftrag existiert nicht.',
     loadError: 'Der Fertigungsauftrag konnte nicht geladen werden.',
     placeholder: 'Die Detailseite für Fertigungsaufträge befindet sich im Aufbau.',

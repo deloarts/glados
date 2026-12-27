@@ -4,7 +4,7 @@ import { useProductionQueueStore } from '@/features/production'
 import { useNotificationsStore } from '@/features/notifications'
 import { useProductionSchedule } from '@/features/production'
 import { computeProductionSchedule } from '@/features/production'
-import { getProductionWip } from '@/features/production'
+import { getLots, IN_WORK_LOT_STATUSES } from '@/features/production'
 import { getMadeItems } from '@/features/made-items'
 import { getBoughtItems } from '@/features/bought-items'
 import { LiveResource } from '@/core/realtime/resources'
@@ -13,12 +13,14 @@ import { toLocalDayStart, todayStart } from '@/core/utils/dates'
 import { getDashboardSummary } from '../api/getDashboardSummary'
 
 import type { ProductionOrderResponse } from '@/features/production'
-import type { WipLotResponse } from '@/features/production'
+import type { LotSummaryResponse } from '@/features/production'
 import type { DashboardSummaryResponse } from '../types/dashboardSummaryResponse'
 
 const MIDNIGHT_CHECK_INTERVAL_MS = 5 * 60 * 1000
 // Recent made and bought items kept after merging the two lists.
 const RECENT_ITEMS_LIMIT = 6
+// The lots in work the progress panel picks its least complete rows from.
+const WIP_LOTS_LIMIT = 100
 
 export interface RecentCatalogueItem {
   type: 'made' | 'bought'
@@ -48,7 +50,7 @@ export function useDashboardSummary() {
   const notificationsStore = useNotificationsStore()
   const { lotsById, orderedDateByPositionId } = useProductionSchedule()
 
-  const wipLots = ref<WipLotResponse[]>([])
+  const wipLots = ref<LotSummaryResponse[]>([])
   const wipLoading = ref(false)
   const summary = ref<DashboardSummaryResponse | null>(null)
   const summaryLoading = ref(false)
@@ -94,7 +96,8 @@ export function useDashboardSummary() {
   async function fetchWip(): Promise<void> {
     wipLoading.value = true
     try {
-      wipLots.value = await getProductionWip()
+      const page = await getLots({ statuses: IN_WORK_LOT_STATUSES, limit: WIP_LOTS_LIMIT })
+      wipLots.value = page.items
       errored.wip = false
     } catch {
       errored.wip = true

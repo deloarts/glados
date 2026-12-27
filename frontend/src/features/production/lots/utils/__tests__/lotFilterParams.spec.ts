@@ -210,6 +210,15 @@ describe('buildLotFilterParams', () => {
     ).toEqual({ statuses: ['draft', 'partially_planned'] })
   })
 
+  it('asks for the lots in work, and with Needs Assignment for the statuses both share', () => {
+    expect(buildLotFilterParams(fields({ inWorkOnly: true, statusFilter: 'draft' }), ctx())).toEqual({
+      statuses: ['partially_planned', 'planned', 'in_progress', 'on_hold'],
+    })
+    expect(
+      buildLotFilterParams(fields({ inWorkOnly: true, needsAssignmentOnly: true }), ctx()),
+    ).toEqual({ statuses: ['partially_planned'] })
+  })
+
   it('leaves completed and canceled lots out on the server when they are hidden', () => {
     expect(buildLotFilterParams(fields({ hideCompleted: true }), ctx())).toEqual({
       statuses: ['draft', 'partially_planned', 'planned', 'in_progress', 'on_hold', 'canceled', 'scrapped'],

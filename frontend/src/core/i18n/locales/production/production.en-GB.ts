@@ -158,6 +158,8 @@ export default {
       hideCanceled: 'Hide Canceled',
       simpleMode: 'Simple Mode',
       widescreenMode: 'Widescreen Mode',
+      inWork: 'In Work',
+      inWorkTooltip: 'Only shows lots that are planned, at least in part, and not yet finished',
       needsAssignment: 'Needs Assignment',
       needsAssignmentTooltip: 'Only shows lots that are not, or only partially, planned',
       needsApproval: 'Needs Approval',
@@ -1188,7 +1190,7 @@ export default {
     },
   },
   orderDetail: {
-    back: 'Back to Queue',
+    back: 'Back to Production Orders',
     notFound: 'This production order does not exist.',
     loadError: 'The production order could not be loaded.',
     placeholder: 'The production order detail page is under construction.',

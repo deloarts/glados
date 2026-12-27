@@ -1,7 +1,7 @@
 import { dateToParam } from '@/core/utils/dates'
 import type { SourceItemDemandStatus } from '@/features/source-items'
 
-import { LOT_STATUSES } from '../../utils/lotStatus'
+import { IN_WORK_LOT_STATUSES, LOT_STATUSES } from '../../utils/lotStatus'
 
 import type { LotPriority, LotStatus } from '../../types/productionLotsResponse'
 import type {
@@ -33,6 +33,7 @@ export interface LotFilterFieldValues {
   changedTo: Date | null
   needsAssignmentOnly: boolean
   needsApprovalOnly: boolean
+  inWorkOnly?: boolean
   hideCompleted?: boolean
   hideCanceled?: boolean
   lotNumber: string
@@ -117,14 +118,24 @@ function num(value: number | null): number | undefined {
   return value ?? undefined
 }
 
-// The lot statuses a request asks for. Needs Assignment and the status
-// dropdown pick them; otherwise Hide Completed and Hide Canceled leave their
+// The lot statuses a request asks for. Needs Assignment, In Work and the
+// status dropdown pick them, and Needs Assignment with In Work asks for the
+// statuses both share. Otherwise Hide Completed and Hide Canceled leave their
 // status out on the server, so the pages and the total hold only the lots
 // shown. A status picked in the dropdown wins over the hide toggles.
 export function lotStatusParams(
-  fields: Pick<LotFilterFieldValues, 'statusFilter' | 'needsAssignmentOnly' | 'hideCompleted' | 'hideCanceled'>,
+  fields: Pick<
+    LotFilterFieldValues,
+    'statusFilter' | 'needsAssignmentOnly' | 'inWorkOnly' | 'hideCompleted' | 'hideCanceled'
+  >,
 ): Pick<LotFilterParams, 'status' | 'statuses'> {
+  if (fields.needsAssignmentOnly && fields.inWorkOnly) {
+    return {
+      statuses: NEEDS_ASSIGNMENT_STATUSES.filter((status) => IN_WORK_LOT_STATUSES.includes(status)),
+    }
+  }
   if (fields.needsAssignmentOnly) return { statuses: NEEDS_ASSIGNMENT_STATUSES }
+  if (fields.inWorkOnly) return { statuses: IN_WORK_LOT_STATUSES }
   if (fields.statusFilter) return { status: fields.statusFilter }
   if (!fields.hideCompleted && !fields.hideCanceled) return {}
   return {

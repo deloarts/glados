@@ -6,10 +6,10 @@ import PanelLoading from './PanelLoading.vue'
 import ProgressMeter from './ProgressMeter.vue'
 import { MadeItemThumbnailCell, useMadeItemLabel } from '@/features/made-items'
 import { useLotDetail } from '@/shared/composables/useLotDetail'
-import type { WipLotResponse } from '@/features/production'
+import type { LotSummaryResponse } from '@/features/production'
 
 const props = defineProps<{
-  wipLots: WipLotResponse[]
+  wipLots: LotSummaryResponse[]
   loading: boolean
 }>()
 
@@ -19,18 +19,17 @@ const { format: madeItemLabel } = useMadeItemLabel()
 
 const MAX_ROWS = 8
 
-// Least-complete lots surface first, they need the most attention.
+function progress(lot: LotSummaryResponse): number {
+  return lot.quantity > 0 ? lot.quantity_completed / lot.quantity : 0
+}
+
+// The least complete lots in work come first, since they need the most
+// attention.
 const rows = computed(() =>
-  [...props.wipLots]
-    .sort((a, b) => {
-      const ratioA = a.raw_count > 0 ? a.finished_count / a.raw_count : 0
-      const ratioB = b.raw_count > 0 ? b.finished_count / b.raw_count : 0
-      return ratioA - ratioB
-    })
-    .slice(0, MAX_ROWS),
+  [...props.wipLots].sort((a, b) => progress(a) - progress(b)).slice(0, MAX_ROWS),
 )
 
-function openLot(lot: WipLotResponse): void {
+function openLot(lot: LotSummaryResponse): void {
   openLotDetail(lot.id)
 }
 </script>
@@ -69,8 +68,8 @@ function openLot(lot: WipLotResponse): void {
         <ProgressMeter
           class="wip-row-meter"
           :label="`${lot.lot_number} · ${madeItemLabel(lot.made_item_part_number, lot.made_item_revision)}`"
-          :value="lot.finished_count"
-          :max="lot.raw_count"
+          :value="lot.quantity_completed"
+          :max="lot.quantity"
         />
       </div>
     </div>
