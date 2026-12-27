@@ -21,11 +21,11 @@ class ProductionOrderFilterDto:
     limit: int | None = None
     search: str | None = None
     status: str | None = None
-    # Multi-value counterpart to `status`, so the QA worklist can ask for
+    # Multi-value counterpart to `status`, so a list can ask for
     # queued, in_progress and paused at once. Applied in addition to `status`.
     statuses: list[str] | None = None
     # Keeps only orders whose lot position has at least one step with this
-    # StepRole ('inspection' selects the QA worklist). Matched with EXISTS,
+    # StepRole ('inspection' selects the inspections). Matched with EXISTS,
     # so an order is returned once regardless of how many steps match.
     step_role: str | None = None
     machine_id: int | None = None
@@ -33,11 +33,9 @@ class ProductionOrderFilterDto:
     lot_id: int | None = None
     order_by: str | None = None
     order_dir: str | None = None
-    # Row filters of the QA worklist. Text filters are case-insensitive
-    # substring matches. The inspection method matches any inspection step
-    # of the order's position. Date bounds are inclusive calendar days in
-    # UTC over the order's timestamps. finished_by_ids matches any recorded
-    # completion by one of those operators, not only the latest one.
+    # Row filters. Text filters are case-insensitive substring matches. The
+    # inspection method matches any inspection step of the order's position.
+    # Date bounds are inclusive calendar days in the tenant's timezone.
     step_inspection_method_ids: list[int] | None = None
     lot_number: str | None = None
     project_number: str | None = None
@@ -46,9 +44,6 @@ class ProductionOrderFilterDto:
     quantity_max: float | None = None
     planned_start_from: date | None = None
     planned_start_to: date | None = None
-    actual_end_from: date | None = None
-    actual_end_to: date | None = None
-    finished_by_ids: list[int] | None = None
     # Orders last changed, or created when never changed, at or after this
     # instant.
     changed_from: datetime | None = None

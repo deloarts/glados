@@ -6,15 +6,18 @@ import { defineComponent } from 'vue'
 
 // Thumbnails and the source material cache read through the shared axios
 // instance, which answers nothing here.
-vi.mock('@/core/api', () => ({
-  default: {
-    get: vi.fn<() => Promise<unknown>>().mockResolvedValue({ data: [] }),
-  },
+const { apiGet } = vi.hoisted(() => ({
+  apiGet: vi.fn<(url: string) => Promise<unknown>>().mockResolvedValue({ data: [] }),
 }))
+vi.mock('@/core/api', () => ({ default: { get: apiGet } }))
 
+import { Permission } from '@/core/auth/permissions'
+import { useHostStore } from '@/core/host/stores/hostStore'
+import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import { makeLotResponse } from '@/test-utils/factories/lot'
 import { makeProductionOrderResponse } from '@/test-utils/factories/productionOrder'
+import { makeUserResponse } from '@/test-utils/factories/user'
 import ProductionOrdersTable from '../ProductionOrdersTable.vue'
 import { useProductionOrdersListStore } from '../../stores/productionOrdersListStore'
 import { useProductionOrdersFiltersStore } from '../../stores/productionOrdersFiltersStore'
@@ -47,6 +50,14 @@ function mountTable(orders: ProductionOrderResponse[], lots: LotResponse[]) {
 
 const LOT = makeLotResponse({ id: 1, project_number: 'P-100', project_customer: 'Acme' })
 const OTHER_LOT = makeLotResponse({ id: 2, project_number: 'P-200', project_customer: 'Globex' })
+
+const EVIDENCE = {
+  id: 9,
+  production_order_id: 5,
+  file_name: 'report.pdf',
+  mime_type: 'application/pdf',
+  category: 'measurement_report',
+}
 
 describe('ProductionOrdersTable', () => {
   it('shows an order with its lot, project, customer, machine and readiness', async () => {
@@ -176,5 +187,34 @@ describe('ProductionOrdersTable', () => {
     expect(rows.map((row) => row.classes('order-row--busy'))).toEqual([false, true])
     expect(wrapper.findAll('[data-testid="order-row-busy"]')).toHaveLength(1)
     expect(rows[1]!.find('[data-testid="order-row-busy"]').exists()).toBe(true)
+  })
+
+  it('ends with the documents and, for people who may inspect, the evidence', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve({ data: url === '/production-orders-files/' ? [EVIDENCE] : [] }),
+    )
+    const wrapper = mountTable([makeProductionOrderResponse({ id: 5 })], [LOT])
+    useHostStore().storageEnabled = true
+    const userStore = useCurrentUserStore()
+    userStore.user = makeUserResponse()
+    await flushPromises()
+    const headers = () =>
+      wrapper
+        .findAll('thead tr:first-child th')
+        .map((h) => h.text())
+        .filter(Boolean)
+
+    expect(headers().at(-1)).toBe('Documents')
+
+    userStore.user = makeUserResponse({ permissions: [Permission.WRITE_INSPECTIONS] })
+    await flushPromises()
+
+    expect(headers().slice(-2)).toEqual(['Documents', 'Evidence'])
+    const icon = wrapper.find('[data-testid="order-row-evidence"]')
+    expect(icon.attributes('aria-label')).toContain('report.pdf')
+
+    await icon.trigger('click')
+
+    expect(wrapper.emitted('open')).toBeUndefined()
   })
 })

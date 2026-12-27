@@ -12,6 +12,7 @@ from typing import Self
 from pydantic import Field
 from pydantic import model_validator
 
+from src.modules.catalogue.domain.value_objects.step_role import StepRole
 from src.modules.fulfillment.adapters.inbound.api.deps.dashboard import (
     get_dashboard_summary_use_case,
 )
@@ -22,7 +23,6 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production import (
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_production_orders_use_case,
 )
-from src.modules.fulfillment.adapters.inbound.api.deps.production import get_qa_tasks_use_case
 from src.modules.fulfillment.adapters.inbound.api.deps.production import get_schedule_board_use_case
 from src.modules.fulfillment.adapters.inbound.mcp.read_tools_common import limit_field
 from src.modules.fulfillment.adapters.inbound.mcp.read_tools_common import pick
@@ -30,9 +30,6 @@ from src.modules.fulfillment.adapters.inbound.mcp.read_tools_common import tenan
 from src.modules.fulfillment.application.dto.dashboard_dto import StatusCountResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import MachineCapacityDayResult
 from src.modules.fulfillment.application.dto.production_schedule_dto import ScheduleBoardOrderResult
-from src.modules.fulfillment.application.use_cases.production_order.get_qa_tasks import (
-    QaTaskFilterDto,
-)
 from src.modules.fulfillment.domain.value_objects.planning_exception_kind import (
     PlanningExceptionKind,
 )
@@ -143,26 +140,6 @@ _PRODUCTION_ORDER_FIELDS = (
     "lot_position_count",
     "can_start",
     "conflicts",
-)
-_QA_FIELDS = (
-    "id",
-    "production_order_number",
-    "status",
-    "priority",
-    "quantity",
-    "quantity_completed",
-    "planned_start",
-    "planned_end",
-    "can_start",
-    "conflicts",
-    "inspection_method_name",
-    "requires_evidence",
-    "has_evidence",
-    "lot_number",
-    "lot_status",
-    "made_item_part_number",
-    "made_item_article_name",
-    "project_number",
 )
 
 
@@ -404,14 +381,15 @@ SCHEDULE = AgentTool(
 class ShopFloorInput(ToolInput):
     include_future_qa: bool = Field(
         default=False,
-        description="Also list the QA tasks that cannot be worked yet because an earlier step is open.",
+        description="Also list the inspections that cannot start yet, for example because an earlier step is open.",
     )
     limit: int = limit_field()
 
 
 async def _shop_floor_now(ctx: AgentToolContext, args: ShopFloorInput) -> ToolOutput:
     # The production orders list's default view: open orders, late first.
-    orders_total, orders = await (await ctx.use_case(get_production_orders_use_case)).execute(
+    use_case = await ctx.use_case(get_production_orders_use_case)
+    orders_total, orders = await use_case.execute(
         ProductionOrderFilterDto(
             statuses=sorted(ACTIVE_PRODUCTION_ORDER_STATUSES),
             order_by="late",
@@ -419,8 +397,16 @@ async def _shop_floor_now(ctx: AgentToolContext, args: ShopFloorInput) -> ToolOu
             limit=args.limit,
         )
     )
-    qa_total, qa = await (await ctx.use_case(get_qa_tasks_use_case)).execute(
-        QaTaskFilterDto(include_future=args.include_future_qa, skip=0, limit=args.limit)
+    # The same list narrowed to the inspections.
+    qa_total, qa = await use_case.execute(
+        ProductionOrderFilterDto(
+            statuses=sorted(ACTIVE_PRODUCTION_ORDER_STATUSES),
+            step_role=StepRole.INSPECTION.value,
+            hide_not_ready=not args.include_future_qa,
+            order_by="late",
+            skip=0,
+            limit=args.limit,
+        )
     )
     return ToolOutput(
         {
@@ -428,7 +414,10 @@ async def _shop_floor_now(ctx: AgentToolContext, args: ShopFloorInput) -> ToolOu
                 "total": orders_total,
                 "items": [pick(o, *_PRODUCTION_ORDER_FIELDS) for o in orders],
             },
-            "qa_tasks": {"total": qa_total, "items": [pick(t, *_QA_FIELDS) for t in qa]},
+            "qa_tasks": {
+                "total": qa_total,
+                "items": [pick(o, *_PRODUCTION_ORDER_FIELDS) for o in qa],
+            },
         }
     )
 
@@ -439,8 +428,8 @@ SHOP_FLOOR_NOW = AgentTool(
     description=(
         "What is in production right now: the open production orders, late ones first and "
         "then by planned start, each with its lot, part, machine or pool, quantities, planned "
-        "window and conflicts, and the open QA tasks with their inspection method and whether "
-        "the required evidence is on file."
+        "window and conflicts, and the open inspections among them as qa_tasks with the same "
+        "fields."
     ),
     input_model=ShopFloorInput,
     handler=_shop_floor_now,

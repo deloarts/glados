@@ -52,14 +52,17 @@ describe('createOwnerFilesApi', () => {
     expect(calls[3]!.args[1]).toEqual({ responseType: 'blob' })
   })
 
-  it('sends the product batch request to the slashed products-files route', async () => {
-    const api = createFilesApi<Types>('product')
+  it.each([
+    ['product', '/products-files/'],
+    ['productionOrder', '/production-orders-files/'],
+  ] as const)('sends the %s batch request to the slashed %s route', async (kind, route) => {
+    const api = createFilesApi<Types>(kind)
 
     await expect(api.listForItems([])).resolves.toEqual([])
     await api.listForItems([1, 2])
 
     expect(calls).toEqual([
-      { method: 'get', args: ['/products-files/', { params: { item_ids: [1, 2] } }] },
+      { method: 'get', args: [route, { params: { item_ids: [1, 2] } }] },
     ])
   })
 })

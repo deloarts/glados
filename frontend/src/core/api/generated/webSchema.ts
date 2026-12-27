@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-26T15:18:14.461Z
+ * Generated: 2026-12-27T12:19:18.565Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -8595,6 +8595,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/production-orders-files/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Files For Orders */
+        get: operations["list_files_for_orders_api_v1_web_production_orders_files__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/production-orders/": {
         parameters: {
             query?: never;
@@ -8988,23 +9005,6 @@ export interface paths {
          *     lots.
          */
         get: operations["read_project_promise_api_v1_web_production_promises_projects__project_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/web/production-qa/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Qa Tasks */
-        get: operations["read_qa_tasks_api_v1_web_production_qa__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -23841,17 +23841,6 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** PageResponse[QaTaskResponse] */
-        PageResponse_QaTaskResponse_: {
-            /** Items */
-            items: components["schemas"]["QaTaskResponse"][];
-            /** Limit */
-            limit: number | null;
-            /** Skip */
-            skip: number;
-            /** Total */
-            total: number;
-        };
         /** PageResponse[QuoteRequestResponse] */
         PageResponse_QuoteRequestResponse_: {
             /** Items */
@@ -27742,23 +27731,6 @@ export interface components {
             /** Deleted */
             deleted: number;
         };
-        /**
-         * QaEvidenceFileResponse
-         * @description An evidence file attached to a QA task, embedded on the row so the
-         *     worklist can offer it for preview without a per-row request.
-         */
-        QaEvidenceFileResponse: {
-            /** Category */
-            category: string;
-            /** File Name */
-            file_name: string;
-            /** Id */
-            id: number;
-            /** Mime Type */
-            mime_type: string;
-            /** Url */
-            url: string | null;
-        };
         /** QaQueueWidgetConfig */
         QaQueueWidgetConfig: {
             /** Title */
@@ -27778,89 +27750,6 @@ export interface components {
              * @enum {string}
              */
             type: "qa_queue";
-        };
-        /**
-         * QaTaskResponse
-         * @description One inspection production order. `id` is the production order's id,
-         *     so the existing production-order endpoints (start/complete, file
-         *     upload) all apply to it unchanged.
-         */
-        QaTaskResponse: {
-            /** Actual End */
-            actual_end: string | null;
-            /** Actual Start */
-            actual_start: string | null;
-            /** Can Start */
-            can_start: boolean;
-            /** Committed Day */
-            committed_day: string | null;
-            /** Conflicts */
-            conflicts: components["schemas"]["ScheduleConflictReason"][];
-            /** Evidence Files */
-            evidence_files: components["schemas"]["QaEvidenceFileResponse"][];
-            finished_by: components["schemas"]["PublicUserResponse"] | null;
-            /** Has Evidence */
-            has_evidence: boolean;
-            /** Id */
-            id: number;
-            /** Inspection Method Id */
-            inspection_method_id: number | null;
-            /** Inspection Method Name */
-            inspection_method_name: {
-                [key: string]: string;
-            };
-            /** Lot Id */
-            lot_id: number;
-            /** Lot Number */
-            lot_number: string;
-            /** Lot Position Count */
-            lot_position_count: number;
-            /** Lot Position Id */
-            lot_position_id: number;
-            /** Lot Position Sequence */
-            lot_position_sequence: number;
-            lot_status: components["schemas"]["LotStatus"];
-            /** Made Item Article Name */
-            made_item_article_name: string;
-            /** Made Item Id */
-            made_item_id: number;
-            /** Made Item Material */
-            made_item_material: string | null;
-            /** Made Item Part Number */
-            made_item_part_number: string;
-            /** Made Item Revision */
-            made_item_revision: string;
-            /** Planned End */
-            planned_end: string | null;
-            /** Planned Start */
-            planned_start: string | null;
-            priority: components["schemas"]["UrgencyClass"];
-            /** Production Order Number */
-            production_order_number: string;
-            /**
-             * Project Customer
-             * @default
-             */
-            project_customer: string;
-            /** Project Id */
-            project_id: number | null;
-            /**
-             * Project Number
-             * @default
-             */
-            project_number: string;
-            /**
-             * Public Id
-             * Format: uuid
-             */
-            public_id: string;
-            /** Quantity */
-            quantity: number;
-            /** Quantity Completed */
-            quantity_completed: number;
-            /** Requires Evidence */
-            requires_evidence: boolean;
-            status: components["schemas"]["ProductionOrderStatus"];
         };
         /** QualityByItemRowResult */
         QualityByItemRowResult: {
@@ -51097,6 +50986,37 @@ export interface operations {
             };
         };
     };
+    list_files_for_orders_api_v1_web_production_orders_files__get: {
+        parameters: {
+            query: {
+                item_ids: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionOrderFileResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_production_orders_api_v1_web_production_orders__get: {
         parameters: {
             query?: {
@@ -51111,6 +51031,7 @@ export interface operations {
                 machine_id?: number | null;
                 lot_position_id?: number | null;
                 lot_id?: number | null;
+                step_role?: components["schemas"]["StepRole"] | null;
                 ids?: number[] | null;
                 priorities?: components["schemas"]["UrgencyClass"][] | null;
                 machine_ids?: number[] | null;
@@ -52009,56 +51930,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectPromiseResponse"] | null;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_qa_tasks_api_v1_web_production_qa__get: {
-        parameters: {
-            query?: {
-                include_completed?: boolean;
-                include_canceled?: boolean;
-                include_future?: boolean;
-                search?: string | null;
-                skip?: number | null;
-                limit?: number | null;
-                order_by?: ("planned" | "part" | "lot" | "quantity") | null;
-                order_dir?: ("asc" | "desc") | null;
-                status?: components["schemas"]["ProductionOrderStatus"][] | null;
-                inspection_method_id?: number[] | null;
-                lot_number?: string | null;
-                project_number?: string | null;
-                item_text?: string | null;
-                quantity_min?: number | null;
-                quantity_max?: number | null;
-                planned_start_from?: string | null;
-                planned_start_to?: string | null;
-                finished_from?: string | null;
-                finished_to?: string | null;
-                finished_by_id?: number[] | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PageResponse_QaTaskResponse_"];
                 };
             };
             /** @description Validation Error */

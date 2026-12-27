@@ -1189,13 +1189,6 @@ export default {
       },
     },
   },
-  orderDetail: {
-    back: 'Back to Production Orders',
-    notFound: 'This production order does not exist.',
-    loadError: 'The production order could not be loaded.',
-    placeholder: 'The production order detail page is under construction.',
-    lot: 'Lot {number}',
-  },
   machineDetail: {
     notFound: 'This machine does not exist.',
     loadError: 'Failed to load this machine and its orders.',

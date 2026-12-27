@@ -10,7 +10,10 @@ import { useProductionOrdersListStore } from '../stores/productionOrdersListStor
 import { useProductionOrdersMode } from '../composables/useProductionOrdersMode'
 
 import type { MenuItem } from 'openvue/menuitem'
-import type { ProductionOrderGroupBy } from '../stores/productionOrdersFiltersStore'
+import type {
+  ProductionOrderGroupBy,
+  ProductionOrderQuickFilter,
+} from '../stores/productionOrdersFiltersStore'
 
 // The production orders list's views bar. `compact` puts the quick filters
 // behind one split button, for a bar that would not fit on one row (see
@@ -25,13 +28,12 @@ const listStore = useProductionOrdersListStore()
 const { setMode } = useProductionOrdersMode()
 const { search, sortBy, groupBy, showActions } = storeToRefs(filtersStore)
 
-type QuickFilter = 'showCompleted' | 'showCanceled' | 'lateOnly' | 'hideNotReady'
-
-const QUICK_FILTERS: { field: QuickFilter; icon: string; testId: string }[] = [
+const QUICK_FILTERS: { field: ProductionOrderQuickFilter; icon: string; testId: string }[] = [
   { field: 'showCompleted', icon: 'mdi mdi-check-circle-outline', testId: 'orders-views-show-completed' },
   { field: 'showCanceled', icon: 'mdi mdi-close-circle-outline', testId: 'orders-views-show-canceled' },
   { field: 'lateOnly', icon: 'mdi mdi-clock-alert-outline', testId: 'orders-views-late-only' },
   { field: 'hideNotReady', icon: 'mdi mdi-timer-sand', testId: 'orders-views-hide-not-ready' },
+  { field: 'inspectionsOnly', icon: 'mdi mdi-clipboard-check-outline', testId: 'orders-views-inspections-only' },
 ]
 
 const GROUPS: { value: ProductionOrderGroupBy; icon: string }[] = [

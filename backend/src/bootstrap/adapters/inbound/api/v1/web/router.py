@@ -68,8 +68,10 @@ from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import produc
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_operators
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_order_files
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_orders
+from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import (
+    production_orders_files_bulk,
+)
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_promises
-from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_qa
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_schedule
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import quote_request_files
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import quote_requests
@@ -490,6 +492,11 @@ router.include_router(
     tags=["web/production-orders/files"],
 )
 router.include_router(
+    production_orders_files_bulk.router,
+    prefix=f"{API_WEB}/production-orders-files",
+    tags=["web/production-orders/files"],
+)
+router.include_router(
     production_operators.router,
     prefix=f"{API_WEB}/production-operators",
     tags=["web/production-operators"],
@@ -513,11 +520,6 @@ router.include_router(
     production_promises.router,
     prefix=f"{API_WEB}/production-promises",
     tags=["web/production-promises"],
-)
-router.include_router(
-    production_qa.router,
-    prefix=f"{API_WEB}/production-qa",
-    tags=["web/production-qa"],
 )
 router.include_router(
     production_schedule.router,

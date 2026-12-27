@@ -1,160 +1,146 @@
 <script setup lang="ts">
 /**
- * The controls bar of a single QA task: navigation, the task's lifecycle
- * (start and record) and its documents (photo upload and the report). The
- * parent owns the completion dialog and refetches the order on `started`.
+ * The controls bar of one production order: back to the list, the order's
+ * lifecycle with the queue card's guards, its prints, the documents of an
+ * inspection and the More menu. The parent hosts the dialogs and hands in
+ * the order's actions.
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { usePermissions } from '@/core/composables/usePermissions'
-import { useErrorToast } from '@/core/composables/useErrorToast'
 import { Permission } from '@/core/auth/permissions'
-import { hasAction } from '@/core/utils/lifecycleActions'
+import { useErrorToast } from '@/core/composables/useErrorToast'
+import { usePermissions } from '@/core/composables/usePermissions'
 import { useHostStore } from '@/core/host/stores/hostStore'
-import { useCurrentUserStore } from '@/core/stores/currentUserStore'
-import { ProductionOrderStartDialog } from '@/features/production'
-import { useProductionOrderFilesStore } from '@/features/production'
-import { useProductionQueueStore } from '@/features/production'
-import { inspectionReportSpec } from '@/features/production'
-import { ReportExportDialog, useReportExport } from '@/shared/reports'
-import { HelpButton } from '@/shared/help'
+import { hasAction } from '@/core/utils/lifecycleActions'
 import ControlsBar from '@/shared/components/resource-view/ControlsBar.vue'
-import { EVIDENCE_ACCEPT } from '../utils/evidenceFiles'
+import ShareButton from '@/shared/components/resource-view/ShareButton.vue'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
+import { HelpButton } from '@/shared/help'
+import { ReportExportDialog, useReportExport } from '@/shared/reports'
+import { disabledItemTooltipPt } from '@/shared/utils/menuItemTooltip'
+import ExpectedSetupDialog from '../../../components/ExpectedSetupDialog.vue'
+import {
+  useOrderActionGuards,
+  useOrderCardMoreMenu,
+  useProductionOrderPrint,
+} from '../../../queue'
+import { inspectionReportSpec } from '../../../lots/utils/inspectionReport'
+import { useProductionOrderFilesStore } from '../../../stores/productionOrderFilesStore'
+import { useProductionQueueStore } from '../../../stores/productionQueueStore'
+import { EVIDENCE_ACCEPT } from '../../utils/evidenceFiles'
 
-import type { LotResponse, LotStepResponse, ProductionOrderResponse } from '@/features/production'
+import type { ProductionOrderResponse } from '../../../types/productionOrdersResponse'
+import type { ProductionOrderRowActions } from '../../composables/useProductionOrderRowMenu'
 
 const props = defineProps<{
-  order: ProductionOrderResponse | null
-  steps: LotStepResponse[]
-  /** The lot of the order, whose inspection report the page offers. */
-  lot: Pick<LotResponse, 'id' | 'public_id' | 'lot_number'> | null
+  /** What the order can do, null until it has loaded. */
+  actions: ProductionOrderRowActions | null
+  isInspection: boolean
 }>()
 
 const emit = defineEmits<{
   back: []
-  record: []
-  started: []
+  /** The expected setup saved a new version of the order. */
+  updated: [order: ProductionOrderResponse]
 }>()
 
 const { t } = useI18n()
 const { hasPermission } = usePermissions()
+const { missing } = useMissingPermission()
 const { withErrorToast } = useErrorToast()
 const hostStore = useHostStore()
-const currentUserStore = useCurrentUserStore()
 const evidenceStore = useProductionOrderFilesStore()
 const queueStore = useProductionQueueStore()
 
-const isInspectionTask = computed(() => props.steps.some((s) => s.role === 'inspection'))
+// Read only behind the template's check for a loaded order, since the
+// computeds below are lazy.
+const current = (): ProductionOrderRowActions => props.actions as ProductionOrderRowActions
+
+const order = computed(() => props.actions?.order ?? null)
+const busy = computed(() => order.value !== null && queueStore.busyOrderIds.has(order.value.id))
 const isTerminal = computed(
-  () => props.order?.status === 'completed' || props.order?.status === 'canceled',
+  () => order.value?.status === 'completed' || order.value?.status === 'canceled',
 )
-
-const canRecord = computed(() => hasPermission(Permission.WRITE_INSPECTIONS))
-// A result is recorded only while the order runs, as the backend offers it;
-// a queued task is started first.
-const recordOffered = computed(() => hasAction(props.order, 'record_completion'))
-// Starting an inspection order needs both, as the backend enforces.
-const canStartPermission = computed(
-  () => canRecord.value && hasPermission(Permission.WRITE_PRODUCTION_ORDERS),
-)
-
-// ── Starting ──────────────────────────────────────────────────────────
-
 const isStartable = computed(
-  () => props.order?.status === 'queued' || props.order?.status === 'paused',
+  () => order.value?.status === 'queued' || order.value?.status === 'paused',
 )
 
-// A pure-manual position never gets a machine, so only a machine position
-// with neither a machine nor a pool blocks the start.
-const needsMachineOrPool = computed(() => {
-  if (!props.order) return false
-  const isManual =
-    props.steps.length > 0 && props.steps.every((s) => !s.fabrication_method_requires_machine)
-  return !isManual && props.order.machine_id === null && props.order.machine_pool_id == null
-})
+const { startBlocked, startBlockedTooltip, writeBlocked, manageBlocked, completeBlocked } =
+  useOrderActionGuards({
+    order: () => current().order,
+    lot: () => current().lot,
+    canWrite: () => current().canWrite,
+    canManage: () => current().canManage,
+  })
 
-const startBlocked = computed(
-  () =>
-    !isInspectionTask.value ||
-    !canStartPermission.value ||
-    props.order?.can_start !== true ||
-    needsMachineOrPool.value,
+// ── Recording ─────────────────────────────────────────────────────────
+
+const canInspect = computed(() => hasPermission(Permission.WRITE_INSPECTIONS))
+const inspectBlocked = computed(() =>
+  canInspect.value ? undefined : t('productionOrderDetail.recordPermissionTooltip'),
+)
+const recordBlocked = computed(
+  () => (props.isInspection ? inspectBlocked.value : undefined) ?? completeBlocked.value,
 )
 
-// Most actionable message first.
-const startBlockedTooltip = computed<string | undefined>(() => {
-  if (!canStartPermission.value) return t('productionQa.detail.startPermissionTooltip')
-  if (needsMachineOrPool.value) return t('productionQueue.card.noMachineTooltip')
-  if (props.order?.can_start !== true) return t('productionQa.detail.notStartable')
-  return undefined
+// ── Prints and More ───────────────────────────────────────────────────
+
+const { canPrint, printing, print } = useProductionOrderPrint()
+const printBlocked = computed(() =>
+  canPrint.value ? undefined : missing(Permission.PRINT_DOCUMENTS),
+)
+
+const showExpectedSetup = ref(false)
+const moreMenu = ref<{ toggle(event: Event): void }>()
+const moreItems = useOrderCardMoreMenu({
+  order: () => current().order,
+  writeBlocked,
+  manageBlocked,
+  run: {
+    split: () => current().onSplit?.(current().order),
+    merge: () => current().onMerge?.(current().order),
+    uncommit: () => current().onUncommit?.(current().order),
+    scrap: () => current().onScrap?.(current().order),
+    cancel: () => current().onCancel?.(current().order),
+  },
+  openExpectedSetup: () => (showExpectedSetup.value = true),
 })
-
-const showStart = ref(false)
-const starting = ref(false)
-
-// The dialog is only needed when there is something to ask: an operator on
-// a shared account, or a machine for an order assigned to a pool.
-async function onStart(): Promise<void> {
-  if (!props.order) return
-  const needsMachineSelection =
-    props.order.machine_pool_id != null && props.order.machine_id === null
-  if (currentUserStore.isSharedAccount || needsMachineSelection) {
-    showStart.value = true
-    return
-  }
-  const id = props.order.id
-  starting.value = true
-  try {
-    await withErrorToast(() => queueStore.start(id), {
-      summary: t('productionQueue.card.startError'),
-    })
-    emit('started')
-  } finally {
-    starting.value = false
-  }
-}
 
 // ── Documents ─────────────────────────────────────────────────────────
 
 const documentInput = ref<HTMLInputElement | null>(null)
-const uploadingDocuments = ref(false)
-const canAddDocument = computed(
-  () => canRecord.value && isInspectionTask.value && !isTerminal.value,
-)
-// The tooltips of the disabled Record Result and Add Document buttons when a
-// permission is what blocks them.
-const recordPermissionBlocked = computed(() =>
-  canRecord.value ? '' : t('productionQa.detail.recordPermissionTooltip'),
-)
+const uploading = ref(false)
 
-// Photos and reports land in the evidence category the evidence card lists.
+// Photos and reports land in the evidence category the evidence panel lists.
 async function onDocumentsPicked(e: Event): Promise<void> {
   const input = e.target as HTMLInputElement
   const picked = Array.from(input.files ?? [])
   // Cleared so picking the same file again still fires a change.
   input.value = ''
-  if (!props.order || picked.length === 0) return
-  const id = props.order.id
-  uploadingDocuments.value = true
+  const id = order.value?.id
+  if (id === undefined || picked.length === 0) return
+  uploading.value = true
   try {
     for (const file of picked) {
       await withErrorToast(() => evidenceStore.upload(id, file, 'measurement_report'), {
-        summary: t('productionQa.detail.addDocumentError', { name: file.name }),
+        summary: t('productionOrderDetail.addDocumentError', { name: file.name }),
       })
     }
   } finally {
-    uploadingDocuments.value = false
+    uploading.value = false
   }
 }
-
-// ── Report ────────────────────────────────────────────────────────────
 
 const { visible: reportVisible, report, open: openReport } = useReportExport()
 
 function openInspectionReport(): void {
-  const lot = props.lot
-  if (lot) openReport(inspectionReportSpec(lot, t('production.lots.report.title', { lot: lot.lot_number })))
+  const lot = props.actions?.lot
+  if (lot) {
+    openReport(
+      inspectionReportSpec(lot, t('production.lots.report.title', { lot: lot.lot_number })),
+    )
+  }
 }
 </script>
 
@@ -163,77 +149,149 @@ function openInspectionReport(): void {
     <template #start>
       <Button
         icon="mdi mdi-arrow-left"
-        :label="t('productionQa.detail.back')"
+        :label="t('productionOrderDetail.back')"
         severity="contrast"
         text
         @click="emit('back')"
       />
 
-      <template v-if="order && !isTerminal">
-        <Divider layout="vertical" />
-
+      <template v-if="actions && order">
         <!-- Each span carries the tooltip, since a disabled button shows
              none of its own. -->
-        <span v-if="isStartable" v-tooltip.bottom="startBlockedTooltip">
-          <Button
-            :label="
-              order.status === 'paused' ? t('productionQa.detail.resume') : t('productionQa.detail.start')
-            "
-            icon="mdi mdi-play-circle-outline"
-            severity="contrast"
-            text
-            :loading="starting"
-            :disabled="startBlocked"
-            data-testid="qa-start"
-            @click="onStart"
-          />
-        </span>
-        <span v-if="recordOffered" v-tooltip.bottom="recordPermissionBlocked || undefined">
-          <Button
-            :label="t('productionQa.detail.record')"
-            icon="mdi mdi-clipboard-check-outline"
-            severity="contrast"
-            text
-            :disabled="!canRecord || !isInspectionTask"
-            data-testid="qa-record"
-            @click="emit('record')"
-          />
-        </span>
-      </template>
+        <template v-if="!isTerminal">
+          <Divider layout="vertical" />
+          <span v-if="isStartable" v-tooltip.bottom="startBlockedTooltip">
+            <Button
+              :label="
+                order.status === 'paused'
+                  ? t('productionQueue.card.actions.resume')
+                  : t('productionQueue.card.actions.start')
+              "
+              icon="mdi mdi-play-circle-outline"
+              severity="contrast"
+              text
+              :loading="busy"
+              :disabled="!actions.canWrite || startBlocked"
+              data-testid="order-start"
+              @click="actions.onStart?.(order)"
+            />
+          </span>
+          <span v-if="hasAction(order, 'pause')" v-tooltip.bottom="writeBlocked || undefined">
+            <Button
+              :label="t('productionQueue.card.actions.pause')"
+              icon="mdi mdi-pause"
+              severity="contrast"
+              text
+              :disabled="busy || !actions.canWrite"
+              data-testid="order-pause"
+              @click="actions.onPause?.(order)"
+            />
+          </span>
+          <span v-if="hasAction(order, 'record_completion')" v-tooltip.bottom="recordBlocked">
+            <Button
+              :label="
+                isInspection
+                  ? t('productionOrderDetail.record')
+                  : t('productionQueue.card.actions.complete')
+              "
+              :icon="isInspection ? 'mdi mdi-clipboard-check-outline' : 'mdi mdi-check'"
+              severity="contrast"
+              text
+              :disabled="busy || recordBlocked !== undefined"
+              data-testid="order-record"
+              @click="actions.onComplete?.(order)"
+            />
+          </span>
+          <span v-tooltip.bottom="manageBlocked || undefined">
+            <Button
+              :label="
+                order.pinned ? t('productionQueue.card.unpin') : t('productionQueue.card.pin')
+              "
+              :icon="order.pinned ? 'mdi mdi-pin-off-outline' : 'mdi mdi-pin-outline'"
+              severity="contrast"
+              text
+              :disabled="busy || !actions.canManage"
+              data-testid="order-pin"
+              @click="actions.onTogglePin?.(order)"
+            />
+          </span>
+          <span v-if="moreItems.length > 0" v-tooltip.bottom="writeBlocked || undefined">
+            <Button
+              :label="t('productionOrderDetail.more')"
+              icon="mdi mdi-dots-horizontal"
+              severity="contrast"
+              text
+              aria-haspopup="true"
+              :disabled="busy || !actions.canWrite"
+              data-testid="order-more"
+              @click="moreMenu?.toggle($event)"
+            />
+          </span>
+        </template>
 
-      <template v-if="order">
+        <template v-if="isInspection">
+          <Divider layout="vertical" />
+          <span
+            v-if="hostStore.storageEnabled && !isTerminal"
+            v-tooltip.bottom="inspectBlocked"
+          >
+            <Button
+              :label="t('productionOrderDetail.addDocument')"
+              icon="mdi mdi-camera-plus-outline"
+              severity="contrast"
+              text
+              :loading="uploading"
+              :disabled="!canInspect"
+              data-testid="order-add-document"
+              @click="documentInput?.click()"
+            />
+          </span>
+          <Button
+            :label="t('production.lots.report.print')"
+            icon="mdi mdi-file-certificate-outline"
+            severity="contrast"
+            text
+            :disabled="!actions.lot"
+            data-testid="order-inspection-report"
+            @click="openInspectionReport"
+          />
+        </template>
+
         <Divider layout="vertical" />
-
-        <span
-          v-if="hostStore.storageEnabled && !isTerminal"
-          v-tooltip.bottom="recordPermissionBlocked || undefined"
-        >
+        <span v-tooltip.bottom="printBlocked">
           <Button
-            :label="t('productionQa.detail.addDocument')"
-            icon="mdi mdi-camera-plus-outline"
+            :label="t('productionQueue.card.printLabel')"
+            icon="mdi mdi-tag-outline"
             severity="contrast"
             text
-            :loading="uploadingDocuments"
-            :disabled="!canAddDocument"
-            data-testid="qa-add-document"
-            @click="documentInput?.click()"
+            :loading="printing === 'production_order_label'"
+            :disabled="!canPrint"
+            data-testid="order-print-label"
+            @click="print(order, 'production_order_label')"
           />
         </span>
-        <Button
-          :label="t('production.lots.report.print')"
-          icon="mdi mdi-file-certificate-outline"
-          severity="contrast"
-          text
-          :disabled="!lot"
-          data-testid="qa-inspection-report"
-          @click="openInspectionReport"
-        />
+        <span v-tooltip.bottom="printBlocked">
+          <Button
+            :label="t('productionQueue.card.printDocket')"
+            icon="mdi mdi-file-document-outline"
+            severity="contrast"
+            text
+            :loading="printing === 'production_order_docket'"
+            :disabled="!canPrint"
+            data-testid="order-print-docket"
+            @click="print(order, 'production_order_docket')"
+          />
+        </span>
       </template>
     </template>
     <template #handbook>
+      <ShareButton :public-id="order?.public_id" />
       <HelpButton rounded />
     </template>
   </ControlsBar>
+
+  <!-- Outside the bar, whose phone menu closes and hides what it holds. -->
+  <Menu v-if="actions" ref="moreMenu" :model="moreItems" popup :pt="disabledItemTooltipPt" />
 
   <input
     ref="documentInput"
@@ -243,11 +301,16 @@ function openInspectionReport(): void {
     class="hidden-input"
     :accept="EVIDENCE_ACCEPT"
     multiple
-    data-testid="qa-document-input"
+    data-testid="order-document-input"
     @change="onDocumentsPicked"
   />
 
-  <ProductionOrderStartDialog v-model:visible="showStart" :order="order" @started="emit('started')" />
+  <ExpectedSetupDialog
+    v-if="order && showExpectedSetup"
+    v-model:visible="showExpectedSetup"
+    :order="order"
+    @saved="emit('updated', $event)"
+  />
 
   <ReportExportDialog v-model:visible="reportVisible" :report="report">
     <template #handbook>

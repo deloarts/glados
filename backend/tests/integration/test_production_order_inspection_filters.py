@@ -1,11 +1,9 @@
 """
-Column filters of the QA worklist. The predicates live in
-SqlAlchemyProductionOrderRepository.get_multi, so most tests drive the
-repository directly against the throwaway SQLite database with one matching
-and one non-matching order per filter. A few HTTP tests pin that the params
-bind from the query string (list params from repeated keys) and reach the
-repository through GetQaTasks, and that a status pick replaces the
-completed and canceled toggles.
+Filters of the production orders list on inspection orders. The predicates
+live in SqlAlchemyProductionOrderRepository.get_multi, so most tests drive
+the repository directly against the throwaway SQLite database with one
+matching and one non-matching order per filter. One HTTP test pins that
+step_role binds from the query string and keeps the other work out.
 """
 
 import itertools
@@ -13,12 +11,16 @@ from datetime import UTC
 from datetime import date
 from datetime import datetime
 
+from src.modules.catalogue.adapters.outbound.persistence.repositories.fabrication_method_repository import (
+    SqlAlchemyFabricationMethodRepository,
+)
 from src.modules.catalogue.adapters.outbound.persistence.repositories.inspection_method_repository import (
     SqlAlchemyInspectionMethodRepository,
 )
 from src.modules.catalogue.adapters.outbound.persistence.repositories.made_item_repository.item import (
     SqlAlchemyMadeItemRepository,
 )
+from src.modules.catalogue.domain.entities.fabrication_method import FabricationMethod
 from src.modules.catalogue.domain.entities.inspection_method import InspectionMethod
 from src.modules.catalogue.domain.entities.made_item import MadeItem
 from src.modules.catalogue.domain.value_objects.data_source import DataSource
@@ -34,9 +36,6 @@ from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
-from src.modules.fulfillment.domain.entities.production_order_completion import (
-    ProductionOrderCompletion,
-)
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
@@ -51,7 +50,7 @@ from src.modules.workspace.adapters.outbound.persistence.repositories.project_re
 )
 from src.modules.workspace.domain.entities.project import Project
 
-URL = "/api/v1/web/production-qa/"
+URL = "/api/v1/web/production-orders/"
 
 _seq = itertools.count(1)
 
@@ -78,7 +77,8 @@ async def _make_task(
     db,
     creator_id: int,
     *,
-    method_id: int,
+    method_id: int | None = None,
+    fabrication_method_id: int | None = None,
     lot_number: str,
     project_number: str,
     part_number: str,
@@ -86,15 +86,10 @@ async def _make_task(
     status: ProductionOrderStatus = ProductionOrderStatus.QUEUED,
     quantity: float = 10.0,
     planned_start: datetime | None = None,
-    actual_end: datetime | None = None,
-    operator_id: int | None = None,
 ) -> ProductionOrder:
-    """One QA task: a lot with one position carrying an inspection step,
-    and one production order on that position. With operator_id, a
-    completion of one piece recorded by that operator is added, and the
-    stored completed counts and statuses are the ones it derives."""
+    """A lot with one position carrying one step, an inspection when a method
+    is given and fabrication otherwise, and a production order on it."""
     n = next(_seq)
-    completed = 1.0 if operator_id is not None else 0.0
     project = await SqlAlchemyProjectRepository(db).save(
         Project(
             id=0, created=datetime.now(UTC), creator_id=creator_id, project_number=project_number
@@ -139,7 +134,7 @@ async def _make_task(
             changes=[],
             lot_number=lot_number,
             quantity=quantity,
-            status=LotStatus.IN_PROGRESS if completed else LotStatus.PLANNED,
+            status=LotStatus.PLANNED,
             priority=UrgencyClass.NORMAL,
             note=None,
             creator_id=creator_id,
@@ -156,13 +151,9 @@ async def _make_task(
             changes=[],
             sequence=1,
             kind=LotPositionKind.INTERNAL,
-            status=(
-                LotPositionStatus.PARTIALLY_COMPLETED
-                if completed
-                else LotPositionStatus.ORDERED_OR_QUEUED
-            ),
+            status=LotPositionStatus.ORDERED_OR_QUEUED,
             quantity=quantity,
-            quantity_completed=completed,
+            quantity_completed=0.0,
             note=None,
             creator_id=creator_id,
             lot_id=lot.id,
@@ -177,11 +168,11 @@ async def _make_task(
             estimated_minutes_per_piece=None,
             sequence=1,
             creator_id=creator_id,
-            fabrication_method_id=None,
+            fabrication_method_id=fabrication_method_id,
             lot_id=lot.id,
             position_id=position.id,
             source_process_id=None,
-            role=StepRole.INSPECTION,
+            role=StepRole.INSPECTION if method_id is not None else StepRole.FABRICATION,
             inspection_method_id=method_id,
         )
     )
@@ -198,36 +189,20 @@ async def _make_task(
             pinned=False,
             queue_sequence=n,
             quantity=quantity,
-            quantity_completed=completed,
+            quantity_completed=0.0,
             estimated_duration_minutes=30,
             note=None,
             planned_start=planned_start,
             planned_end=None,
             not_before=None,
             actual_start=None,
-            actual_end=actual_end,
+            actual_end=None,
             creator_id=creator_id,
             machine_id=None,
             lot_position_id=position.id,
         )
     )
     await db.commit()
-    if operator_id is not None:
-        await order_repo.save_completion(
-            ProductionOrderCompletion(
-                id=0,
-                production_order_id=order.id,
-                quantity=completed,
-                quantity_accepted=completed,
-                quantity_rejected=0.0,
-                completion_date=date.today(),
-                note=None,
-                operator_id=operator_id,
-                recorded_by_id=creator_id,
-                created=datetime.now(UTC),
-            )
-        )
-        await db.commit()
     return order
 
 
@@ -299,29 +274,6 @@ class TestQaSelectFilters:
         }
         assert await _ids(db, step_inspection_method_ids=[999_999]) == set()
 
-    async def test_finished_by_matches_completion_operator(self, db, create_user):
-        user = await create_user()
-        other = await create_user(username="qa-operator", email="qa-operator@example.com")
-        method = await _make_inspection_method(db, user.id, "Visual")
-
-        async def task(key: str, operator_id: int | None) -> ProductionOrder:
-            return await _make_task(
-                db,
-                user.id,
-                method_id=method.id,
-                lot_number=f"LN-{key}",
-                project_number=f"P-{key}",
-                part_number=f"TN-{key}",
-                article_name="Shaft",
-                operator_id=operator_id,
-            )
-
-        a = await task("A", user.id)
-        b = await task("B", other.id)
-        await task("C", None)
-        assert await _ids(db, finished_by_ids=[user.id]) == {a.id}
-        assert await _ids(db, finished_by_ids=[user.id, other.id]) == {a.id, b.id}
-
 
 class TestQaRangeFilters:
     async def test_quantity_bounds_are_inclusive(self, db, create_user):
@@ -342,63 +294,45 @@ class TestQaRangeFilters:
         assert await _ids(db, planned_start_to=date(2026, 9, 19)) == set()
         assert a.id not in await _ids(db, planned_start_from=date(2000, 1, 1))
 
-    async def test_finished_day_range_is_inclusive(self, db, create_user, allow_lifecycle_drift):
-        # Completed without completion rows, which the filter does not read.
-        _, b, _, _ = await _pair(
+
+class TestStepRoleApi:
+    async def test_step_role_keeps_only_the_inspections(self, db, create_user, auth_client):
+        a, b, user, _ = await _pair(db, create_user)
+        method = await SqlAlchemyFabricationMethodRepository(db).save(
+            FabricationMethod(
+                id=0,
+                created=datetime.now(UTC),
+                changed=datetime.now(UTC),
+                changes=[],
+                name=LocalizedText({"enGB": "Milling"}),
+                label_color="#000000",
+                label_font_color="#ffffff",
+                description=LocalizedText(),
+                creator_id=user.id,
+            )
+        )
+        await db.commit()
+        milling = await _make_task(
             db,
-            create_user,
-            status=ProductionOrderStatus.COMPLETED,
-            # 23:30 on 21 September in Vienna, the tenant's timezone (CEST).
-            actual_end=datetime(2026, 9, 21, 21, 30, tzinfo=UTC),
+            user.id,
+            fabrication_method_id=method.id,
+            lot_number="LN-26-00003",
+            project_number="P26003",
+            part_number="TN-26-00003",
+            article_name="Shaft",
         )
-        assert await _ids(
-            db, actual_end_from=date(2026, 9, 21), actual_end_to=date(2026, 9, 21)
-        ) == {b.id}
-        assert await _ids(db, actual_end_from=date(2026, 9, 22)) == set()
-
-
-class TestQaFilterApi:
-    """End to end through GET /production-qa. include_future is on so the
-    readiness rule does not hide the unscheduled fixtures."""
-
-    async def test_list_params_bind_from_repeated_keys(self, db, create_user, auth_client):
-        a, _b, _, method_a = await _pair(db, create_user)
         client = await auth_client(username="qa-reader", email="qa-reader@example.com")
-        response = await client.get(
-            URL,
-            params=[
-                ("include_future", "true"),
-                ("inspection_method_id", str(method_a.id)),
-                ("inspection_method_id", "999999"),
-            ],
-        )
-        assert response.status_code == 200, response.text
-        assert {t["id"] for t in response.json()["items"]} == {a.id}
-        assert response.json()["total"] == 1
 
-    async def test_text_filters_reach_the_query(self, db, create_user, auth_client):
-        _a, b, _, _ = await _pair(db, create_user, project_number="P26777")
-        client = await auth_client(username="qa-reader", email="qa-reader@example.com")
-        response = await client.get(URL, params={"include_future": "true", "project_number": "777"})
-        assert response.status_code == 200, response.text
-        assert [t["id"] for t in response.json()["items"]] == [b.id]
+        everything = await client.get(URL)
+        inspections = await client.get(URL, params={"step_role": "inspection"})
 
-    async def test_status_pick_replaces_the_completed_toggle(
-        self, db, create_user, auth_client, allow_lifecycle_drift
-    ):
-        # Completed without completion rows, which the filter does not read.
-        a, b, _, _ = await _pair(db, create_user, status=ProductionOrderStatus.COMPLETED)
-        client = await auth_client(username="qa-reader", email="qa-reader@example.com")
-        default = await client.get(URL, params={"include_future": "true"})
-        assert {t["id"] for t in default.json()["items"]} == {a.id}
-        picked = await client.get(URL, params=[("include_future", "true"), ("status", "completed")])
-        assert picked.status_code == 200, picked.text
-        assert {t["id"] for t in picked.json()["items"]} == {b.id}
+        assert everything.status_code == inspections.status_code == 200
+        assert {o["id"] for o in everything.json()["items"]} == {a.id, b.id, milling.id}
+        assert {o["id"] for o in inspections.json()["items"]} == {a.id, b.id}
+        assert inspections.json()["total"] == 2
 
-    async def test_quantity_min_above_max_is_rejected(self, auth_client):
-        response = await (await auth_client()).get(
-            URL, params={"quantity_min": 5, "quantity_max": 1}
-        )
+    async def test_an_unknown_step_role_is_rejected(self, auth_client):
+        response = await (await auth_client()).get(URL, params={"step_role": "polishing"})
         assert response.status_code == 422
 
 

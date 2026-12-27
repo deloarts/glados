@@ -7,6 +7,8 @@ sourceRefs:
   - frontend/src/features/production/orders/components/ProductionOrdersViewsBar.vue
   - frontend/src/features/production/orders/composables/useProductionOrderRowMenu.ts
   - frontend/src/features/production/orders/utils/productionOrderCellWarnings.ts
+  - frontend/src/features/production/orders/views/ProductionOrderDetailView.vue
+  - frontend/src/features/production/orders/components/detail/OrderDetailControls.vue
   - frontend/src/features/production/queue/components/ProductionQueueBoard.vue
   - frontend/src/features/production/queue/components/ProductionOrderCard.vue
   - frontend/src/features/production/queue/components/ProductionOrderPauseDialog.vue
@@ -14,7 +16,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/split_production_order.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/merge_production_orders.py
   - backend/src/modules/fulfillment/domain/value_objects/pause_cause.py
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 ---
 
 Der Reiter **Fertigungsaufträge** unter Produktion zeigt jeden Fertigungsauftrag, entweder als Liste oder als Board mit einer Spalte je Maschine. Der Reiter öffnet mit der Liste, **Board** wechselt zum Board und **Zurück zur Liste** wieder zurück, und dieser Browser merkt sich die zuletzt gewählte Ansicht. Beide aktualisieren sich von selbst, wenn jemand einen Auftrag ändert.
@@ -23,11 +25,17 @@ Der Reiter **Fertigungsaufträge** unter Produktion zeigt jeden Fertigungsauftra
 
 Jede Zeile ist ein Auftrag. **Auftrag** zeigt die Auftragsnummer, eine Stecknadel, wenn der Auftrag angepinnt ist, und darunter das Los und die Position. **Zustand** sagt, ob ein eingeplanter Auftrag **Bereit** zum Start ist, und **Nicht bereit** nennt die Gründe, wenn du darauf zeigst. Ein Auftrag in Arbeit zeigt **Läuft**, ein pausierter **Pausiert**. **Status** zeigt den Status des Auftrags und **Verspätet**, wenn er vor heute hätte beginnen sollen, und wenn du auf **Pausiert** zeigst, erfährst du, seit wann und warum. **Stk.** zählt die fertigen Stück gegen die Menge, darunter stehen die verlorenen Stück: Ausschuss, Nacharbeit oder zurückgewiesen, solange beides noch nicht feststeht.
 
-Eine Zelle wird orange, wenn etwas an ihr Aufmerksamkeit braucht, zum Beispiel **Geschätzt**, wenn die Zeit aus dem Projektbudget stammt, oder **Geplantes Ende**, wenn ein laufender Auftrag darüber ist. **Geplantes Ende** zeigt auch, wann das Los fällig ist. Ein Klick auf eine Zeile öffnet den Auftrag.
+Eine Zelle wird orange, wenn etwas an ihr Aufmerksamkeit braucht, zum Beispiel **Geschätzt**, wenn die Zeit aus dem Projektbudget stammt, oder **Geplantes Ende**, wenn ein laufender Auftrag darüber ist. **Geplantes Ende** zeigt auch, wann das Los fällig ist. Ein Die letzten Spalten enthalten Dateien: **Dokumente** die des Artikels und **Nachweise** die zum Auftrag hochgeladenen, die nur Personen mit **Qualitätsprüfungen erfassen** sehen. Klick auf eine Zeile öffnet die Seite des Auftrags. Das Los, der Artikel und das Ausgangsmaterial öffnen ihre eigenen Dialoge, und das Projekt, die Maschine und die Bestellung ihre Seiten.
+
+## Die Seite des Auftrags {#order}
+
+Die Seite zeigt alles zu einem Auftrag. Links steht das Teil mit Los, Projekt, Menge, Fälligkeit und Ausgangsmaterial, darunter sein 3D-Modell und seine Zeichnung, wenn sie hinterlegt sind. Rechts steht die Arbeit mit Maschine, geplanten und tatsächlichen Zeiten, Arbeitsschritten und Notizen, danach folgen die bisher erfassten Ergebnisse, die Pausen und die gemessenen Zeiten. Warnungen und der Grund, warum der Auftrag nicht starten kann, stehen unter **Arbeit**.
+
+Die Leiste oben bietet dieselben Aktionen wie die Karte auf dem Board: **Starten** oder **Fortsetzen**, **Pausieren**, **Abschließen**, **Nach oben anheften**, **Etikett drucken**, **Laufzettel drucken** und den Rest unter **Mehr**. Ein Prüfauftrag bietet **Ergebnis erfassen** statt **Abschließen**, siehe [QS-Prüfungen](/handbook/production/qa#task).
 
 ## Aufträge finden {#views}
 
-Die Liste beginnt mit den offenen Aufträgen, die verspäteten zuerst. **Fertiggestellte zeigen** und **Stornierte zeigen** nehmen die beendeten Aufträge dazu, **Nur verspätete** behält die verspäteten und **Nicht bereite ausblenden** blendet die wartenden Aufträge aus, die noch nicht starten können. **Gruppieren nach** und **Sortieren nach** in der Ansichtsleiste gruppieren und ordnen die Zeilen, zum Beispiel nach Maschine, Projekt oder Woche.
+Die Liste beginnt mit den offenen Aufträgen, die verspäteten zuerst. **Fertiggestellte zeigen** und **Stornierte zeigen** nehmen die beendeten Aufträge dazu, **Nur verspätete** behält die verspäteten und **Nicht bereite ausblenden** blendet die wartenden Aufträge aus, die noch nicht starten können. **Nur Prüfungen** behält die Prüfaufträge. **Gruppieren nach** und **Sortieren nach** in der Ansichtsleiste gruppieren und ordnen die Zeilen, zum Beispiel nach Maschine, Projekt oder Woche.
 
 Das Suchfeld in der Ansichtsleiste findet einen Auftrag über seine Auftragsnummer, seine Losnummer, seine Projektnummer oder die Teilenummer oder den Namen seines Artikels.
 

@@ -49,6 +49,13 @@ def _to_result(f: ProductionOrderFile, storage: IStoragePort | None) -> Producti
     )
 
 
+def _assert_can_view_evidence(actor: User) -> None:
+    if not actor.has_permission(Permission.WRITE_INSPECTIONS):
+        raise InsufficientPermissionsError(
+            f"User #{actor.id} ({actor.full_name}) cannot view inspection evidence files."
+        )
+
+
 class GetProductionOrderFiles:
     def __init__(
         self,
@@ -61,11 +68,17 @@ class GetProductionOrderFiles:
         self._storage = storage
 
     async def execute(self, actor: User, order_id: int) -> list[ProductionOrderFileResult]:
-        if not actor.has_permission(Permission.WRITE_INSPECTIONS):
-            raise InsufficientPermissionsError(
-                f"User #{actor.id} ({actor.full_name}) cannot view inspection evidence files."
-            )
+        _assert_can_view_evidence(actor)
         if not await self._orders.get_by_id(order_id):
             raise ProductionOrderNotFoundError(f"Production order #{order_id} not found.")
         files = await self._file_repo.get_by_item_id(order_id)
+        return [_to_result(f, self._storage) for f in files]
+
+    async def execute_many(
+        self, actor: User, order_ids: list[int]
+    ) -> list[ProductionOrderFileResult]:
+        """The files of several orders in one query. An unknown order
+        contributes none."""
+        _assert_can_view_evidence(actor)
+        files = await self._file_repo.get_by_item_ids(order_ids)
         return [_to_result(f, self._storage) for f in files]

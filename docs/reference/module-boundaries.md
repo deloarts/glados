@@ -164,7 +164,7 @@ Planning and fulfillment stays one module because the lifecycle reconciler locks
 
 - Every feature with an `index.ts` barrel is behind the wall. `BARRELED_FEATURES` in `eslint.config.ts` reads them from the folders.
 - Another feature imports a walled feature only through `@/features/<x>/index.ts`. A deep import from one feature into another fails lint.
-- The rule covers static imports in files under `src/features/` only. A lazy `import()` of another feature's view, such as the catalogue tabs or the QA tab of the production view, is not checked.
+- The rule covers static imports in files under `src/features/` only. A lazy `import()` of another feature's view, such as the catalogue tabs or the tabs of the production view, is not checked.
 - The same wall covers `src/router/`, `src/app/` and `App.vue`.
 - `App.vue` deep-imports one production composable under an `eslint-disable-next-line` with its reason, so the production barrel stays out of the entry chunk, and `app/layouts/AppLayout.vue` lazily loads the lot detail and scan dialogs by path. Do not add more of either.
 

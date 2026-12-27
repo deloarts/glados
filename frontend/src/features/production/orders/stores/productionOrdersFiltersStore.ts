@@ -17,6 +17,14 @@ import type {
 /** The states of the list's state column, as the ready_states filter names them. */
 export type ProductionOrderReadyState = 'running' | 'ready' | 'not_ready'
 
+/** The on and off filters the views bar offers as buttons. */
+export type ProductionOrderQuickFilter =
+  | 'showCompleted'
+  | 'showCanceled'
+  | 'lateOnly'
+  | 'hideNotReady'
+  | 'inspectionsOnly'
+
 export type ProductionOrderGroupBy =
   | 'lot'
   | 'project'
@@ -42,6 +50,7 @@ type ProductionOrdersFilterFields = {
   showCanceled: boolean
   lateOnly: boolean
   hideNotReady: boolean
+  inspectionsOnly: boolean
   statuses: ProductionOrderStatus[]
   priorities: ProductionOrderPriority[]
   machineIds: number[]
@@ -88,7 +97,7 @@ function extend(base: FiltersStoreBase<ProductionOrdersFilterFields, ProductionO
     showActions.value = !showActions.value
   }
 
-  function toggle(field: 'showCompleted' | 'showCanceled' | 'lateOnly' | 'hideNotReady'): void {
+  function toggle(field: ProductionOrderQuickFilter): void {
     base[field].value = !base[field].value
   }
 
@@ -114,6 +123,7 @@ export const useProductionOrdersFiltersStore = createFiltersStore<
     showCanceled: false,
     lateOnly: false,
     hideNotReady: false,
+    inspectionsOnly: false,
     statuses: [],
     priorities: [],
     machineIds: [],

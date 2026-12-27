@@ -39,6 +39,19 @@ class TestProductionOrderFileRoutes:
         response = await client.get("/api/v1/web/production-orders/999999/files")
         assert response.status_code == 401
 
+    async def test_batch_listing_is_empty_for_unknown_orders(self, inspector):
+        response = await inspector.get(
+            "/api/v1/web/production-orders-files/", params={"item_ids": [1, 999999]}
+        )
+        assert response.status_code == 200
+        assert response.json() == []
+
+    async def test_batch_listing_without_write_inspections_is_403(self, production_writer):
+        response = await production_writer.get(
+            "/api/v1/web/production-orders-files/", params={"item_ids": [1]}
+        )
+        assert response.status_code == 403
+
     async def test_uploading_without_write_inspections_is_403(self, production_writer):
         response = await production_writer.post(
             "/api/v1/web/production-orders/999999/files",

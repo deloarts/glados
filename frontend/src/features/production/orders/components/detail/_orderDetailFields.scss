@@ -1,0 +1,50 @@
+// The labelled fields and text blocks every panel of the order page shares.
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.field-value {
+  font-size: var(--font-size-sm);
+}
+
+.field-sub {
+  font-size: var(--font-size-xs);
+  color: var(--p-text-muted-color);
+}
+
+.field-link {
+  color: inherit;
+
+  &:hover {
+    color: var(--p-primary-color);
+    text-decoration: underline;
+  }
+}
+
+.text-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+
+// Kept as typed, since instructions and notes are often lists.
+.text-value {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+}
+
+.notice {
+  margin-top: var(--space-4);
+}

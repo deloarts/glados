@@ -67,6 +67,15 @@ describe('ProductionOrdersView', () => {
     expect(wrapper.find('.list-stub').exists()).toBe(false)
   })
 
+  it('stays on the list for a link that brings a list filter', async () => {
+    localStorage.setItem(STORAGE_KEY, 'board')
+
+    const { wrapper, router } = await mountAt('/production/orders?inspections=1')
+
+    expect(router.currentRoute.value.path).toBe('/production/orders')
+    expect(wrapper.find('.list-stub').exists()).toBe(true)
+  })
+
   it('goes back to the list from the board and remembers it', async () => {
     const { wrapper, router } = await mountAt('/production/orders/board')
 

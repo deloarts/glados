@@ -21,9 +21,6 @@ vi.mock('@/features/production/planning/views/ProductionPlanningView.vue', () =>
 vi.mock('@/features/production/planning/views/ProductionCapacityView.vue', () =>
   asyncTabStub('ProductionCapacityView', '<div class="capacity-stub" />'),
 )
-vi.mock('@/features/production-qa/views/ProductionQaView.vue', () =>
-  asyncTabStub('ProductionQaView', '<div class="qa-stub" />'),
-)
 vi.mock('@/features/production/kpi/views/ProductionKpiView.vue', () =>
   asyncTabStub('ProductionKpiView', '<div class="kpi-stub" />'),
 )
@@ -83,7 +80,6 @@ describe('ProductionView', () => {
       'Planning',
       'Exceptions',
       'Capacity',
-      'QA',
       'KPIs',
     ])
   })
@@ -121,9 +117,9 @@ describe('ProductionView', () => {
   })
 
   it('mounts only the active tab panel - the rest stay unmounted, not just hidden', async () => {
-    const { wrapper } = await mountAt('/production/qa')
+    const { wrapper } = await mountAt('/production/kpi')
 
-    expect(wrapper.find('.qa-stub').exists()).toBe(true)
+    expect(wrapper.find('.kpi-stub').exists()).toBe(true)
     expect(wrapper.find('.lots-stub').exists()).toBe(false)
     expect(wrapper.find('.orders-stub').exists()).toBe(false)
     expect(wrapper.find('.planning-stub').exists()).toBe(false)
@@ -150,10 +146,10 @@ describe('ProductionView', () => {
     const { wrapper, router } = await mountAt('/production/orders')
     expect(wrapper.find('.orders-stub').exists()).toBe(true)
 
-    await router.push('/production/qa')
+    await router.push('/production/kpi')
     await flushPromises()
 
-    expect(wrapper.find('.qa-stub').exists()).toBe(true)
+    expect(wrapper.find('.kpi-stub').exists()).toBe(true)
     expect(wrapper.find('.orders-stub').exists()).toBe(false)
   })
 })

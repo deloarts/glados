@@ -35782,44 +35782,6 @@
         "title": "PageResponse[ProjectWebResponse]",
         "type": "object"
       },
-      "PageResponse_QaTaskResponse_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/QaTaskResponse"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "limit": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Limit"
-          },
-          "skip": {
-            "title": "Skip",
-            "type": "integer"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "items",
-          "total",
-          "limit",
-          "skip"
-        ],
-        "title": "PageResponse[QaTaskResponse]",
-        "type": "object"
-      },
       "PageResponse_QuoteRequestResponse_": {
         "properties": {
           "items": {
@@ -47713,47 +47675,6 @@
         "title": "PurgeTimeTrackingCredentialsResponse",
         "type": "object"
       },
-      "QaEvidenceFileResponse": {
-        "description": "An evidence file attached to a QA task, embedded on the row so the\nworklist can offer it for preview without a per-row request.",
-        "properties": {
-          "category": {
-            "title": "Category",
-            "type": "string"
-          },
-          "file_name": {
-            "title": "File Name",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "mime_type": {
-            "title": "Mime Type",
-            "type": "string"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          }
-        },
-        "required": [
-          "id",
-          "file_name",
-          "mime_type",
-          "category",
-          "url"
-        ],
-        "title": "QaEvidenceFileResponse",
-        "type": "object"
-      },
       "QaQueueWidgetConfig": {
         "properties": {
           "title": {
@@ -47801,261 +47722,6 @@
           "tasks"
         ],
         "title": "QaQueueWidgetData",
-        "type": "object"
-      },
-      "QaTaskResponse": {
-        "description": "One inspection production order. `id` is the production order's id,\nso the existing production-order endpoints (start/complete, file\nupload) all apply to it unchanged.",
-        "properties": {
-          "actual_end": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actual End"
-          },
-          "actual_start": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actual Start"
-          },
-          "can_start": {
-            "title": "Can Start",
-            "type": "boolean"
-          },
-          "committed_day": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Committed Day"
-          },
-          "conflicts": {
-            "items": {
-              "$ref": "#/components/schemas/ScheduleConflictReason"
-            },
-            "title": "Conflicts",
-            "type": "array"
-          },
-          "evidence_files": {
-            "items": {
-              "$ref": "#/components/schemas/QaEvidenceFileResponse"
-            },
-            "title": "Evidence Files",
-            "type": "array"
-          },
-          "finished_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PublicUserResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "has_evidence": {
-            "title": "Has Evidence",
-            "type": "boolean"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "inspection_method_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Inspection Method Id"
-          },
-          "inspection_method_name": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "title": "Inspection Method Name",
-            "type": "object"
-          },
-          "lot_id": {
-            "title": "Lot Id",
-            "type": "integer"
-          },
-          "lot_number": {
-            "title": "Lot Number",
-            "type": "string"
-          },
-          "lot_position_count": {
-            "title": "Lot Position Count",
-            "type": "integer"
-          },
-          "lot_position_id": {
-            "title": "Lot Position Id",
-            "type": "integer"
-          },
-          "lot_position_sequence": {
-            "title": "Lot Position Sequence",
-            "type": "integer"
-          },
-          "lot_status": {
-            "$ref": "#/components/schemas/LotStatus"
-          },
-          "made_item_article_name": {
-            "title": "Made Item Article Name",
-            "type": "string"
-          },
-          "made_item_id": {
-            "title": "Made Item Id",
-            "type": "integer"
-          },
-          "made_item_material": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Made Item Material"
-          },
-          "made_item_part_number": {
-            "title": "Made Item Part Number",
-            "type": "string"
-          },
-          "made_item_revision": {
-            "title": "Made Item Revision",
-            "type": "string"
-          },
-          "planned_end": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned End"
-          },
-          "planned_start": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Planned Start"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/UrgencyClass"
-          },
-          "production_order_number": {
-            "title": "Production Order Number",
-            "type": "string"
-          },
-          "project_customer": {
-            "default": "",
-            "title": "Project Customer",
-            "type": "string"
-          },
-          "project_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Project Id"
-          },
-          "project_number": {
-            "default": "",
-            "title": "Project Number",
-            "type": "string"
-          },
-          "public_id": {
-            "format": "uuid",
-            "title": "Public Id",
-            "type": "string"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "number"
-          },
-          "quantity_completed": {
-            "title": "Quantity Completed",
-            "type": "number"
-          },
-          "requires_evidence": {
-            "title": "Requires Evidence",
-            "type": "boolean"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ProductionOrderStatus"
-          }
-        },
-        "required": [
-          "id",
-          "public_id",
-          "production_order_number",
-          "status",
-          "priority",
-          "quantity",
-          "quantity_completed",
-          "planned_start",
-          "planned_end",
-          "actual_start",
-          "actual_end",
-          "finished_by",
-          "can_start",
-          "conflicts",
-          "committed_day",
-          "inspection_method_id",
-          "inspection_method_name",
-          "requires_evidence",
-          "has_evidence",
-          "evidence_files",
-          "lot_position_id",
-          "lot_position_sequence",
-          "lot_position_count",
-          "lot_id",
-          "lot_number",
-          "lot_status",
-          "made_item_id",
-          "made_item_part_number",
-          "made_item_article_name",
-          "made_item_revision",
-          "made_item_material",
-          "project_id",
-          "project_number",
-          "project_customer"
-        ],
-        "title": "QaTaskResponse",
         "type": "object"
       },
       "QualityByItemRowResult": {
@@ -101462,6 +101128,62 @@
         ]
       }
     },
+    "/api/v1/web/production-orders-files/": {
+      "get": {
+        "operationId": "list_files_for_orders_api_v1_web_production_orders_files__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "item_ids",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 200,
+              "minItems": 1,
+              "title": "Item Ids",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductionOrderFileResponse"
+                  },
+                  "title": "Response List Files For Orders Api V1 Web Production Orders Files  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Files For Orders",
+        "tags": [
+          "web/production-orders/files"
+        ]
+      }
+    },
     "/api/v1/web/production-orders/": {
       "get": {
         "operationId": "read_production_orders_api_v1_web_production_orders__get",
@@ -101619,6 +101341,22 @@
                 }
               ],
               "title": "Lot Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "step_role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StepRole"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Step Role"
             }
           },
           {
@@ -103647,381 +103385,6 @@
         "summary": "Read Project Promise",
         "tags": [
           "web/production-promises"
-        ]
-      }
-    },
-    "/api/v1/web/production-qa/": {
-      "get": {
-        "operationId": "read_qa_tasks_api_v1_web_production_qa__get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "include_completed",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Include Completed",
-              "type": "boolean"
-            }
-          },
-          {
-            "in": "query",
-            "name": "include_canceled",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Include Canceled",
-              "type": "boolean"
-            }
-          },
-          {
-            "in": "query",
-            "name": "include_future",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Include Future",
-              "type": "boolean"
-            }
-          },
-          {
-            "in": "query",
-            "name": "search",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 200,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Search"
-            }
-          },
-          {
-            "in": "query",
-            "name": "skip",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Skip"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maximum": 500,
-                  "minimum": 1,
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Limit"
-            }
-          },
-          {
-            "in": "query",
-            "name": "order_by",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "planned",
-                    "part",
-                    "lot",
-                    "quantity"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Order By"
-            }
-          },
-          {
-            "in": "query",
-            "name": "order_dir",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "asc",
-                    "desc"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Order Dir"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "$ref": "#/components/schemas/ProductionOrderStatus"
-                  },
-                  "maxItems": 10,
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "in": "query",
-            "name": "inspection_method_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "type": "integer"
-                  },
-                  "maxItems": 200,
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Inspection Method Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "lot_number",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 200,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Lot Number"
-            }
-          },
-          {
-            "in": "query",
-            "name": "project_number",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 200,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Project Number"
-            }
-          },
-          {
-            "in": "query",
-            "name": "item_text",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 200,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Item Text"
-            }
-          },
-          {
-            "in": "query",
-            "name": "quantity_min",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Quantity Min"
-            }
-          },
-          {
-            "in": "query",
-            "name": "quantity_max",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Quantity Max"
-            }
-          },
-          {
-            "in": "query",
-            "name": "planned_start_from",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Planned Start From"
-            }
-          },
-          {
-            "in": "query",
-            "name": "planned_start_to",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Planned Start To"
-            }
-          },
-          {
-            "in": "query",
-            "name": "finished_from",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Finished From"
-            }
-          },
-          {
-            "in": "query",
-            "name": "finished_to",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Finished To"
-            }
-          },
-          {
-            "in": "query",
-            "name": "finished_by_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "type": "integer"
-                  },
-                  "maxItems": 200,
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Finished By Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PageResponse_QaTaskResponse_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Read Qa Tasks",
-        "tags": [
-          "web/production-qa"
         ]
       }
     },

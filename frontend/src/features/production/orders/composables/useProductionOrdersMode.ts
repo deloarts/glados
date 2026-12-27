@@ -41,9 +41,11 @@ export function useProductionOrdersMode() {
 
   /**
    * Moves the list to the board when the board was picked last, and says
-   * whether it did, so the list need not load what it will not show.
+   * whether it did, so the list need not load what it will not show. A link
+   * that brings a filter for the list stays on the list.
    */
   function restoreMode(): boolean {
+    if (route.query.inspections !== undefined) return false
     if (mode.value !== 'list' || safeStorage.get(storageKey()) !== 'board') return false
     void router.replace(PRODUCTION_ORDERS_BOARD_PATH)
     return true

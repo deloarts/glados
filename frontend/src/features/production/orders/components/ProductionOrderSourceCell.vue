@@ -5,17 +5,21 @@ import { useI18n } from 'vue-i18n'
 import { formatISODate } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useSourceMaterialCache } from '../../queue'
+import { hasSourceItem } from '../utils/lotSource'
 
 import type { ProductionOrderResponse } from '../../types/productionOrdersResponse'
 import type { LotResponse } from '../../types/productionLotsResponse'
 
 // The order's source material as the queue card shows it: the lot's source,
 // its manufacturer, the state of its purchase order and a warning when the
-// stock item's material differs from the part's.
+// stock item's material differs from the part's. The source opens its item's
+// dialog, which the parent hosts, and the purchase order its page.
 const props = defineProps<{
   order: ProductionOrderResponse
   lot: LotResponse | null
 }>()
+
+const emit = defineEmits<{ 'open-source': [lot: LotResponse] }>()
 
 const { t } = useI18n()
 const { resolve: resolveSourceItem } = useSourceMaterialCache()
@@ -49,12 +53,30 @@ const orderState = computed(() => {
 
 <template>
   <div class="source-cell">
-    <span>{{ lot?.source_label || order.made_item_base_size || getEmptyPlaceholder() }}</span>
+    <a
+      v-if="hasSourceItem(lot) && lot.source_label"
+      class="source-link"
+      role="button"
+      tabindex="0"
+      data-testid="order-source-link"
+      @click.stop="emit('open-source', lot)"
+      @keydown.enter.stop="emit('open-source', lot)"
+      >{{ lot.source_label }}</a
+    >
+    <span v-else>{{ lot?.source_label || order.made_item_base_size || getEmptyPlaceholder() }}</span>
     <span v-if="lot?.source_sublabel" class="source-sub">{{ lot.source_sublabel }}</span>
     <span v-if="sourceItem?.manufacturer_name" class="source-sub">{{
       sourceItem.manufacturer_name
     }}</span>
-    <span v-if="orderState" class="source-sub">{{ orderState }}</span>
+    <RouterLink
+      v-if="orderState && lot?.source_order_id"
+      class="source-sub source-link"
+      :to="{ name: 'OrderDetail', params: { id: lot.source_order_id } }"
+      data-testid="order-source-purchase"
+      @click.stop
+      @keydown.enter.stop
+      >{{ orderState }}</RouterLink
+    >
     <Tag
       v-if="materialMismatch"
       :value="t('productionQueue.card.materialMismatch')"
@@ -76,6 +98,16 @@ const orderState = computed(() => {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
+}
+
+.source-link {
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--p-primary-color);
+    text-decoration: underline;
+  }
 }
 
 .source-sub {

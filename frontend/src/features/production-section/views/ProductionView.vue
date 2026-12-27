@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// The production section page. It is a feature of its own so it can host
-// the QA tab next to the production tabs: QA builds on production, so
-// production itself must not import it.
+// The production section page, which hosts the production tabs.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -48,12 +46,6 @@ const TABS: TabConfig[] = [
     labelKey: 'productionSchedule.tabLabel',
     icon: 'mdi-calendar-clock',
     component: asyncTab(PRODUCTION_TABS.loaders['capacity']),
-  },
-  {
-    value: 'qa',
-    labelKey: 'productionQa.tabLabel',
-    icon: 'mdi-clipboard-check-outline',
-    component: asyncTab(PRODUCTION_TABS.loaders['qa']),
   },
   {
     value: 'kpi',

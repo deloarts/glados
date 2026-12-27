@@ -524,7 +524,7 @@ async def test_build_contexts_batches_order_item_lookups_across_the_whole_pass()
 async def test_compute_conflicts_for_orders_batches_order_item_lookups_across_the_whole_pass():
     """Same N+1 shape as build_contexts (see the test above), but for the
     read-side batch path: compute_conflicts_for_orders is what
-    GetLot/GetLots/GetProductionOrder(s)/get_qa_tasks all funnel through,
+    GetLot/GetLots/GetProductionOrder(s) all funnel through,
     so without the prefetch a list view would pay one live order-item
     query per EXTERNAL/MIXED earlier position, per order, on every page
     read. _prefetch_sibling_orders_by_position's own docstring names

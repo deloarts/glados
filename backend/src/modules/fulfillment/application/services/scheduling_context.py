@@ -2,7 +2,7 @@
 scheduling service needs into OrderSchedulingContext. Lookups are prefetched
 per batch so building a context never issues per-order queries.
 
-The scheduler use cases, the lot, production order and QA task reads, the
+The scheduler use cases, the lot, and production order reads, the
 production KPIs and lifecycle_actions.py all build their contexts, target
 dates and conflicts here, so every one of them sees the same schedule.
 Every calendar day here is a day of the tenant's default timezone

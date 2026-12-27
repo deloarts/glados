@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onScopeDispose, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
 import { useServerTable } from '@/core/composables/useServerTable'
@@ -9,18 +9,7 @@ import { useLiveRows } from '@/core/realtime/useLiveRows'
 import { LiveResource } from '@/core/realtime/resources'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
 import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
-import { getProductionOrders } from '../../api/getProductionOrders'
-import { stepMethodLabel } from '../../utils/lotStepDisplay'
-import ProductionOrderCompletionDialog from '../../components/ProductionOrderCompletionDialog.vue'
-import ScrapPiecesDialog from '../../components/ScrapPiecesDialog.vue'
-import {
-  ManufacturingAssessmentDialog,
-  ProductionOrderMergeDialog,
-  ProductionOrderPauseDialog,
-  ProductionOrderSplitDialog,
-  ProductionOrderStartDialog,
-  useQueueCardActions,
-} from '../../queue'
+import OrderActionsHost from '../components/OrderActionsHost.vue'
 import ProductionOrdersTable from '../components/ProductionOrdersTable.vue'
 import ProductionOrdersViews from '../components/ProductionOrdersViews.vue'
 import { useProductionOrdersFiltersStore } from '../stores/productionOrdersFiltersStore'
@@ -34,11 +23,19 @@ import {
 
 import type { ProductionOrderResponse } from '../../types/productionOrdersResponse'
 
+const route = useRoute()
 const router = useRouter()
 const listStore = useProductionOrdersListStore()
 const filtersStore = useProductionOrdersFiltersStore()
 const { items, total, lotsById, loading } = storeToRefs(listStore)
 watchLoadingBar(loading)
+
+// The former QA tab, /production/qa, redirects here with `inspections` in
+// the query, which switches Inspections Only on before the first fetch.
+if (route.query.inspections !== undefined) {
+  filtersStore.inspectionsOnly = true
+  void router.replace({ query: {} })
+}
 
 function pageParams({ first, rows }: { first: number; rows: number }) {
   return buildProductionOrderListParams(filtersStore, { skip: first, limit: rows })
@@ -67,6 +64,7 @@ watch(
     filtersStore.showCanceled,
     filtersStore.lateOnly,
     filtersStore.hideNotReady,
+    filtersStore.inspectionsOnly,
     filtersStore.statuses,
     filtersStore.priorities,
     filtersStore.machineIds,
@@ -136,69 +134,6 @@ useLiveOrderLots({
 // An action's own answer reaches its row at once, ahead of the live signal.
 onScopeDispose(useProductionQueueStore().onOrdersApplied((orders) => listStore.patchRows(orders)))
 
-function positionFor(order: ProductionOrderResponse) {
-  return lotsById.value.get(order.lot_id)?.positions?.find((p) => p.id === order.lot_position_id)
-}
-
-function processMethodLabel(order: ProductionOrderResponse): string | null {
-  const steps = positionFor(order)?.steps ?? []
-  if (steps.length === 0) return null
-  return [...new Set(steps.map((s) => stepMethodLabel(s)))].join(', ')
-}
-
-// The queue card's actions and dialogs. Their results reach the rows through
-// the live updates above.
-const {
-  splitTarget,
-  showSplit,
-  mergeTarget,
-  showMerge,
-  startTarget,
-  showStart,
-  pauseTarget,
-  showPause,
-  completionTarget,
-  showCompletion,
-  completionSteps,
-  assessmentTarget,
-  showAssessment,
-  scrapDialogRef,
-  onCompletionRecorded,
-  cardBindings,
-} = useQueueCardActions({ lotsById, positionFor, processMethodLabel })
-
-function rowActions(order: ProductionOrderResponse) {
-  const bindings = cardBindings(order, 'machine', false)
-  return {
-    order,
-    lot: bindings.lot,
-    canWrite: bindings.canWrite,
-    canManage: bindings.canManage,
-    onStart: bindings.onStart,
-    onPause: bindings.onPause,
-    onSplit: bindings.onSplit,
-    onMerge: bindings.onMerge,
-    onComplete: bindings.onComplete,
-    onCancel: bindings.onCancel,
-    onScrap: bindings.onScrap,
-    onTogglePin: bindings.onTogglePin,
-    onUncommit: bindings.onUncommit,
-  }
-}
-
-// The orders a merge can take in are the queued siblings on the same
-// position, which need not be on the page shown.
-const mergeCandidates = ref<ProductionOrderResponse[]>([])
-watch(mergeTarget, async (target) => {
-  mergeCandidates.value = []
-  if (!target) return
-  const page = await getProductionOrders({
-    lot_position_id: target.lot_position_id,
-    statuses: ['queued'],
-  }).catch(() => null)
-  if (page && mergeTarget.value?.id === target.id) mergeCandidates.value = page.items
-})
-
 function openOrder(order: ProductionOrderResponse): void {
   void router.push({ name: 'ProductionOrderDetail', params: { id: order.id } })
 }
@@ -207,31 +142,20 @@ const empty = computed(() => items.value.length === 0)
 </script>
 
 <template>
-  <PageLayout>
-    <template #views>
-      <ProductionOrdersViews />
-    </template>
-    <DeferredTable :loading="loading" :empty="empty">
-      <ProductionOrdersTable
-        :first="first"
-        :rows="rows"
-        :row-actions="rowActions"
-        @page="onPage"
-        @open="openOrder"
-      />
-    </DeferredTable>
-  </PageLayout>
-
-  <ProductionOrderSplitDialog v-model:visible="showSplit" :order="splitTarget" />
-  <ProductionOrderMergeDialog v-model:visible="showMerge" :order="mergeTarget" :orders="mergeCandidates" />
-  <ProductionOrderStartDialog v-model:visible="showStart" :order="startTarget" />
-  <ProductionOrderPauseDialog v-model:visible="showPause" :order="pauseTarget" />
-  <ProductionOrderCompletionDialog
-    v-model:visible="showCompletion"
-    :order="completionTarget"
-    :steps="completionSteps"
-    @recorded="onCompletionRecorded"
-  />
-  <ManufacturingAssessmentDialog v-model:visible="showAssessment" :order="assessmentTarget" />
-  <ScrapPiecesDialog ref="scrapDialogRef" />
+  <OrderActionsHost v-slot="{ rowActions }" :lots-by-id="lotsById">
+    <PageLayout>
+      <template #views>
+        <ProductionOrdersViews />
+      </template>
+      <DeferredTable :loading="loading" :empty="empty">
+        <ProductionOrdersTable
+          :first="first"
+          :rows="rows"
+          :row-actions="rowActions"
+          @page="onPage"
+          @open="openOrder"
+        />
+      </DeferredTable>
+    </PageLayout>
+  </OrderActionsHost>
 </template>

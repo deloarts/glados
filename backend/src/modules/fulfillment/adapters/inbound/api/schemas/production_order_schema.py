@@ -14,6 +14,7 @@ from pydantic import Field
 from pydantic import field_validator
 from pydantic import model_validator
 
+from src.modules.catalogue.domain.value_objects.step_role import StepRole
 from src.modules.fulfillment.domain.services.manufacturing_assessment_rules import (
     assessed_minutes_refusal,
 )
@@ -256,6 +257,9 @@ class ProductionOrderFilterParams(PageParams):
     machine_id: int | None = Query(default=None)
     lot_position_id: int | None = Query(default=None)
     lot_id: int | None = Query(default=None)
+    # Keeps the orders whose position has a step of this role, so inspection
+    # selects the inspections.
+    step_role: StepRole | None = Query(default=None)
     # The production orders list. ids narrows it to the given orders, for
     # the live refetch of changed rows. The text filters are case-insensitive
     # substrings, item_text over the part number and article name, customer

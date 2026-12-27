@@ -13,7 +13,7 @@ Every row is mapped into the feed's own models, which carry no person
 for it. The sources are the ones the app's own pages read: the machines'
 live orders with their stored planned window, open downtimes and the
 machine calendars; the lots table's target date; the late lots KPI's
-candidates; the open inspection orders of the QA worklist; ordered supplier
+candidates; the open inspection orders; ordered supplier
 lines by expected delivery date; the active products and projects; the made
 item, its drawing and raw material and the lot behind a machine's order;
 and the tenant holidays. Reading the data needs no permission, as it does
@@ -560,7 +560,7 @@ class BuildInfoscreenFeed:
     # ── QA queue ──────────────────────────────────────────────────────
 
     async def _qa_queue(self, ctx: _FeedContext) -> QaQueueWidgetData:
-        """The open inspection orders of the QA worklist, by planned start,
+        """The open inspection orders, by planned start,
         undated ones last. A machineless inspection waits behind no other
         order, so its queue place says nothing about when it is due."""
         _, orders = await self._repos.orders.get_multi(

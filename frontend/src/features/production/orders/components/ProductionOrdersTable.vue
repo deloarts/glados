@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { FilterMatchMode } from '@openvue/core/api'
@@ -7,14 +7,14 @@ import { FilterMatchMode } from '@openvue/core/api'
 import { TABLE_ROWS_PER_PAGE_OPTIONS } from '@/core/constants/table'
 import { formatDateOrDash, formatISODate, todayStart } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import { Permission } from '@/core/auth/permissions'
+import { usePermissions } from '@/core/composables/usePermissions'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 import { useRowOpenGuard } from '@/core/composables/useRowOpenGuard'
-import { useLotDetail } from '@/shared/composables/useLotDetail'
 import EmptyState from '@/shared/components/EmptyState.vue'
-import { MadeItemThumbnailCell, useMadeItemDetail, useMadeItemLabel } from '@/features/made-items'
-import { MadeItemDetailDialog } from '@/features/made-items'
+import { MadeItemFilesCell, MadeItemThumbnailCell } from '@/features/made-items'
 import CommittedDayMark from '../../components/CommittedDayMark.vue'
 import { formatMinutesDuration, stepMethodLabel } from '../../utils/lotStepDisplay'
 import { isInspectionOrder, isManualOrder } from '../../utils/queueColumnRouting'
@@ -24,19 +24,22 @@ import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { useProductionOrdersListStore } from '../stores/productionOrdersListStore'
 import { useProductionOrderGroupLabel } from '../composables/useProductionOrderGroupLabel'
 import { isProductionOrderLate } from '../utils/productionOrderLateness'
+import ProductionOrderEvidenceCell from './ProductionOrderEvidenceCell.vue'
+import OrderFilePreview from './OrderFilePreview.vue'
+import OrderItemDialogs from './OrderItemDialogs.vue'
+import OrderRowContextMenu from './OrderRowContextMenu.vue'
 import ProductionOrderActionsCell from './ProductionOrderActionsCell.vue'
 import ProductionOrderColumnFilter from './ProductionOrderColumnFilter.vue'
+import ProductionOrderItemCell from './ProductionOrderItemCell.vue'
 import ProductionOrderNumberCell from './ProductionOrderNumberCell.vue'
 import ProductionOrderPiecesCell from './ProductionOrderPiecesCell.vue'
+import ProductionOrderProjectCell from './ProductionOrderProjectCell.vue'
 import ProductionOrderRowNumberCell from './ProductionOrderRowNumberCell.vue'
 import ProductionOrderSourceCell from './ProductionOrderSourceCell.vue'
 import ProductionOrderStateCell from './ProductionOrderStateCell.vue'
 import ProductionOrderTagsCell from './ProductionOrderTagsCell.vue'
 import ProductionOrderWarningCell from './ProductionOrderWarningCell.vue'
 import ProductionOrderWorkCell from './ProductionOrderWorkCell.vue'
-import ExpectedSetupDialog from '../../components/ExpectedSetupDialog.vue'
-import { disabledItemTooltipPt } from '@/shared/utils/menuItemTooltip'
-import { useProductionOrderRowMenu } from '../composables/useProductionOrderRowMenu'
 import { orderCellWarnings, type OrderWarningColumn } from '../utils/productionOrderCellWarnings'
 
 import type {
@@ -72,9 +75,7 @@ const hostStore = useHostStore()
 const listStore = useProductionOrdersListStore()
 const filtersStore = useProductionOrdersFiltersStore()
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
-const { openLotDetail } = useLotDetail()
-const madeItemDetail = useMadeItemDetail()
-const { format: madeItemLabel } = useMadeItemLabel()
+const itemDialogs = useTemplateRef<InstanceType<typeof OrderItemDialogs>>('itemDialogs')
 const { formatNumber } = useLocaleFormat()
 const groupLabel = useProductionOrderGroupLabel()
 
@@ -154,6 +155,9 @@ function warningsOf(order: ProductionOrderResponse, column: OrderWarningColumn) 
 const { guard: guardRowOpen } = useRowOpenGuard<number>()
 
 function onRowClick(event: DataTableRowClickEvent): void {
+  // A click on a row action, even a disabled one, never opens the row.
+  const target = event.originalEvent.target
+  if (target instanceof Element && target.closest('.row-actions')) return
   const order = event.data as OrderRow
   guardRowOpen(order.id, () => emit('open', order))
 }
@@ -163,22 +167,21 @@ function onRowSelect(event: DataTableRowSelectEvent): void {
   guardRowOpen(order.id, () => emit('open', order))
 }
 
-// The right click menu offers every action of the queue card for its row.
-const contextMenu = ref()
+const contextMenu = useTemplateRef<InstanceType<typeof OrderRowContextMenu>>('contextMenu')
 const contextMenuOrder = ref<OrderRow | null>(null)
-const { items: contextMenuItems, expectedSetupOrder } = useProductionOrderRowMenu({
-  actions: () => (contextMenuOrder.value ? props.rowActions(contextMenuOrder.value) : null),
-  open: {
-    order: (order) => emit('open', order),
-    lot: (order) => openLotDetail(order.lot_id),
-    item: (order) => void madeItemDetail.openDetailById(order.made_item_id),
-  },
-})
 
 function onRowContextMenu(event: DataTableRowContextMenuEvent): void {
   if (isBusy(event.data as OrderRow)) return
   contextMenu.value?.show(event.originalEvent)
 }
+
+// Reading evidence needs the right to inspect, as the backend enforces.
+const { hasPermission } = usePermissions()
+const showEvidence = computed(
+  () => hostStore.storageEnabled && hasPermission(Permission.WRITE_INSPECTIONS),
+)
+
+const filePreview = useTemplateRef<InstanceType<typeof OrderFilePreview>>('filePreview')
 
 // A row whose action waits on the server dims, apart from the spinner in its
 // number cell, and takes no clicks until the answer arrives. The rest of the
@@ -192,13 +195,6 @@ function isBusy(order: OrderRow): boolean {
 function rowClass(order: OrderRow): string | undefined {
   return isBusy(order) ? 'order-row--busy' : undefined
 }
-
-const showExpectedSetup = computed({
-  get: () => expectedSetupOrder.value !== null,
-  set: (visible: boolean) => {
-    if (!visible) expectedSetupOrder.value = null
-  },
-})
 </script>
 
 <template>
@@ -329,13 +325,7 @@ const showExpectedSetup = computed({
         <ProductionOrderColumnFilter kind="project" :column="t('productionOrders.columns.project')" />
       </template>
       <template #body="{ data }: { data: OrderRow }">
-        <div v-if="lotOf(data)?.project_number" class="stacked-cell">
-          <span class="project-number">{{ lotOf(data)?.project_number }}</span>
-          <span v-if="lotOf(data)?.project_customer" class="cell-sub">{{
-            lotOf(data)?.project_customer
-          }}</span>
-        </div>
-        <span v-else class="text-muted">{{ getEmptyPlaceholder() }}</span>
+        <ProductionOrderProjectCell :lot="lotOf(data)" />
       </template>
     </Column>
 
@@ -363,19 +353,11 @@ const showExpectedSetup = computed({
         <ProductionOrderColumnFilter kind="item" :column="t('productionOrders.columns.item')" />
       </template>
       <template #body="{ data }: { data: OrderRow }">
-        <div class="stacked-cell">
-          <span
-            class="item-name table-link"
-            role="button"
-            tabindex="0"
-            @click.stop="madeItemDetail.openDetailById(data.made_item_id)"
-            @keydown.enter.stop="madeItemDetail.openDetailById(data.made_item_id)"
-            >{{ madeItemLabel(data.made_item_part_number, data.made_item_revision) }}</span
-          >
-          <span v-if="lotOf(data)?.made_item_article_name" class="cell-sub">{{
-            lotOf(data)?.made_item_article_name
-          }}</span>
-        </div>
+        <ProductionOrderItemCell
+          :order="data"
+          :lot="lotOf(data)"
+          @open-item="(id) => itemDialogs?.openMadeItem(id)"
+        />
       </template>
     </Column>
 
@@ -537,7 +519,11 @@ const showExpectedSetup = computed({
         <ProductionOrderColumnFilter kind="source" :column="t('productionQueue.card.sourceMaterial')" />
       </template>
       <template #body="{ data }: { data: OrderRow }">
-        <ProductionOrderSourceCell :order="data" :lot="lotOf(data)" />
+        <ProductionOrderSourceCell
+          :order="data"
+          :lot="lotOf(data)"
+          @open-source="itemDialogs?.openLotSource($event)"
+        />
       </template>
     </Column>
 
@@ -558,6 +544,36 @@ const showExpectedSetup = computed({
     </Column>
 
     <Column
+      v-if="hostStore.storageEnabled"
+      column-key="documents"
+      :header="t('productionOrders.columns.documents')"
+      class="column-fit"
+      :show-filter-menu="false"
+    >
+      <template #body="{ data }: { data: OrderRow }">
+        <MadeItemFilesCell
+          :item-id="data.made_item_id"
+          @preview="(file) => filePreview?.openItemFile(data.made_item_id, file)"
+        />
+      </template>
+    </Column>
+
+    <Column
+      v-if="showEvidence"
+      column-key="evidence"
+      :header="t('productionOrders.columns.evidence')"
+      class="column-fit"
+      :show-filter-menu="false"
+    >
+      <template #body="{ data }: { data: OrderRow }">
+        <ProductionOrderEvidenceCell
+          :order-id="data.id"
+          @preview="(file) => filePreview?.openEvidence(data.id, file)"
+        />
+      </template>
+    </Column>
+
+    <Column
       v-if="filtersStore.showActions"
       :header="t('productionOrders.columns.actions')"
       class="column-fit"
@@ -572,21 +588,15 @@ const showExpectedSetup = computed({
     <Column />
   </DataTable>
 
-  <ContextMenu
+  <OrderRowContextMenu
     ref="contextMenu"
-    :model="contextMenuItems"
-    :pt="disabledItemTooltipPt"
-    @hide="contextMenuOrder = null"
+    v-model:order="contextMenuOrder"
+    :row-actions="props.rowActions"
+    @open="(order) => emit('open', order)"
+    @open-item="(id) => itemDialogs?.openMadeItem(id)"
   />
-  <ExpectedSetupDialog
-    v-if="expectedSetupOrder"
-    v-model:visible="showExpectedSetup"
-    :order="expectedSetupOrder"
-  />
-  <MadeItemDetailDialog
-    v-model:visible="madeItemDetail.showDetail.value"
-    :item="madeItemDetail.detailItem.value"
-  />
+  <OrderItemDialogs ref="itemDialogs" />
+  <OrderFilePreview ref="filePreview" />
 </template>
 
 <style scoped lang="scss">
@@ -621,22 +631,6 @@ const showExpectedSetup = computed({
 .cell-sub {
   font-size: var(--font-size-xs);
   color: var(--p-text-muted-color);
-}
-
-.table-link {
-  cursor: pointer;
-  color: inherit;
-  width: fit-content;
-
-  &:hover {
-    text-decoration: underline;
-    color: var(--p-primary-color);
-  }
-}
-
-.item-name,
-.project-number {
-  font-weight: 600;
 }
 
 .tags-row {

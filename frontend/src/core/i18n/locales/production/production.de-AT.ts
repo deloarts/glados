@@ -1195,13 +1195,6 @@ export default {
       },
     },
   },
-  orderDetail: {
-    back: 'Zurück zu den Fertigungsaufträgen',
-    notFound: 'Dieser Fertigungsauftrag existiert nicht.',
-    loadError: 'Der Fertigungsauftrag konnte nicht geladen werden.',
-    placeholder: 'Die Detailseite für Fertigungsaufträge befindet sich im Aufbau.',
-    lot: 'Los {number}',
-  },
   machineDetail: {
     notFound: 'Diese Maschine existiert nicht.',
     loadError: 'Die Maschine und ihre Aufträge konnten nicht geladen werden.',

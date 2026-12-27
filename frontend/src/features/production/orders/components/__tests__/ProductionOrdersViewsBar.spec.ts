@@ -40,9 +40,11 @@ describe('ProductionOrdersViewsBar', () => {
     await wrapper.find('[data-testid="orders-views-late-only"]').trigger('click')
     await wrapper.find('[data-testid="orders-views-hide-not-ready"]').trigger('click')
     await wrapper.find('[data-testid="orders-views-show-completed"]').trigger('click')
+    await wrapper.find('[data-testid="orders-views-inspections-only"]').trigger('click')
 
     expect(store.lateOnly).toBe(true)
     expect(store.hideNotReady).toBe(true)
+    expect(store.inspectionsOnly).toBe(true)
     expect(store.showCompleted).toBe(true)
     expect(store.showCanceled).toBe(false)
   })

@@ -59,7 +59,16 @@ const supplierLine = computed(() => {
     <span v-if="order.machine_id !== null && order.machine_pool_name" class="work-sub">
       {{ t('productionQueue.card.poolTag', { pool: order.machine_pool_name }) }}
     </span>
-    <span v-if="supplierLine" class="work-sub" data-testid="order-work-supplier">{{
+    <RouterLink
+      v-if="supplierLine && position?.order_id"
+      class="table-link work-sub"
+      :to="{ name: 'OrderDetail', params: { id: position.order_id } }"
+      data-testid="order-work-supplier"
+      @click.stop
+      @keydown.enter.stop
+      >{{ supplierLine }}</RouterLink
+    >
+    <span v-else-if="supplierLine" class="work-sub" data-testid="order-work-supplier">{{
       supplierLine
     }}</span>
   </div>

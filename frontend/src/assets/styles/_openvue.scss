@@ -134,6 +134,30 @@
   background: color-mix(in srgb, var(--p-primary-color) 10%, transparent) !important;
 }
 
+// A frozen cell covers the cells that scroll beneath it. It takes the row's
+// opaque color with the hover tint on top, and stacks above content that
+// forms its own layer, such as a faded icon. The sticky group rows and the
+// header stay above it.
+.p-datatable-tbody > tr:not(.p-datatable-row-expansion):hover > td.p-datatable-frozen-column {
+  background-color: inherit !important;
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--p-primary-color) 10%, transparent),
+    color-mix(in srgb, var(--p-primary-color) 10%, transparent)
+  ) !important;
+}
+
+.p-datatable-scrollable .p-datatable-tbody > tr > td.p-datatable-frozen-column {
+  z-index: 1;
+}
+
+.p-datatable-scrollable-table > .p-datatable-tbody > .p-datatable-row-group-header {
+  z-index: 2;
+}
+
+.p-datatable-scrollable-table > .p-datatable-thead {
+  z-index: 3 !important;
+}
+
 // Selectable rows (selectionMode="single"/"multiple") become natively
 // focusable via OpenVue's own tabindex handling; this makes that focus
 // visible for keyboard users, matching AppSidebar's nav-item focus ring.

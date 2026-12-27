@@ -1,6 +1,7 @@
 // Messages for productionOrders, merged into the en-GB locale.
 export default {
   tabLabel: 'Production Orders',
+  itemLoadError: 'The item could not be loaded.',
   views: {
     board: 'Board',
     backToList: 'Back to List',
@@ -41,8 +42,13 @@ export default {
     hideNotReady: 'Hide Not Ready',
     hideNotReadyTooltip:
       'Hides the waiting orders that cannot start yet, for example while material or an earlier step is missing',
+    inspectionsOnly: 'Inspections Only',
+    inspectionsOnlyTooltip: 'Only shows the orders of inspection steps',
   },
   columns: {
+    documents: 'Documents',
+    evidence: 'Evidence',
+    openFile: 'Open {name}',
     busy: 'Saving…',
     due: 'Due {date}',
     pinned: 'Pinned',

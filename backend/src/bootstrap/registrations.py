@@ -104,6 +104,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_machine_model import (
     ProductionMachineOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_file_model import (
+    ProductionOrderFileOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_model import (
     ProductionOrderOrmModel,
 )
@@ -437,6 +440,10 @@ def register_all() -> None:
             MadeItemFileOrmModel: (LiveTopic(LiveResource.MADE_ITEMS, "made_item_id", child=True),),
             SourceItemFileOrmModel: (
                 LiveTopic(LiveResource.SOURCE_ITEMS, "source_item_id", child=True),
+            ),
+            # Evidence uploaded to an order reaches the orders list and its page.
+            ProductionOrderFileOrmModel: (
+                LiveTopic(LiveResource.PRODUCTION_ORDERS, "production_order_id", child=True),
             ),
             # A picture stored in the background, such as the Data Portal picture or
             # a CAD rendering from PDM, reaches the thumbnails and the pictures of an

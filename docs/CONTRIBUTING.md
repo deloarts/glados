@@ -89,7 +89,7 @@ Inside the backend the code is cut twice. The layers point inward ([1.1](#11-bac
 ```mermaid
 flowchart TB
     READ["Read tier<br>global search<br><i>web: catalogue, catalogue-section, dashboard,<br>handbook, inspection-method-management,<br>production-section, resources, scan, search,<br>todo, workspace</i>"]
-    QUALITY["Quality & documents<br>checklists, calculations, sequences,<br>controlled documents, KPIs, printing<br><i>web: checklists, print-dockets, print-labels,<br>printers, production-qa, sequences, tools</i>"]
+    QUALITY["Quality & documents<br>checklists, calculations, sequences,<br>controlled documents, KPIs, printing<br><i>web: checklists, print-dockets, print-labels,<br>printers, sequences, tools</i>"]
     OPERATIONS["Operations<br>terminals, infoscreens, time tracking<br><i>web: infoscreens, terminals, time-tracking</i>"]
     FULFILLMENT["Planning & fulfillment<br>demands, orders, quote requests, production,<br>schedule, machines, lifecycle reconciler<br><i>web: buckets, orders, procurement, production,<br>production-machines, quote-requests</i>"]
     EXTERNAL["CAD & external data<br>SolidWorks PDM, EPLAN Data Portal<br><i>web: none of its own yet, the PDM preview<br>is in shared/pdm-preview</i>"]

@@ -1,6 +1,7 @@
 // Messages for productionOrders, merged into the de-AT locale.
 export default {
   tabLabel: 'Fertigungsaufträge',
+  itemLoadError: 'Der Artikel konnte nicht geladen werden.',
   views: {
     board: 'Board',
     backToList: 'Zurück zur Liste',
@@ -41,8 +42,13 @@ export default {
     hideNotReady: 'Nicht bereite ausblenden',
     hideNotReadyTooltip:
       'Blendet wartende Aufträge aus, die noch nicht starten können, etwa weil Material oder ein früherer Schritt fehlt',
+    inspectionsOnly: 'Nur Prüfungen',
+    inspectionsOnlyTooltip: 'Zeigt nur die Aufträge von Prüfschritten',
   },
   columns: {
+    documents: 'Dokumente',
+    evidence: 'Nachweise',
+    openFile: '{name} öffnen',
     busy: 'Wird gespeichert…',
     due: 'Fällig {date}',
     pinned: 'Angepinnt',

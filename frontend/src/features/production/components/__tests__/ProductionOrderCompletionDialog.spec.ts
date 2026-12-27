@@ -6,14 +6,14 @@ import { mountWithApp } from '@/test-utils/mountWithApp'
 import { makeProductionOrderResponse, userWithPermissions } from '@/test-utils/factories'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 
-// files array returned for GET /production-orders/{id}/files. Swapped per
+// files array returned for GET /production-orders-files/. Swapped per
 // test via filesGetResponse, defaults to "no evidence uploaded yet".
 let filesGetResponse: unknown[] = []
 
 vi.mock('@/core/api', () => ({
   default: {
     get: vi.fn<(url: string) => Promise<unknown>>((url: string) => {
-      if (url.endsWith('/files')) return Promise.resolve({ data: filesGetResponse })
+      if (url === '/production-orders-files/') return Promise.resolve({ data: filesGetResponse })
       return Promise.resolve({ data: [] })
     }),
     post: vi.fn<() => Promise<unknown>>().mockResolvedValue({ data: {} }),

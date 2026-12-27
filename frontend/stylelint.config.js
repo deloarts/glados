@@ -88,7 +88,6 @@ export default {
         'src/features/made-items/components/MadeItemsCatalogueCell.vue',
         'src/features/made-items/components/MadeItemsCatalogueEdit.vue',
         'src/features/made-items/components/MadeItemsCatalogueTable.vue',
-        'src/features/production-qa/components/QaTaskTable.vue',
         'src/features/production/queue/components/ProductionQueueColumnHeader.vue',
         'src/features/production/source-item-demands/components/SourceItemDemandDetailDialog.vue',
         'src/features/production/source-item-demands/components/SourceItemDemandsManageOrder.vue',

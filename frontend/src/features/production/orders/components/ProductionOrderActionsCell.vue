@@ -72,9 +72,7 @@ const pinLabel = computed(() =>
 </script>
 
 <template>
-  <!-- The cell's clicks act on the row's order and never open the row. -->
-  <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -- only stops the row click below the buttons -->
-  <div v-if="!isTerminal" class="row-actions" @click.stop>
+  <div v-if="!isTerminal" class="row-actions">
     <span
       v-if="order.status === 'queued' || order.status === 'paused'"
       v-tooltip.top="startBlockedTooltip ?? startLabel"

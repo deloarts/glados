@@ -2,8 +2,8 @@
  * File attachment endpoints shared by every aggregate that carries files: the
  * bought, made and source item catalogues, products, orders, production
  * orders and the supplier entries of quote requests. Each backend serves the
- * same routes under its own owner prefix. The item catalogues and products
- * also have a flat `-files` route for fetching many owners' files at once (a
+ * same routes under its own owner prefix. The item catalogues, products
+ * and production orders also have a flat `-files` route for fetching many owners' files at once (a
  * flat `/<items>/files` would be swallowed by `GET /<items>/{item_id}`), which
  * `createFilesApi` adds as `listForItems`. `createOwnerFilesApi` covers the per-owner routes alone.
  */
@@ -16,7 +16,11 @@ const FILE_ROUTES = {
   source: { owner: '/source-items/{item_id}', param: 'item_id', batch: '/source-items-files/' },
   product: { owner: '/products/{product_id}', param: 'product_id', batch: '/products-files/' },
   order: { owner: '/orders/{order_id}', param: 'order_id' },
-  productionOrder: { owner: '/production-orders/{order_id}', param: 'order_id' },
+  productionOrder: {
+    owner: '/production-orders/{order_id}',
+    param: 'order_id',
+    batch: '/production-orders-files/',
+  },
   quoteSupplier: { owner: '/quote-request-suppliers/{row_id}', param: 'row_id' },
 } as const
 

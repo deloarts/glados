@@ -185,7 +185,6 @@ from src.modules.fulfillment.application.use_cases.production_order.get_order im
 from src.modules.fulfillment.application.use_cases.production_order.get_production_order_files import (
     GetProductionOrderFiles,
 )
-from src.modules.fulfillment.application.use_cases.production_order.get_qa_tasks import GetQaTasks
 from src.modules.fulfillment.application.use_cases.production_order.identify_operator_by_rfid import (
     IdentifyOperatorByRfid,
 )
@@ -1430,24 +1429,6 @@ def get_project_promise_use_case(
     lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
 ) -> GetProjectPromise:
     return GetProjectPromise(promise_repo, lot_repo)
-
-
-def get_qa_tasks_use_case(
-    order_repo: IProductionOrderRepository = Depends(get_production_order_repo),
-    lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
-    machine_repo: IProductionMachineRepository = Depends(get_production_machine_repo),
-    file_repo: IProductionOrderFileRepository = Depends(get_production_order_file_repo),
-    repos: SchedulingRepos = Depends(get_scheduling_repos),
-    storage: IStoragePort | None = Depends(get_optional_storage_adapter),
-) -> GetQaTasks:
-    return GetQaTasks(
-        order_repo=order_repo,
-        lot_repo=lot_repo,
-        machine_repo=machine_repo,
-        file_repo=file_repo,
-        repos=repos,
-        storage=storage,
-    )
 
 
 def get_replay_reads(

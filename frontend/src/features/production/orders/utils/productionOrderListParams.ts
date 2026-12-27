@@ -22,6 +22,7 @@ export interface ProductionOrderListFilterState {
   showCanceled: boolean
   lateOnly: boolean
   hideNotReady: boolean
+  inspectionsOnly: boolean
   statuses: ProductionOrderStatus[]
   priorities: ProductionOrderPriority[]
   machineIds: number[]
@@ -115,6 +116,7 @@ export function buildProductionOrderFilterParams(
     note: filters.note || undefined,
     late_only: filters.lateOnly || undefined,
     hide_not_ready: filters.hideNotReady || undefined,
+    step_role: filters.inspectionsOnly ? 'inspection' : undefined,
   }
   for (const key of Object.keys(params) as (keyof ProductionOrderFilterParams)[]) {
     if (params[key] === undefined) delete params[key]

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The recorded outcome of a QA task: the totals across every recording and
+ * The recorded results of the order: the totals across every recording and
  * each recording on its own, with who inspected, who entered it and why
  * pieces were scrapped.
  */
@@ -12,7 +12,7 @@ import { formatDecimal } from '@/core/utils/numbers'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { scrapReasonLabelKey } from '@/shared/utils/scrapReasons'
 
-import type { ProductionOrderCompletionResponse } from '@/features/production'
+import type { ProductionOrderCompletionResponse } from '../../../types/productionOrdersResponse'
 
 const props = defineProps<{
   completions: ProductionOrderCompletionResponse[]
@@ -36,44 +36,44 @@ const totals = computed(() =>
 // reads as one short line.
 function breakdown(c: ProductionOrderCompletionResponse): string {
   const parts = [
-    `${formatDecimal(c.quantity_accepted)} ${t('productionQa.detail.results.accepted')}`,
-    `${formatDecimal(c.quantity_rejected)} ${t('productionQa.detail.results.rejected')}`,
+    `${formatDecimal(c.quantity_accepted)} ${t('productionOrderDetail.results.accepted')}`,
+    `${formatDecimal(c.quantity_rejected)} ${t('productionOrderDetail.results.rejected')}`,
   ]
   if (c.quantity_rework > 0) {
-    parts.push(`${formatDecimal(c.quantity_rework)} ${t('productionQa.detail.results.rework')}`)
+    parts.push(`${formatDecimal(c.quantity_rework)} ${t('productionOrderDetail.results.rework')}`)
   }
   if (c.quantity_scrap > 0) {
     const reason = c.scrap_reason ? ` (${t(scrapReasonLabelKey(c.scrap_reason))})` : ''
-    parts.push(`${formatDecimal(c.quantity_scrap)} ${t('productionQa.detail.results.scrap')}${reason}`)
+    parts.push(`${formatDecimal(c.quantity_scrap)} ${t('productionOrderDetail.results.scrap')}${reason}`)
   }
   return parts.join(', ')
 }
 </script>
 
 <template>
-  <Panel :header="t('productionQa.detail.results.title')">
+  <Panel :header="t('productionOrderDetail.results.title')">
     <div v-if="completions.length === 0" class="empty-note">
-      {{ t('productionQa.detail.results.empty') }}
+      {{ t('productionOrderDetail.results.empty') }}
     </div>
 
     <template v-else>
       <div class="totals">
         <div class="field">
-          <span class="field-label">{{ t('productionQa.detail.results.accepted') }}</span>
+          <span class="field-label">{{ t('productionOrderDetail.results.accepted') }}</span>
           <span class="total-value total-accepted">{{ formatDecimal(totals.accepted) }}</span>
         </div>
         <div class="field">
-          <span class="field-label">{{ t('productionQa.detail.results.rejected') }}</span>
+          <span class="field-label">{{ t('productionOrderDetail.results.rejected') }}</span>
           <span class="total-value" :class="{ 'total-rejected': totals.rejected > 0 }">{{
             formatDecimal(totals.rejected)
           }}</span>
         </div>
         <div class="field">
-          <span class="field-label">{{ t('productionQa.detail.results.rework') }}</span>
+          <span class="field-label">{{ t('productionOrderDetail.results.rework') }}</span>
           <span class="total-value">{{ formatDecimal(totals.rework) }}</span>
         </div>
         <div class="field">
-          <span class="field-label">{{ t('productionQa.detail.results.scrap') }}</span>
+          <span class="field-label">{{ t('productionOrderDetail.results.scrap') }}</span>
           <span class="total-value">{{ formatDecimal(totals.scrap) }}</span>
         </div>
       </div>
@@ -85,7 +85,7 @@ function breakdown(c: ProductionOrderCompletionResponse): string {
             <span>{{ c.operator?.full_name ?? getEmptyPlaceholder() }}</span>
             <span v-if="c.recorded_by_id !== c.operator_id" class="muted">
               {{
-                t('productionQa.detail.results.recordedBy', {
+                t('productionOrderDetail.results.recordedBy', {
                   name: c.recorded_by?.full_name ?? getEmptyPlaceholder(),
                 })
               }}

@@ -1067,8 +1067,6 @@ class SqlAlchemyProductionOrderRepository:
             self._db,
             filters.planned_start_from,
             filters.planned_start_to,
-            filters.actual_end_from,
-            filters.actual_end_to,
             filters.planned_end_from,
             filters.planned_end_to,
         )
@@ -1087,9 +1085,9 @@ class SqlAlchemyProductionOrderRepository:
         return total, await self._to_entities(list(rows))
 
     def _apply_row_filters(self, q: Any, filters: ProductionOrderFilterDto, zone: tzinfo) -> Any:
-        """The column filters of the QA worklist and the production orders
-        list, each as one correlated EXISTS so rows never multiply. The date
-        filters are days in `zone`, the tenant's."""
+        """The column filters of the production orders list, each as one
+        correlated EXISTS so rows never multiply. The date filters are days in
+        `zone`, the tenant's."""
         order = ProductionOrderOrmModel
         q = _apply_step_filters(q, filters)
         q = _apply_lot_filters(q, filters)
@@ -1105,19 +1103,6 @@ class SqlAlchemyProductionOrderRepository:
             q = q.where(order.planned_end >= day_start_utc(filters.planned_end_from, zone))
         if filters.planned_end_to is not None:
             q = q.where(order.planned_end < day_after_utc(filters.planned_end_to, zone))
-        if filters.actual_end_from is not None:
-            q = q.where(order.actual_end >= day_start_utc(filters.actual_end_from, zone))
-        if filters.actual_end_to is not None:
-            q = q.where(order.actual_end < day_after_utc(filters.actual_end_to, zone))
-        if filters.finished_by_ids:
-            q = q.where(
-                select(ProductionOrderCompletionOrmModel)
-                .where(
-                    ProductionOrderCompletionOrmModel.production_order_id == order.id,
-                    ProductionOrderCompletionOrmModel.operator_id.in_(filters.finished_by_ids),
-                )
-                .exists()
-            )
         return q
 
     async def save(self, order: ProductionOrder) -> ProductionOrder:

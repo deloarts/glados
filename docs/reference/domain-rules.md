@@ -40,7 +40,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - `data_source` moves from web to CAD only.
 
 - Article groups, source item types, fabrication methods and inspection methods keep their name and description in every UI language at once (`LocalizedText`, the same as product device kinds and options). A name needs a text in the tenant's default language, and no two live rows of one kind may show the same name in the same language, ignoring case (`label_name_rules.py`, `LabelTranslationConflictError`, 409). Names in different languages never clash. Product families keep one plain name.
-- The web surface returns these names as language maps, also where an item, lot step or QA task carries one, and the frontend shows them in the user's language, falling back to the tenant's default language and then to any language. Search matches a name in any language, and a sort by name uses the user's language.
+- The web surface returns these names as language maps, also where an item or lot step carries one, and the frontend shows them in the user's language, falling back to the tenant's default language and then to any language. Search matches a name in any language, and a sort by name uses the user's language.
 - The pat surface returns each of these names as one string in the add-in language of the PDM settings ([pdm-settings.md section 8](pdm-settings.md#8-other-switches)), so the SolidWorks add-in writes that language into the datacards. MCP tools and texts the server composes from a name, such as an order line's "material | type", use the acting user's language.
 
 ## 2 demands and allocations

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
+import ConfirmationService from 'openvue/confirmationservice'
 import Tooltip from 'openvue/tooltip'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
@@ -37,14 +38,10 @@ vi.mock('@/core/api', () => ({
 
 const getProductionOrderMock = vi.fn<() => Promise<ProductionOrderResponse>>()
 const getLotMock = vi.fn<() => Promise<LotResponse>>()
-// Only getProductionOrder/getLot are mocked. Everything else re-exported by
-// the barrel (ProductionOrderCompletionDialog, useProductionOrderFilesStore,
-// getProductionOrderFileBlob, productionOrderStatusSeverity) stays real.
-vi.mock('@/features/production', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/production')>()),
+vi.mock('../../../lots/api/getProductionOrder', () => ({
   getProductionOrder: () => getProductionOrderMock(),
-  getLot: () => getLotMock(),
 }))
+vi.mock('../../../api/getLot', () => ({ getLot: () => getLotMock() }))
 
 let hasPermissionMock: (permission?: string) => boolean = () => true
 vi.mock('@/core/composables/usePermissions', () => ({
@@ -53,7 +50,7 @@ vi.mock('@/core/composables/usePermissions', () => ({
   }),
 }))
 
-import ProductionQaTaskView from '../ProductionQaTaskView.vue'
+import ProductionOrderDetailView from '../ProductionOrderDetailView.vue'
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -200,28 +197,31 @@ function makeLot(steps: LotStepResponse[]): LotResponse {
 function makeRouter() {
   return makeTestRouter([
     {
-      path: '/production/qa/:orderId',
-      name: 'ProductionQaTask',
-      component: ProductionQaTaskView,
+      path: '/production/orders/:id(\\d+)',
+      name: 'ProductionOrderDetail',
+      component: ProductionOrderDetailView,
     },
-    { path: '/production/qa', component: RouteStub },
+    { path: '/production/orders', component: RouteStub },
+    { path: '/production/lots/:id(\\d+)', component: RouteStub },
+    { path: '/production/machines/:id(\\d+)', component: RouteStub },
+    { path: '/workspace/projects/:id(\\d+)', component: RouteStub },
   ])
 }
 
 async function mountView({ storageEnabled = false } = {}) {
   const router = makeRouter()
-  await router.push('/production/qa/1')
+  await router.push('/production/orders/1')
   await router.isReady()
 
   const pinia: Pinia = createPinia()
   setActivePinia(pinia)
   useHostStore().storageEnabled = storageEnabled
 
-  const wrapper = mountWithApp(ProductionQaTaskView, {
+  const wrapper = mountWithApp(ProductionOrderDetailView, {
     pinia,
     attachTo: document.body,
     global: {
-      plugins: [router],
+      plugins: [router, ConfirmationService],
       directives: { tooltip: Tooltip },
       stubs: {
         ProductionOrderCompletionDialog: true,
@@ -251,7 +251,7 @@ function findButton(
   return wrapper.findAll('button').find((b) => b.text().includes(label))
 }
 
-describe('ProductionQaTaskView', () => {
+describe('ProductionOrderDetailView for an inspection order', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     getProductionOrderMock.mockReset()
@@ -277,18 +277,18 @@ describe('ProductionQaTaskView', () => {
     expect(wrapper.text()).toContain('Visual Check')
   })
 
-  it('routes back to the QA task list', async () => {
+  it('routes back to the production orders', async () => {
     getProductionOrderMock.mockResolvedValue(makeOrder())
     getLotMock.mockResolvedValue(makeLot([makeInspectionStep(false)]))
 
     const { wrapper, router } = await mountView()
 
-    const back = wrapper.find('button[aria-label="Back to QA tasks"]')
+    const back = wrapper.find('button[aria-label="Back to Production Orders"]')
     expect(back.exists()).toBe(true)
     await back.trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/production/qa')
+    expect(router.currentRoute.value.path).toBe('/production/orders')
   })
 
   it('gates the record button on the write:inspections permission', async () => {
@@ -315,7 +315,7 @@ describe('ProductionQaTaskView', () => {
 
     const { wrapper } = await mountView({ storageEnabled: true })
 
-    for (const testId of ['qa-record', 'qa-add-document']) {
+    for (const testId of ['order-record', 'order-add-document']) {
       const button = wrapper.get(`[data-testid="${testId}"]`)
       expect(button.attributes('disabled')).toBeDefined()
       const span = button.element.parentElement as HTMLElement & { $_ptooltipValue?: string }
@@ -325,32 +325,34 @@ describe('ProductionQaTaskView', () => {
     }
   })
 
-  it('names the missing permissions on a disabled Start QA', async () => {
+  it('names the missing permission on a disabled Start', async () => {
     getProductionOrderMock.mockResolvedValue(makeOrder({ status: 'queued', actions: ['start'] }))
     getLotMock.mockResolvedValue(makeLot([makeInspectionStep(false)]))
     hasPermissionMock = () => false
 
     const { wrapper } = await mountView()
 
-    const start = wrapper.get('[data-testid="qa-start"]')
+    const start = wrapper.get('[data-testid="order-start"]')
     expect(start.attributes('disabled')).toBeDefined()
     const span = start.element.parentElement as HTMLElement & { $_ptooltipValue?: string }
-    expect(span.$_ptooltipValue).toBe(
-      'Starting a QA task needs the permissions Write Production Orders and Record QA Inspections.',
-    )
+    expect(span.$_ptooltipValue).toContain('Write Production Orders')
   })
 
-  it('lays a queued task out as back and start, then document and report, without record', async () => {
+  it('lays a queued inspection out with its actions, documents and prints, without record', async () => {
     getProductionOrderMock.mockResolvedValue(makeOrder({ status: 'queued', actions: ['start'] }))
     getLotMock.mockResolvedValue(makeLot([makeInspectionStep(false)]))
 
     const { wrapper } = await mountView({ storageEnabled: true })
 
     expect(controlLabels(wrapper)).toEqual([
-      'Back to QA tasks',
-      'Start QA',
+      'Back to Production Orders',
+      'Start',
+      'Pin to top',
+      'More',
       'Add Document',
       'Inspection Report',
+      'Print Label',
+      'Print Docket',
     ])
   })
 
@@ -363,21 +365,19 @@ describe('ProductionQaTaskView', () => {
     expect(controlLabels(wrapper)).toContain('Record Result')
   })
 
-  it('starts a queued task directly and refreshes the order', async () => {
-    getProductionOrderMock
-      .mockResolvedValueOnce(makeOrder({ status: 'queued' }))
-      .mockResolvedValueOnce(makeOrder({ status: 'in_progress' }))
+  it('starts a queued inspection directly and shows its answer', async () => {
+    getProductionOrderMock.mockResolvedValue(makeOrder({ status: 'queued' }))
     getLotMock.mockResolvedValue(makeLot([makeInspectionStep(false)]))
     apiPostMock.mockResolvedValue({ data: makeOrder({ status: 'in_progress' }) })
 
     const { wrapper } = await mountView()
 
-    await findButton(wrapper, 'Start QA')!.trigger('click')
+    await wrapper.get('[data-testid="order-start"]').trigger('click')
     await flushPromises()
 
     expect(apiPostMock).toHaveBeenCalledWith('/production-orders/1/start', {})
-    expect(getProductionOrderMock).toHaveBeenCalledTimes(2)
-    expect(findButton(wrapper, 'Start QA')).toBeUndefined()
+    expect(wrapper.find('[data-testid="order-start"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('In Progress')
   })
 
   it('labels the start button as resume for a paused task', async () => {
@@ -386,8 +386,7 @@ describe('ProductionQaTaskView', () => {
 
     const { wrapper } = await mountView()
 
-    expect(findButton(wrapper, 'Resume QA')).toBeDefined()
-    expect(findButton(wrapper, 'Start QA')).toBeUndefined()
+    expect(wrapper.get('[data-testid="order-start"]').text()).toBe('Resume')
   })
 
   it('disables start without write:production_orders or when the backend says it cannot start', async () => {
@@ -396,12 +395,12 @@ describe('ProductionQaTaskView', () => {
     hasPermissionMock = (permission) => permission !== 'write:production_orders'
     getProductionOrderMock.mockResolvedValue(makeOrder({ status: 'queued' }))
     const { wrapper: noPermission } = await mountView()
-    expect(findButton(noPermission, 'Start QA')?.attributes('disabled')).toBeDefined()
+    expect(noPermission.get('[data-testid="order-start"]').attributes('disabled')).toBeDefined()
 
     hasPermissionMock = () => true
     getProductionOrderMock.mockResolvedValue(makeOrder({ status: 'queued', can_start: false }))
     const { wrapper: notStartable } = await mountView()
-    expect(findButton(notStartable, 'Start QA')?.attributes('disabled')).toBeDefined()
+    expect(notStartable.get('[data-testid="order-start"]').attributes('disabled')).toBeDefined()
   })
 
   it('uploads picked documents as measurement reports of the order', async () => {
@@ -420,7 +419,7 @@ describe('ProductionQaTaskView', () => {
 
     const { wrapper } = await mountView({ storageEnabled: true })
 
-    const input = wrapper.find<HTMLInputElement>('[data-testid="qa-document-input"]')
+    const input = wrapper.find<HTMLInputElement>('[data-testid="order-document-input"]')
     const photo = new File(['abc'], 'gauge.jpg', { type: 'image/jpeg' })
     Object.defineProperty(input.element, 'files', { value: [photo], configurable: true })
     await input.trigger('change')
@@ -447,16 +446,16 @@ describe('ProductionQaTaskView', () => {
   })
 
   it('says the task waits on its upstream step only while it is queued or paused', async () => {
-    const waiting = "This task can't be started yet"
+    const blocked = '[data-testid="order-start-blocked"]'
     getLotMock.mockResolvedValue(makeLot([makeInspectionStep(false)]))
 
     getProductionOrderMock.mockResolvedValue(makeOrder({ status: 'queued', can_start: false }))
     const { wrapper: queued } = await mountView()
-    expect(queued.text()).toContain(waiting)
+    expect(queued.find(blocked).exists()).toBe(true)
 
     getProductionOrderMock.mockResolvedValue(makeOrder({ status: 'in_progress', can_start: false }))
     const { wrapper: running } = await mountView()
-    expect(running.text()).not.toContain(waiting)
+    expect(running.find(blocked).exists()).toBe(false)
   })
 
   it('shows the recorded results with totals, the inspector and the scrap reason', async () => {
@@ -529,17 +528,32 @@ describe('ProductionQaTaskView', () => {
     expect(text).toContain('Jo Starter')
   })
 
-  it('shows the not-an-inspection message for a purely fabrication position', async () => {
+  it('shows a fabrication order without the inspection panel, evidence and documents', async () => {
     getProductionOrderMock.mockResolvedValue(makeOrder())
     getLotMock.mockResolvedValue(makeLot([makeFabricationStep()]))
 
-    const { wrapper } = await mountView()
+    const { wrapper } = await mountView({ storageEnabled: true })
 
-    expect(wrapper.text()).toContain('This production order is not an inspection task.')
+    const text = wrapper.text()
+    expect(text).toContain('Milling')
+    expect(text).not.toContain('Evidence')
+    expect(controlLabels(wrapper)).toContain('Complete')
+    expect(controlLabels(wrapper)).not.toContain('Record Result')
+    expect(controlLabels(wrapper)).not.toContain('Add Document')
+  })
+
+  it('keeps the evidence away from a reader without the right to inspect', async () => {
+    getProductionOrderMock.mockResolvedValue(makeOrder())
+    getLotMock.mockResolvedValue(makeLot([makeInspectionStep(true)]))
+    hasPermissionMock = (permission) => permission !== 'write:inspections'
+
+    const { wrapper } = await mountView({ storageEnabled: true })
+
+    expect(wrapper.findComponent({ name: 'FilesSection' }).exists()).toBe(false)
   })
 })
 
-describe('ProductionQaTaskView assessment prompt', () => {
+describe('ProductionOrderDetailView assessment prompt', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     getProductionOrderMock.mockReset()

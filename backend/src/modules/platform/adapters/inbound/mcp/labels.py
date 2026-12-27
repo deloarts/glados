@@ -2,7 +2,7 @@
 Catalogue labels in tool results. Article groups, source item types and
 fabrication and inspection methods carry their name and description as a
 map from language code to text, and so do the flattened names on items,
-lot steps and QA tasks. An agent gets each of them as one string in the
+lot steps and inspections. An agent gets each of them as one string in the
 acting user's language (see infrastructure/label_languages.py), the same
 fallback the web app shows.
 """

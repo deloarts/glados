@@ -7,6 +7,8 @@ sourceRefs:
   - frontend/src/features/production/orders/components/ProductionOrdersViewsBar.vue
   - frontend/src/features/production/orders/composables/useProductionOrderRowMenu.ts
   - frontend/src/features/production/orders/utils/productionOrderCellWarnings.ts
+  - frontend/src/features/production/orders/views/ProductionOrderDetailView.vue
+  - frontend/src/features/production/orders/components/detail/OrderDetailControls.vue
   - frontend/src/features/production/queue/components/ProductionQueueBoard.vue
   - frontend/src/features/production/queue/components/ProductionOrderCard.vue
   - frontend/src/features/production/queue/components/ProductionOrderPauseDialog.vue
@@ -14,7 +16,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/split_production_order.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/merge_production_orders.py
   - backend/src/modules/fulfillment/domain/value_objects/pause_cause.py
-lastVerified: 2026-12-26
+lastVerified: 2026-12-27
 ---
 
 The **Production Orders** tab under Production shows every production order, either as a list or as a board with one column per machine. The list is where the tab opens, **Board** switches to the board and **Back to List** returns, and this browser remembers the mode you picked last. Both update by themselves when someone changes an order.
@@ -23,11 +25,17 @@ The **Production Orders** tab under Production shows every production order, eit
 
 Each row is one order. **Order** shows the order number, a pin when the order is pinned, and below it the lot and the position. **State** says whether a queued order is **Ready** to start, and **Not Ready** lists the reasons when you point at it. An order being worked on shows **Running**, a paused one **Paused**. **Status** shows the order's status and **Late** when it should have started before today, and pointing at **Paused** tells you since when and why. **Pcs** counts the finished pieces against the quantity, with the lost pieces below: scrapped, in rework, or rejected while neither is decided.
 
-A cell turns orange when something about it needs attention, for example **Estimated** when the time comes from the project budget, or **Planned End** when a running order is past it. **Planned End** also shows the date the lot is due. Click a row to open the order.
+A cell turns orange when something about it needs attention, for example **Estimated** when the time comes from the project budget, or **Planned End** when a running order is past it. **Planned End** also shows the date the lot is due. The last columns hold files: **Documents** the files of the item, and **Evidence** the files uploaded for the order, which only people with **Record QA Inspections** see. Click a row to open the order's page. The lot, the item and the source material open their own dialogs, and the project, the machine and the purchase order their pages.
+
+## The order's page {#order}
+
+The page shows everything about one order. The left side holds the part with its lot, project, quantity, due date and source material, then its 3D model and drawing when they are on file. The right side holds the work with its machine, planned and real times, steps and notes, followed by the results recorded so far, the pauses and the measured times. Warnings and the reason the order cannot start stand in **Work**.
+
+The bar at the top carries the same actions as the board's card: **Start** or **Resume**, **Pause**, **Complete**, **Pin to top**, **Print Label**, **Print Docket** and the rest under **More**. An inspection order offers **Record Result** in place of **Complete**, see [QA Inspections](/handbook/production/qa#task).
 
 ## Finding orders {#views}
 
-The list starts with the open orders, late ones first. **Show Completed** and **Show Canceled** add the finished orders, **Late Only** keeps the late ones and **Hide Not Ready** hides the waiting orders that cannot start yet. **Group by** and **Sort by** in the views bar group and order the rows, for example by machine, project or week.
+The list starts with the open orders, late ones first. **Show Completed** and **Show Canceled** add the finished orders, **Late Only** keeps the late ones and **Hide Not Ready** hides the waiting orders that cannot start yet. **Inspections Only** keeps the inspection orders. **Group by** and **Sort by** in the views bar group and order the rows, for example by machine, project or week.
 
 The search box in the views bar finds an order by its order number, its lot number, its project number, or the part number or name of its item.
 
