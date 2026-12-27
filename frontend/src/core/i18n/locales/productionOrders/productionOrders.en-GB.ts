@@ -4,7 +4,7 @@ export default {
   views: {
     board: 'Board',
     backToList: 'Back to List',
-    searchPlaceholder: 'Search orders, lots and items',
+    searchPlaceholder: 'Search orders, lots, projects and items',
     groupByActive: 'Group by {group}',
     groupByItems: {
       lot: 'Lot',

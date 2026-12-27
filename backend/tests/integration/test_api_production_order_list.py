@@ -17,6 +17,7 @@ from datetime import timedelta
 from typing import Any
 
 import httpx
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.bootstrap.adapters.outbound.persistence.repositories.admin_settings_repository import (
@@ -32,6 +33,9 @@ from src.modules.catalogue.domain.entities.customer import Customer
 from src.modules.catalogue.domain.entities.made_item import MadeItem
 from src.modules.catalogue.domain.value_objects.customer_level import CustomerLevel
 from src.modules.catalogue.domain.value_objects.step_role import StepRole
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
+    ProductionLotOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_interruption_model import (
     ProductionOrderInterruptionOrmModel,
 )
@@ -443,6 +447,39 @@ async def test_production_order_list_filters_every_column(
     ) == [rework]
     assert await matching(("step_fabrication_method_ids", method.id)) == [rework, flanged, plain]
     assert await matching(("step_fabrication_method_ids", method.id + 999)) == []
+
+
+async def test_production_order_list_search_matches_order_lot_project_and_item(
+    db: AsyncSession, auth_client: ClientFactory
+) -> None:
+    shop = await _shop(db)
+    project = await shop.project("P-SEARCH-7", "Contoso")
+    flange = await shop.made_item("FL-900", "Flange cover", "AlMg3")
+    on_project = await shop.order(project=project)
+    on_flange = await shop.order(made_item=flange)
+    plain = await shop.order()
+    client = await _client(auth_client)
+    seeded = _only([on_project, on_flange, plain])
+
+    async def found(term: str) -> list[int]:
+        return sorted(await _ids(client, [*seeded, ("search", term)]))
+
+    plain_order = (await client.get(URL, params=_only([plain]))).json()["items"][0]
+    # A lot number that is no part of any order number, so a hit proves the
+    # lot side of the search.
+    await db.execute(
+        update(ProductionLotOrmModel)
+        .where(ProductionLotOrmModel.id == plain_order["lot_id"])
+        .values(lot_number="LOT-SEARCH-42")
+    )
+    await db.commit()
+    assert await found(plain_order["production_order_number"].lower()) == [plain]
+    assert await found("  lot-search-42 ") == [plain]
+    assert await found("p-search") == [on_project]
+    assert await found("fl-9") == [on_flange]
+    assert await found("COVER") == [on_flange]
+    assert await found("no such thing") == []
+    assert await found("   ") == sorted([on_project, on_flange, plain])
 
 
 async def test_production_order_list_filters_by_source_type_and_step_method(

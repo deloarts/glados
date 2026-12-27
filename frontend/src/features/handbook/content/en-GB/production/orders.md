@@ -29,6 +29,8 @@ A cell turns orange when something about it needs attention, for example **Estim
 
 The list starts with the open orders, late ones first. **Show Completed** and **Show Canceled** add the finished orders, **Late Only** keeps the late ones and **Hide Not Ready** hides the waiting orders that cannot start yet. **Group by** and **Sort by** in the views bar group and order the rows, for example by machine, project or week.
 
+The search box in the views bar finds an order by its order number, its lot number, its project number, or the part number or name of its item.
+
 Every column has a filter in the filter row. **Order**, **Project**, **Item** and **Source Material** search each of their lines separately, **Pcs** and **Estimated** take a minimum and a maximum, and the planned dates take a range.
 
 ## Actions on a row {#actions}

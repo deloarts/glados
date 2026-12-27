@@ -466,6 +466,31 @@ def _lot_value(
     )
 
 
+def _search_predicate(term: str) -> Any:
+    """The search box: the term anywhere in the order number, the lot
+    number, the project number, or the made item's part number or article
+    name, ignoring case. The lot side is one correlated EXISTS, so an order
+    never repeats in the result."""
+    lot_side = (
+        select(LotPositionOrmModel.id)
+        .join(ProductionLotOrmModel, ProductionLotOrmModel.id == LotPositionOrmModel.lot_id)
+        .join(ProjectOrmModel, ProjectOrmModel.id == ProductionLotOrmModel.project_id)
+        .join(MadeItemOrmModel, MadeItemOrmModel.id == ProductionLotOrmModel.made_item_id)
+        .where(
+            LotPositionOrmModel.id == ProductionOrderOrmModel.lot_position_id,
+            or_(
+                contains_ci(ProductionLotOrmModel.lot_number, term),
+                contains_ci(ProjectOrmModel.project_number, term),
+                contains_ci(MadeItemOrmModel.part_number, term),
+                contains_ci(MadeItemOrmModel.article_name, term),
+            ),
+        )
+        .correlate(ProductionOrderOrmModel)
+        .exists()
+    )
+    return or_(contains_ci(ProductionOrderOrmModel.production_order_number, term), lot_side)
+
+
 def _rank(column: Any, ranks: dict[str, int]) -> Any:
     """The rank of a closed vocabulary value, unknown values last."""
     return case(ranks, value=column, else_=len(ranks))
@@ -940,9 +965,9 @@ class SqlAlchemyProductionOrderRepository:
             q = q.join(LotPositionOrmModel, ProductionOrderOrmModel.lot_position).where(
                 LotPositionOrmModel.lot_id == filters.lot_id
             )
-        if filters.search:
-            term = filters.search
-            q = q.where(or_(contains_ci(ProductionOrderOrmModel.production_order_number, term)))
+        term = (filters.search or "").strip()
+        if term:
+            q = q.where(_search_predicate(term))
         q = _apply_list_filters(q, filters)
 
         zone = await date_filter_zone(

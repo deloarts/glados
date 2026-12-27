@@ -4,7 +4,7 @@ export default {
   views: {
     board: 'Board',
     backToList: 'Zurück zur Liste',
-    searchPlaceholder: 'Aufträge, Lose und Artikel suchen',
+    searchPlaceholder: 'Aufträge, Lose, Projekte und Artikel suchen',
     groupByActive: 'Gruppiert nach {group}',
     groupByItems: {
       lot: 'Los',

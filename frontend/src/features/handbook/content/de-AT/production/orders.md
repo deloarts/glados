@@ -29,6 +29,8 @@ Eine Zelle wird orange, wenn etwas an ihr Aufmerksamkeit braucht, zum Beispiel *
 
 Die Liste beginnt mit den offenen Aufträgen, die verspäteten zuerst. **Fertiggestellte zeigen** und **Stornierte zeigen** nehmen die beendeten Aufträge dazu, **Nur verspätete** behält die verspäteten und **Nicht bereite ausblenden** blendet die wartenden Aufträge aus, die noch nicht starten können. **Gruppieren nach** und **Sortieren nach** in der Ansichtsleiste gruppieren und ordnen die Zeilen, zum Beispiel nach Maschine, Projekt oder Woche.
 
+Das Suchfeld in der Ansichtsleiste findet einen Auftrag über seine Auftragsnummer, seine Losnummer, seine Projektnummer oder die Teilenummer oder den Namen seines Artikels.
+
 Jede Spalte hat einen Filter in der Filterzeile. **Auftrag**, **Projekt**, **Artikel** und **Ausgangsmaterial** durchsuchen jede ihrer Zeilen getrennt, **Stk.** und **Geschätzt** nehmen ein Minimum und ein Maximum, und die geplanten Termine einen Zeitraum.
 
 ## Aktionen in einer Zeile {#actions}
