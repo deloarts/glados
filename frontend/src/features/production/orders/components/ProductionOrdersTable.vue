@@ -28,6 +28,7 @@ import ProductionOrderActionsCell from './ProductionOrderActionsCell.vue'
 import ProductionOrderColumnFilter from './ProductionOrderColumnFilter.vue'
 import ProductionOrderNumberCell from './ProductionOrderNumberCell.vue'
 import ProductionOrderPiecesCell from './ProductionOrderPiecesCell.vue'
+import ProductionOrderRowNumberCell from './ProductionOrderRowNumberCell.vue'
 import ProductionOrderSourceCell from './ProductionOrderSourceCell.vue'
 import ProductionOrderStateCell from './ProductionOrderStateCell.vue'
 import ProductionOrderTagsCell from './ProductionOrderTagsCell.vue'
@@ -244,20 +245,9 @@ const showExpectedSetup = computed({
       body-class="row-number"
       :show-filter-menu="false"
     >
-      <!-- Continues across pages: page 2 starts at 26, not back at 1. A
-           busy row shows a spinner over its number, which keeps its place
-           so the column does not change width. -->
+      <!-- Continues across pages: page 2 starts at 26, not back at 1. -->
       <template #body="{ data, index }: { data: OrderRow; index: number }">
-        <span class="row-number-slot">
-          <span :class="{ 'row-number-hidden': isBusy(data) }">{{ props.first + index + 1 }}</span>
-          <i
-            v-if="isBusy(data)"
-            class="mdi mdi-loading mdi-spin row-busy-mark"
-            role="status"
-            :aria-label="t('productionOrders.columns.busy')"
-            data-testid="order-row-busy"
-          />
-        </span>
+        <ProductionOrderRowNumberCell :number="props.first + index + 1" :busy="isBusy(data)" />
       </template>
     </Column>
 
@@ -600,24 +590,6 @@ const showExpectedSetup = computed({
 :deep(.order-row--busy) {
   opacity: 0.55;
   pointer-events: none;
-}
-
-.row-number-slot {
-  position: relative;
-  display: inline-block;
-}
-
-.row-number-hidden {
-  visibility: hidden;
-}
-
-.row-busy-mark {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--p-primary-color);
 }
 
 .orders-table {
