@@ -4,6 +4,7 @@ import {
   conflictLabelKey,
   conflictSeverity,
   conflictTooltipKey,
+  orderConflicts,
   ordersWithoutMachine,
 } from '../productionOrderConflicts'
 import { i18n } from '@/core/i18n'
@@ -95,5 +96,23 @@ describe('ordersWithoutMachine', () => {
     expect(ordersWithoutMachine(null)).toEqual([])
     expect(ordersWithoutMachine({ production_orders: null })).toEqual([])
     expect(ordersWithoutMachine({ production_orders: [{ conflicts: null }] })).toEqual([])
+  })
+
+  describe('orderConflicts', () => {
+    it('adds the material wait when only the order reports it', () => {
+      expect(
+        orderConflicts({ conflicts: ['past_target_date'], waiting_on_raw_material: true }),
+      ).toEqual(['past_target_date', 'waiting_on_material'])
+    })
+
+    it('keeps one material wait when both report it', () => {
+      expect(
+        orderConflicts({ conflicts: ['waiting_on_material'], waiting_on_raw_material: true }),
+      ).toEqual(['waiting_on_material'])
+    })
+
+    it('leaves the conflicts alone without a material wait', () => {
+      expect(orderConflicts({ conflicts: null, waiting_on_raw_material: false })).toEqual([])
+    })
   })
 })

@@ -232,6 +232,31 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
     }
   }
 
+  // Views that keep their own copy of the orders, such as the orders list,
+  // hear about every order a mutation returned, so their rows show the
+  // result as soon as the request answers instead of after the live signal.
+  const appliedListeners = new Set<(orders: ProductionOrderResponse[]) => void>()
+
+  function onOrdersApplied(listener: (orders: ProductionOrderResponse[]) => void): () => void {
+    appliedListeners.add(listener)
+    return () => appliedListeners.delete(listener)
+  }
+
+  // The orders a one-click action is running for, so a row or card can show
+  // it busy until the request answers.
+  const busyOrderIds = ref<ReadonlySet<number>>(new Set())
+
+  async function whileBusy<T>(id: number, action: () => Promise<T>): Promise<T> {
+    busyOrderIds.value = new Set([...busyOrderIds.value, id])
+    try {
+      return await action()
+    } finally {
+      const next = new Set(busyOrderIds.value)
+      next.delete(id)
+      busyOrderIds.value = next
+    }
+  }
+
   // Merges response orders by id instead of refetching. Always assigns a new
   // array, because consumers use a shallow watch that ignores in-place
   // mutation. Entries without a numeric id are dropped.
@@ -239,6 +264,7 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
     if (!Array.isArray(updated)) return
     const valid = updated.filter((o) => typeof o?.id === 'number')
     if (valid.length === 0) return
+    for (const listener of appliedListeners) listener(valid)
 
     const byId = new Map(valid.map((o) => [o.id, o]))
     const merged = orders.value.map((o) => byId.get(o.id) ?? o)
@@ -258,14 +284,14 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
   }
 
   async function togglePinned(order: ProductionOrderResponse): Promise<void> {
-    await once(`pin:${order.id}`, () =>
+    await once(`pin:${order.id}`, order.id, () =>
       update(order.id, { pinned: !order.pinned, expected_edit_version: order.edit_version }),
     )
   }
 
   // Makes a committed order provisional again.
   async function uncommit(order: ProductionOrderResponse): Promise<void> {
-    await once(`uncommit:${order.id}`, () =>
+    await once(`uncommit:${order.id}`, order.id, () =>
       withMutation(() => uncommitProductionOrder(order.id), applyOrder),
     )
   }
@@ -336,24 +362,24 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
   // double click cannot fire the transition twice.
   const actionsInFlight = new Map<string, Promise<unknown>>()
 
-  function once<T>(key: string, action: () => Promise<T>): Promise<T> {
+  function once<T>(key: string, orderId: number, action: () => Promise<T>): Promise<T> {
     const running = actionsInFlight.get(key)
     if (running) return running as Promise<T>
-    const started = action().finally(() => actionsInFlight.delete(key))
+    const started = whileBusy(orderId, action).finally(() => actionsInFlight.delete(key))
     actionsInFlight.set(key, started)
     return started
   }
 
   async function start(id: number, payload: StartProductionOrderRequest = {}): Promise<void> {
-    await once(`start:${id}`, () => withMutation(() => startProductionOrder(id, payload), applyOrder))
+    await once(`start:${id}`, id, () => withMutation(() => startProductionOrder(id, payload), applyOrder))
   }
 
   async function pause(id: number, payload: PauseProductionOrderRequest = {}): Promise<void> {
-    await withMutation(() => pauseProductionOrder(id, payload), applyOrder)
+    await whileBusy(id, () => withMutation(() => pauseProductionOrder(id, payload), applyOrder))
   }
 
   async function cancel(id: number, editVersion: number, reason?: string | null): Promise<void> {
-    await once(`cancel:${id}`, () =>
+    await once(`cancel:${id}`, id, () =>
       withMutation(
         () => cancelProductionOrder(id, { reason, expected_edit_version: editVersion }),
         applyOrder,
@@ -392,6 +418,7 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
     loading,
     refreshing,
     mutating,
+    busyOrderIds,
     loaded,
     includeFinished,
     finishedLoading,
@@ -404,6 +431,7 @@ export const useProductionQueueStore = defineStore('productionQueue', () => {
     fetchAll,
     setIncludeFinished,
     refreshLive,
+    onOrdersApplied,
     update,
     togglePinned,
     uncommit,

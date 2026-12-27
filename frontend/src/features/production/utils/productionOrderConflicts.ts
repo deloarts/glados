@@ -35,6 +35,21 @@ export const conflictSeverity: Record<ScheduleConflict, string> = {
   setup_assessed_for_other_predecessor: 'info',
 }
 
+// The warnings an order shows. The order's own raw material flag and the
+// schedule's waiting_on_material conflict say the same thing, that no raw
+// material has arrived for the first step yet, so both surface as that one
+// conflict and never as two tags.
+export function orderConflicts(order: {
+  conflicts?: readonly ScheduleConflict[] | null
+  waiting_on_raw_material?: boolean | null
+}): ScheduleConflict[] {
+  const conflicts = [...(order.conflicts ?? [])]
+  if (order.waiting_on_raw_material && !conflicts.includes('waiting_on_material')) {
+    conflicts.push('waiting_on_material')
+  }
+  return conflicts
+}
+
 export function conflictLabelKey(conflict: ScheduleConflict): string {
   return `productionQueue.conflicts.${conflict}`
 }
