@@ -301,7 +301,7 @@ const router = createRouter({
       // The same tab scope as the Production route below: the lots tab has a
       // route of its own, and its tab strip lists the other phone tabs.
       meta: {
-        phone: { param: 'tab', tabs: ['lots', 'queue', 'qa'] },
+        phone: { param: 'tab', tabs: ['lots', 'orders', 'qa'] },
         requiresProductionPlanning: true,
         titleKey: 'production.lots.tabLabel',
       },
@@ -315,6 +315,23 @@ const router = createRouter({
       component: () => import('@/features/production/lots/views/LotDetailView.vue'),
       meta: { phone: true, requiresProductionPlanning: true, titleKey: 'pageTitles.lotDetail' },
     },
+    {
+      path: '/production/orders/board',
+      name: 'ProductionOrdersBoard',
+      component: () => import('@/features/production-section/views/ProductionView.vue'),
+      beforeEnter: () => PRODUCTION_TABS.preload('orders'),
+      // The same tab scope as the Production route below: the board is the
+      // orders tab's second mode, with a route of its own.
+      meta: {
+        phone: { param: 'tab', tabs: ['lots', 'orders', 'qa'] },
+        requiresProductionPlanning: true,
+        titleKey: 'productionOrders.tabLabel',
+      },
+    },
+    // The queue board became the orders tab's board, and the work in progress
+    // tab the lots list's In Work filter.
+    { path: '/production/queue', redirect: '/production/orders/board' },
+    { path: '/production/wip', redirect: { path: '/production/lots', query: { inWork: '1' } } },
     {
       path: '/production/orders/:id(\\d+)',
       name: 'ProductionOrderDetail',
@@ -349,7 +366,7 @@ const router = createRouter({
       component: () => import('@/features/production-section/views/ProductionView.vue'),
       beforeEnter: (to) => PRODUCTION_TABS.preload(to.params.tab),
       meta: {
-        phone: { param: 'tab', tabs: ['lots', 'queue', 'qa'] },
+        phone: { param: 'tab', tabs: ['lots', 'orders', 'qa'] },
         requiresProductionPlanning: true,
         titleKey: 'main.sidebar.production.label',
       },

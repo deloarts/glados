@@ -1,6 +1,5 @@
 // Messages for productionQueue, merged into the de-AT locale.
 export default {
-  tabLabel: 'Warteschlange',
   board: {
     title: 'Fertigungswarteschlange',
     empty: 'Keine Fertigungsmaschinen gefunden.',

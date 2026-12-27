@@ -265,8 +265,6 @@ if (missingInDe.length > 0 || missingInEn.length > 0) {
 //         `pdmPreview.panel.syncStates.*` (all the same PdmSyncState).
 //       - `orders.files.categories.*` / `.categoryShort.*`
 //         (OrderFileCategory).
-//       - `productionWip.status.*` / `.priority.*` (WipLotResponse status
-//         and priority).
 //       - `production.lots.detail.record.lot.origin.*` / `.followUp.*` and
 //         `production.lots.columns.lineageIconTooltip.*` (LotOriginDisposition).
 //       - `production.lots.detail.record.sourceDemand.allocationSource.*`
@@ -295,6 +293,9 @@ if (missingInDe.length > 0 || missingInEn.length > 0) {
 //         (MadeItemCreateForm.vue's PREDECESSOR_STATUS_OPTIONS).
 //       - `production.lots.detail.forceStatus.${action}.*`
 //         (LotForceStatusConfirmDialog.vue's own `action` prop union).
+//       - `productionOrders.views.groupByItems.${value}` and
+//         `productionOrders.views.${field}` / `${field}Tooltip`
+//         (ProductionOrdersViewsBar.vue's GROUPS and QUICK_FILTERS).
 //
 // (d) EXPORTED CONSTANT, UNSAFE IMPORT CHAIN. The array is exported and
 //     would otherwise qualify, but its module also imports the vue-i18n
@@ -321,7 +322,7 @@ function permissionKey(perm: string): string {
 const lotPositionKinds = Object.keys(lotPositionKindSeverity) as LotPositionKind[]
 const lotPositionStatuses = Object.keys(lotPositionStatusSeverity) as LotPositionStatus[]
 
-// production.lots.positionStatus (and productionWip's copy) is keyed by the
+// production.lots.positionStatus is keyed by the
 // *display* status lotPositionStatusKey() derives from a (status, kind)
 // pair, not by LotPositionStatus directly, see that function's own
 // docstring for why pending/ordered_or_queued refine into more keys than
@@ -355,18 +356,12 @@ const dynamicKeyFamilies: DynamicKeyFamily[] = [
     keys: LOT_PRIORITIES.map((p) => `production.lots.priority.${p}`),
   },
   {
-    name: 'production.lots.positionKind.* / productionWip.positionKind.* (LotPositionKind)',
-    keys: lotPositionKinds.flatMap((k) => [
-      `production.lots.positionKind.${k}`,
-      `productionWip.positionKind.${k}`,
-    ]),
+    name: 'production.lots.positionKind.* (LotPositionKind)',
+    keys: lotPositionKinds.map((k) => `production.lots.positionKind.${k}`),
   },
   {
-    name: 'production.lots.positionStatus.* / productionWip.positionStatus.* (lotPositionStatusKey outputs)',
-    keys: [...positionDisplayStatuses].flatMap((k) => [
-      `production.lots.positionStatus.${k}`,
-      `productionWip.positionStatus.${k}`,
-    ]),
+    name: 'production.lots.positionStatus.* (lotPositionStatusKey outputs)',
+    keys: [...positionDisplayStatuses].map((k) => `production.lots.positionStatus.${k}`),
   },
   {
     name: 'boughtItems.demands.status.* / madeItems.demands.status.* / sourceItems.demands.status.* (DEMAND_STATUSES)',

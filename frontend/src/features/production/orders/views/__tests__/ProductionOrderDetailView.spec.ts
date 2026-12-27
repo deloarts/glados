@@ -62,7 +62,7 @@ function makeRouter() {
       name: 'ProductionOrderDetail',
       component: ProductionOrderDetailView,
     },
-    { path: '/production/queue', component: RouteStub },
+    { path: '/production/orders', component: RouteStub },
     { path: '/production/lots/:id(\\d+)', component: RouteStub },
   ])
 }
@@ -125,15 +125,15 @@ describe('ProductionOrderDetailView', () => {
     expect(wrapper.text()).toContain('The production order could not be loaded.')
   })
 
-  it('navigates back to the queue', async () => {
+  it('navigates back to the production orders', async () => {
     const { wrapper, router } = await mountView()
 
-    const back = wrapper.findAll('button').find((b) => b.text() === 'Back to Queue')
+    const back = wrapper.findAll('button').find((b) => b.text() === 'Back to Production Orders')
     expect(back).toBeTruthy()
     await back!.trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/production/queue')
+    expect(router.currentRoute.value.path).toBe('/production/orders')
   })
 
   it('links to the order\'s lot', async () => {

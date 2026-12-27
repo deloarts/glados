@@ -5,15 +5,14 @@ import { defineSectionTabs } from '@/shared/utils/sectionTabs'
 export const PRODUCTION_TABS = defineSectionTabs(
   {
     lots: () => import('@/features/production/lots/views/ProductionLotsListView.vue'),
-    queue: () => import('@/features/production/queue/views/ProductionQueueView.vue'),
+    orders: () => import('@/features/production/orders/views/ProductionOrdersView.vue'),
     planning: () => import('@/features/production/planning/views/ProductionPlanningView.vue'),
-    wip: () => import('@/features/production/wip/views/ProductionWipView.vue'),
     exceptions: () => import('@/features/production/exceptions/views/ProductionExceptionsView.vue'),
     capacity: () => import('@/features/production/planning/views/ProductionCapacityView.vue'),
     qa: () => import('@/features/production-qa/views/ProductionQaView.vue'),
     kpi: () => import('@/features/production/kpi/views/ProductionKpiView.vue'),
   },
-  'queue',
+  'orders',
 )
 
 export type ProductionTab = keyof typeof PRODUCTION_TABS.loaders

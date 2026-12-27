@@ -1,0 +1,81 @@
+import { describe, it, expect, vi } from 'vitest'
+import { defineComponent, h, ref } from 'vue'
+
+import { mountWithApp } from '@/test-utils/mountWithApp'
+import { makeProductionOrderResponse } from '@/test-utils/factories/productionOrder'
+import { useProductionOrderRowMenu, type ProductionOrderRowActions } from '../useProductionOrderRowMenu'
+
+import type { MenuItem } from 'openvue/menuitem'
+import type { ProductionOrderResponse } from '../../../types/productionOrdersResponse'
+
+function mountMenu(row: ProductionOrderRowActions | null) {
+  const open = {
+    order: vi.fn<(order: ProductionOrderResponse) => void>(),
+    lot: vi.fn<(order: ProductionOrderResponse) => void>(),
+    item: vi.fn<(order: ProductionOrderResponse) => void>(),
+  }
+  const current = ref(row)
+  let items: () => MenuItem[] = () => []
+  const Host = defineComponent({
+    setup() {
+      const menu = useProductionOrderRowMenu({ actions: () => current.value, open })
+      items = () => menu.items.value
+      return () => h('div')
+    },
+  })
+  mountWithApp(Host)
+  return { items: () => items(), open }
+}
+
+function find(items: MenuItem[], label: string): MenuItem | undefined {
+  return items.find((item) => item.label === label)
+}
+
+describe('useProductionOrderRowMenu', () => {
+  it('offers nothing without a row', () => {
+    expect(mountMenu(null).items()).toEqual([])
+  })
+
+  it('offers the card actions of a queued order and runs them on the row', () => {
+    const order = makeProductionOrderResponse({ can_start: true, machine_id: 1 })
+    const onStart = vi.fn<(order: ProductionOrderResponse) => void>()
+    const { items, open } = mountMenu({ order, lot: null, canWrite: true, canManage: true, onStart })
+
+    const labels = items().map((item) => item.label).filter(Boolean)
+    expect(labels).toEqual(
+      expect.arrayContaining(['Open Order', 'Open Lot', 'Open Item', 'Start', 'Pin to top', 'Print Label']),
+    )
+
+    find(items(), 'Start')?.command?.({} as never)
+    find(items(), 'Open Lot')?.command?.({} as never)
+    expect(onStart).toHaveBeenCalledWith(order)
+    expect(open.lot).toHaveBeenCalledWith(order)
+  })
+
+  it('disables the actions without the rights and names the reason', () => {
+    const order = makeProductionOrderResponse({ can_start: true, machine_id: 1 })
+    const { items } = mountMenu({ order, lot: null, canWrite: false, canManage: false })
+
+    const start = find(items(), 'Start')
+    expect(start?.disabled).toBe(true)
+    expect(start?.title).toBeTruthy()
+    expect(find(items(), 'Pin to top')?.disabled).toBe(true)
+  })
+
+  it('keeps the steps a finished order cannot take, disabled', () => {
+    const order = makeProductionOrderResponse({ status: 'completed' })
+    const { items } = mountMenu({ order, lot: null, canWrite: true, canManage: true })
+
+    expect(find(items(), 'Start')?.disabled).toBe(true)
+    expect(find(items(), 'Pause')?.disabled).toBe(true)
+    expect(find(items(), 'Complete')?.disabled).toBe(true)
+    expect(find(items(), 'Print Docket')).toBeDefined()
+  })
+
+  it('opens with Open and Open in New Tab first', () => {
+    const order = makeProductionOrderResponse()
+    const { items } = mountMenu({ order, lot: null, canWrite: true, canManage: true })
+
+    expect(items().slice(0, 2).map((item) => item.label)).toEqual(['Open Order', 'Open in New Tab'])
+  })
+})

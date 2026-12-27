@@ -1,6 +1,5 @@
 // Messages for productionQueue, merged into the en-GB locale.
 export default {
-  tabLabel: 'Queue',
   board: {
     title: 'Production Queue',
     empty: 'No production machines found.',

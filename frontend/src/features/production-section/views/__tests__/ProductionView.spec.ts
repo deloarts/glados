@@ -12,14 +12,11 @@ import { asyncTabStub } from '@/test-utils/asyncTabStub'
 vi.mock('@/features/production/lots/views/ProductionLotsListView.vue', () =>
   asyncTabStub('ProductionLotsListView', '<div class="lots-stub" />'),
 )
-vi.mock('@/features/production/queue/views/ProductionQueueView.vue', () =>
-  asyncTabStub('ProductionQueueView', '<div class="queue-stub" />'),
+vi.mock('@/features/production/orders/views/ProductionOrdersView.vue', () =>
+  asyncTabStub('ProductionOrdersView', '<div class="orders-stub" />'),
 )
 vi.mock('@/features/production/planning/views/ProductionPlanningView.vue', () =>
   asyncTabStub('ProductionPlanningView', '<div class="planning-stub" />'),
-)
-vi.mock('@/features/production/wip/views/ProductionWipView.vue', () =>
-  asyncTabStub('ProductionWipView', '<div class="wip-stub" />'),
 )
 vi.mock('@/features/production/planning/views/ProductionCapacityView.vue', () =>
   asyncTabStub('ProductionCapacityView', '<div class="capacity-stub" />'),
@@ -41,6 +38,11 @@ function makeRouter(): Router {
       {
         path: '/production/lots/timeline',
         name: 'ProductionLotsTimeline',
+        component: ProductionView,
+      },
+      {
+        path: '/production/orders/board',
+        name: 'ProductionOrdersBoard',
         component: ProductionView,
       },
     ],
@@ -72,14 +74,13 @@ describe('ProductionView', () => {
   })
 
   it('renders every tab label regardless of permissions or capabilities', async () => {
-    const { wrapper } = await mountAt('/production/queue')
+    const { wrapper } = await mountAt('/production/orders')
 
     const labels = wrapper.findAllComponents({ name: 'Tab' }).map((t) => t.text())
     expect(labels).toEqual([
       'Lots',
-      'Queue',
+      'Production Orders',
       'Planning',
-      'WIP',
       'Exceptions',
       'Capacity',
       'QA',
@@ -87,24 +88,30 @@ describe('ProductionView', () => {
     ])
   })
 
-  it('defaults to the Queue tab for an unknown/missing tab param', async () => {
+  it('defaults to the Production Orders tab for an unknown/missing tab param', async () => {
     const { wrapper } = await mountAt('/production')
 
-    expect(wrapper.find('.queue-stub').exists()).toBe(true)
+    expect(wrapper.find('.orders-stub').exists()).toBe(true)
+  })
+
+  it('resolves the Production Orders tab from the board route', async () => {
+    const { wrapper } = await mountAt('/production/orders/board')
+
+    expect(wrapper.find('.orders-stub').exists()).toBe(true)
   })
 
   it('resolves the tab from the route param', async () => {
     const { wrapper } = await mountAt('/production/planning')
 
     expect(wrapper.find('.planning-stub').exists()).toBe(true)
-    expect(wrapper.find('.queue-stub').exists()).toBe(false)
+    expect(wrapper.find('.orders-stub').exists()).toBe(false)
   })
 
   it('resolves the KPI tab from the route param', async () => {
     const { wrapper } = await mountAt('/production/kpi')
 
     expect(wrapper.find('.kpi-stub').exists()).toBe(true)
-    expect(wrapper.find('.queue-stub').exists()).toBe(false)
+    expect(wrapper.find('.orders-stub').exists()).toBe(false)
   })
 
   it('resolves the Lots tab from either lots-list or lots-timeline route names, ignoring the tab param', async () => {
@@ -118,15 +125,14 @@ describe('ProductionView', () => {
 
     expect(wrapper.find('.qa-stub').exists()).toBe(true)
     expect(wrapper.find('.lots-stub').exists()).toBe(false)
-    expect(wrapper.find('.queue-stub').exists()).toBe(false)
+    expect(wrapper.find('.orders-stub').exists()).toBe(false)
     expect(wrapper.find('.planning-stub').exists()).toBe(false)
-    expect(wrapper.find('.wip-stub').exists()).toBe(false)
     expect(wrapper.find('.capacity-stub').exists()).toBe(false)
   })
 
   it('switching tabs unmounts the old panel and mounts the new one, and replaces the route', async () => {
-    const { wrapper, router } = await mountAt('/production/queue')
-    expect(wrapper.find('.queue-stub').exists()).toBe(true)
+    const { wrapper, router } = await mountAt('/production/orders')
+    expect(wrapper.find('.orders-stub').exists()).toBe(true)
 
     const capacityTab = wrapper
       .findAllComponents({ name: 'Tab' })
@@ -135,19 +141,19 @@ describe('ProductionView', () => {
     await capacityTab!.trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('.queue-stub').exists()).toBe(false)
+    expect(wrapper.find('.orders-stub').exists()).toBe(false)
     expect(wrapper.find('.capacity-stub').exists()).toBe(true)
     expect(router.currentRoute.value.path).toBe('/production/capacity')
   })
 
   it('syncs activeTab when the route changes externally (e.g. browser back)', async () => {
-    const { wrapper, router } = await mountAt('/production/queue')
-    expect(wrapper.find('.queue-stub').exists()).toBe(true)
+    const { wrapper, router } = await mountAt('/production/orders')
+    expect(wrapper.find('.orders-stub').exists()).toBe(true)
 
-    await router.push('/production/wip')
+    await router.push('/production/qa')
     await flushPromises()
 
-    expect(wrapper.find('.wip-stub').exists()).toBe(true)
-    expect(wrapper.find('.queue-stub').exists()).toBe(false)
+    expect(wrapper.find('.qa-stub').exists()).toBe(true)
+    expect(wrapper.find('.orders-stub').exists()).toBe(false)
   })
 })

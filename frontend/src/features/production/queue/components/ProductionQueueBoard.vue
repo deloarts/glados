@@ -196,6 +196,8 @@ useLiveRefresh([LiveResource.PRODUCTION_ORDERS, LiveResource.PRODUCTION_LOTS], (
   <div class="queue-board">
     <Toolbar>
       <template #start>
+        <!-- The host's way back to its other modes, such as the list. -->
+        <slot name="mode" />
         <DatePicker
           v-model="dateRange"
           selection-mode="range"
@@ -228,10 +230,8 @@ useLiveRefresh([LiveResource.PRODUCTION_ORDERS, LiveResource.PRODUCTION_LOTS], (
           @click="toggleMode"
         />
       </template>
-      <!-- The queue is also the tab /production opens on, whose route path
-           names no page, so the slug is spelled out. -->
       <template #end>
-        <HelpButton slug="production/queue" rounded />
+        <HelpButton slug="production/orders" anchor="board" rounded />
       </template>
     </Toolbar>
 

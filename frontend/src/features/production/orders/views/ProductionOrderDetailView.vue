@@ -108,7 +108,7 @@ watch(pageHeading, setPageTitle, { immediate: true })
             :label="t('production.orderDetail.back')"
             severity="contrast"
             text
-            @click="router.push('/production/queue')"
+            @click="router.push('/production/orders')"
           />
         </template>
         <template #handbook>
