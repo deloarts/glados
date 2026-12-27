@@ -20,7 +20,7 @@ The row menu offers **Edit**, **Copy**, **Merge**, **Archive** or **Restore**, *
 
 ## The item page
 
-The page shows the item with its pictures and fields, its **Demands**, its **Orders**, its **Files**, where it is **Used in** across projects, and its **Changelog**. From the top you can **Edit item**, **Lookup in Data Portal** when the Data Portal is on, **Create demand**, **Add to order** and **Print** a label or a docket. Each action needs its own permission, **Write Bought Items**, **Write Demand Items**, **Write Orders** or **Print Documents**, and shows disabled without it.
+The page shows the item with its pictures and fields, its **Demands**, its **Orders**, its **Files**, where it is **Used in** across projects, and its **Changelog**. From the top you can **Edit Item**, **Lookup in Data Portal** when the Data Portal is on, **Create Demand**, **Add to order** and **Print** a label or a docket. Each action needs its own permission, **Write Bought Items**, **Write Demand Items**, **Write Orders** or **Print Documents**, and shows disabled without it.
 
 ## Status and PDM
 
@@ -28,7 +28,7 @@ An item is **Active**, **Inactive** or **Replaced**, and only an active item can
 
 ## Examples
 
-**A new part.** You need a contactor that is not in the catalogue. **New**, a search in the Data Portal and **Save** create it, and **Create demand** on its page asks for it for your project.
+**A new part.** You need a contactor that is not in the catalogue. **New**, a search in the Data Portal and **Save** create it, and **Create Demand** on its page asks for it for your project.
 
 **The same part twice.** Someone created the same cylinder again by hand. You **Merge** the duplicate into the original, and its demands and order lines move over.
 

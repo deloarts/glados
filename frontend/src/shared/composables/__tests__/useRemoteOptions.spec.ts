@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import type { Ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
+import Select from 'openvue/select'
 
 import { SEARCH_DEBOUNCE_MS } from '@/core/constants/table'
-import { useRemoteOptions } from '../useRemoteOptions'
+import { mountWithApp } from '@/test-utils/mountWithApp'
+import { REMOTE_FILTER_MATCH_MODE, useRemoteOptions } from '../useRemoteOptions'
 
 interface Option {
   id: number
@@ -122,5 +124,26 @@ describe('useRemoteOptions', () => {
     model.value = { id: 9, label: 'picked' }
     await flushPromises()
     expect(remote.items.value.map((o) => o.id)).toEqual([9, 1])
+  })
+
+  it('has a match mode that keeps options the filter text does not name', async () => {
+    const wrapper = mountWithApp(Select, {
+      attachTo: document.body,
+      props: {
+        options: [{ id: 1, label: 'Round bar' }],
+        optionLabel: 'label',
+        filter: true,
+        filterMatchMode: REMOTE_FILTER_MATCH_MODE,
+      },
+    })
+    ;(wrapper.vm as unknown as { show: () => void }).show()
+    await flushPromises()
+    const input = document.querySelector<HTMLInputElement>('input[role="searchbox"]')!
+    input.value = 'S235'
+    input.dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    expect(document.querySelector('[role="option"]')?.textContent).toContain('Round bar')
+    wrapper.unmount()
   })
 })

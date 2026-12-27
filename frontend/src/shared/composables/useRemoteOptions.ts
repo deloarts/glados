@@ -1,9 +1,19 @@
 import { onMounted, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
+import { FilterService } from '@openvue/core/api'
 
 import { useSequencedFetch } from '@/core/composables/useSequencedFetch'
 import { SEARCH_DEBOUNCE_MS } from '@/core/constants/table'
+
+/**
+ * The filter match mode of a Select whose options come from a server search.
+ * A Select with a filter box also filters its options in the browser, by the
+ * fields it is told, which hides every option the server matched on another
+ * field. This mode keeps them all.
+ */
+export const REMOTE_FILTER_MATCH_MODE = 'remote'
+FilterService.register(REMOTE_FILTER_MATCH_MODE, () => true)
 
 type SearchOutcome<TOption> = { ok: true; options: TOption[] } | { ok: false; error: unknown }
 
@@ -11,7 +21,8 @@ type SearchOutcome<TOption> = { ok: true; options: TOption[] } | { ok: false; er
  * The option list of a Select that searches on the server as the user
  * types: `fetch` turns a query into options, the first page loads on mount
  * with an empty query, and `debouncedSearch` is bound to the Select's
- * `@filter` event.
+ * `@filter` event. The Select also takes REMOTE_FILTER_MATCH_MODE as its
+ * `filter-match-mode`, so it shows what the server answered.
  *
  * Searches run through useSequencedFetch, so a slow answer to an older query
  * never replaces a newer one. A failed search keeps the previous options

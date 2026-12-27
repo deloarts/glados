@@ -347,7 +347,7 @@ describe('ProductionOrderDetailView for an inspection order', () => {
     expect(controlLabels(wrapper)).toEqual([
       'Back to Production Orders',
       'Start',
-      'Pin to top',
+      'Pin to Top',
       'More',
       'Add Document',
       'Inspection Report',
@@ -442,7 +442,7 @@ describe('ProductionOrderDetailView for an inspection order', () => {
     await findButton(wrapper, 'Inspection Report')!.trigger('click')
     await flushPromises()
 
-    expect(document.body.textContent).toContain('Export report')
+    expect(document.body.textContent).toContain('Export Report')
   })
 
   it('says the task waits on its upstream step only while it is queued or paused', async () => {

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useAppToast } from '@/core/composables/useAppToast'
 import { extractApiError } from '@/core/utils/errors'
-import { useRemoteOptions } from '@/shared/composables/useRemoteOptions'
+import { REMOTE_FILTER_MATCH_MODE, useRemoteOptions } from '@/shared/composables/useRemoteOptions'
 
 import { getOrders } from '../api/getOrders'
 import { useOrderFormatters } from '../composables/useOrderFormatters'
@@ -70,7 +70,7 @@ const orders = computed(() => {
     option-label="order_number"
     :loading="loading"
     :filter="true"
-    :filter-fields="['order_number', 'supplier_name']"
+    :filter-match-mode="REMOTE_FILTER_MATCH_MODE"
     :placeholder="t('orders.select.placeholder')"
     show-clear
     @filter="(e) => debouncedSearch(e.value)"

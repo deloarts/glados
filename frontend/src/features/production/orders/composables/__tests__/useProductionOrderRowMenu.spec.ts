@@ -43,7 +43,7 @@ describe('useProductionOrderRowMenu', () => {
 
     const labels = items().map((item) => item.label).filter(Boolean)
     expect(labels).toEqual(
-      expect.arrayContaining(['Open Order', 'Open Lot', 'Open Item', 'Start', 'Pin to top', 'Print Label']),
+      expect.arrayContaining(['Open Order', 'Open Lot', 'Open Item', 'Start', 'Pin to Top', 'Print Label']),
     )
 
     find(items(), 'Start')?.command?.({} as never)
@@ -59,7 +59,7 @@ describe('useProductionOrderRowMenu', () => {
     const start = find(items(), 'Start')
     expect(start?.disabled).toBe(true)
     expect(start?.title).toBeTruthy()
-    expect(find(items(), 'Pin to top')?.disabled).toBe(true)
+    expect(find(items(), 'Pin to Top')?.disabled).toBe(true)
   })
 
   it('keeps the steps a finished order cannot take, disabled', () => {

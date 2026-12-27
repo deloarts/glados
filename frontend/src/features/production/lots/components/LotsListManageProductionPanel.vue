@@ -38,7 +38,7 @@ const { toastOnError } = useErrorToast()
 const toast = useAppToast()
 const lotsStore = useProductionLotsStore()
 const selectionStore = useProductionLotsSelectionStore()
-const { positionHasExternalMethods } = useMachineCapability()
+const { machineCoversPosition, poolCoversPosition, positionHasExternalMethods } = useMachineCapability()
 
 const machines = ref<ProductionMachineResponse[]>([])
 const loadingMachines = ref(false)
@@ -139,11 +139,21 @@ const selectedTargetOption = computed<TargetOption | null>(() => {
   return targetGroups.value.flatMap((group) => group.items).find((item) => item.key === key) ?? null
 })
 
-// A new target invalidates rows checked against the previous one.
-watch(
-  () => [selectionStore.selectedMachine, selectionStore.selectedPool],
-  () => selectionStore.clearItems(),
-)
+function targetCovers(item: SelectedItem): boolean {
+  const machine = selectionStore.selectedMachine
+  const pool = selectionStore.selectedPool
+  if (machine) return machineCoversPosition(item.position, machine)
+  return pool === null || poolCoversPosition(item.position, pool)
+}
+
+// Rows checked before a target was picked stay when the target covers them.
+// Another target starts over, because its rows were checked against the one
+// before, and removing the target keeps them all.
+watch(selectedTargetKey, (key, previous) => {
+  if (key === null) return
+  if (previous !== null) selectionStore.clearItems()
+  else selectionStore.items = selectionStore.items.filter(targetCovers)
+})
 
 // A position that offers an internal assignment gets a fresh order, capped at
 // the remaining quantity, unless it waits for a machine on a queued order,

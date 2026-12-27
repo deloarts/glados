@@ -37,7 +37,7 @@ export default {
     critical: 'Critical',
   },
   card: {
-    pin: 'Pin to top',
+    pin: 'Pin to Top',
     unpin: 'Unpin',
     printLabel: 'Print Label',
     printLabelSent: 'Label sent to printer.',

@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
-import { useRemoteOptions } from '@/shared/composables/useRemoteOptions'
+import { REMOTE_FILTER_MATCH_MODE, useRemoteOptions } from '@/shared/composables/useRemoteOptions'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
 import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSelectionWarning.vue'
 import { sourceItemsApi } from '../api/sourceItemsApi'
@@ -71,6 +71,7 @@ function itemSublabel(item: SourceItemResponse): string {
       v-model="model"
       :options="options"
       :filter="true"
+      :filter-match-mode="REMOTE_FILTER_MATCH_MODE"
       data-key="id"
       :loading="loading"
       :placeholder="props.placeholder ?? t('sourceItems.select.placeholder')"

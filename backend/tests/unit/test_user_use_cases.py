@@ -27,6 +27,7 @@ from src.modules.platform.domain.exceptions import PasswordCriteriaError
 from src.modules.platform.domain.exceptions import PasswordNotAllowedError
 from src.modules.platform.domain.exceptions import ReservedUsernameError
 from src.modules.platform.domain.exceptions import SystemUserProtectedError
+from src.modules.platform.domain.exceptions import TerminalPermissionNotAssignableError
 from src.modules.platform.domain.exceptions import UsernameAlreadyExistsError
 from src.modules.platform.domain.exceptions import UserNotFoundError
 from src.modules.platform.domain.services.user_rules import UserRules
@@ -535,6 +536,20 @@ class TestUpdateUser:
         cmd = UpdateUserCommand(full_name="My New Name")
         result = await self.use_case.execute(actor=self.normal, target_id=self.normal.id, cmd=cmd)
         assert result.full_name == "My New Name"
+
+    async def test_preference_saves_with_a_stored_permission_set_that_breaks_a_rule(self):
+        self.normal.permissions = [Permission.CONNECT_TERMINALS, Permission.WRITE_PAT]
+        await self.repo.save(self.normal)
+        cmd = UpdateUserCommand(theme_dark_mode=True)
+        result = await self.use_case.execute(actor=self.normal, target_id=self.normal.id, cmd=cmd)
+        assert result.theme_dark_mode is True
+
+        with pytest.raises(TerminalPermissionNotAssignableError):
+            await self.use_case.execute(
+                actor=self.admin,
+                target_id=self.normal.id,
+                cmd=UpdateUserCommand(permissions=[Permission.WRITE_PAT]),
+            )
 
     async def test_user_can_change_own_date_format(self):
         cmd = UpdateUserCommand(date_format="dmy_dot")

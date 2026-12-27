@@ -365,18 +365,18 @@ describe('BoughtItemDetailView', () => {
     expect(router.currentRoute.value.path).toBe('/catalogue/bought-items')
   })
 
-  it('disables the Edit item button without WRITE_BOUGHT_ITEMS', async () => {
+  it('disables the Edit Item button without WRITE_BOUGHT_ITEMS', async () => {
     hasPermissionMock = () => false
     const { wrapper } = await mountView()
 
-    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit item')
+    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit Item')
     expect(editButton?.attributes('disabled')).toBeDefined()
   })
 
-  it('opens the edit dialog with editOnOpen when Edit item is clicked', async () => {
+  it('opens the edit dialog with editOnOpen when Edit Item is clicked', async () => {
     const { wrapper } = await mountView()
 
-    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit item')
+    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit Item')
     expect(editButton?.attributes('disabled')).toBeUndefined()
     await editButton!.trigger('click')
 

@@ -321,19 +321,19 @@ describe('SourceItemDetailView', () => {
     expect(router.currentRoute.value.path).toBe('/catalogue/source-items')
   })
 
-  it('disables Edit item without WRITE_SOURCE_ITEMS', async () => {
+  it('disables Edit Item without WRITE_SOURCE_ITEMS', async () => {
     hasPermissionMock = (permission) => permission !== Permission.WRITE_SOURCE_ITEMS
 
     const { wrapper } = await mountView()
 
-    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit item')
+    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit Item')
     expect(editButton?.attributes('disabled')).toBeDefined()
   })
 
-  it('opens the edit dialog with editOnOpen when Edit item is clicked', async () => {
+  it('opens the edit dialog with editOnOpen when Edit Item is clicked', async () => {
     const { wrapper } = await mountView()
 
-    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit item')
+    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit Item')
     await editButton!.trigger('click')
 
     const dialog = wrapper.findComponent({ name: 'SourceItemDetailDialog' })
@@ -342,16 +342,16 @@ describe('SourceItemDetailView', () => {
     expect(dialog.props('visible')).toBe(true)
   })
 
-  it('always disables Create demand and Add to order, with their explanatory tooltips', async () => {
+  it('always disables Create Demand and Add to Order, with their explanatory tooltips', async () => {
     const { wrapper } = await mountView()
 
-    const createDemandButton = wrapper.findAll('button').find((b) => b.text() === 'Create demand')
+    const createDemandButton = wrapper.findAll('button').find((b) => b.text() === 'Create Demand')
     expect(createDemandButton?.attributes('disabled')).toBeDefined()
     expect(tooltipText(createDemandButton)).toBe(
       "Source-item demands are created from a lot's material source.",
     )
 
-    const addToOrderButton = wrapper.findAll('button').find((b) => b.text() === 'Add to order')
+    const addToOrderButton = wrapper.findAll('button').find((b) => b.text() === 'Add to Order')
     expect(addToOrderButton?.attributes('disabled')).toBeDefined()
     expect(tooltipText(addToOrderButton)).toBe('Source items are ordered from their demands.')
   })

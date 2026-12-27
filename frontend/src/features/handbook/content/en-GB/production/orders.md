@@ -31,7 +31,7 @@ A cell turns orange when something about it needs attention, for example **Estim
 
 The page shows everything about one order. The left side holds the part with its lot, project, quantity, due date and source material, then its 3D model and drawing when they are on file. The right side holds the work with its machine, planned and real times, steps and notes, followed by the results recorded so far, the pauses and the measured times. Warnings and the reason the order cannot start stand in **Work**.
 
-The bar at the top carries the same actions as the board's card: **Start** or **Resume**, **Pause**, **Complete**, **Pin to top**, **Print Label**, **Print Docket** and the rest under **More**. An inspection order offers **Record Result** in place of **Complete**, see [QA Inspections](/handbook/production/qa#task).
+The bar at the top carries the same actions as the board's card: **Start** or **Resume**, **Pause**, **Complete**, **Pin to Top**, **Print Label**, **Print Docket** and the rest under **More**. An inspection order offers **Record Result** in place of **Complete**, see [QA Inspections](/handbook/production/qa#task).
 
 ## Finding orders {#views}
 
@@ -55,7 +55,7 @@ The board lists the cards by machine. You need it to drag orders between machine
 
 ## Moving and pinning {#pin}
 
-Drag a card by its handle to reorder the queue, or onto another column in the same day, as long as that machine or pool covers its fabrication methods. Dragging needs **Write Production Orders** and is not offered on a phone. **Pin to top** fixes an order in place: its dates stay, and Auto-Plan leaves it alone unless **Allow overwriting user-planned dates** is on. Pinning needs **Manage Production Orders**.
+Drag a card by its handle to reorder the queue, or onto another column in the same day, as long as that machine or pool covers its fabrication methods. Dragging needs **Write Production Orders** and is not offered on a phone. **Pin to Top** fixes an order in place: its dates stay, and Auto-Plan leaves it alone unless **Allow overwriting user-planned dates** is on. Pinning needs **Manage Production Orders**.
 
 ## Starting and resuming {#start}
 

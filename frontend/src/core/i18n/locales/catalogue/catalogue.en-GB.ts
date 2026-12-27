@@ -6,9 +6,9 @@ export default {
     sectionError: 'Could not load this section.',
     truncated: 'Showing the first {limit} entries only.',
     actions: {
-      edit: 'Edit item',
-      createDemand: 'Create demand',
-      addToOrder: 'Add to order',
+      edit: 'Edit Item',
+      createDemand: 'Create Demand',
+      addToOrder: 'Add to Order',
       print: 'Print',
       printLabel: 'Label',
       printDocket: 'Docket',

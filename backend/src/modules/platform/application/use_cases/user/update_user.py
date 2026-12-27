@@ -142,7 +142,9 @@ class UpdateUser:
 
         # Permission-flag resolution (who can change what)
         data = UserRules.resolve_permission_flags(actor, target, data)
-        if "permissions" in data:
+        # Unchanged permissions are not judged again, so an account whose
+        # stored set breaks a rule can still save its preferences.
+        if "permissions" in data and set(data["permissions"]) != set(target.permissions):
             UserRules.assert_permissions_assignable(target, list(data["permissions"]))
 
         password_changed = await self._resolve_password(data, target)

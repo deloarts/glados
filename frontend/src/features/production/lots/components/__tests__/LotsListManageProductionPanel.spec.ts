@@ -300,8 +300,38 @@ describe('LotsListManageProductionPanel', () => {
     expect(selectionStore.items).toHaveLength(0)
   })
 
-  it('clears the batch when the selected machine changes', async () => {
+  it('keeps the checked rows a first target covers and drops the others', async () => {
     const { wrapper, selectionStore } = mountPanel()
+    const milled = makePosition({ id: 1 })
+    const turned = makePosition({
+      id: 2,
+      steps: milled.steps!.map((step) => ({ ...step, fabrication_method_id: 2 })),
+    })
+    selectionStore.items = [milled, turned].map((position) => ({
+      lotId: 1,
+      lotNumber: 'LOT-1',
+      projectId: 100,
+      madeItemPartNumber: 'PN-1',
+      position,
+    }))
+    await flushPromises()
+
+    const targetSelect = wrapper.findComponent({ name: 'Select' })
+    await targetSelect.vm.$emit('update:modelValue', `machine:${machinesFixture[0]!.id}`)
+    await flushPromises()
+    expect(selectionStore.items.map((item) => item.position.id)).toEqual([1])
+
+    await targetSelect.vm.$emit('update:modelValue', null)
+    await flushPromises()
+    expect(selectionStore.items.map((item) => item.position.id)).toEqual([1])
+  })
+
+  it('clears the batch when another machine replaces the selected one', async () => {
+    currentMachines = [...machinesFixture, { ...machinesFixture[0]!, id: 2, internal_name: 'Mill B' }]
+    const { wrapper, selectionStore } = mountPanel()
+    await flushPromises()
+    selectionStore.selectedMachine = currentMachines[1]!
+    await flushPromises()
     selectionStore.items = [
       {
         lotId: 1,

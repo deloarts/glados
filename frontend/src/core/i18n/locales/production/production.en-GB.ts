@@ -257,6 +257,7 @@ export default {
       title: 'Manage Source',
       selectSource: 'Source Material',
       confirm: 'Apply Source',
+      switched: 'Source material set for {lot}. | Source material set for {count} lots.',
       openDemandHint: 'This lot has an open source item demand that will be replaced.',
       skippedHint: 'This lot is finished, so its source can no longer change. It is skipped.',
       skippedCount: '{count} finished lot is skipped. | {count} finished lots are skipped.',

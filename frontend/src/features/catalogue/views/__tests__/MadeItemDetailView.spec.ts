@@ -423,18 +423,18 @@ describe('MadeItemDetailView', () => {
     expect(router.currentRoute.value.path).toBe('/catalogue/made-items')
   })
 
-  it('disables the Edit item button without WRITE_MADE_ITEMS', async () => {
+  it('disables the Edit Item button without WRITE_MADE_ITEMS', async () => {
     hasPermissionMock = () => false
     const { wrapper } = await mountView()
 
-    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit item')
+    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit Item')
     expect(editButton?.attributes('disabled')).toBeDefined()
   })
 
-  it('opens the edit dialog with editOnOpen when Edit item is clicked', async () => {
+  it('opens the edit dialog with editOnOpen when Edit Item is clicked', async () => {
     const { wrapper } = await mountView()
 
-    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit item')
+    const editButton = wrapper.findAll('button').find((b) => b.text() === 'Edit Item')
     expect(editButton?.attributes('disabled')).toBeUndefined()
     await editButton!.trigger('click')
 
@@ -444,11 +444,11 @@ describe('MadeItemDetailView', () => {
     expect(dialog.props('editOnOpen')).toBe(true)
   })
 
-  it('disables the Create demand button without WRITE_DEMAND_ITEMS', async () => {
+  it('disables the Create Demand button without WRITE_DEMAND_ITEMS', async () => {
     hasPermissionMock = () => false
     const { wrapper } = await mountView()
 
-    const createDemandButton = wrapper.findAll('button').find((b) => b.text() === 'Create demand')
+    const createDemandButton = wrapper.findAll('button').find((b) => b.text() === 'Create Demand')
     expect(createDemandButton?.attributes('disabled')).toBeDefined()
   })
 
@@ -456,7 +456,7 @@ describe('MadeItemDetailView', () => {
     hasPermissionMock = () => true
     const { wrapper } = await mountView()
 
-    const addToOrderButton = wrapper.findAll('button').find((b) => b.text() === 'Add to order')
+    const addToOrderButton = wrapper.findAll('button').find((b) => b.text() === 'Add to Order')
     expect(addToOrderButton).toBeTruthy()
     expect(addToOrderButton?.attributes('disabled')).toBeDefined()
     // A disabled button fires no mouse events, so the tooltip sits on its

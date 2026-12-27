@@ -258,6 +258,7 @@ export default {
       title: 'Quelle verwalten',
       selectSource: 'Ausgangsmaterial',
       confirm: 'Quelle anwenden',
+      switched: 'Ausgangsmaterial für {lot} übernommen. | Ausgangsmaterial für {count} Lose übernommen.',
       openDemandHint: 'Dieses Los hat einen offenen Rohblock-Bedarf, der ersetzt wird.',
       skippedHint:
         'Dieses Los ist abgeschlossen, seine Quelle lässt sich nicht mehr ändern. Es wird übersprungen.',

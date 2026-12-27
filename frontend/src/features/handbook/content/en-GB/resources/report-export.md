@@ -12,7 +12,7 @@ sourceRefs:
 lastVerified: 2026-11-10
 ---
 
-The "Export report" dialog turns a calculation or a checklist into a PDF report to download or to send to a document printer. Reports exist for drive sizing, safety distance, the checklists and the [inspection report](/handbook/production/inspection-report) of a production lot. Where every copy is logged and how a report looks is on [Printed Copies and Distribution](/handbook/resources/report-records).
+The "Export Report" dialog turns a calculation or a checklist into a PDF report to download or to send to a document printer. Reports exist for drive sizing, safety distance, the checklists and the [inspection report](/handbook/production/inspection-report) of a production lot. Where every copy is logged and how a report looks is on [Printed Copies and Distribution](/handbook/resources/report-records).
 
 ## Opening the dialog
 

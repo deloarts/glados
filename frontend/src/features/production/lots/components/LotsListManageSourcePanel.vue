@@ -3,7 +3,9 @@ import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'openvue/useconfirm'
 
+import { useAppToast } from '@/core/composables/useAppToast'
 import { extractApiError } from '@/core/utils/errors'
+import { useLotDetail } from '@/shared/composables/useLotDetail'
 import { canSwitchMaterialSource } from '../utils/lotSourceEligibility'
 import { MaterialSourceSelect } from '@/features/made-items'
 import { HelpButton } from '@/shared/help'
@@ -25,6 +27,8 @@ const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const confirm = useConfirm()
+const toast = useAppToast()
+const { openLotDetail } = useLotDetail()
 const lotsStore = useProductionLotsStore()
 const sourceStore = useProductionLotsSourceStore()
 
@@ -63,11 +67,28 @@ const skippedCount = computed(
 const submitting = ref(false)
 const errorMessage = ref<string | null>(null)
 
+// A single lot is named and opens from the toast.
+function notifySwitched(lots: LotSummaryResponse[]): void {
+  const [first] = lots
+  if (!first) return
+  toast.success(
+    t('production.lots.manageSource.title'),
+    t(
+      'production.lots.manageSource.switched',
+      { lot: first.lot_number, count: lots.length },
+      lots.length,
+    ),
+    lots.length === 1
+      ? { action: { label: t('productionOrders.contextMenu.openLot'), run: () => openLotDetail(first.id) } }
+      : undefined,
+  )
+}
+
 async function submit(confirmReplaceDemand: boolean): Promise<void> {
   submitting.value = true
   errorMessage.value = null
   const failedLabels: string[] = []
-  let anySucceeded = false
+  const switched: LotSummaryResponse[] = []
 
   for (const lot of switchableLots.value) {
     try {
@@ -77,7 +98,7 @@ async function submit(confirmReplaceDemand: boolean): Promise<void> {
         expected_edit_version: lot.edit_version,
       })
       sourceStore.removeLot(lot.id)
-      anySucceeded = true
+      switched.push(lot)
     } catch (e) {
       failedLabels.push(lot.lot_number)
       errorMessage.value = extractApiError(e) ?? t('production.lots.manageSource.errors.unknown')
@@ -85,7 +106,10 @@ async function submit(confirmReplaceDemand: boolean): Promise<void> {
   }
 
   submitting.value = false
-  if (anySucceeded) lotsStore.triggerRefresh()
+  if (switched.length > 0) {
+    lotsStore.triggerRefresh()
+    notifySwitched(switched)
+  }
   if (failedLabels.length > 0) {
     errorMessage.value = t('production.lots.listManage.batchError', {
       items: failedLabels.join(', '),

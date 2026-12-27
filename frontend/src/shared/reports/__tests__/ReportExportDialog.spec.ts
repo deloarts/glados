@@ -257,7 +257,7 @@ describe('ReportExportDialog', () => {
     const wrapper = await mountDialog(spec(), undefined, { handbook: '<button data-testid="help">?</button>' })
 
     const header = byTestId('report-export-header')
-    expect(header?.textContent).toContain('Export report')
+    expect(header?.textContent).toContain('Export Report')
     expect(header?.querySelector('[data-testid="report-export-help"] [data-testid="help"]')).not.toBeNull()
     wrapper.unmount()
   })
@@ -265,7 +265,7 @@ describe('ReportExportDialog', () => {
   it('shows no help slot when the page passes none', async () => {
     const wrapper = await mountDialog(spec())
 
-    expect(byTestId('report-export-header')?.textContent).toContain('Export report')
+    expect(byTestId('report-export-header')?.textContent).toContain('Export Report')
     expect(byTestId('report-export-help')).toBeNull()
     wrapper.unmount()
   })

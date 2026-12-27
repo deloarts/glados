@@ -38,7 +38,7 @@ The buttons above print the docket, the label, the scrap tag or the inspection r
 
 ## The promise {#promise}
 
-The promise is a coloured tag that says whether a lot will be ready by its target date. It sits under the date in the **Required Delivery** column of the list, beside the status on the lot page and in the header of the lot dialog, and reads **On Track**, **Tight**, **Late**, **Unknown** or **No Target**. Its tooltip says what set the date and whether the forecast rests on estimates or on an assumed material date. Keep it apart from the lot's state tags such as **On track** or **Late**, which read only the planned dates. The promise also estimates work that has no planned date yet, so the two can disagree. The phone list leaves the promise out. See [Promise](/handbook/production/promise) for what each colour means.
+The promise is a coloured tag that says whether a lot will be ready by its target date. It sits under the date in the **Required Delivery** column of the list, beside the status on the lot page and in the header of the lot dialog, and reads **Safe**, **Tight**, **At Risk**, **Unknown** or **No Target**. Its tooltip says what set the date and whether the forecast rests on estimates or on an assumed material date. Keep it apart from the lot's state tags such as **On track** or **Late**, which read only the planned dates. The promise also estimates work that has no planned date yet, so the two can disagree. The phone list leaves the promise out. See [Promise](/handbook/production/promise) for what each colour means.
 
 ## Unattended share of a step {#unattended}
 

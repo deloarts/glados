@@ -6,9 +6,13 @@ import InputNumber from 'openvue/inputnumber'
 import DatePicker from 'openvue/datepicker'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
-import { makeMadeItemDemandResponse } from '@/test-utils/factories'
+import { makeLotResponse, makeMadeItemDemandResponse } from '@/test-utils/factories'
 import { useMadeItemsProcurementStore } from '../../stores/madeItemsProcurementStore'
 
+const successMock = vi.fn<(summary: string, detail?: string, options?: unknown) => void>()
+vi.mock('@/core/composables/useAppToast', () => ({
+  useAppToast: () => ({ success: successMock, error: vi.fn<() => void>() }),
+}))
 vi.mock('@/core/api', () => ({
   default: {
     get: vi.fn<() => Promise<unknown>>().mockResolvedValue({ data: {} }),
@@ -17,6 +21,7 @@ vi.mock('@/core/api', () => ({
 }))
 
 import MadeItemsDemandsManageLots from '../MadeItemsDemandsManageLots.vue'
+import { useProductionLotsStore } from '../../../stores/productionLotsStore'
 import { useMadeItemsDemandsStore } from '@/features/made-items'
 
 function mountPanel() {
@@ -185,5 +190,22 @@ describe('MadeItemsDemandsManageLots', () => {
 
     expect(procurementStore.selectedDemands).toHaveLength(0)
     expect(wrapper.findAll('.row-card')).toHaveLength(0)
+  })
+
+  it('names the created lot in a toast that opens it', async () => {
+    const { wrapper, procurementStore } = mountPanel()
+    useProductionLotsStore().create = vi
+      .fn<() => Promise<ReturnType<typeof makeLotResponse>>>()
+      .mockResolvedValue(makeLotResponse({ id: 7, lot_number: 'LOT-7' }))
+    procurementStore.selectedDemands = [makeMadeItemDemandResponse({ id: 1, quantity: 5 })]
+    await flushPromises()
+
+    const button = wrapper.findAll('button').find((b) => b.text() === 'Create Lots')
+    await button!.trigger('click')
+    await flushPromises()
+
+    expect(successMock).toHaveBeenCalledExactlyOnceWith('Manage Lots', 'Lot LOT-7 created.', {
+      action: { label: 'Open Lot', run: expect.any(Function) },
+    })
   })
 })
