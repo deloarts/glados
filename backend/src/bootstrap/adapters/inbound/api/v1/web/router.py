@@ -71,7 +71,6 @@ from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import produc
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_promises
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_qa
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_schedule
-from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_wip
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import quote_request_files
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import quote_requests
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import source_item_allocations
@@ -494,11 +493,6 @@ router.include_router(
     production_operators.router,
     prefix=f"{API_WEB}/production-operators",
     tags=["web/production-operators"],
-)
-router.include_router(
-    production_wip.router,
-    prefix=f"{API_WEB}/production-wip",
-    tags=["web/production-wip"],
 )
 router.include_router(
     dashboard.router,

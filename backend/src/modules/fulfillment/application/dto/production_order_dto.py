@@ -300,6 +300,7 @@ class ProductionOrderResult(ResultBase):
     lot_released: bool = True
     expected_setup_minutes: int | None = None
     expected_setup_predecessor_order_id: int | None = None
+    ready_to_start: bool = False
     machine_id: int | None
     machine_internal_name: str
     machine_pool_id: int | None = None
@@ -337,40 +338,6 @@ class ProductionOrderResult(ResultBase):
     assessment: ManufacturingAssessmentResult | None = None
     # Only set on a completion response that spawned disposition lots.
     created_lots: list[CreatedLotResult] = Field(default_factory=list)
-
-
-# ── WIP read model ────────────────────────────────────────────────────
-
-
-class WipStageResult(BaseModel):
-    """One LotPosition's piece-count state within a lot's WIP breakdown."""
-
-    position_id: int
-    sequence: int
-    kind: str
-    status: str
-    quantity: float
-    quantity_completed: float
-    machine_names: list[str] = Field(default_factory=list)  # INTERNAL positions
-    supplier_name: str = ""  # EXTERNAL positions
-
-
-class WipLotResult(ResultBase):
-    """One row of the live WIP overview, mirrors the subset of
-    LotSummaryResult that's cheaply available (no demand/project fetch),
-    plus the per-stage piece-count breakdown from production_wip_service."""
-
-    lot_number: str
-    quantity: float
-    status: str
-    priority: str
-    made_item_id: int
-    made_item_part_number: str
-    made_item_revision: str
-    made_item_article_name: str
-    raw_count: float
-    finished_count: float
-    stages: list[WipStageResult] = Field(default_factory=list)
 
 
 # ── QA task read model ────────────────────────────────────────────────

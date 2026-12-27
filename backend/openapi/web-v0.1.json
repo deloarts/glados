@@ -46153,6 +46153,11 @@
             "title": "Queue Sequence",
             "type": "integer"
           },
+          "ready_to_start": {
+            "default": false,
+            "title": "Ready To Start",
+            "type": "boolean"
+          },
           "started_operator": {
             "anyOf": [
               {
@@ -46221,6 +46226,7 @@
           "lot_released",
           "expected_setup_minutes",
           "expected_setup_predecessor_order_id",
+          "ready_to_start",
           "machine_id",
           "machine_internal_name",
           "machine_pool_id",
@@ -65334,131 +65340,6 @@
           "on_time_delivery"
         ],
         "title": "WeeklyKpiPointResult",
-        "type": "object"
-      },
-      "WipLotResponse": {
-        "properties": {
-          "finished_count": {
-            "title": "Finished Count",
-            "type": "number"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "lot_number": {
-            "title": "Lot Number",
-            "type": "string"
-          },
-          "made_item_article_name": {
-            "title": "Made Item Article Name",
-            "type": "string"
-          },
-          "made_item_id": {
-            "title": "Made Item Id",
-            "type": "integer"
-          },
-          "made_item_part_number": {
-            "title": "Made Item Part Number",
-            "type": "string"
-          },
-          "made_item_revision": {
-            "title": "Made Item Revision",
-            "type": "string"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/UrgencyClass"
-          },
-          "public_id": {
-            "format": "uuid",
-            "title": "Public Id",
-            "type": "string"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "number"
-          },
-          "raw_count": {
-            "title": "Raw Count",
-            "type": "number"
-          },
-          "stages": {
-            "items": {
-              "$ref": "#/components/schemas/WipStageResponse"
-            },
-            "title": "Stages",
-            "type": "array"
-          },
-          "status": {
-            "$ref": "#/components/schemas/LotStatus"
-          }
-        },
-        "required": [
-          "id",
-          "public_id",
-          "lot_number",
-          "quantity",
-          "status",
-          "priority",
-          "made_item_id",
-          "made_item_part_number",
-          "made_item_revision",
-          "made_item_article_name",
-          "raw_count",
-          "finished_count",
-          "stages"
-        ],
-        "title": "WipLotResponse",
-        "type": "object"
-      },
-      "WipStageResponse": {
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/LotPositionKind"
-          },
-          "machine_names": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Machine Names",
-            "type": "array"
-          },
-          "position_id": {
-            "title": "Position Id",
-            "type": "integer"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "number"
-          },
-          "quantity_completed": {
-            "title": "Quantity Completed",
-            "type": "number"
-          },
-          "sequence": {
-            "title": "Sequence",
-            "type": "integer"
-          },
-          "status": {
-            "$ref": "#/components/schemas/LotPositionStatus"
-          },
-          "supplier_name": {
-            "default": "",
-            "title": "Supplier Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "position_id",
-          "sequence",
-          "kind",
-          "status",
-          "quantity",
-          "quantity_completed",
-          "machine_names",
-          "supplier_name"
-        ],
-        "title": "WipStageResponse",
         "type": "object"
       },
       "WorkIntervalSchema": {
@@ -101742,6 +101623,522 @@
           },
           {
             "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "maxItems": 500,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "priorities",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/UrgencyClass"
+                  },
+                  "maxItems": 10,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Priorities"
+            }
+          },
+          {
+            "in": "query",
+            "name": "machine_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "maxItems": 200,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Machine Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "machine_pool_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "maxItems": 200,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Machine Pool Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lot_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lot Number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "customer",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "item_text",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item Text"
+            }
+          },
+          {
+            "in": "query",
+            "name": "planned_start_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Planned Start From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "planned_start_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Planned Start To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "item_part_number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item Part Number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "item_article_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item Article Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "material",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Material"
+            }
+          },
+          {
+            "in": "query",
+            "name": "note",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Note"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source_dimension",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Dimension"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ready_states",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "running",
+                      "ready",
+                      "not_ready"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 3,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ready States"
+            }
+          },
+          {
+            "in": "query",
+            "name": "step_fabrication_method_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "maxItems": 200,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Step Fabrication Method Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "step_inspection_method_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "maxItems": 200,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Step Inspection Method Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quantity_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Quantity Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quantity_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Quantity Max"
+            }
+          },
+          {
+            "in": "query",
+            "name": "estimated_minutes_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estimated Minutes Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "estimated_minutes_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estimated Minutes Max"
+            }
+          },
+          {
+            "in": "query",
+            "name": "planned_end_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Planned End From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "planned_end_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Planned End To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "late_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Late Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hide_not_ready",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Hide Not Ready",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "lot",
+                    "project",
+                    "customer",
+                    "item",
+                    "machine",
+                    "pool",
+                    "priority",
+                    "status",
+                    "planned",
+                    "ready"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group By"
+            }
+          },
+          {
+            "in": "query",
             "name": "order_by",
             "required": false,
             "schema": {
@@ -101751,7 +102148,11 @@
                     "id",
                     "production_order_number",
                     "created",
-                    "queue_sequence"
+                    "queue_sequence",
+                    "planned_start",
+                    "priority",
+                    "lot_number",
+                    "late"
                   ],
                   "type": "string"
                 },
@@ -103992,36 +104393,6 @@
         "summary": "Release Lots",
         "tags": [
           "web/production-schedule"
-        ]
-      }
-    },
-    "/api/v1/web/production-wip/": {
-      "get": {
-        "operationId": "read_production_wip_api_v1_web_production_wip__get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/WipLotResponse"
-                  },
-                  "title": "Response Read Production Wip Api V1 Web Production Wip  Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Read Production Wip",
-        "tags": [
-          "web/production-wip"
         ]
       }
     },

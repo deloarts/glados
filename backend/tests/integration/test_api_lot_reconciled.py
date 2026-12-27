@@ -4,8 +4,7 @@ deriving every lot and position status from the recorded facts and intents
 and the drift check after each test confirming that the stored ones match:
 a delivery on a held lot keeps it ON_HOLD until it is resumed, a scrap at
 position 2 shrinks the lot and later position until everything completes,
-the live WIP view counts no negative raw pieces after it, and a full scrap
-leaves a SCRAPPED lot.
+and a full scrap leaves a SCRAPPED lot.
 """
 
 from typing import Any
@@ -37,7 +36,6 @@ from tests.integration.test_api_production_order_reconciled import planner  # no
 
 LOTS = "/api/v1/web/production-lots"
 DELIVER_URL = "/api/v1/web/bought-items-allocations/order-item"
-WIP = "/api/v1/web/production-wip/"
 
 
 async def _lot(client: Any, lot_id: int, user: User) -> dict[str, Any]:
@@ -159,10 +157,6 @@ async def test_a_scrap_at_position_two_shrinks_the_rest_and_everything_completes
         (10.0, 10.0),
         (8.0, 0.0),
     ]
-    wip = await client.get(WIP, headers=await auth_headers(planner))
-    assert wip.status_code == 200, wip.text
-    [row] = [r for r in wip.json() if r["id"] == floor.lot_id]
-    assert (row["raw_count"], row["finished_count"]) == (0.0, 0.0)
 
     await _complete(client, second_order, planner, 8.0)
 

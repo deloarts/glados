@@ -91,6 +91,14 @@ class FakeOrderRepo:
             order.planned_end = plan.planned_end
             order.planned_by_id = plan.planned_by_id
 
+    async def save_readiness(self, readiness: dict[int, bool]) -> None:
+        # Same contract as the real adapter: ready_to_start only, missing
+        # ids skipped.
+        for order_id, ready in readiness.items():
+            order = self.orders.get(order_id)
+            if order is not None:
+                order.ready_to_start = ready
+
     async def save_commitments(self, orders: list[ProductionOrder]) -> None:
         for order in orders:
             self.orders[order.id] = order

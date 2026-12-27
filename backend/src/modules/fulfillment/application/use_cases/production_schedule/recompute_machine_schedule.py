@@ -60,6 +60,7 @@ from src.modules.fulfillment.application.services.scheduling_context import (
     describe_external_work_chains,
 )
 from src.modules.fulfillment.application.services.scheduling_context import prefetch_scheduling_data
+from src.modules.fulfillment.application.services.scheduling_context import resolve_readiness
 from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import (
     ScheduleWalkInputs,
 )
@@ -158,6 +159,19 @@ def _walked_contexts(inputs: ScheduleWalkInputs) -> list[OrderSchedulingContext]
     contexts.extend(inputs.manual_queue)
     contexts.extend(inputs.unassigned)
     return contexts
+
+
+def _changed_readiness(inputs: ScheduleWalkInputs) -> dict[int, bool]:
+    """The readiness of every walked order whose stored ready_to_start
+    differs from what the contexts say now."""
+    readiness = resolve_readiness(
+        _walked_contexts(inputs), inputs.orders_by_id, inputs.prefetch.lots_by_id
+    )
+    return {
+        order_id: ready
+        for order_id, ready in readiness.items()
+        if ready != inputs.orders_by_id[order_id].ready_to_start
+    }
 
 
 def _changed_planning_fields(
@@ -434,6 +448,9 @@ class RecomputeMachineSchedule:
             plan_with_people=planning.plan_with_people,
             today=now.astimezone(zone).date(),
         )
+        # Readiness needs only the contexts, so it is written here, before
+        # the engine runs, and an engine failure cannot leave it behind.
+        await self._repos.orders.save_readiness(_changed_readiness(inputs))
         # The reads are done; ending their transaction keeps the CPU phase
         # from sitting idle in one, which the server ends after a while. The
         # write guards each row against a change made meanwhile.

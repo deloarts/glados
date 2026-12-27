@@ -672,8 +672,11 @@ def get_record_lot_position_provision_use_case(
     lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
     lock_plan: LockPlan = Depends(get_lifecycle_lock_plan),
+    recompute_schedule: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> RecordLotPositionProvision:
-    return RecordLotPositionProvision(lot_repo=lot_repo, uow=uow, lock_plan=lock_plan)
+    return RecordLotPositionProvision(
+        lot_repo=lot_repo, uow=uow, lock_plan=lock_plan, recompute_schedule=recompute_schedule
+    )
 
 
 def get_lot_position_provisions_use_case(

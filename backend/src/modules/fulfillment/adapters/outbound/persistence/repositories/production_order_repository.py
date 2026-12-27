@@ -1,25 +1,44 @@
 """SQLAlchemy repositories for production orders with their completions and
 interruptions, including the queue_sequence scope locks."""
 
+from collections.abc import Callable
 from datetime import datetime
 from datetime import tzinfo
 from functools import lru_cache
 from typing import Any
 
+from sqlalchemy import ColumnElement
 from sqlalchemy import and_
 from sqlalchemy import asc
+from sqlalchemy import case
 from sqlalchemy import desc
+from sqlalchemy import false
 from sqlalchemy import func
+from sqlalchemy import not_
 from sqlalchemy import or_
 from sqlalchemy import select
 from sqlalchemy import text
+from sqlalchemy import true
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import ORMOption
 
+from src.modules.catalogue.adapters.outbound.persistence.models.bought_item_model import (
+    BoughtItemOrmModel,
+)
+from src.modules.catalogue.adapters.outbound.persistence.models.customer_model import (
+    CustomerOrmModel,
+)
 from src.modules.catalogue.adapters.outbound.persistence.models.made_item_model import (
     MadeItemOrmModel,
+)
+from src.modules.catalogue.adapters.outbound.persistence.models.source_item_model import (
+    SourceItemOrmModel,
+)
+from src.modules.catalogue.adapters.outbound.persistence.models.source_item_type_model import (
+    SourceItemTypeOrmModel,
 )
 from src.modules.catalogue.domain.value_objects.step_role import StepRole
 from src.modules.fulfillment.adapters.outbound.persistence.models.lot_position_model import (
@@ -28,11 +47,17 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.lot_position_m
 from src.modules.fulfillment.adapters.outbound.persistence.models.lot_step_model import (
     LotStepOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.machine_pool_model import (
+    MachinePoolOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.manufacturing_assessment_model import (
     ManufacturingAssessmentOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_machine_model import (
+    ProductionMachineOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_completion_model import (
     ProductionOrderCompletionOrmModel,
@@ -57,6 +82,12 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.manufact
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.manufacturing_assessment_repository import (
     manufacturing_assessment_orm_to_entity,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository._filters import (
+    _source_dimension_predicate,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository._filters import (
+    _source_type_predicate,
 )
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.entities.production_order_completion import (
@@ -233,6 +264,7 @@ def order_orm_to_entity(orm: ProductionOrderOrmModel) -> ProductionOrder:
         committed_day=orm.committed_day,
         expected_setup_minutes=orm.expected_setup_minutes,
         expected_setup_predecessor_order_id=orm.expected_setup_predecessor_order_id,
+        ready_to_start=orm.ready_to_start,
         canceled_at=orm.canceled_at,
         edit_version=orm.edit_version,
         version=orm.version,
@@ -338,6 +370,242 @@ def _order_entity_to_dict(o: ProductionOrder) -> dict[str, Any]:
         "canceled_at": o.canceled_at,
         "edit_version": o.edit_version,
     }
+
+
+# ── Production orders list: filters, groups and sorts ───────────────
+
+_WAITING_STATUSES = (ProductionOrderStatus.QUEUED.value, ProductionOrderStatus.PAUSED.value)
+
+_PRIORITY_RANK = {
+    UrgencyClass.CRITICAL.value: 0,
+    UrgencyClass.HIGH.value: 1,
+    UrgencyClass.NORMAL.value: 2,
+    UrgencyClass.LOW.value: 3,
+}
+
+_STATUS_RANK = {
+    ProductionOrderStatus.IN_PROGRESS.value: 0,
+    ProductionOrderStatus.PAUSED.value: 1,
+    ProductionOrderStatus.QUEUED.value: 2,
+    ProductionOrderStatus.COMPLETED.value: 3,
+    ProductionOrderStatus.CANCELED.value: 4,
+}
+
+
+def _ready_expression() -> ColumnElement[bool]:
+    """A queued or paused order whose stored readiness says Start would
+    accept it. The column alone is never read, since the walk leaves it as
+    it was once an order is in progress or finished."""
+    order = ProductionOrderOrmModel
+    return and_(order.status.in_(_WAITING_STATUSES), order.ready_to_start == true())
+
+
+def _not_ready_expression() -> ColumnElement[bool]:
+    """A queued or paused order whose stored readiness says Start would
+    refuse it."""
+    order = ProductionOrderOrmModel
+    return and_(order.status.in_(_WAITING_STATUSES), order.ready_to_start == false())
+
+
+def _late_expression(late_before: datetime) -> ColumnElement[bool]:
+    """The queue board's Overdue in SQL. A queued order is late when it is
+    planned to start before `late_before`, the first instant of the
+    tenant's today. A paused order is late when it last began running
+    before it, the later of its first start and its latest resume, or,
+    never started, when it was planned to start before it. An undated
+    queued order, a running one and a finished one are never late."""
+    order = ProductionOrderOrmModel
+    interruption = ProductionOrderInterruptionOrmModel
+    last_resume = (
+        select(func.max(interruption.resumed_at))
+        .where(interruption.production_order_id == order.id)
+        .correlate(order)
+        .scalar_subquery()
+    )
+    running_since = case((last_resume > order.actual_start, last_resume), else_=order.actual_start)
+    return or_(
+        and_(
+            order.status == ProductionOrderStatus.QUEUED.value,
+            order.planned_start < late_before,
+        ),
+        and_(
+            order.status == ProductionOrderStatus.PAUSED.value,
+            func.coalesce(running_since, order.planned_start) < late_before,
+        ),
+    )
+
+
+def _lot_value(
+    column: Any, *, project: bool = False, customer: bool = False, item: bool = False
+) -> Any:
+    """One value of the order's lot, its project, the project's customer or
+    the lot's made item, as a correlated scalar subquery, so sorting on it
+    joins nothing into the list query and never multiplies its rows. NULL
+    when the lot has no such row."""
+    statement = (
+        select(column)
+        .select_from(LotPositionOrmModel)
+        .join(ProductionLotOrmModel, ProductionLotOrmModel.id == LotPositionOrmModel.lot_id)
+    )
+    if project or customer:
+        statement = statement.join(
+            ProjectOrmModel, ProjectOrmModel.id == ProductionLotOrmModel.project_id
+        )
+    if customer:
+        statement = statement.join(
+            CustomerOrmModel, CustomerOrmModel.id == ProjectOrmModel.customer_id
+        )
+    if item:
+        statement = statement.join(
+            MadeItemOrmModel, MadeItemOrmModel.id == ProductionLotOrmModel.made_item_id
+        )
+    return (
+        statement.where(LotPositionOrmModel.id == ProductionOrderOrmModel.lot_position_id)
+        .correlate(ProductionOrderOrmModel)
+        .scalar_subquery()
+    )
+
+
+def _rank(column: Any, ranks: dict[str, int]) -> Any:
+    """The rank of a closed vocabulary value, unknown values last."""
+    return case(ranks, value=column, else_=len(ranks))
+
+
+def _apply_list_filters(q: Any, filters: ProductionOrderFilterDto) -> Any:
+    """The production orders list's own filters."""
+    order = ProductionOrderOrmModel
+    if filters.ids:
+        q = q.where(order.id.in_(filters.ids))
+    if filters.priorities:
+        q = q.where(order.priority.in_(filters.priorities))
+    if filters.machine_ids:
+        q = q.where(order.machine_id.in_(filters.machine_ids))
+    if filters.machine_pool_ids:
+        q = q.where(order.machine_pool_id.in_(filters.machine_pool_ids))
+    if filters.late_only and filters.late_before is not None:
+        q = q.where(_late_expression(filters.late_before))
+    if filters.hide_not_ready:
+        q = q.where(not_(_not_ready_expression()))
+    if filters.ready_states:
+        q = q.where(or_(*(_READY_STATE_EXPRESSIONS[s]() for s in filters.ready_states)))
+    if filters.order_number:
+        q = q.where(contains_ci(order.production_order_number, filters.order_number))
+    if filters.note:
+        q = q.where(contains_ci(order.note, filters.note))
+    if filters.estimated_minutes_min is not None:
+        q = q.where(order.estimated_duration_minutes >= filters.estimated_minutes_min)
+    if filters.estimated_minutes_max is not None:
+        q = q.where(order.estimated_duration_minutes <= filters.estimated_minutes_max)
+    return q
+
+
+def _running_expression() -> ColumnElement[bool]:
+    """An order being worked on right now."""
+    return ProductionOrderOrmModel.status == ProductionOrderStatus.IN_PROGRESS.value
+
+
+# The states of the list's state column, as the ready_states filter names
+# them. A finished order is in none of them.
+_READY_STATE_EXPRESSIONS: dict[str, Callable[[], ColumnElement[bool]]] = {
+    "running": _running_expression,
+    "ready": _ready_expression,
+    "not_ready": _not_ready_expression,
+}
+
+
+def _group_terms(group_by: str | None) -> list[Any]:
+    """The sort terms of a grouping, put before the list's own order so a
+    group stays together across pages. A missing value (no customer, no
+    machine, no planned start) sorts last."""
+    order = ProductionOrderOrmModel
+    match group_by:
+        case "lot":
+            return [asc(_lot_value(ProductionLotOrmModel.lot_number))]
+        case "project":
+            return [asc(_lot_value(ProjectOrmModel.project_number, project=True)).nulls_last()]
+        case "customer":
+            return [asc(_lot_value(CustomerOrmModel.name, customer=True)).nulls_last()]
+        case "item":
+            # The group is the item's label, its part number and revision.
+            return [
+                asc(_lot_value(MadeItemOrmModel.part_number, item=True)).nulls_last(),
+                asc(_lot_value(MadeItemOrmModel.revision, item=True)).nulls_last(),
+            ]
+        case "machine":
+            machine = (
+                select(ProductionMachineOrmModel.internal_name)
+                .where(ProductionMachineOrmModel.id == order.machine_id)
+                .correlate(order)
+                .scalar_subquery()
+            )
+            return [asc(machine).nulls_last()]
+        case "pool":
+            pool = (
+                select(MachinePoolOrmModel.name)
+                .where(MachinePoolOrmModel.id == order.machine_pool_id)
+                .correlate(order)
+                .scalar_subquery()
+            )
+            return [asc(pool).nulls_last()]
+        case "priority":
+            return [asc(_rank(order.priority, _PRIORITY_RANK))]
+        case "status":
+            return [asc(_rank(order.status, _STATUS_RANK))]
+        case "planned":
+            return [asc(order.planned_start).nulls_last()]
+        case "ready":
+            # Running first, then what can start, what cannot yet, and the
+            # finished orders.
+            return [
+                asc(
+                    case(
+                        (order.status == ProductionOrderStatus.IN_PROGRESS.value, 0),
+                        (_ready_expression(), 1),
+                        (_not_ready_expression(), 2),
+                        else_=3,
+                    )
+                )
+            ]
+    return []
+
+
+def _sort_terms(filters: ProductionOrderFilterDto) -> list[Any]:
+    """The list's order after any grouping. Without order_by the queue
+    sequence, as every queue reads it."""
+    order = ProductionOrderOrmModel
+    columns: dict[str, Any] = {
+        "id": order.id,
+        "production_order_number": order.production_order_number,
+        "created": order.created,
+        "queue_sequence": order.queue_sequence,
+    }
+    match filters.order_by:
+        case "late":
+            terms: list[Any] = []
+            if filters.late_before is not None:
+                terms.append(asc(case((_late_expression(filters.late_before), 0), else_=1)))
+            return [
+                *terms,
+                asc(order.planned_start).nulls_last(),
+                asc(order.queue_sequence),
+            ]
+        case "planned_start":
+            # SQLite and Postgres disagree on where NULL sorts, and an
+            # undated order belongs after every dated one either way.
+            return [order_term(order.planned_start, filters.order_dir, default="desc").nulls_last()]
+        case "priority":
+            return [
+                order_term(_rank(order.priority, _PRIORITY_RANK), filters.order_dir, default="asc")
+            ]
+        case "lot_number":
+            return [
+                order_term(
+                    _lot_value(ProductionLotOrmModel.lot_number), filters.order_dir, default="asc"
+                )
+            ]
+        case str() as key if key in columns:
+            return [order_term(columns[key], filters.order_dir, default="desc")]
+    return [asc(order.queue_sequence)]
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -675,6 +943,7 @@ class SqlAlchemyProductionOrderRepository:
         if filters.search:
             term = filters.search
             q = q.where(or_(contains_ci(ProductionOrderOrmModel.production_order_number, term)))
+        q = _apply_list_filters(q, filters)
 
         zone = await date_filter_zone(
             self._db,
@@ -682,50 +951,47 @@ class SqlAlchemyProductionOrderRepository:
             filters.planned_start_to,
             filters.actual_end_from,
             filters.actual_end_to,
+            filters.planned_end_from,
+            filters.planned_end_to,
         )
         q = self._apply_row_filters(q, filters, zone)
-
-        _sort_column_map = {
-            "id": ProductionOrderOrmModel.id,
-            "production_order_number": ProductionOrderOrmModel.production_order_number,
-            "created": ProductionOrderOrmModel.created,
-            "queue_sequence": ProductionOrderOrmModel.queue_sequence,
-            "planned_start": ProductionOrderOrmModel.planned_start,
-        }
-        if filters.order_by and filters.order_by in _sort_column_map:
-            secondary = order_term(
-                _sort_column_map[filters.order_by], filters.order_dir, default="desc"
-            )
-            if filters.order_by == "planned_start":
-                # SQLite and Postgres disagree on where NULL sorts, and an
-                # undated order belongs after every dated one either way.
-                secondary = secondary.nulls_last()
-        else:
-            secondary = asc(ProductionOrderOrmModel.queue_sequence)
 
         total, rows = await fetch_page(
             self._db,
             q,
             filters.skip,
             filters.limit,
-            secondary,
+            *_group_terms(filters.group_by),
+            *_sort_terms(filters),
             desc(ProductionOrderOrmModel.id),
             options=production_order_load_options(),
         )
         return total, await self._to_entities(list(rows))
 
     def _apply_row_filters(self, q: Any, filters: ProductionOrderFilterDto, zone: tzinfo) -> Any:
-        """The QA worklist's column filters, as one correlated EXISTS so rows
-        never multiply. The date filters are days in `zone`, the tenant's."""
+        """The column filters of the QA worklist and the production orders
+        list, each as one correlated EXISTS so rows never multiply. The date
+        filters are days in `zone`, the tenant's."""
         order = ProductionOrderOrmModel
+        step_predicates: list[Any] = []
         if filters.step_inspection_method_ids:
-            q = q.where(
-                select(LotStepOrmModel)
-                .where(
-                    LotStepOrmModel.position_id == order.lot_position_id,
+            step_predicates.append(
+                and_(
                     LotStepOrmModel.role == StepRole.INSPECTION.value,
                     LotStepOrmModel.inspection_method_id.in_(filters.step_inspection_method_ids),
                 )
+            )
+        if filters.step_fabrication_method_ids:
+            step_predicates.append(
+                and_(
+                    LotStepOrmModel.role == StepRole.FABRICATION.value,
+                    LotStepOrmModel.fabrication_method_id.in_(filters.step_fabrication_method_ids),
+                )
+            )
+        if step_predicates:
+            q = q.where(
+                select(LotStepOrmModel)
+                .where(LotStepOrmModel.position_id == order.lot_position_id, or_(*step_predicates))
                 .exists()
             )
 
@@ -743,14 +1009,56 @@ class SqlAlchemyProductionOrderRepository:
                     contains_ci(MadeItemOrmModel.article_name, filters.item_text),
                 )
             )
+        if filters.item_part_number:
+            lot_predicates.append(
+                contains_ci(MadeItemOrmModel.part_number, filters.item_part_number)
+            )
+        if filters.item_article_name:
+            lot_predicates.append(
+                contains_ci(MadeItemOrmModel.article_name, filters.item_article_name)
+            )
+        if filters.material:
+            lot_predicates.append(contains_ci(MadeItemOrmModel.material, filters.material))
+        if filters.customer:
+            lot_predicates.append(contains_ci(CustomerOrmModel.name, filters.customer))
+        # The material source is a source item, a bought item or a made
+        # item, so its tables are outer joined, and only when filtered on.
+        source_made_item = aliased(MadeItemOrmModel)
+        filters_source = bool(filters.source_dimension or filters.source_type)
+        if filters.source_dimension:
+            lot_predicates.append(
+                _source_dimension_predicate(filters.source_dimension, source_made_item)
+            )
+        if filters.source_type:
+            lot_predicates.append(_source_type_predicate(filters.source_type))
         if lot_predicates:
-            q = q.where(
+            lots = (
                 select(LotPositionOrmModel)
                 .join(ProductionLotOrmModel, ProductionLotOrmModel.id == LotPositionOrmModel.lot_id)
                 .join(ProjectOrmModel, ProjectOrmModel.id == ProductionLotOrmModel.project_id)
                 .join(MadeItemOrmModel, MadeItemOrmModel.id == ProductionLotOrmModel.made_item_id)
-                .where(LotPositionOrmModel.id == order.lot_position_id, *lot_predicates)
-                .exists()
+            )
+            if filters.customer:
+                lots = lots.join(
+                    CustomerOrmModel, CustomerOrmModel.id == ProjectOrmModel.customer_id
+                )
+            if filters_source:
+                lot = ProductionLotOrmModel
+                lots = (
+                    lots.outerjoin(
+                        BoughtItemOrmModel, lot.source_bought_item_id == BoughtItemOrmModel.id
+                    )
+                    .outerjoin(SourceItemOrmModel, lot.source_item_id == SourceItemOrmModel.id)
+                    .outerjoin(
+                        SourceItemTypeOrmModel,
+                        SourceItemOrmModel.type_id == SourceItemTypeOrmModel.id,
+                    )
+                    .outerjoin(source_made_item, lot.source_made_item_id == source_made_item.id)
+                )
+            q = q.where(
+                lots.where(
+                    LotPositionOrmModel.id == order.lot_position_id, *lot_predicates
+                ).exists()
             )
 
         if filters.quantity_min is not None:
@@ -761,6 +1069,10 @@ class SqlAlchemyProductionOrderRepository:
             q = q.where(order.planned_start >= day_start_utc(filters.planned_start_from, zone))
         if filters.planned_start_to is not None:
             q = q.where(order.planned_start < day_after_utc(filters.planned_start_to, zone))
+        if filters.planned_end_from is not None:
+            q = q.where(order.planned_end >= day_start_utc(filters.planned_end_from, zone))
+        if filters.planned_end_to is not None:
+            q = q.where(order.planned_end < day_after_utc(filters.planned_end_to, zone))
         if filters.actual_end_from is not None:
             q = q.where(order.actual_end >= day_start_utc(filters.actual_end_from, zone))
         if filters.actual_end_to is not None:
@@ -895,6 +1207,25 @@ class SqlAlchemyProductionOrderRepository:
                 if plan.order_id in rows_by_id
                 and _unchanged_since_read(rows_by_id[plan.order_id], plan)
             ),
+        )
+
+    async def save_readiness(self, readiness: dict[int, bool]) -> None:
+        """Writes ready_to_start where it differs from the locked and
+        re-read row, through the same grouped write as the planning fields,
+        so live sync signals every changed row. The lot position is loaded
+        up front, so change tracking finds each row's lot without a query
+        per row."""
+        if not readiness:
+            return
+        rows = (
+            await self._db.scalars(
+                lock_statement(
+                    ProductionOrderOrmModel, ProductionOrderOrmModel.id, readiness
+                ).options(selectinload(ProductionOrderOrmModel.lot_position))
+            )
+        ).all()
+        await flush_grouped_attribute_writes(
+            self._db, ((row, {"ready_to_start": readiness[row.id]}) for row in rows)
         )
 
     async def _reload(self, id: int) -> ProductionOrderOrmModel:

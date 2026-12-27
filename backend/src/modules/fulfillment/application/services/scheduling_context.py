@@ -656,6 +656,24 @@ def _resolve_can_start(
     return False
 
 
+def resolve_readiness(
+    contexts: Iterable[OrderSchedulingContext],
+    orders_by_id: Mapping[int, ProductionOrder],
+    lots_by_id: Mapping[int, ProductionLot | None],
+) -> dict[int, bool]:
+    """Whether Start would accept each order of `orders_by_id` on state
+    grounds, by the same rule the reads apply to can_start. An order without
+    a context or without its lot is not ready, since a read could not judge
+    it either. The schedule recompute stores the result as ready_to_start."""
+    readiness = dict.fromkeys(orders_by_id, False)
+    for ctx in contexts:
+        order = orders_by_id.get(ctx.order_id)
+        lot = lots_by_id.get(order.lot_id) if order is not None else None
+        if order is not None and lot is not None:
+            readiness[order.id] = _resolve_can_start(order, lot, ctx)
+    return readiness
+
+
 async def _resolve_raw_material_arrived(
     lot: ProductionLot,
     repos: SchedulingRepos,

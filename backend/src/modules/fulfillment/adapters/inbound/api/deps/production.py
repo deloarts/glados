@@ -185,9 +185,6 @@ from src.modules.fulfillment.application.use_cases.production_order.get_order im
 from src.modules.fulfillment.application.use_cases.production_order.get_production_order_files import (
     GetProductionOrderFiles,
 )
-from src.modules.fulfillment.application.use_cases.production_order.get_production_wip import (
-    GetProductionWip,
-)
 from src.modules.fulfillment.application.use_cases.production_order.get_qa_tasks import GetQaTasks
 from src.modules.fulfillment.application.use_cases.production_order.identify_operator_by_rfid import (
     IdentifyOperatorByRfid,
@@ -1410,12 +1407,6 @@ def get_identify_operator_by_rfid_use_case(
     settings_repo: IFulfillmentSettingsRepository = Depends(get_fulfillment_settings_repo),
 ) -> IdentifyOperatorByRfid:
     return IdentifyOperatorByRfid(user_repo=user_repo, settings_repo=settings_repo)
-
-
-def get_production_wip_use_case(
-    lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
-) -> GetProductionWip:
-    return GetProductionWip(lot_repo=lot_repo)
 
 
 def get_planning_exceptions_use_case(

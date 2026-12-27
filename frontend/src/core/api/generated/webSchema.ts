@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-22T19:14:15.713Z
+ * Generated: 2026-12-26T15:18:14.461Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -9185,23 +9185,6 @@ export interface paths {
          *     start inside the committed horizon. Needs write:production_plan.
          */
         post: operations["release_lots_api_v1_web_production_schedule_releases_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/web/production-wip/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Production Wip */
-        get: operations["read_production_wip_api_v1_web_production_wip__get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -27292,6 +27275,11 @@ export interface components {
             quantity_processed: number;
             /** Queue Sequence */
             queue_sequence: number;
+            /**
+             * Ready To Start
+             * @default false
+             */
+            ready_to_start: boolean;
             started_operator: components["schemas"]["PublicUserResponse"] | null;
             /** Started Operator Id */
             started_operator_id: number | null;
@@ -33198,56 +33186,6 @@ export interface components {
              * Format: date
              */
             week_start: string;
-        };
-        /** WipLotResponse */
-        WipLotResponse: {
-            /** Finished Count */
-            finished_count: number;
-            /** Id */
-            id: number;
-            /** Lot Number */
-            lot_number: string;
-            /** Made Item Article Name */
-            made_item_article_name: string;
-            /** Made Item Id */
-            made_item_id: number;
-            /** Made Item Part Number */
-            made_item_part_number: string;
-            /** Made Item Revision */
-            made_item_revision: string;
-            priority: components["schemas"]["UrgencyClass"];
-            /**
-             * Public Id
-             * Format: uuid
-             */
-            public_id: string;
-            /** Quantity */
-            quantity: number;
-            /** Raw Count */
-            raw_count: number;
-            /** Stages */
-            stages: components["schemas"]["WipStageResponse"][];
-            status: components["schemas"]["LotStatus"];
-        };
-        /** WipStageResponse */
-        WipStageResponse: {
-            kind: components["schemas"]["LotPositionKind"];
-            /** Machine Names */
-            machine_names: string[];
-            /** Position Id */
-            position_id: number;
-            /** Quantity */
-            quantity: number;
-            /** Quantity Completed */
-            quantity_completed: number;
-            /** Sequence */
-            sequence: number;
-            status: components["schemas"]["LotPositionStatus"];
-            /**
-             * Supplier Name
-             * @default
-             */
-            supplier_name: string;
         };
         /**
          * WorkIntervalSchema
@@ -51173,7 +51111,36 @@ export interface operations {
                 machine_id?: number | null;
                 lot_position_id?: number | null;
                 lot_id?: number | null;
-                order_by?: ("id" | "production_order_number" | "created" | "queue_sequence") | null;
+                ids?: number[] | null;
+                priorities?: components["schemas"]["UrgencyClass"][] | null;
+                machine_ids?: number[] | null;
+                machine_pool_ids?: number[] | null;
+                lot_number?: string | null;
+                project_number?: string | null;
+                customer?: string | null;
+                item_text?: string | null;
+                planned_start_from?: string | null;
+                planned_start_to?: string | null;
+                order_number?: string | null;
+                item_part_number?: string | null;
+                item_article_name?: string | null;
+                material?: string | null;
+                note?: string | null;
+                source_dimension?: string | null;
+                source_type?: string | null;
+                ready_states?: ("running" | "ready" | "not_ready")[] | null;
+                step_fabrication_method_ids?: number[] | null;
+                step_inspection_method_ids?: number[] | null;
+                quantity_min?: number | null;
+                quantity_max?: number | null;
+                estimated_minutes_min?: number | null;
+                estimated_minutes_max?: number | null;
+                planned_end_from?: string | null;
+                planned_end_to?: string | null;
+                late_only?: boolean;
+                hide_not_ready?: boolean;
+                group_by?: ("lot" | "project" | "customer" | "item" | "machine" | "pool" | "priority" | "status" | "planned" | "ready") | null;
+                order_by?: ("id" | "production_order_number" | "created" | "queue_sequence" | "planned_start" | "priority" | "lot_number" | "late") | null;
                 order_dir?: ("asc" | "desc") | null;
             };
             header?: never;
@@ -52352,26 +52319,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_production_wip_api_v1_web_production_wip__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WipLotResponse"][];
                 };
             };
         };
