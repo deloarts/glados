@@ -466,6 +466,99 @@ def _lot_value(
     )
 
 
+def _apply_step_filters(q: Any, filters: ProductionOrderFilterDto) -> Any:
+    """Keeps the orders whose position has a step with one of the picked
+    inspection or fabrication methods."""
+    step_predicates: list[Any] = []
+    if filters.step_inspection_method_ids:
+        step_predicates.append(
+            and_(
+                LotStepOrmModel.role == StepRole.INSPECTION.value,
+                LotStepOrmModel.inspection_method_id.in_(filters.step_inspection_method_ids),
+            )
+        )
+    if filters.step_fabrication_method_ids:
+        step_predicates.append(
+            and_(
+                LotStepOrmModel.role == StepRole.FABRICATION.value,
+                LotStepOrmModel.fabrication_method_id.in_(filters.step_fabrication_method_ids),
+            )
+        )
+    if step_predicates:
+        q = q.where(
+            select(LotStepOrmModel)
+            .where(
+                LotStepOrmModel.position_id == ProductionOrderOrmModel.lot_position_id,
+                or_(*step_predicates),
+            )
+            .exists()
+        )
+    return q
+
+
+def _apply_lot_filters(q: Any, filters: ProductionOrderFilterDto) -> Any:
+    """The filters on what the order's lot is: its number, project, customer,
+    item and material source, all in one correlated EXISTS."""
+    lot_predicates: list[Any] = []
+    if filters.lot_number:
+        lot_predicates.append(contains_ci(ProductionLotOrmModel.lot_number, filters.lot_number))
+    if filters.project_number:
+        lot_predicates.append(contains_ci(ProjectOrmModel.project_number, filters.project_number))
+    if filters.item_text:
+        lot_predicates.append(
+            or_(
+                contains_ci(MadeItemOrmModel.part_number, filters.item_text),
+                contains_ci(MadeItemOrmModel.article_name, filters.item_text),
+            )
+        )
+    if filters.item_part_number:
+        lot_predicates.append(contains_ci(MadeItemOrmModel.part_number, filters.item_part_number))
+    if filters.item_article_name:
+        lot_predicates.append(contains_ci(MadeItemOrmModel.article_name, filters.item_article_name))
+    if filters.material:
+        lot_predicates.append(contains_ci(MadeItemOrmModel.material, filters.material))
+    if filters.customer:
+        lot_predicates.append(contains_ci(CustomerOrmModel.name, filters.customer))
+    # The material source is a source item, a bought item or a made
+    # item, so its tables are outer joined, and only when filtered on.
+    source_made_item = aliased(MadeItemOrmModel)
+    filters_source = bool(filters.source_dimension or filters.source_type)
+    if filters.source_dimension:
+        lot_predicates.append(
+            _source_dimension_predicate(filters.source_dimension, source_made_item)
+        )
+    if filters.source_type:
+        lot_predicates.append(_source_type_predicate(filters.source_type))
+    if lot_predicates:
+        lots = (
+            select(LotPositionOrmModel)
+            .join(ProductionLotOrmModel, ProductionLotOrmModel.id == LotPositionOrmModel.lot_id)
+            .join(ProjectOrmModel, ProjectOrmModel.id == ProductionLotOrmModel.project_id)
+            .join(MadeItemOrmModel, MadeItemOrmModel.id == ProductionLotOrmModel.made_item_id)
+        )
+        if filters.customer:
+            lots = lots.join(CustomerOrmModel, CustomerOrmModel.id == ProjectOrmModel.customer_id)
+        if filters_source:
+            lot = ProductionLotOrmModel
+            lots = (
+                lots.outerjoin(
+                    BoughtItemOrmModel, lot.source_bought_item_id == BoughtItemOrmModel.id
+                )
+                .outerjoin(SourceItemOrmModel, lot.source_item_id == SourceItemOrmModel.id)
+                .outerjoin(
+                    SourceItemTypeOrmModel,
+                    SourceItemOrmModel.type_id == SourceItemTypeOrmModel.id,
+                )
+                .outerjoin(source_made_item, lot.source_made_item_id == source_made_item.id)
+            )
+        q = q.where(
+            lots.where(
+                LotPositionOrmModel.id == ProductionOrderOrmModel.lot_position_id, *lot_predicates
+            ).exists()
+        )
+    return q
+
+
 def _search_predicate(term: str) -> Any:
     """The search box: the term anywhere in the order number, the lot
     number, the project number, or the made item's part number or article
@@ -998,94 +1091,8 @@ class SqlAlchemyProductionOrderRepository:
         list, each as one correlated EXISTS so rows never multiply. The date
         filters are days in `zone`, the tenant's."""
         order = ProductionOrderOrmModel
-        step_predicates: list[Any] = []
-        if filters.step_inspection_method_ids:
-            step_predicates.append(
-                and_(
-                    LotStepOrmModel.role == StepRole.INSPECTION.value,
-                    LotStepOrmModel.inspection_method_id.in_(filters.step_inspection_method_ids),
-                )
-            )
-        if filters.step_fabrication_method_ids:
-            step_predicates.append(
-                and_(
-                    LotStepOrmModel.role == StepRole.FABRICATION.value,
-                    LotStepOrmModel.fabrication_method_id.in_(filters.step_fabrication_method_ids),
-                )
-            )
-        if step_predicates:
-            q = q.where(
-                select(LotStepOrmModel)
-                .where(LotStepOrmModel.position_id == order.lot_position_id, or_(*step_predicates))
-                .exists()
-            )
-
-        lot_predicates: list[Any] = []
-        if filters.lot_number:
-            lot_predicates.append(contains_ci(ProductionLotOrmModel.lot_number, filters.lot_number))
-        if filters.project_number:
-            lot_predicates.append(
-                contains_ci(ProjectOrmModel.project_number, filters.project_number)
-            )
-        if filters.item_text:
-            lot_predicates.append(
-                or_(
-                    contains_ci(MadeItemOrmModel.part_number, filters.item_text),
-                    contains_ci(MadeItemOrmModel.article_name, filters.item_text),
-                )
-            )
-        if filters.item_part_number:
-            lot_predicates.append(
-                contains_ci(MadeItemOrmModel.part_number, filters.item_part_number)
-            )
-        if filters.item_article_name:
-            lot_predicates.append(
-                contains_ci(MadeItemOrmModel.article_name, filters.item_article_name)
-            )
-        if filters.material:
-            lot_predicates.append(contains_ci(MadeItemOrmModel.material, filters.material))
-        if filters.customer:
-            lot_predicates.append(contains_ci(CustomerOrmModel.name, filters.customer))
-        # The material source is a source item, a bought item or a made
-        # item, so its tables are outer joined, and only when filtered on.
-        source_made_item = aliased(MadeItemOrmModel)
-        filters_source = bool(filters.source_dimension or filters.source_type)
-        if filters.source_dimension:
-            lot_predicates.append(
-                _source_dimension_predicate(filters.source_dimension, source_made_item)
-            )
-        if filters.source_type:
-            lot_predicates.append(_source_type_predicate(filters.source_type))
-        if lot_predicates:
-            lots = (
-                select(LotPositionOrmModel)
-                .join(ProductionLotOrmModel, ProductionLotOrmModel.id == LotPositionOrmModel.lot_id)
-                .join(ProjectOrmModel, ProjectOrmModel.id == ProductionLotOrmModel.project_id)
-                .join(MadeItemOrmModel, MadeItemOrmModel.id == ProductionLotOrmModel.made_item_id)
-            )
-            if filters.customer:
-                lots = lots.join(
-                    CustomerOrmModel, CustomerOrmModel.id == ProjectOrmModel.customer_id
-                )
-            if filters_source:
-                lot = ProductionLotOrmModel
-                lots = (
-                    lots.outerjoin(
-                        BoughtItemOrmModel, lot.source_bought_item_id == BoughtItemOrmModel.id
-                    )
-                    .outerjoin(SourceItemOrmModel, lot.source_item_id == SourceItemOrmModel.id)
-                    .outerjoin(
-                        SourceItemTypeOrmModel,
-                        SourceItemOrmModel.type_id == SourceItemTypeOrmModel.id,
-                    )
-                    .outerjoin(source_made_item, lot.source_made_item_id == source_made_item.id)
-                )
-            q = q.where(
-                lots.where(
-                    LotPositionOrmModel.id == order.lot_position_id, *lot_predicates
-                ).exists()
-            )
-
+        q = _apply_step_filters(q, filters)
+        q = _apply_lot_filters(q, filters)
         if filters.quantity_min is not None:
             q = q.where(order.quantity >= filters.quantity_min)
         if filters.quantity_max is not None:

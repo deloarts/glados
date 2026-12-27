@@ -2181,7 +2181,7 @@
         "readOnlyHint": true,
         "title": "Shop floor now"
       },
-      "description": "What is in production right now: every lot in work with the piece counts of each of its stages and the machines or suppliers holding them, and the open QA tasks with their inspection method and whether the required evidence is on file.",
+      "description": "What is in production right now: the open production orders, late ones first and then by planned start, each with its lot, part, machine or pool, quantities, planned window and conflicts, and the open QA tasks with their inspection method and whether the required evidence is on file.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
