@@ -129,7 +129,6 @@ from src.modules.operations.ports.outbound.repositories.user_time_tracking_crede
 )
 from src.modules.operations.ports.outbound.time_tracking_provider_port import ITimeTrackingProvider
 from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
-from src.modules.platform.ports.outbound.backup_jobs_port import IBackupJobs
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.login_attempt_tracker_port import ILoginAttemptTracker
 from src.modules.platform.ports.outbound.replay_guard_port import IReplayGuard
@@ -188,7 +187,6 @@ CONTRACTS: list[Contract] = [
         helpers=("expire", "is_locked"),
     ),
     _contract(integration_fakes.FakeReplayGuard, IReplayGuard, helpers=("expire",)),
-    _contract(integration_fakes.FakeBackupJobs, IBackupJobs),
     # tests/unit/admin_settings/fakes.py
     _contract(
         admin_settings_fakes.FakeAdminSettingsRepository, IAdminSettingsRepository, partial=True

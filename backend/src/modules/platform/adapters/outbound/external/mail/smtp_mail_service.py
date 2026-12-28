@@ -101,9 +101,9 @@ class SmtpMailService:
         await self._send(to=email, subject=subject, body=body)
         log.debug("Welcome email delivered to %r.", email)
 
-    async def send_schedule_error(self, task_name: str, message: str) -> None:
+    async def send_schedule_error(self, task_name: str, message: str) -> bool:
         log.warning("Schedule error notification for task %r: %s", task_name, message)
-        await self._send_alert(
+        return await self._send_alert(
             MailTemplateKind.SCHEDULE_ERROR, task_name=task_name, message=message
         )
 
@@ -235,20 +235,24 @@ class SmtpMailService:
         body = render_template(f"{kind.value}.{Language.default().value}.html", **ctx)
         return spec.default_subject, body
 
-    async def _send_alert(self, kind: MailTemplateKind, **ctx: Any) -> None:
+    async def _send_alert(self, kind: MailTemplateKind, **ctx: Any) -> bool:
         """Sends an ops alert to every configured alert recipient. Best
         effort: a no-op without mail or recipients, since the caller's log
         warning is the guaranteed record, and one failed recipient does not
-        stop the others.
+        stop the others. Returns False when there were recipients and none
+        could be reached.
         """
         if not self._mail.enabled or not self._mail.alert_recipients:
-            return
+            return True
         subject, body = await self._render(kind, None, **ctx)
+        reached = False
         for recipient in self._mail.alert_recipients:
             try:
                 await self._send(to=recipient, subject=subject, body=body)
             except SmtpDeliveryError:
                 continue
+            reached = True
+        return reached
 
     async def _send(self, to: str, subject: str, body: str) -> None:
         sender = self._mail.from_address or self._mail.user

@@ -190,9 +190,11 @@ class TestUpdateStorageSettings:
         return UpdateStorageSettingsCommand(**defaults)
 
     async def test_updates_successfully(self):
-        result = await self.use_case.execute(actor=self.actor, cmd=self._cmd(backup_enabled=True))
+        result = await self.use_case.execute(
+            actor=self.actor, cmd=self._cmd(disk_warning_percent=80)
+        )
         assert result.provider == "local"
-        assert self.repo.storage.backup_enabled is True
+        assert self.repo.storage.disk_warning_percent == 80
 
     async def test_a_provider_change_is_refused_while_switches_are_frozen(self):
         with pytest.raises(StorageSwitchFrozenError):

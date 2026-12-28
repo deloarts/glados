@@ -37,7 +37,7 @@ class AdvisoryLockKey(IntEnum):
     apart from the single-key locks."""
 
     OUTBOX_RELAY = 0x0107B0
-    BACKUP_RUN = 0x0107B1
+    # 0x0107B1 belonged to a removed lock; do not use it again.
     NOTIFICATION_TICK = 0x0107B2
     SCHEDULE_RECOMPUTE = 0x0107B3
     PDM_POLL = 0x0107B4
@@ -57,6 +57,9 @@ class AdvisoryLockKey(IntEnum):
     PROMISE_DIGEST = 0x0107BC
     # Held while one worker syncs the learning samples; the others skip.
     LEARNING_SAMPLES = 0x0107BD
+    # Held by bootstrap/cli/ark.py while it sets up the role Ark dumps with,
+    # so two containers starting at once never change it together.
+    ARK_ROLE = 0x0107BE
     INIT_DB_SEED = 7874131
     QUEUE_SEQUENCE_NAMESPACE = 1901054801
     TIME_BUDGET_NAMESPACE = 1901054802

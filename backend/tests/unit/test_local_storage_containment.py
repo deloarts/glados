@@ -3,9 +3,8 @@ Path-containment tests for LocalStorageAdapter: every key resolves
 through `_resolve()`, which keeps it inside the storage root.
 
 Without that containment, each of the four escape vectors below would let
-the endpoint chain on top of the adapter (`restore_files` ->
-`list_keys`/`download`/`upload`) copy arbitrary host files into a served
-directory, including `.env`, i.e. the JWT signing key. These tests pin
+whoever controls a key read or write arbitrary host files, including `.env`,
+i.e. the JWT signing key. These tests pin
 each vector shut individually.
 
 The absolute-key case is the subtle one: `Path("/media") / "/etc/passwd"`

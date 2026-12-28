@@ -92,10 +92,7 @@ async def update_storage_settings(
     actor: User = Depends(get_current_active_user),
     use_case: UpdateStorageSettings = Depends(get_update_storage_settings_use_case),
 ) -> AdminStorageSettingsResult:
-    """Update the file storage and backup settings. A changed backup schedule
-    takes effect within a minute. Requires write:settings."""
-    # BackupScheduler's tick re-reads these settings every 60 s, so nothing
-    # needs reconfiguring here.
+    """Update the file storage settings. Requires write:settings."""
     cmd = UpdateStorageSettingsCommand(**body.model_dump())
     return await use_case.execute(actor=actor, cmd=cmd)
 

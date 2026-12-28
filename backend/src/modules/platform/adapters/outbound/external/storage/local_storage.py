@@ -10,6 +10,10 @@ root in two distinct ways: `../` walks upwards, and an *absolute* key makes
 pathlib discard the base entirely. Both are closed in one place rather than
 per call site, so a new method cannot forget the check.
 
+A write goes to `<name>.partial` and is renamed into place, so neither a
+reader nor a backup of the directory ever sees half a file. Listings leave
+partial files out, and no stored key may end in that suffix.
+
 The async port methods run the blocking filesystem calls on a worker thread.
 """
 
@@ -31,6 +35,8 @@ from src.modules.platform.domain.exceptions import StoragePublicUrlUnavailableEr
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.storage_port import StoredObjectInfo
 from src.modules.platform.ports.outbound.storage_port import StoredObjectStream
+
+_PARTIAL_SUFFIX = ".partial"
 
 
 class LocalStorageAdapter:
@@ -74,7 +80,16 @@ class LocalStorageAdapter:
         self._assert_mounted()
         path = self._resolve(key)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        partial = path.with_name(path.name + _PARTIAL_SUFFIX)
+        try:
+            with partial.open("wb") as handle:
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            partial.replace(path)
+        finally:
+            # Only a failed write leaves the partial file behind.
+            partial.unlink(missing_ok=True)
         log.debug("Local storage: uploaded %r (%s bytes, %s).", key, len(data), content_type)
 
     async def download(self, key: str) -> tuple[bytes, str]:
@@ -117,6 +132,8 @@ class LocalStorageAdapter:
         keys: list[str] = []
         for dirpath, _, filenames in os.walk(search_root):
             for filename in filenames:
+                if filename.endswith(_PARTIAL_SUFFIX):
+                    continue
                 abs_path = Path(dirpath) / filename
                 keys.append(str(abs_path.relative_to(base)))
         return keys

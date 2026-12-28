@@ -59,10 +59,6 @@ function makeStorageSettings(overrides: Partial<AdminStorageSettings> = {}): Adm
     provider: 'local',
     enabled: true,
     connection: makeConnection(),
-    backup_enabled: false,
-    backup_path: null,
-    backup_cron: null,
-    backup_retention_count: 7,
     disk_warning_percent: 90,
     ...overrides,
   }

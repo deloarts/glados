@@ -1,18 +1,15 @@
 """
-Turns a periodic-task failure (a backup job, the
-notification tick, the BackupScheduler tick itself) into a mail via
+Turns a periodic-task failure, such as that of the notification tick, into a mail via
 IMailService.send_schedule_error, deduped so a failing 60s/5min tick does
 not turn into a mail storm.
 
 Cooldown: claims `alert:schedule_error:{task_name}` for 6h via
 IReplayGuard.consume_once *before* sending, so an SMTP outage during the
 send must not leave the key unclaimed and re-fire on the very next tick.
-Each distinct `task_name` (e.g. "backup", "notifications",
-"backup-scheduler") gets its own independent cooldown window.
+Each distinct `task_name` (e.g. "notifications") gets its own independent cooldown window.
 
 Entirely non-fatal: every call site here already sits inside its own
-broad except-block (run_claimed_backup.py's failure branch, main.py's
-notification tick, system_schedule.py's BackupScheduler tick), so nothing
+broad except-block (main.py's notification tick), so nothing
 below may ever raise back into the caller. See the try/except around the
 whole body. Note on IReplayGuard's current concrete adapter
 (RedisReplayGuard): it fails *open* on a genuine Redis outage (returns

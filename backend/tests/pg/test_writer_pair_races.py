@@ -68,7 +68,6 @@ from src.modules.platform.adapters.inbound.api.deps.bindings import (
     get_schedule_recompute_generation_counter,
 )
 from src.modules.platform.adapters.inbound.api.deps.database import get_transactional_event_bus
-from src.modules.platform.adapters.inbound.api.deps.services import get_backup_jobs_factory
 from src.modules.platform.adapters.inbound.api.deps.services import get_login_attempt_tracker
 from src.modules.platform.adapters.inbound.api.deps.services import get_replay_guard
 from src.modules.platform.adapters.outbound.persistence.models.admin_settings_model.banner import (
@@ -99,7 +98,6 @@ from src.modules.platform.infrastructure.security.token import create_access_tok
 from tests.factories import make_user
 from tests.integration._lifecycle_drift import assert_no_lifecycle_drift
 from tests.integration._lifecycle_drift import checked_aggregates
-from tests.integration.fakes import FakeBackupJobs
 from tests.integration.fakes import FakeLoginAttemptTracker
 from tests.integration.fakes import FakeReplayGuard
 from tests.integration.lifecycle_matrix._invariants import assert_quantities_conserved
@@ -168,14 +166,6 @@ _current_engine: list[AsyncEngine] = []
 
 def _recompute_lock() -> SqlAlchemyScheduleRecomputeLock:
     return SqlAlchemyScheduleRecomputeLock(_current_engine[0])
-
-
-def _fake_backup_jobs(settings: object, db_url: str) -> FakeBackupJobs:
-    return FakeBackupJobs()
-
-
-def _backup_jobs_factory() -> Any:
-    return _fake_backup_jobs
 
 
 def _truncate(schema_engine: Engine) -> None:
@@ -291,7 +281,6 @@ async def stage(engine_a: AsyncEngine, schema_engine: Engine) -> AsyncIterator[_
         get_transactional_event_bus: _RecordingEventBus,
         get_replay_guard: FakeReplayGuard,
         get_login_attempt_tracker: FakeLoginAttemptTracker,
-        get_backup_jobs_factory: _backup_jobs_factory,
     }
     saved = {key: app.dependency_overrides.get(key) for key in overrides}
     app.dependency_overrides.update(overrides)

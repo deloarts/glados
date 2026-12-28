@@ -21,7 +21,6 @@ node_modules
 
 # Files
 media/
-pre-migration-dumps/
 
 # Tool caches
 .ruff_cache/

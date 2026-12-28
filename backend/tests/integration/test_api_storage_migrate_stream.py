@@ -54,7 +54,7 @@ async def test_storage_migrate_stream_is_refused_before_a_stream_opens(
     await _enable_local_storage(db, tmp_path, monkeypatch)
     client = await auth_client(permissions=[Permission.WRITE_SETTINGS])
 
-    resp = await client.post(STREAM, json=_local_body(provider="s3", backup_enabled=True))
+    resp = await client.post(STREAM, json=_local_body(provider="s3", disk_warning_percent=50))
 
     assert resp.status_code == 409
     assert resp.json()["code"] == "StorageSwitchFrozenError"
@@ -62,7 +62,7 @@ async def test_storage_migrate_stream_is_refused_before_a_stream_opens(
     assert await registry.read() is None
     db.expire_all()
     stored = await SqlAlchemyAdminSettingsRepository(db).get_storage()
-    assert (stored.provider, stored.backup_enabled) == ("local", False)
+    assert (stored.provider, stored.disk_warning_percent) == ("local", 90)
 
 
 async def test_storage_migration_status_reports_the_running_migration(

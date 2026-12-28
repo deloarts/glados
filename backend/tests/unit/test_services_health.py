@@ -28,10 +28,6 @@ def _storage_settings(*, provider: str = "s3", enabled: bool = True) -> AdminSto
         id=1,
         provider=provider,
         enabled=enabled,
-        backup_enabled=False,
-        backup_path=None,
-        backup_cron=None,
-        backup_retention_count=7,
     )
 
 

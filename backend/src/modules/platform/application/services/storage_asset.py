@@ -150,11 +150,11 @@ async def replace_stored_asset[T](
 
     The caller has read the owner and written nothing yet, so its read
     transaction is committed first and no pooled connection idles during
-    the upload. When the save or its commit fails, the new object is
-    deleted again, unless `key` equals `old_key`: a same-key upload has
-    already overwritten the object the stored row points at, and deleting
-    it would leave the row pointing at nothing. The superseded object goes
-    only once the new key is committed. `label` names the asset in the
+    the upload. `key` is new for every upload, never `old_key`: a stored
+    object is written once and not overwritten, so a backup can take a
+    changed object for damage. When the save or its commit fails, the new
+    object is deleted again. The superseded object goes only once the new
+    key is committed. `label` names the asset in the
     cleanup log contexts. The stored content type follows the extension of
     `key` (content_types.py).
     """
@@ -164,12 +164,9 @@ async def replace_stored_asset[T](
         saved = await save()
         await uow.commit()
     except Exception:
-        if key != old_key:
-            await delete_storage_object_best_effort(
-                storage, key, context=f"discarding unsaved {label}"
-            )
+        await delete_storage_object_best_effort(storage, key, context=f"discarding unsaved {label}")
         raise
-    if old_key and old_key != key:
+    if old_key:
         await delete_storage_object_best_effort(storage, old_key, context=f"replacing {label}")
     return saved
 

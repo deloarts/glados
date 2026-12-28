@@ -4,7 +4,7 @@ admin Host tab. It reads the settings of several modules, so it sits in the
 read tier. Requires read:settings.
 
 Unlike the services panel, which probes connections live, this only reads
-the stored settings and the storage connection in the env, so it answers
+the stored settings and the connections in the env, so it answers
 whether an integration is set up, not whether its remote end currently
 answers.
 """
@@ -14,6 +14,7 @@ from src.modules.platform.domain.entities.admin_settings.storage import StorageC
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.services.settings_rules import SettingsRules
 from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
+from src.modules.platform.ports.outbound.backup_sources_port import IBackupConfigMirror
 from src.read.application.dto.admin_settings_dto.integrations_overview import (
     IntegrationsOverviewResult,
 )
@@ -32,10 +33,17 @@ def _state(enabled: bool, configured: bool) -> IntegrationState:
 
 class GetIntegrationsOverview:
     def __init__(
-        self, repo: IAdminSettingsRepository, *, storage_connection: StorageConnection
+        self,
+        repo: IAdminSettingsRepository,
+        backup_config: IBackupConfigMirror,
+        *,
+        storage_connection: StorageConnection,
+        ark_enabled: bool,
     ) -> None:
         self._repo = repo
+        self._backup_config = backup_config
         self._storage_connection = storage_connection
+        self._ark_enabled = ark_enabled
 
     async def execute(self, actor: User) -> IntegrationsOverviewResult:
         SettingsRules.assert_can_read(actor)
@@ -66,6 +74,9 @@ class GetIntegrationsOverview:
                 connection.endpoint_url and connection.access_key and connection.secret_configured
             )
         )
+        # The copy of Ark's settings exists once the hourly work reached Ark
+        # and configured it.
+        ark_ready = self._ark_enabled and await self._backup_config.stored() is not None
         states: list[tuple[str, IntegrationState]] = [
             ("mail", _state(mail.enabled, mail_ready)),
             ("email_notifications", _state(features.enable_email_notifications, mail_ready)),
@@ -73,10 +84,7 @@ class GetIntegrationsOverview:
             ("api_keys", _state(security.enable_api_key_auth, True)),
             ("terminals", _state(security.enable_terminals, True)),
             ("storage", _state(storage.enabled, storage_ready)),
-            (
-                "backups",
-                _state(storage.backup_enabled, storage_ready and bool(storage.backup_cron)),
-            ),
+            ("backups", _state(self._ark_enabled, ark_ready)),
             ("pdm", _state(pdm.enabled, pdm.is_configured)),
             ("time_tracking", _state(time_tracking.enabled, time_tracking.is_ready)),
             ("stock_service", _state(stock.enabled, stock.is_ready)),

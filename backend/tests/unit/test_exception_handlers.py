@@ -11,7 +11,7 @@ surfacing as a client-visible, unexplained 500 in production.
 INTENTIONALLY_UNMAPPED is the only escape hatch, and it must name a real
 reason: either the exception is caught locally by an endpoint before it
 ever reaches domain_error_handler, or it is only ever raised from a
-background code path (an APScheduler job, an event-bus worker) that has
+background code path (an interval job, an event-bus worker) that has
 no HTTP response to shape in the first place. A new DomainError subclass
 that is neither must inherit a semantic base from Platform's
 domain/exceptions.py, not get an allowlist entry.
@@ -26,7 +26,6 @@ from src.modules.platform.adapters.inbound.api.exception_handlers import _LOG_ER
 from src.modules.platform.adapters.inbound.api.exception_handlers import _SELF_LOGGED
 from src.modules.platform.adapters.inbound.api.exception_handlers import _STATUS
 from src.modules.platform.adapters.inbound.api.exception_handlers import domain_error_handler
-from src.modules.platform.domain.exceptions import BackupError
 from src.modules.platform.domain.exceptions import CredentialsUnverifiableError
 from src.modules.platform.domain.exceptions import DomainError
 from src.modules.platform.domain.exceptions import InvalidTokenError
@@ -171,24 +170,6 @@ class TestInvalidTokenErrorMapsTo401:
         assert json.loads(response.body) == {
             "detail": "Session expired",
             "code": "InvalidTokenError",
-        }
-
-
-class TestBackupErrorMapsTo500:
-    """RunClaimedBackup wraps every backup job call in a bare except
-    Exception and never lets a BackupError reach an HTTP response, this
-    test only pins the fallback status for the case where it did.
-    """
-
-    async def test_maps_to_500_with_the_message_and_a_stable_code(self, glados_caplog):
-        exc = BackupError("pg_dump failed: connection refused")
-
-        response = await domain_error_handler(None, exc)  # type: ignore[arg-type]
-
-        assert response.status_code == 500
-        assert json.loads(response.body) == {
-            "detail": "pg_dump failed: connection refused",
-            "code": "BackupError",
         }
 
 

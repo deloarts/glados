@@ -10,10 +10,13 @@ This guide is the runbook for a running Glados deployment: where the data lives,
   - [3 backup](#3-backup)
     - [3.1 pre-migration dump](#31-pre-migration-dump)
     - [3.2 recovery strategy](#32-recovery-strategy)
+    - [3.3 encryption](#33-encryption)
+    - [3.4 copies off the server](#34-copies-off-the-server)
+    - [3.5 how long deleted data stays in the backups](#35-how-long-deleted-data-stays-in-the-backups)
   - [4 restore](#4-restore)
-    - [4.1 restoring files (in-app)](#41-restoring-files-in-app)
-    - [4.2 restoring the database (out-of-process)](#42-restoring-the-database-out-of-process)
-      - [4.2.1 portainer, alternative: maintenance container](#421-portainer-alternative-maintenance-container)
+    - [4.1 restoring a backup](#41-restoring-a-backup)
+    - [4.2 after a lost server](#42-after-a-lost-server)
+    - [4.3 undoing an update](#43-undoing-an-update)
   - [5 recovery commands](#5-recovery-commands)
     - [5.1 re-enabling password sign-in](#51-re-enabling-password-sign-in)
     - [5.2 resetting a user's 2FA](#52-resetting-a-users-2fa)
@@ -29,6 +32,7 @@ This guide is the runbook for a running Glados deployment: where the data lives,
     - [5.10 lifecycle repair](#510-lifecycle-repair)
     - [5.11 republishing events after a Redis loss](#511-republishing-events-after-a-redis-loss)
   - [6 portainer notes](#6-portainer-notes)
+    - [6.1 maintenance container](#61-maintenance-container)
   - [7 monitoring & logs](#7-monitoring--logs)
     - [7.1 logs](#71-logs)
     - [7.2 endpoints](#72-endpoints)
@@ -50,11 +54,12 @@ All persistent data lives in Docker named volumes under `/var/lib/docker/volumes
 | `glados_pgadmin`    | pgAdmin settings and registered servers (with `--profile pgadmin`)       |
 | `glados_media`      | Uploaded files (with local storage)                                      |
 | `glados_logs`       | Application logs                                                         |
-| `glados_pre_migration_dumps` | Database dumps taken before pending migrations ([3.1](#31-pre-migration-dump)) |
+| `ark-backups-glados` | Every backup and pre-migration dump Ark keeps ([3](#3-backup)). The name is fixed, without the project prefix, so a sync container can mount it |
+| `glados_ark_state`  | Ark's own state: its settings, the run history and the restore journal   |
 
 ## 2 storage providers
 
-Uploaded files go to one of two providers. Which one is active is kept in the database; how to reach it comes from the env file only. **Admin Settings → Storage** shows both read-only, never the secret key, and the connection can only be changed by editing the env file (in Portainer, the stack env) and redeploying.
+Uploaded files go to one of two providers. Which one is active is kept in the database; how to reach it comes from the env file only. **Admin Settings → Storage and Backup** shows both read-only, never the secret key, and the connection can only be changed by editing the env file (in Portainer, the stack env) and redeploying.
 
 | Provider | Best for                                                                      |
 | -------- | ----------------------------------------------------------------------------- |
@@ -82,99 +87,81 @@ Background: [reference/operations-storage-and-backup.md](reference/operations-st
 
 The endpoint and the key pair are set together or not at all; the backend refuses to start with only part of them, and outside debug mode with the sample secret. It also refuses to start when the database names `s3` and the env has no S3 connection.
 
-**Upgrading from a version that kept the connection in the database.** Before updating the stack, copy the values Admin Settings → Storage shows (endpoint, bucket, access key, region) into the `STORAGE__*` keys, and the secret key as well. For the bundled SeaweedFS, move the values of `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` to `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` and remove the old keys: the stack no longer reads them, and SeaweedFS starts with the `STORAGE__` pair. The first start compares the env with the connection the database still holds and refuses to start, naming the key, when any part differs, so a wrong bucket is caught before a file is written to it. `LOCAL_STORAGE__BASE_DIR` is no longer read; the backend refuses to start while it is set without `STORAGE__LOCAL_DIR`. The value `seaweedfs` of the provider becomes `s3`. An installation on Azure Blob Storage, which is no longer supported, must move its files to `local` or `s3` with the previous version first.
+**Upgrading from a version that kept the connection in the database.** Before updating the stack, copy the values Admin Settings → Storage shows there (endpoint, bucket, access key, region) into the `STORAGE__*` keys, and the secret key as well. For the bundled SeaweedFS, move the values of `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` to `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` and remove the old keys: the stack no longer reads them, and SeaweedFS starts with the `STORAGE__` pair. The update removes the saved connection from the database without comparing it with the env, so check the bucket and the endpoint before you update. `LOCAL_STORAGE__BASE_DIR` is no longer read; the backend refuses to start while it is set without `STORAGE__LOCAL_DIR`. The value `seaweedfs` of the provider becomes `s3`. An installation on Azure Blob Storage, which is no longer supported, must move its files to `local` or `s3` with the previous version first.
 
 ### 2.2 switching providers
 
-Switching to another provider is not available in this version: the Storage tab shows the provider without a choice, and the API refuses a provider change and the old migration with `409 StorageSwitchFrozenError`. The earlier migration copied a list of files taken once at its start, so a file uploaded while it ran stayed behind on the old provider and was lost after the switch. A later version brings a switch that moves the files safely in the background. A new installation picks its provider with `STORAGE__PROVIDER`.
+Switching to another provider is not available in this version: the Storage and Backup tab shows the provider without a choice, and the API refuses a provider change and the old migration with `409 StorageSwitchFrozenError`. The earlier migration copied a list of files taken once at its start, so a file uploaded while it ran stayed behind on the old provider and was lost after the switch. A later version brings a switch that moves the files safely in the background. A new installation picks its provider with `STORAGE__PROVIDER`.
 
 Background: [reference/operations-storage-and-backup.md](reference/operations-storage-and-backup.md).
 
 ## 3 backup
 
-The backend backs itself up on a schedule configured in **Admin Settings → Storage**:
+[Ark](https://github.com/deloarts/ark), the backup sidecar the DELOARTS web apps share, backs Glados up. It runs as the `ark` service of the stack and needs no cron job and no shell:
 
-| Setting                  | Description                                                              |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `backup_enabled`         | Turns backups on or off                                                  |
-| `backup_cron`            | Cron schedule, e.g. `0 2 * * *` (daily at 02:00 UTC)                     |
-| `backup_path`            | Prefix within the active storage provider for the archives, e.g. `backups` |
-| `backup_retention_count` | Number of archives to keep; older ones are deleted automatically        |
+- **Every night** it dumps the database and copies the uploaded files, from the `media` volume or the S3 bucket, into the `ark-backups-glados` volume. Every file is stored once however many backups name it, so a backup only grows by what is new.
+- **Once a week** it restores the newest backup into a throwaway database to prove that it works.
+- **Before every migration** it takes a dump of its own ([3.1](#31-pre-migration-dump)).
 
-Each run writes a gzip-compressed `pg_dump`, encrypted with `SECURITY__BACKUP_ENCRYPTION_KEY`, to `{backup_path}/db/{timestamp}.sql.gz.enc` and a copy of every active storage object to `{backup_path}/files/{timestamp}/{original_key}`, both into the active storage provider. A cron change takes effect within a minute without a restart. A run missed while the app was down is caught up if the app comes back within an hour; older misses are skipped. A run left `running` by a dead worker is marked failed after two hours.
+**Keys.** `ARK_TOKEN`, `ARK_SECRET_KEY` and `ARK_DB_PASSWORD` are required, each at least 32 random characters and different from the others (`openssl rand -hex 32`). `scripts/create_stack_env.py` generates them. The compose file sets `ARK_URL` for the backend. Keep all of them in a password manager with the rest of the env file.
 
-**The backup key.** Set `SECURITY__BACKUP_ENCRYPTION_KEY` to a long random value of its own, different from `SECURITY__ENCRYPTION_KEY` and both signing keys. Without it a production backend refuses to write a backup and records the run as failed, so no unencrypted archive ever reaches the backup storage; only a `DEBUG=true` development stack writes plain `.sql.gz` archives. A plain `.sql.gz` archive stays restorable.
+**The tab.** **Admin Settings → Storage and Backup** shows Ark's state and problems, the last backup and restore test, the next run and the kept backups. **Back Up Now**, **Test Restore** and **Verify Backups** start a run at once. Users with `write:settings` change the schedule and the retention there:
 
-**Warnings.** The Backups tab shows a warning, and `/ready` lists it under `warnings` ([7.2](#72-endpoints)), while backups are switched off, while the archives are stored on the database's own host (the `local` provider, or the bundled SeaweedFS reached by its service name) or while the backup key is missing. Fix each one: enable backups, point the storage at a provider off this host, and set the key.
+| Setting | Default |
+| ------- | ------- |
+| Hour of the nightly backup, in UTC | 03:00 |
+| Days a backup is kept | 14 |
+| Backups that are always kept, whatever their age | 7 |
+| Database versions whose pre-migration dump is kept | 5 |
+| Weekday of the restore test | Sunday |
+
+Encryption and the cloud copy are set in the env file only, and the tab shows them read-only.
+
+**Problems.** The backend asks Ark for its state once an hour. When Ark reports an error, or does not answer, the alert recipients of the mail settings get a mail, and again each day while it lasts. `/ready` lists the same errors under `warnings` ([7.2](#72-endpoints)). A new installation reports `backup_too_old` until its first nightly run has succeeded; Ark makes up for a missed run two minutes after it starts, so this normally clears within minutes in the tab, and in `/ready` with the next hourly check.
 
 > [!IMPORTANT]
-> **Keep the backup key apart from the backups.** An archive cannot be
-> restored without the `SECURITY__BACKUP_ENCRYPTION_KEY` it was written with.
-> Store a copy of the key where losing the backup storage cannot take it, and
-> never next to the archives. After changing the key, keep the old value for
-> as long as archives written with it are kept; restoring one of them needs
-> the old value set for that run ([4.2](#42-restoring-the-database-out-of-process)).
+> **A backup on the same server is not enough.** The volume is on the disk
+> of the server it protects. Copy it to another machine, and let that machine
+> check the copy every day ([3.4](#34-copies-off-the-server)).
 
 > [!IMPORTANT]
-> **Back up the encryption key too.** Secrets in the database (SMTP, storage
-> and PDM credentials, users' time-tracking credentials, webhook signing
-> secrets, users' TOTP secrets) are encrypted with `SECURITY__ENCRYPTION_KEY`.
-> A dump restored under a different key loads them as unset: an admin has to
+> **Back up the encryption key too.** Secrets in the database (SMTP and PDM
+> credentials, users' time-tracking credentials, webhook signing secrets,
+> users' TOTP secrets) are encrypted with `SECURITY__ENCRYPTION_KEY`. A
+> backup restored under a different key loads them as unset: an admin has to
 > re-enter the credentials, recreate the webhook subscriptions and reset 2FA
 > for every enrolled user, who are locked out until then, and every user has
-> to enter their time-tracking credentials again. Keep a copy of the `.env`
-> file with your backups, but store it apart from the database dumps, so one
-> stolen backup does not hold both the ciphertext and the key. The design is
-> in [ADR 0005](adr/0005-secret-encryption-at-rest.md).
+> to enter their time-tracking credentials again. Keep a copy of the env
+> file, but store it apart from the backups, so one stolen backup does not
+> hold both the ciphertext and the key. The design is in
+> [ADR 0005](adr/0005-secret-encryption-at-rest.md).
 >
 > To rotate the key, move the current value to
 > `SECURITY__ENCRYPTION_KEY_PREVIOUS`, set a new `SECURITY__ENCRYPTION_KEY`
 > and restart. The backend re-encrypts every stored secret on start and
 > recomputes the time-tracking user fingerprints derived from the key, after
-> which the previous key can be removed.
+> which the previous key can be removed. Backups taken before the rotation
+> still need the old key.
 
-> [!IMPORTANT]
-> **The built-in backup is not enough on its own.** It writes into the same
-> storage provider the app uses, so a failure of that provider (disk
-> corruption, a deleted bucket, a crashed object store) takes the backups
-> with the live data. Production deployments need an independent backup in
-> addition:
->
-> | Provider       | External backup approach                                                                 |
-> | -------------- | ---------------------------------------------------------------------------------------- |
-> | **Local**      | OS-level tools: `rsync` and cron to a remote host, `borgbackup` or `restic`, or an LVM/ZFS snapshot; a sidecar container mounting the volume works too. |
-> | **Amazon S3**  | [Cross-Region Replication](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html) with S3 Versioning on both buckets. |
-> | **Azure Blob** | [Geo-redundancy](https://learn.microsoft.com/en-us/azure/storage/common/storage-redundancy) (GRS or RA-GRS) or [object replication](https://learn.microsoft.com/en-us/azure/storage/blobs/object-replication-overview) between two accounts. |
->
-> For PostgreSQL, the snapshots of the server's virtual machine are the
-> point-in-time recovery ([3.2](#32-recovery-strategy)).
+Rotating Ark's own keys is described in [Ark's operations guide, section 8](https://github.com/deloarts/ark/blob/main/docs/OPERATIONS.md#8-rotating-tokens-passwords-and-keys).
 
-**Running and listing backups.** **Admin Settings → Backups → Run Backup Now** starts a backup (`POST /api/v1/web/admin/settings/storage/backups/run-now` answers `202` at once, or `409` while another backup runs). The Backups tab lists the archives with download and restore buttons, whether each archive is encrypted, and the last run with its status (`GET /api/v1/web/admin/settings/storage/backups`). An archive is downloaded only through the authenticated download route, never through a shareable link. Backup lives only in the app, so there is no compose command and no Portainer step for it.
-
-Background: [reference/operations-storage-and-backup.md](reference/operations-storage-and-backup.md).
+Background: [reference/operations-storage-and-backup.md section 3](reference/operations-storage-and-backup.md#3-backups-through-ark) and [ADR 0016](adr/0016-backups-through-ark.md).
 
 ### 3.1 pre-migration dump
 
-Before the backend applies pending migrations on start, it dumps the database into the `pre_migration_dumps` volume, as `/app/pre-migration-dumps/<timestamp>_<revision>.sql.gz.enc` (`.sql.gz` without the backup key). It keeps the newest three dumps. A start without pending migrations, and the first start on an empty database, take no dump.
+Before the backend applies pending migrations on start, it asks Ark for a dump of the database and waits for it. The dump appears in the tab's list like every other backup, and Ark keeps the newest one of each of the last five database versions. A start without pending migrations, and the first start on an empty database, take no dump.
 
-When the dump fails, for example on a full disk, the backend refuses to migrate and does not start; its log names the cause. Fix the cause and start it again. To migrate without the dump, say after taking one by other means, set `GLADOS_SKIP_PRE_MIGRATION_DUMP=true` for that start and remove it again afterwards.
+When Ark does not answer or the dump fails, for example on a full disk, the backend refuses to migrate and does not start; its log names the cause. Fix the cause and start it again. When the backend's log stops at "Asking Ark for a pre-migration dump" for much longer than a backup takes, restart the `ark` container; the backend then stops and tries again. To migrate without the dump after taking a backup by other means, set `GLADOS_SKIP_PRE_MIGRATION_DUMP=true` for that start and remove it again afterwards, since it applies to every start while it is set.
 
 Two backends that start at the same time never migrate together: the second waits for the first and then finds nothing left to do.
 
-To undo a migration that went wrong, roll the image back to the previous version and restore the newest dump with `--file` ([4.2](#42-restoring-the-database-out-of-process)):
-
-```bash
-docker compose run --rm backend restore \
-    --file /app/pre-migration-dumps/2026-07-13T02-00-00_abc123def456.sql.gz.enc
-```
-
-`docker compose run --rm backend ls /app/pre-migration-dumps` lists the dumps. The directory and the number of dumps kept are set with `BACKUP__PRE_MIGRATION_DUMP_DIR` and `BACKUP__PRE_MIGRATION_DUMP_KEEP`.
+A migration that fails changes nothing, since all pending migrations run in one transaction. To go back after a migration that succeeded, follow [4.3](#43-undoing-an-update).
 
 Background: [reference/operations-storage-and-backup.md section 5](reference/operations-storage-and-backup.md#5-pre-migration-dump-and-migration-lock).
 
 ### 3.2 recovery strategy
 
-The point-in-time recovery of a Glados server is the snapshot of its virtual machine, which the IT takes outside Glados. Restoring a snapshot puts the whole server back to the moment it was taken. Glados' own nightly dumps ([3](#3-backup)), encrypted and written to storage off the host, stay as the second, independent path: they restore the database on any machine, also when the snapshots are lost ([4.2](#42-restoring-the-database-out-of-process)).
+The point-in-time recovery of a Glados server is the snapshot of its virtual machine, which the IT takes outside Glados. Restoring a snapshot puts the whole server back to the moment it was taken. Ark's nightly backups ([3](#3-backup)), copied to another machine ([3.4](#34-copies-off-the-server)), are the second, independent path: they restore the database and the files on any machine, also when the snapshots are lost ([4.2](#42-after-a-lost-server)).
 
 The snapshots must guarantee:
 
@@ -183,97 +170,74 @@ The snapshots must guarantee:
 - **A frequency that matches the acceptable data loss.** The snapshot interval is the recovery point: a restore loses everything written since the last snapshot.
 - **A tested restore.** A snapshot has been restored at least once, for example onto the staging server, and Glados started and served from it.
 
-After restoring a snapshot, run a PDM poll before users create items again, as after a dump restore ([4.2](#42-restoring-the-database-out-of-process)), since the number counters went back with the database.
+After restoring a snapshot, run a PDM poll before users create items again, as after restoring a backup ([4.1](#41-restoring-a-backup)), since the number counters went back with the database.
 
 Background: [reference/operations-storage-and-backup.md section 6](reference/operations-storage-and-backup.md#6-recovery-strategy).
 
+### 3.3 encryption
+
+> [!WARNING]
+> **Backups are not encrypted unless you set `ARK_AGE_RECIPIENT`.** Whoever
+> can read the backup folder, or a copy of it, can read the whole database,
+> apart from the secrets encrypted with `SECURITY__ENCRYPTION_KEY`, and every
+> uploaded file.
+
+Ark encrypts with an [age](https://age-encryption.org) key pair and holds only the public half, so the server writes backups it cannot read itself:
+
+1. On a trusted machine, never on the server, run `age-keygen -o ark-identity.txt`. It prints the public key, `age1…`.
+2. Set `ARK_AGE_RECIPIENT` to the public key and update the stack. The next run stores every file again in encrypted form; older backups stay as they are until they expire.
+3. Keep `ark-identity.txt` in the password manager and a second copy offline. **Without it nobody can restore an encrypted backup.**
+
+The tab shows whether encryption is on, and which backups are encrypted. The cloud copy requires encryption.
+
+### 3.4 copies off the server
+
+**A second machine.** Sync the `ark-backups-glados` volume one way to a NAS or another server, ideally in another building. Ignore `*.partial`, and keep the history there with snapshots, because a mirror also deletes what Ark deletes. Ark never changes a finished file, so the volume can be synced while it runs. [Ark's operations guide, section 4](https://github.com/deloarts/ark/blob/main/docs/OPERATIONS.md#4-the-off-site-copy-on-a-nas) has a ready sync container and the settings for Resilio Sync, Syncthing and rsync.
+
+**The daily check there is required.** It is the one alarm that still works when the server, Ark or the sync is gone. Run it on the second machine on a schedule that notifies someone when it fails:
+
+```bash
+docker run --rm --network none \
+    --volume /volume1/ark/glados:/backups:ro \
+    ghcr.io/deloarts/ark:v0.1 verify --root /backups --max-age 26h
+```
+
+**A cloud bucket (optional).** Ark can also copy every backup to an S3 bucket with versioning and object lock, where even someone with the server's keys cannot destroy it before the lock expires. Set `ARK_AGE_RECIPIENT` and the `ARK_CLOUD_*` keys of `.env.example`, then press **Test** in the tab. The bucket and the rights its key needs are described in [Ark's operations guide, section 6](https://github.com/deloarts/ark/blob/main/docs/OPERATIONS.md#6-the-cloud-tier).
+
+### 3.5 how long deleted data stays in the backups
+
+What a user deletes in Glados stays in the backups until they expire. State this in your own privacy and retention documents:
+
+- A nightly or manual backup is kept for the days set in the tab. The newest seven (or the number set there) stay whatever their age, so when the backups stop, the last ones are kept for longer.
+- A pre-migration dump has no age limit. Ark keeps it until five newer database versions have one, which can take many months.
+- The database a restore replaced stays on the server until the next restore ([4.1](#41-restoring-a-backup)).
+- Copies off the server follow the retention of the NAS snapshots and the bucket's object lock.
+
 ## 4 restore
 
-### 4.1 restoring files (in-app)
+A restore runs on the server and is started through the stack's variables, so it works from Portainer as well as from a shell. There is no restore button: a restore replaces the database Glados itself runs on, so Ark's one-shot `ark-restore` service does it.
 
-Restore a file snapshot from **Admin Settings → Backups**, or through the API:
+### 4.1 restoring a backup
 
-```
-POST /api/v1/web/admin/settings/storage/backups/files/restore
-Content-Type: application/json
+1. **Pick the backup** in **Admin Settings → Storage and Backup** and click **How to Restore**. The dialog shows the variables of the next step filled in.
 
-{ "snapshot_key": "backups/files/2026-07-13T02-00-00" }
-```
+2. **Set the variables** in the env file, in Portainer in the stack's environment variables:
 
-Every object in the snapshot is copied back to its original key, overwriting the current object. The restore runs in place without downtime.
+   | Variable | Value |
+   | -------- | ----- |
+   | `ARK_RESTORE_BACKUP` | The id of the backup |
+   | `ARK_RESTORE_CONFIRM` | The same id again |
+   | `ARK_RESTORE_REQUEST` | The current UTC time, such as `2026-12-12T09:30Z`. It is valid for an hour, and each time runs only once |
+   | `COMPOSE_PROFILES` | Add `ark-restore` to what is already there, e.g. `seaweedfs,ark-restore` |
+   | `RESTORE_AGE_IDENTITY` | Only for an encrypted backup: the line of `ark-identity.txt` that starts with `AGE-SECRET-KEY-` ([3.3](#33-encryption)). Leave out the comment lines above it, since a variable holds one line only |
 
-### 4.2 restoring the database (out-of-process)
+3. **Update the stack**, or run `docker compose up -d`. The update also restarts the backend and Postgres, because their env file changed. Glados then keeps running and fails its requests from the moment the databases are swapped, so tell the users beforehand.
 
-The restore never writes into the current database. It loads the archive into a fresh database, checks that the result is a Glados database and only then swaps it in by renaming. The current database is kept as `<name>_pre_restore_<timestamp>` until you drop it, so a restore can itself be undone. When any step fails, the command prints the cause and `Database restore FAILED.`, exits non-zero and leaves the current database as it was.
+4. **Follow the log** of `glados-ark-restore-1` until it reports that the restore is finished and the container exits with `0`. Ark first checks the backup and backs up the current state. A restore that stops before the swap changes nothing, and the log says why.
 
-Stop the app first: the swap closes every open connection to the database, and a running backend would keep writing until then.
+5. **Restart the backend**: `docker compose restart backend`, in Portainer Containers → `glados-backend-1` → Restart. Ark leaves the restored database closed until then, so the backend cannot go on with what it cached from the old data. If the backup is older than the last migration, the backend takes a pre-migration dump and migrates it.
 
-1. **Stop the app** and keep postgres running:
-
-   ```bash
-   docker compose stop backend frontend
-   ```
-
-   **Portainer:** Containers → tick `glados-backend-1` and `glados-frontend-1` → Stop.
-
-2. **Run the restore** with the storage key shown in the Backups tab:
-
-   ```bash
-   docker compose run --rm backend restore \
-       --backup backups/db/2026-07-13T02-00-00.sql.gz.enc
-   ```
-
-   The command reads the storage settings from the current database, downloads the archive and restores it, using the database settings and the backup key of the compose project's env file. It ends with `Database restore complete.` and the name the previous database is kept under.
-
-   **The database is lost or broken**, so the storage settings cannot be read: copy the archive from the backup storage onto the host and restore it from the file instead:
-
-   ```bash
-   docker compose run --rm -v /srv/restore:/restore backend restore \
-       --file /restore/2026-07-13T02-00-00.sql.gz.enc
-   ```
-
-   **The archive was written with an older backup key:** pass that key for this one run, `docker compose run --rm -e SECURITY__BACKUP_ENCRYPTION_KEY=<old key> backend restore …`.
-
-   **Portainer:** do not run this from the Console of `glados-backend-1`; that container holds the database connections the restore replaces the database under. Instead:
-
-   1. Stop `glados-backend-1` and `glados-frontend-1` (step 1).
-   2. Containers → `glados-backend-1` → Duplicate/Edit → name it `glados-restore`. Under Command & logging → Command, set `restore --backup backups/db/<file>.sql.gz.enc` and leave the entrypoint unchanged. Set Restart policy → Never. Keep the inherited environment, network and volumes, and deploy the container.
-   3. Watch its Logs until it exits `0`.
-   4. Remove the `glados-restore` container.
-   5. Start `glados-backend-1` and `glados-frontend-1` again (step 3).
-
-   > [!WARNING]
-   > Never change the stack's backend `command:` to `restore` in the stack
-   > editor. The service's `restart: unless-stopped` policy would re-run the
-   > restore every time the container exits, in a loop.
-
-3. **Restart the app:**
-
-   ```bash
-   docker compose up -d backend frontend
-   ```
-
-   **Portainer:** Containers → tick `glados-backend-1` and `glados-frontend-1` → Start.
-
-4. **Drop the previous database** once the restored data is confirmed. The restore prints the command; with the bundled Postgres it is:
-
-   ```bash
-   docker compose exec postgres psql -U <POSTGRES_USER> -d postgres \
-       -c 'DROP DATABASE "glados_pre_restore_20260713020000"'
-   ```
-
-   **Undoing the restore** instead: stop the app, rename the restored database out of the way and the previous one back, then start the app:
-
-   ```bash
-   docker compose exec postgres psql -U <POSTGRES_USER> -d postgres \
-       -c 'ALTER DATABASE "glados" RENAME TO "glados_restored"' \
-       -c 'ALTER DATABASE "glados_pre_restore_20260713020000" RENAME TO "glados"'
-   ```
-
-> [!NOTE]
-> If migrations were added since the backup was taken, the entrypoint takes a
-> pre-migration dump ([3.1](#31-pre-migration-dump)) and applies them on the
-> next start.
+6. **Remove the variables again**, `RESTORE_AGE_IDENTITY` above all, take `ark-restore` out of `COMPOSE_PROFILES`, and update the stack.
 
 > [!IMPORTANT]
 > A restore also rolls back the number counters, while the PDM vault and the
@@ -282,28 +246,50 @@ Stop the app first: the swap closes every open connection to the database, and a
 > PDM** before users create items again, so the numbers PDM already holds are
 > registered before the counters hand them out a second time.
 
-#### 4.2.1 portainer, alternative: maintenance container
+**The files** go back to where Glados reads them: the `media` volume, or the bucket the `STORAGE__*` keys name. Files uploaded after the backup stay. `ARK_RESTORE_FILES=missing` writes back only files that are gone, and `none` restores the database alone.
 
-Instead of cloning `glados-backend-1`, the stack can run the `maintenance` service: an idle container with the backend's image, environment, volumes and network that runs neither migrations nor the app.
+**The previous database** stays as `glados_before_restore_<time>` until the next restore, so what was written after the backup can still be looked up there, for example with pgAdmin ([5.7](#57-database-console-pgadmin)). To undo a restore, restore the backup Ark took at its start.
 
-1. Add `maintenance` to the stack's `COMPOSE_PROFILES` (comma-joined with anything already there, e.g. `COMPOSE_PROFILES=seaweedfs,maintenance`) and **Update the stack** so `glados-maintenance-1` is created. It does nothing until you open a console in it.
-2. Stop `glados-backend-1` and `glados-frontend-1` as in step 1 of [4.2](#42-restoring-the-database-out-of-process), since the restore still needs the live backend's connections gone.
-3. Containers → `glados-maintenance-1` → Console → command `/bin/sh`, user `glados` → Connect, then:
+**When writing the files failed**, the database stays closed and the backend does not start. Fix the cause the log names, set `ARK_RESTORE_REQUEST` to the current time and update the stack again; Ark then writes only the files.
 
-   ```bash
-   /entrypoint.sh restore --backup backups/db/2026-07-13T02-00-00.sql.gz.enc
-   ```
+**When Ark's own state is lost** after the swap, for example because the `ark_state` volume was deleted, the backend does not start either, since Ark no longer reports that a restore waits for it. Set `ARK_RESTORE_REQUEST` to the current time and update the stack again to repeat the restore. If the log of the first restore already reported that it finished, opening the database by hand is enough; with other values of `POSTGRES_USER` and `POSTGRES_DB`, change both names:
 
-   Calling the entrypoint script by its path runs the same dispatch as `docker compose run --rm backend restore …`, which a Console session would otherwise skip. `admin` subcommands work the same way here, see [5](#5-recovery-commands).
-4. Wait for `Database restore complete.` in the Console output. There is no clone to remove afterwards.
-5. Start `glados-backend-1` and `glados-frontend-1` again (step 3 in [4.2](#42-restoring-the-database-out-of-process)).
-6. Remove `maintenance` from `COMPOSE_PROFILES` and **Update the stack**, so the idle container is not left running between uses.
+```bash
+docker compose exec postgres psql -U glados -d postgres \
+  -c 'ALTER DATABASE "glados" WITH ALLOW_CONNECTIONS true'
+```
 
-Background: [reference/operations-storage-and-backup.md](reference/operations-storage-and-backup.md).
+Without a shell, run the `ALTER DATABASE` statement in pgAdmin ([5.7](#57-database-console-pgadmin)), connected to the database `postgres`.
+
+> [!WARNING]
+> Never point the `ark` service at a restore by changing its command. Its
+> restart policy would run the restore again every time it ends.
+
+Every variable is listed in [Ark's interface, section 8](https://github.com/deloarts/ark/blob/main/docs/interface.md#8-restore).
+
+### 4.2 after a lost server
+
+1. Install Glados on the new server with the same version and **the same env file** ([INSTALLATION.md](INSTALLATION.md)), above all the same `SECURITY__ENCRYPTION_KEY`, and start it once, so that Docker creates the volumes. Then stop the `ark` service, so it neither backs up nor prunes while the folder is incomplete.
+2. Copy the backup folder from the second machine into `/var/lib/docker/volumes/ark-backups-glados/_data` and give it to UID 1000 (`chown -R 1000:1000`). This needs access to the server's disk. Start `ark` again.
+3. Restore the newest backup as in [4.1](#41-restoring-a-backup). Add `ARK_RESTORE_SAFETY_BACKUP=skip`, since the new database holds nothing worth keeping.
+
+The backend sends the new Ark the schedule and the retention that were in the backup. When the second machine is lost too, or nobody can reach the server's disk, `ARK_RESTORE_FROM=cloud` reads the backup from the cloud bucket instead; read [Ark's operations guide, section 7](https://github.com/deloarts/ark/blob/main/docs/OPERATIONS.md#7-restore) first.
+
+### 4.3 undoing an update
+
+An older image cannot run on a database a newer one has migrated, so going back needs the dump Ark took before the migration. Everything written since the update is lost from the live database.
+
+1. Set the restore variables for the pre-migration dump of the update as in [4.1](#41-restoring-a-backup), steps 1 and 2. **In the same edit, set `GLADOS_VERSION` back to the previous release.** With the new version still set, its backend could open the restored database first and migrate it again.
+2. Update the stack and follow the log of `glados-ark-restore-1` as in 4.1. Until the restore is finished, the old backend cannot use the database and restarts again and again, with an error in its log that a newer version has migrated the database. That is expected, and so is a stack update that is reported as failed because the backend is unhealthy. Afterwards it opens the restored database on its next try, which can take a minute, so it needs no restart by hand. The dump holds the database only; the files stay as they are.
+3. Once the restore is finished and `glados-backend-1` is healthy, remove the restore variables and the profile, and update the stack. This also starts the frontend if the first update left it stopped.
+
+When the previous version does not use Ark yet, such as an older staging image, it cannot open the database itself. After the restore is finished, open it by hand with the `ALTER DATABASE` command of [4.1](#41-restoring-a-backup).
+
+When a migration failed, the database is unchanged and no restore is needed: set `GLADOS_VERSION` back and update the stack.
 
 ## 5 recovery commands
 
-These commands cover the cases where the UI cannot help because signing in itself is broken. They run through the container entrypoint like `restore`, so **access to the container is the authority**: a host shell, `docker compose run` or a container console all count, and there is no login and no permission check. Unlike `restore`, they are safe to run while the live backend keeps serving. They are dispatched before `alembic upgrade head`, so they also work while the schema is mid-upgrade.
+These commands cover the cases where the UI cannot help because signing in itself is broken. They run through the container entrypoint, so **access to the container is the authority**: a host shell, `docker compose run` or a container console all count, and there is no login and no permission check. They are safe to run while the live backend keeps serving. They are dispatched before `alembic upgrade head`, so they also work while the schema is mid-upgrade.
 
 List the commands:
 
@@ -311,7 +297,7 @@ List the commands:
 docker compose run --rm backend admin --help
 ```
 
-**Portainer:** open Containers → `glados-backend-1` → Console → command `/bin/sh`, user `glados` → Connect, and run `python -m src.bootstrap.cli.admin <subcommand> …`. The `admin` shorthand is not available there ([6](#6-portainer-notes) explains why). This works for every subcommand: `enable-local-login`, `disable-ldap`, `reset-totp USERNAME`, `unlock-users [--user USERNAME]`, `replay-dead-letters`, `republish-outbox --since TIME`, `lifecycle-drift`, `lifecycle-repair`, `pre-migration-dump`. The last one is what the entrypoint runs before it migrates ([3.1](#31-pre-migration-dump)); run by hand, it dumps only while migrations are pending. If the backend is down, use the [maintenance container](#421-portainer-alternative-maintenance-container) and run `/entrypoint.sh admin <subcommand> …` there.
+**Portainer:** open Containers → `glados-backend-1` → Console → command `/bin/sh`, user `glados` → Connect, and run `python -m src.bootstrap.cli.admin <subcommand> …`. The `admin` shorthand is not available there ([6](#6-portainer-notes) explains why). This works for every subcommand: `enable-local-login`, `disable-ldap`, `reset-totp USERNAME`, `unlock-users [--user USERNAME]`, `replay-dead-letters`, `republish-outbox --since TIME`, `lifecycle-drift`, `lifecycle-repair`. If the backend is down, use the [maintenance container](#61-maintenance-container) and run `/entrypoint.sh admin <subcommand> …` there.
 
 Background: [reference/operations-recovery.md](reference/operations-recovery.md).
 
@@ -409,7 +395,7 @@ Background: [reference/operations-recovery.md](reference/operations-recovery.md)
 
 ### 5.6 private webhook targets
 
-Glados never sends a webhook to the local host, a link-local or cloud metadata address, or the stack's own network and services, whatever the settings say. *Admin Settings → Features → Allow Private Webhook Targets* decides whether a webhook may reach private ranges such as RFC 1918, where other servers of the company network live. New installs ship with it on; turn it off when every receiver is on the internet. The target is checked when a subscription is created or edited and again before every delivery, and a refused delivery shows *Refused* in the delivery log. How a receiver checks the signature is in [reference/operations-recovery.md section 9](reference/operations-recovery.md#9-webhook-targets-and-signatures).
+Glados never sends a webhook to the local host, a link-local or cloud metadata address, or the stack's own network and services, whatever the settings say. *Admin Settings → Features → Allow Private Webhook Targets* decides whether a webhook may reach private ranges such as RFC 1918, where other servers of the company network live. New installs ship with it on; turn it off when every receiver is on the internet. The target is checked when a subscription is created or edited and again before every delivery, and a refused delivery shows *Refused* in the delivery log. How a receiver checks the signature is in [reference/operations-recovery.md section 8](reference/operations-recovery.md#8-webhook-targets-and-signatures).
 
 Background: [reference/operations-recovery.md](reference/operations-recovery.md).
 
@@ -531,12 +517,20 @@ Background: [reference/operations-recovery.md](reference/operations-recovery.md#
 
 Points specific to running the stack from a Portainer stack rather than the CLI:
 
-- **Console skips the entrypoint.** `docker/entrypoint.sh` dispatches the `admin` and `restore` shorthand, and a Console session (Containers → `glados-backend-1` → Console → command `/bin/sh`, user `glados` → Connect) bypasses it. Call the module directly instead: `python -m src.bootstrap.cli.admin <subcommand> …`, which is safe next to the live app.
-- **Restoring the database.** Never restore from the Console of `glados-backend-1`, and never set the stack's backend `command:` to `restore`, because `restart: unless-stopped` would re-run it in a loop. Follow [4.2](#42-restoring-the-database-out-of-process) or [4.2.1](#421-portainer-alternative-maintenance-container).
+- **Console skips the entrypoint.** `docker/entrypoint.sh` dispatches the `admin` shorthand, and a Console session (Containers → `glados-backend-1` → Console → command `/bin/sh`, user `glados` → Connect) bypasses it. Call the module directly instead: `python -m src.bootstrap.cli.admin <subcommand> …`, which is safe next to the live app.
+- **Restoring a backup.** A restore needs no console. It is started through the stack's variables ([4.1](#41-restoring-a-backup)).
 - **Stack environment variables.** `ENV_FILE=stack.env` makes `docker-compose.yml` load the `stack.env` file Portainer writes from the stack's variables (the default is `.env`). `COMPOSE_PROFILES` enables profiles without a `--profile` flag, comma-joined, e.g. `COMPOSE_PROFILES=seaweedfs,pgadmin`. Verify the exact field name and behaviour on your Portainer version first.
-- **Profiles for operations.** `maintenance` starts the idle `glados-maintenance-1`, whose Console may run `restore` because it holds no database connections ([4.2.1](#421-portainer-alternative-maintenance-container)). `pgadmin` with `PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD` starts `glados-pgadmin-1`; a Portainer host usually has no SSH for the tunnel in [5.7](#57-database-console-pgadmin), so this is the case for `PGADMIN_BIND=0.0.0.0`. Remove `maintenance` and `pgadmin` again once done.
+- **Profiles for operations.** `maintenance` starts the idle `glados-maintenance-1` for the `admin` commands ([6.1](#61-maintenance-container)). `ark-restore` runs a restore ([4.1](#41-restoring-a-backup)). `pgadmin` with `PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD` starts `glados-pgadmin-1`; a Portainer host usually has no SSH for the tunnel in [5.7](#57-database-console-pgadmin), so this is the case for `PGADMIN_BIND=0.0.0.0`. Remove each of them again once done.
 - **Common commands.** `docker compose logs -f backend` is Containers → `glados-backend-1` → Logs, and `docker compose ps` is Stacks → glados or Containers.
 - **Registry credentials.** Pulling the images from a private GHCR registry needs credentials under Registries in Portainer, not in the stack file, see [INSTALLATION.md](INSTALLATION.md).
+
+### 6.1 maintenance container
+
+The `maintenance` service is an idle container with the backend's image, environment, volumes and network that runs neither migrations nor the app. Use it for the `admin` commands ([5](#5-recovery-commands)) while the backend does not start:
+
+1. Add `maintenance` to the stack's `COMPOSE_PROFILES`, comma-joined with anything already there, and **Update the stack**, so `glados-maintenance-1` is created.
+2. Containers → `glados-maintenance-1` → Console → command `/bin/sh`, user `glados` → Connect, and run `/entrypoint.sh admin <subcommand> …`. Calling the entrypoint script by its path runs the dispatch a Console session otherwise skips.
+3. Remove `maintenance` from `COMPOSE_PROFILES` and **Update the stack** again.
 
 ## 7 monitoring & logs
 
@@ -570,7 +564,7 @@ Background: [reference/operations-monitoring.md](reference/operations-monitoring
 | Endpoint   | Purpose                                                                                       | Reachable from |
 | ---------- | --------------------------------------------------------------------------------------------- | -------------- |
 | `/health`  | Liveness: always `{"status": "ok", "version": ...}`. Docker's `HEALTHCHECK` watches it.       | Public, through the frontend's nginx |
-| `/ready`   | Readiness: `200` when the database and Redis answer, `503` otherwise. Meant for an external prober or alert. Its `warnings` list names what the backups lack ([3](#3-backup)) and each background task that stopped in a worker, without changing the status. | Public, through the frontend's nginx |
+| `/ready`   | Readiness: `200` when the database and Redis answer, `503` otherwise. Meant for an external prober or alert. Its `warnings` list names each backup problem ([3](#3-backup)) and each background task that stopped in a worker, without changing the status. | Public, through the frontend's nginx |
 | `/metrics` | Prometheus exposition text ([7.3](#73-metrics)).                                              | **Docker network only**, at `http://backend:3000/metrics` |
 
 None of them needs authentication. `/metrics` is deliberately not proxied. To scrape it from a Prometheus outside this compose project, use one of:
@@ -591,7 +585,7 @@ Background: [reference/operations-monitoring.md](reference/operations-monitoring
 | Outbox backlog stuck         | `glados_outbox_unpublished_messages > 0` for 10 minutes                    | The relay normally drains within seconds; a lasting backlog means it is stuck or the events stream is unreachable |
 | Event stream pending growing | `glados_event_stream_pending_messages` rising over 15 minutes              | A consumer group is not keeping up or has stopped acking |
 | Not ready                    | `/ready` not `200` for 2 minutes                                          | The database or Redis has been unreachable long enough to matter |
-| Backup overdue               | `time() - glados_backup_last_success_timestamp_seconds > 36 * 3600`        | No successful backup in 36 hours, past a daily schedule's grace window ([3](#3-backup)) |
+| Backup overdue               | `time() - glados_backup_last_success_timestamp_seconds > 36 * 3600`        | No successful backup in 36 hours, although one runs every night ([3](#3-backup)) |
 | Dead-lettered events         | `increase(glados_events_dead_lettered_total[1h]) > 0`                      | An event failed five deliveries; fix the cause, then replay it ([5.8](#58-replaying-dead-lettered-events)) |
 | Background task stopped      | `glados_background_task_up == 0`                                           | An event consumer, scheduler or the outbox relay ended in a worker and nothing restarts it; read the CRITICAL log line, then restart the backend ([reference](reference/operations-monitoring.md#33-background-tasks)) |
 | Elevated 5xx rate            | `rate(http_requests_total{status=~"5.."}[5m])` above the deployment's baseline | Standard error-rate alert; the threshold depends on normal volume |

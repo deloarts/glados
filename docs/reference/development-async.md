@@ -47,5 +47,5 @@ A session serves one operation at a time, so `asyncio.gather` over calls that sh
 
 ## 6 scheduled work
 
-- Scheduled work (backups, the PDM poll, retention purges) runs as interval tasks on each worker's event loop (`src/modules/platform/infrastructure/interval_task.py`), started from the lifespan, not as threads.
-- Where only one worker may act on a tick, a Postgres advisory lock decides which one. Backups use the unique `backup_runs.slot` claim instead.
+- Scheduled work (the PDM poll, retention purges, the hourly work with Ark) runs as interval tasks on each worker's event loop (`src/modules/platform/infrastructure/interval_task.py`), started from the lifespan, not as threads.
+- Where only one worker may act on a tick, a Postgres advisory lock decides which one. The hourly work with Ark notes its time in the `backup_state` table under a row lock instead.

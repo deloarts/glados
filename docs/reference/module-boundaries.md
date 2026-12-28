@@ -58,7 +58,7 @@ Pick the module first (section 4), then the layer inside it. Paths are relative 
 ## 3 composition root and wiring
 
 - `backend/src/bootstrap/main.py` is the only composition root.
-- Its lifespan runs the migrations, seeds the system user, and starts the DB log handler, the backup and PDM poll schedulers, the notification digest loop, the Redis Streams event workers (notifications, webhooks, auto print, PDM sync), the live row sync and the outbox relay.
+- Its lifespan runs the migrations, seeds the system user, and starts the DB log handler, the maintenance, Ark and PDM poll schedulers, the notification digest loop, the Redis Streams event workers (notifications, webhooks, auto print, PDM sync), the live row sync and the outbox relay.
 - Every background job is an asyncio task on the worker process's event loop. Schedulers are interval tasks (`run_every` in `src/modules/platform/infrastructure/interval_task.py`), never threads.
 - When only one of the gunicorn workers may act on a tick, a Postgres advisory lock decides which one.
 - Each module builds its use cases in its own `adapters/inbound/api/deps/` package, one file per topic, such as `items.py` or `orders.py`, next to `repositories.py` (one factory per repository on the request's session, and the module's settings store) and `services.py` (adapters and process-wide services such as the rate limiters).

@@ -1,6 +1,6 @@
 """
-Saves the storage settings an admin may change: whether storage is enabled,
-the backup schedule and the disk warning. The provider must stay what it is
+Saves the storage settings an admin may change: whether storage is enabled
+and the disk warning. The provider must stay what it is
 while switches are frozen (domain/services/storage_switch.py), and the
 connection to it comes from the env, so neither is changed here.
 """
@@ -51,10 +51,6 @@ class UpdateStorageSettings:
             id=1,
             provider=current.provider,
             enabled=cmd.enabled,
-            backup_enabled=cmd.backup_enabled,
-            backup_path=cmd.backup_path,
-            backup_cron=cmd.backup_cron,
-            backup_retention_count=cmd.backup_retention_count,
             disk_warning_percent=cmd.disk_warning_percent,
         )
         saved = await self._repo.save_storage(settings)

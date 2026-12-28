@@ -1,15 +1,16 @@
-"""Startup guard for production signing, encryption and backup keys, for
-the initial admin and database passwords, for the S3 secret of the bundled
-SeaweedFS, and for the storage connection in the env.
+"""Startup guard for production signing and encryption keys, for the initial
+admin and database passwords, for the S3 secret of the bundled SeaweedFS, for
+the storage connection in the env, and for the keys of Ark, the backup
+sidecar.
 
 Pure helper so the check is unit-testable without running the lifespan
 (the integration suite deliberately skips the lifespan entirely).
 """
 
-from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
+from src.modules.platform.infrastructure.config.settings import ArkSettings
 from src.modules.platform.infrastructure.config.settings import InitSettings
 from src.modules.platform.infrastructure.config.settings import RetiredLocalStorageSettings
 from src.modules.platform.infrastructure.config.settings import SecuritySettings
@@ -26,8 +27,8 @@ _INSECURE_PLACEHOLDERS = frozenset(
 
 # The shortest key a production process accepts, in characters. The signing
 # keys are HMAC-SHA256 keys, which RFC 7518 wants at least 256 bits long, and
-# the encryption and backup keys are stretched by HKDF-SHA256 into 256-bit
-# keys, which cannot be stronger than their input. `openssl rand -hex 32`
+# the encryption key is stretched by HKDF-SHA256 into a 256-bit key, which
+# cannot be stronger than its input. `openssl rand -hex 32`
 # gives 64 characters and comfortably passes.
 MIN_KEY_LENGTH = 32
 
@@ -86,31 +87,6 @@ def assert_production_secrets_ok(security: SecuritySettings, *, debug: bool) -> 
         raise RuntimeError(
             "SECURITY__ENCRYPTION_KEY must differ from both signing keys: rotating a signing"
             " key would otherwise make every stored secret unreadable."
-        )
-    _assert_backup_key_ok(security)
-
-
-def _assert_backup_key_ok(security: SecuritySettings) -> None:
-    """The backup key is optional, since a deployment may leave backups off,
-    and without it the backup job refuses to run instead. Once set, it must
-    be a real secret of its own: an archive encrypted with the key of the
-    secrets inside it, or with a signing key, would travel with that key."""
-    backup_key = security.backup_encryption_key
-    if backup_key is None:
-        return
-    if not backup_key or backup_key in _INSECURE_PLACEHOLDERS:
-        raise RuntimeError(
-            "SECURITY__BACKUP_ENCRYPTION_KEY must be a strong secret in production, or unset."
-        )
-    _assert_long_enough("SECURITY__BACKUP_ENCRYPTION_KEY", backup_key)
-    if backup_key in (
-        security.encryption_key,
-        security.secret_key_persistent,
-        security.secret_key_non_persistent,
-    ):
-        raise RuntimeError(
-            "SECURITY__BACKUP_ENCRYPTION_KEY must differ from SECURITY__ENCRYPTION_KEY and"
-            " both signing keys, so a backup never carries the key that opens it."
         )
 
 
@@ -195,29 +171,29 @@ def assert_storage_env_ok(
         raise RuntimeError("STORAGE__SECRET_KEY must not be the sample value in production.")
 
 
-@dataclass(frozen=True)
-class StoredStorageConnection:
-    """The S3 connection an earlier version kept in the storage settings
-    row. Read once at startup, so an upgrade can only proceed when the env
-    holds the same connection; the columns are dropped in a later release."""
+def assert_ark_env_ok(ark: ArkSettings, *, debug: bool) -> None:
+    """Refuse an ARK_URL without the token Ark asks for, and outside debug
+    also without the password of its database role, with a sample value or with
+    a token shorter than Ark accepts, which would keep Ark from starting.
+    A server without ARK_URL makes no backups; the startup warns about it."""
+    if not ark.enabled:
+        return
+    if not ark.token:
+        raise RuntimeError("ARK_URL is set, but ARK_TOKEN is not.")
+    if debug:
+        return
+    if not ark.db_password:
+        raise RuntimeError("ARK_URL is set, but ARK_DB_PASSWORD is not.")
+    for name, value in (("ARK_TOKEN", ark.token), ("ARK_DB_PASSWORD", ark.db_password)):
+        if value in _INSECURE_PLACEHOLDERS:
+            raise RuntimeError(f"{name} must not be the sample value in production.")
+    _assert_long_enough("ARK_TOKEN", ark.token)
 
-    endpoint_url: str | None
-    bucket_name: str | None
-    access_key: str | None
-    secret_key: str | None
 
-
-def assert_storage_matches_database(
-    storage: StorageSettings, provider: str, stored: StoredStorageConnection | None
-) -> None:
+def assert_storage_matches_database(storage: StorageSettings, provider: str) -> None:
     """Refuse to start when the provider the database names cannot be
-    reached with the env connection.
-
-    An `s3` provider needs the S3 connection in the env. When the database
-    still holds the connection an earlier version saved, every part of it
-    that is set must match the env, so a wrong bucket or endpoint is caught
-    before any file is written to it. Messages name the key that differs,
-    never a value."""
+    reached with the env connection: `s3` without an S3 connection in the
+    env, or a provider that no longer exists."""
     if provider == StorageProvider.LOCAL:
         return
     if provider != StorageProvider.S3:
@@ -231,22 +207,3 @@ def assert_storage_matches_database(
             f" {', '.join(_S3_KEYS)}, STORAGE__BUCKET_NAME and STORAGE__REGION to the values"
             " the Storage tab showed before the update (docs/OPERATIONS.md section 2)."
         )
-    if stored is None:
-        return
-    pairs = (
-        ("STORAGE__ENDPOINT_URL", _endpoint(stored.endpoint_url), _endpoint(storage.endpoint_url)),
-        ("STORAGE__BUCKET_NAME", stored.bucket_name, storage.bucket_name),
-        ("STORAGE__ACCESS_KEY", stored.access_key, storage.access_key),
-        ("STORAGE__SECRET_KEY", stored.secret_key, storage.secret_key),
-    )
-    differing = [key for key, saved, env in pairs if saved and saved != env]
-    if differing:
-        raise RuntimeError(
-            f"{', '.join(differing)} in the env differs from the storage connection saved in"
-            " the database by the previous version. Set the env to the saved connection, or"
-            " the backend would read and write files somewhere else."
-        )
-
-
-def _endpoint(url: str | None) -> str | None:
-    return url.rstrip("/") if url else url

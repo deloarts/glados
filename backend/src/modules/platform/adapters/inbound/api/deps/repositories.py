@@ -21,9 +21,6 @@ from src.modules.platform.adapters.outbound.persistence.repositories.api_key_rep
 from src.modules.platform.adapters.outbound.persistence.repositories.api_key_usage_log_repository import (
     SqlAlchemyApiKeyUsageLogRepository,
 )
-from src.modules.platform.adapters.outbound.persistence.repositories.backup_run_repository import (
-    SqlAlchemyBackupRunRepository,
-)
 from src.modules.platform.adapters.outbound.persistence.repositories.email_notification_repository import (
     SqlAlchemyEmailNotificationRepository,
 )
@@ -87,9 +84,6 @@ from src.modules.platform.ports.outbound.repositories.agent_consent_repository i
 from src.modules.platform.ports.outbound.repositories.api_key_repository import IApiKeyRepository
 from src.modules.platform.ports.outbound.repositories.api_key_usage_log_repository import (
     IApiKeyUsageLogRepository,
-)
-from src.modules.platform.ports.outbound.repositories.backup_run_repository import (
-    IBackupRunRepository,
 )
 from src.modules.platform.ports.outbound.repositories.email_notification_repository import (
     IEmailNotificationRepository,
@@ -180,9 +174,6 @@ get_webhook_delivery_repo: Callable[[AsyncSession], IWebhookDeliveryRepository] 
 )
 
 
-get_backup_run_repo: Callable[[AsyncSession], IBackupRunRepository] = repo_factory(
-    SqlAlchemyBackupRunRepository
-)
 get_idempotency_key_repo: Callable[[AsyncSession], IIdempotencyKeyRepository] = repo_factory(
     SqlAlchemyIdempotencyKeyRepository
 )

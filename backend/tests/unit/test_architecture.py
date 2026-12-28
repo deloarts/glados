@@ -881,7 +881,7 @@ def test_core_update_on_a_lifecycle_model_names_no_lifecycle_field(tmp_path: Pat
         "    await db.execute(sa.update(ProductionLotOrmModel).where(x).values(status='x'))\n"
         "    await db.execute(update(OrderOrmModel).values({'delivery_date': None}))\n"
         "    await db.execute(update(OrderOrmModel).values(notes='n'))\n"
-        "    await db.execute(update(BackupRunOrmModel).values(status='done'))\n",
+        "    await db.execute(update(PrintJobOrmModel).values(status='done'))\n",
         encoding="utf-8",
     )
     assert list(_core_lifecycle_field_updates(module)) == [

@@ -69,6 +69,7 @@ async def test_literal_addresses_in_the_always_refused_set_are_refused(url: str)
         "http://seaweedfs:8333/",
         "http://pgadmin/",
         "http://maintenance/",
+        "http://ark:8080/v1/status",
     ],
 )
 async def test_localhost_and_the_stack_service_names_are_refused_without_resolving(

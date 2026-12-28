@@ -12,6 +12,7 @@ what its content type claims must be rejected with the same
 *InvalidTypeError the header check uses, not a new exception type.
 """
 
+import re
 from datetime import UTC
 from datetime import datetime
 
@@ -188,8 +189,9 @@ class TestUploadBrandingLogo:
             actor=make_actor([Permission.WRITE_SETTINGS]), data=PNG_BYTES, content_type="image/png"
         )
 
-        assert storage.uploaded[0][0] == "public/logo.png"
-        assert repo.branding.logo_key == "public/logo.png"
+        key = storage.uploaded[0][0]
+        assert re.fullmatch(r"public/logo-[0-9a-f]{32}\.png", key)
+        assert repo.branding.logo_key == key
 
     async def test_rejects_content_whose_signature_does_not_match_its_declared_type(self) -> None:
         repo = FakeAdminSettingsRepository()
@@ -248,7 +250,9 @@ class TestUploadCompanyLogo:
             actor=make_actor([Permission.WRITE_SETTINGS]), data=PNG_BYTES, content_type="image/png"
         )
 
-        assert repo.general.company_logo_key == "public/company-logo.png"
+        key = storage.uploaded[0][0]
+        assert re.fullmatch(r"public/company-logo-[0-9a-f]{32}\.png", key)
+        assert repo.general.company_logo_key == key
 
     async def test_rejects_content_whose_signature_does_not_match_its_declared_type(self) -> None:
         repo = FakeAdminSettingsRepository()
@@ -289,7 +293,9 @@ class TestUploadBrandingFavicon:
             content_type="image/x-icon",
         )
 
-        assert repo.branding.favicon_key == "public/favicon.ico"
+        key = storage.uploaded[0][0]
+        assert re.fullmatch(r"public/favicon-[0-9a-f]{32}\.ico", key)
+        assert repo.branding.favicon_key == key
 
     async def test_rejects_content_whose_signature_does_not_match_its_declared_type(self) -> None:
         repo = FakeAdminSettingsRepository()
@@ -325,7 +331,9 @@ class TestUploadLoginBackgroundVideo:
             actor=make_actor([Permission.WRITE_SETTINGS]), data=data, content_type=content_type
         )
 
-        assert repo.branding.login_background_video_key == f"public/login-background{expected_ext}"
+        key = storage.uploaded[0][0]
+        assert re.fullmatch(rf"public/login-background-[0-9a-f]{{32}}\{expected_ext}", key)
+        assert repo.branding.login_background_video_key == key
 
     async def test_rejects_a_png_declared_as_mp4(self) -> None:
         """The header-only check would have let this through, since
@@ -444,7 +452,7 @@ _ORDERING_CASES = [
         "image/png",
         {"branding": make_branding(logo_key="public/logo.svg")},
         "public/logo.svg",
-        "public/logo.png",
+        r"public/logo-[0-9a-f]{32}\.png",
         id="branding-logo",
     ),
     pytest.param(
@@ -453,7 +461,7 @@ _ORDERING_CASES = [
         "image/png",
         {"general": make_general(company_logo_key="public/company-logo.svg")},
         "public/company-logo.svg",
-        "public/company-logo.png",
+        r"public/company-logo-[0-9a-f]{32}\.png",
         id="company-logo",
     ),
     pytest.param(
@@ -462,7 +470,7 @@ _ORDERING_CASES = [
         "image/png",
         {"branding": make_branding(favicon_key="public/favicon.ico")},
         "public/favicon.ico",
-        "public/favicon.png",
+        r"public/favicon-[0-9a-f]{32}\.png",
         id="favicon",
     ),
     pytest.param(
@@ -471,14 +479,14 @@ _ORDERING_CASES = [
         "video/mp4",
         {"branding": make_branding(login_background_video_key="public/login-background.webm")},
         "public/login-background.webm",
-        "public/login-background.mp4",
+        r"public/login-background-[0-9a-f]{32}\.mp4",
         id="login-video",
     ),
 ]
 
 
 @pytest.mark.parametrize(
-    ("uc_cls", "data", "content_type", "repo_kwargs", "old_key", "new_key"), _ORDERING_CASES
+    ("uc_cls", "data", "content_type", "repo_kwargs", "old_key", "new_key_pattern"), _ORDERING_CASES
 )
 class TestUploadOrdering:
     async def test_commits_then_uploads_then_saves_then_deletes_the_old_object(
@@ -488,12 +496,13 @@ class TestUploadOrdering:
         content_type: str,
         repo_kwargs: dict[str, object],
         old_key: str,
-        new_key: str,
+        new_key_pattern: str,
     ) -> None:
         log: list[str] = []
+        storage = SequencedStorage(log)
         uc = uc_cls(
             repo=SequencedAdminSettingsRepository(log, log_audit=True, **repo_kwargs),
-            storage=SequencedStorage(log),
+            storage=storage,
             uow=RecordingUow(log),
         )
 
@@ -501,6 +510,8 @@ class TestUploadOrdering:
             actor=make_actor([Permission.WRITE_SETTINGS]), data=data, content_type=content_type
         )
 
+        new_key = storage.uploaded[0][0]
+        assert re.fullmatch(new_key_pattern, new_key)
         # The read transaction ends before the upload, the new key and its
         # audit entry commit together, and the old object goes only after
         # that commit.
@@ -520,12 +531,13 @@ class TestUploadOrdering:
         content_type: str,
         repo_kwargs: dict[str, object],
         old_key: str,
-        new_key: str,
+        new_key_pattern: str,
     ) -> None:
         log: list[str] = []
+        storage = SequencedStorage(log)
         uc = uc_cls(
             repo=SequencedAdminSettingsRepository(log, log_audit=True, **repo_kwargs),
-            storage=SequencedStorage(log),
+            storage=storage,
             uow=RecordingUow(log, fail_commit_number=2),
         )
 
@@ -534,6 +546,8 @@ class TestUploadOrdering:
                 actor=make_actor([Permission.WRITE_SETTINGS]), data=data, content_type=content_type
             )
 
+        new_key = storage.uploaded[0][0]
+        assert re.fullmatch(new_key_pattern, new_key)
         assert log == [
             "commit",
             f"upload:{new_key}",
@@ -550,12 +564,13 @@ class TestUploadOrdering:
         content_type: str,
         repo_kwargs: dict[str, object],
         old_key: str,
-        new_key: str,
+        new_key_pattern: str,
     ) -> None:
         log: list[str] = []
+        storage = SequencedStorage(log)
         uc = uc_cls(
             repo=SequencedAdminSettingsRepository(log, fail_save=True, **repo_kwargs),
-            storage=SequencedStorage(log),
+            storage=storage,
             uow=FakeUnitOfWork(),
         )
 
@@ -564,35 +579,41 @@ class TestUploadOrdering:
                 actor=make_actor([Permission.WRITE_SETTINGS]), data=data, content_type=content_type
             )
 
+        new_key = storage.uploaded[0][0]
+        assert re.fullmatch(new_key_pattern, new_key)
         assert log == [f"upload:{new_key}", "save:failed", f"delete:{new_key}"]
 
 
-class TestSameKeyReplacement:
-    async def test_same_type_replacement_never_deletes_the_overwritten_key(self) -> None:
-        log: list[str] = []
-        repo = SequencedAdminSettingsRepository(
-            log, branding=make_branding(logo_key="public/logo.png")
-        )
-        uc = UploadBrandingLogo(repo=repo, storage=SequencedStorage(log), uow=FakeUnitOfWork())
+# ── A key of its own per upload (all four) ───────────────────────────
 
-        await uc.execute(
-            actor=make_actor([Permission.WRITE_SETTINGS]), data=PNG_BYTES, content_type="image/png"
-        )
 
-        assert log == ["upload:public/logo.png", "save"]
+@pytest.mark.parametrize(
+    ("uc_cls", "data", "content_type", "pattern"),
+    [
+        (UploadBrandingLogo, PNG_BYTES, "image/png", r"public/logo-[0-9a-f]{32}\.png"),
+        (UploadCompanyLogo, PNG_BYTES, "image/png", r"public/company-logo-[0-9a-f]{32}\.png"),
+        (UploadBrandingFavicon, PNG_BYTES, "image/png", r"public/favicon-[0-9a-f]{32}\.png"),
+        (
+            UploadLoginBackgroundVideo,
+            MP4_BYTES,
+            "video/mp4",
+            r"public/login-background-[0-9a-f]{32}\.mp4",
+        ),
+    ],
+)
+async def test_a_second_upload_of_the_same_type_never_overwrites_the_first(
+    uc_cls: type, data: bytes, content_type: str, pattern: str
+) -> None:
+    repo = FakeAdminSettingsRepository()
+    storage = FakeStorage()
+    uc = uc_cls(repo=repo, storage=storage, uow=FakeUnitOfWork())
+    actor = make_actor([Permission.WRITE_SETTINGS])
 
-    async def test_failed_save_of_a_same_type_replacement_keeps_the_stored_key(self) -> None:
-        log: list[str] = []
-        repo = SequencedAdminSettingsRepository(
-            log, fail_save=True, branding=make_branding(logo_key="public/logo.png")
-        )
-        uc = UploadBrandingLogo(repo=repo, storage=SequencedStorage(log), uow=FakeUnitOfWork())
+    await uc.execute(actor=actor, data=data, content_type=content_type)
+    await uc.execute(actor=actor, data=data, content_type=content_type)
 
-        with pytest.raises(RuntimeError):
-            await uc.execute(
-                actor=make_actor([Permission.WRITE_SETTINGS]),
-                data=PNG_BYTES,
-                content_type="image/png",
-            )
-
-        assert log == ["upload:public/logo.png", "save:failed"]
+    first, second = (key for key, _, _ in storage.uploaded)
+    assert re.fullmatch(pattern, first)
+    assert re.fullmatch(pattern, second)
+    assert first != second
+    assert storage.deleted == [first]

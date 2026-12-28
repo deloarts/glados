@@ -451,22 +451,6 @@ export type PdmReconcileResult = Schemas['PdmReconcileResponse']
 export type UpdateProductionSettingsCommand = Schemas['UpdateProductionSettingsRequest']
 export type UpdatePlanningSettingsCommand = Schemas['UpdatePlanningSettingsRequest']
 
-export type BackupEntry = Schemas['BackupEntryResponse']
-
-export type BackupWarning = Schemas['BackupWarning']
-
-export type BackupTrigger = Schemas['BackupRunTrigger']
-
-export type BackupRunStatus = Schemas['BackupRunStatus']
-
-export type BackupRunEntry = Schemas['BackupRunEntryResponse']
-
-export type BackupList = Schemas['BackupListResponse']
-
-export type RestoreFilesCommand = Schemas['RestoreFilesRequest']
-
-export type RestoreFilesResult = Schemas['RestoreFilesResponse']
-
 export type LogResponse = Schemas['LogEntryResponse']
 
 export type LogFilterParams = QueryOf<'/logs'>

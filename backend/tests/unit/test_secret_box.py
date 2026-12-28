@@ -93,8 +93,6 @@ class TestEncryptedString:
 def test_every_stored_secret_column_is_encrypted() -> None:
     assert {f"{table.name}.{column.name}" for table, column in _encrypted_columns()} == {
         "admin_mail_settings.password",
-        "admin_storage_settings.access_key",
-        "admin_storage_settings.secret_key",
         "admin_pdm_settings.password",
         "admin_pdm_settings.session_token",
         "user_table.totp_secret",

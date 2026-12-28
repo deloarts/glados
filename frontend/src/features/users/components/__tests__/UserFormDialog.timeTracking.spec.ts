@@ -25,6 +25,19 @@ vi.mock('@/core/api/users/updateUser', () => ({
 vi.mock('../../api/deleteUserTimeTrackingCredentials', () => ({
   deleteUserTimeTrackingCredentials: (id: number) => deleteCredentialsMock(id),
 }))
+// The dialog loads the passkeys and the groups when it opens. Unmocked, the
+// failed requests would start the connection store's retry, which can outlive
+// this file's DOM.
+vi.mock('../../api/userPasskeys', () => ({
+  fetchUserPasskeys: () => Promise.resolve([]),
+  resetUserPasskeys: () => Promise.resolve(0),
+}))
+vi.mock('../../api/userGroups', () => ({
+  getUserGroups: () => Promise.resolve([]),
+  createUserGroup: () => Promise.reject(new Error('not used')),
+  updateUserGroup: () => Promise.reject(new Error('not used')),
+  deleteUserGroup: () => Promise.resolve(),
+}))
 
 const confirmRequireMock = vi.fn<(options: ConfirmationOptions) => void>()
 vi.mock('openvue/useconfirm', () => ({

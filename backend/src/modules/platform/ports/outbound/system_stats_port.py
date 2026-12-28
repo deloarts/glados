@@ -40,13 +40,6 @@ class ISystemStatsReader(Protocol):
 
     def disk_usage(self, path: str) -> tuple[int, int]:
         """(used_bytes, total_bytes) for the filesystem containing `path`.
-        Used by CheckDiskSpace to measure "/" and an optional configured
-        backup_path independently of the Host tab's own single-path
-        `read()` snapshot."""
-        ...
-
-    def filesystem_id(self, path: str) -> int | None:
-        """The device id of the filesystem containing `path`, or None when
-        the path does not exist or cannot be read. CheckDiskSpace compares
-        these ids so two paths on one filesystem are measured once."""
+        Used by CheckDiskSpace to measure "/" independently of the Host
+        tab's own `read()` snapshot."""
         ...

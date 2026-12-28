@@ -92,10 +92,6 @@ class FakeAdminSettingsRepository:
             id=1,
             provider="local",
             enabled=True,
-            backup_enabled=False,
-            backup_path=None,
-            backup_cron=None,
-            backup_retention_count=7,
         )
         self.security = AdminSecuritySettings(
             id=1,

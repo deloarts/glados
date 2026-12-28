@@ -2,6 +2,7 @@
 Handles upload and storage of the application's branding logo via the active storage provider.
 """
 
+import uuid
 from dataclasses import replace
 
 from src.modules.platform.application.dto.admin_settings_dto.branding import (
@@ -63,7 +64,8 @@ class UploadBrandingLogo:
         )
 
         current = await self._repo.get_branding()
-        key = f"public/logo{resolve_extension(content_type, _EXT_OVERRIDES)}"
+        extension = resolve_extension(content_type, _EXT_OVERRIDES)
+        key = f"public/logo-{uuid.uuid4().hex}{extension}"
 
         async def save() -> AdminBrandingSettings:
             saved = await self._repo.save_branding(replace(current, logo_key=key))

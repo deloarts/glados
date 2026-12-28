@@ -479,17 +479,24 @@ class WebhookDeliveryFailedError(DomainError):
 # ── Backups ───────────────────────────────────────────────────────────
 
 
-class BackupError(DomainError):
-    pass
+class BackupsDisabledError(ConflictError):
+    """ARK_URL is not set, so this server has no backup service."""
 
 
-class BackupNotConfiguredError(BackupError):
-    pass
+class BackupServiceUnavailableError(ServiceUnavailableError):
+    """Ark did not answer or failed; its own words go to the log."""
 
 
-class BackupAlreadyRunningError(BackupError):
-    """A backup is already running. This is a UX gate only; the advisory
-    lock taken before the jobs run protects the data."""
+class BackupRunInProgressError(ConflictError):
+    """Ark runs another backup, restore test or verification."""
+
+
+class BackupPausedError(ConflictError):
+    """Ark's backups are paused."""
+
+
+class BackupNotFoundError(NotFoundError):
+    """Ark knows no run or source with this id."""
 
 
 # ── Terminal permission ───────────────────────────────────────────────

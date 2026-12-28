@@ -18,9 +18,6 @@ from src.modules.platform.adapters.outbound.external.login_attempts.redis_replay
     RedisReplayGuard,
 )
 from src.modules.platform.adapters.outbound.external.mail.smtp_mail_service import SmtpMailService
-from src.modules.platform.adapters.outbound.external.schedules.backup_jobs import (
-    ScheduledBackupJobs,
-)
 from src.modules.platform.adapters.outbound.external.storage.factory import create_storage_adapter
 from src.modules.platform.adapters.outbound.external.storage.factory import storage_connection
 from src.modules.platform.adapters.outbound.external.system.psutil_stats_reader import (
@@ -40,7 +37,6 @@ from src.modules.platform.application.services.security_audit import SecurityAud
 from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.domain.exceptions import StorageMigrationError
 from src.modules.platform.infrastructure.redis_client import get_async_redis_client
-from src.modules.platform.ports.outbound.backup_jobs_port import IBackupJobsFactory
 from src.modules.platform.ports.outbound.ldap_authenticator_port import ILdapAuthenticator
 from src.modules.platform.ports.outbound.ldap_authenticator_port import ILdapAuthenticatorFactory
 from src.modules.platform.ports.outbound.login_attempt_tracker_port import ILoginAttemptTracker
@@ -134,14 +130,6 @@ async def get_optional_storage_adapter(
         return create_storage_adapter(settings)
     except StorageMigrationError:
         return None
-
-
-def get_backup_jobs_factory() -> IBackupJobsFactory:
-    """The backup-job factory itself, for callers that only learn the storage
-    settings to build it from after the request has been answered (the run-now
-    endpoint's background task). Injected rather than constructed inline so
-    tests can substitute jobs that touch neither pg_dump nor real storage."""
-    return ScheduledBackupJobs
 
 
 def get_storage_connection() -> StorageConnection:

@@ -49,8 +49,10 @@ class IMailService(Protocol):
         chain as send_welcome above."""
         ...
 
-    async def send_schedule_error(self, task_name: str, message: str) -> None:
-        """Log-and-alert: renders `schedule_error` (tenant default
+    async def send_schedule_error(self, task_name: str, message: str) -> bool:
+        """Returns False when no recipient could be reached.
+
+        Log-and-alert: renders `schedule_error` (tenant default
         language) and fans it out to every configured
         mail.alert_recipients address. Silently a no-op when mail is
         disabled or no recipient is configured; the caller's own

@@ -1,6 +1,6 @@
 # operations: recovery
 
-This file holds the exact rules behind the recovery commands and the security settings an operator may have to undo: the system account, 2FA and passkey resets, login lockout, session and token limits, the defaults of the certificate and webhook settings, dead-lettered and republished events, the RFID lookup, the database restore, and the webhook target check and signature. The commands and when to use them are in [OPERATIONS.md section 5](../OPERATIONS.md#5-recovery-commands).
+This file holds the exact rules behind the recovery commands and the security settings an operator may have to undo: the system account, 2FA and passkey resets, login lockout, session and token limits, the defaults of the certificate and webhook settings, dead-lettered and republished events, the RFID lookup, and the webhook target check and signature. The commands and when to use them are in [OPERATIONS.md section 5](../OPERATIONS.md#5-recovery-commands).
 
 - [operations: recovery](#operations-recovery)
   - [1 recovery command dispatch](#1-recovery-command-dispatch)
@@ -12,13 +12,13 @@ This file holds the exact rules behind the recovery commands and the security se
   - [6 dead-lettered events](#6-dead-lettered-events)
   - [6.1 republishing outbox events](#61-republishing-outbox-events)
   - [7 RFID lookup](#7-rfid-lookup)
-  - [8 database restore](#8-database-restore)
-  - [9 webhook targets and signatures](#9-webhook-targets-and-signatures)
+  - [8 webhook targets and signatures](#8-webhook-targets-and-signatures)
 
 ## 1 recovery command dispatch
 
-- The `admin` subcommands run out of process through the same container entrypoint as `restore`. Access to the container is the authority, so there is no actor and no permission check.
+- The `admin` subcommands run out of process through the container entrypoint. Access to the container is the authority, so there is no actor and no permission check.
 - The entrypoint dispatches them before `alembic upgrade head`, so they work while the schema is mid-upgrade. They read the database settings from the env file of the compose project.
+- The `maintenance` service in `docker-compose.yml` (`profiles: [maintenance]`) starts with `command: maintenance`, which the entrypoint resolves to `exec sleep infinity`, so it never runs migrations or the app. Calling `/entrypoint.sh` by its path in its Console still runs the allowlisted dispatch.
 - Where the entrypoint is skipped (a Console session), the module is called directly as `python -m src.bootstrap.cli.admin <subcommand> …`.
 
 ## 2 the system account
@@ -66,11 +66,11 @@ This file holds the exact rules behind the recovery commands and the security se
 | ------- | ----------- |
 | *Admin Settings → Mail → verify certificate* | On |
 | *Admin Settings → Auth → verify certificate* (LDAP) | On |
-| *Admin Settings → Features → Allow Private Webhook Targets* | On. The always refused targets of [9](#9-webhook-targets-and-signatures) are refused either way. |
+| *Admin Settings → Features → Allow Private Webhook Targets* | On. The always refused targets of [8](#8-webhook-targets-and-signatures) are refused either way. |
 
 - *Mail → Test connection* (`POST /admin/settings/mail/test`) gives a synchronous pass or fail against the relay before the setting takes effect for real mail. Without it a misconfiguration surfaces hours later as silent delivery failures of the background notification digest.
 - *Auth → Test connection* binds with the new settings before they are stored, so a certificate problem is caught by an admin rather than by every user's next sign-in.
-- The webhook target check runs when a subscription is created or edited and again before every delivery, with the setting as it is at that moment ([9](#9-webhook-targets-and-signatures)).
+- The webhook target check runs when a subscription is created or edited and again before every delivery, with the setting as it is at that moment ([8](#8-webhook-targets-and-signatures)).
 
 ## 6 dead-lettered events
 
@@ -104,28 +104,12 @@ This file holds the exact rules behind the recovery commands and the security se
 - The security setting `allow_rfid_login` switches every RFID lookup off: operator identification on the web surface (`POST /api/v1/web/production-operators/identify`) and the key surface's `POST /api/v1/key/users/rfid` both answer 403 while it is off.
 - The tag travels in the request body, never in the URL, so it does not reach access logs or the request log. The key surface answers with the id, username and full name only.
 
-## 8 database restore
+## 8 webhook targets and signatures
 
-The operator steps are in [OPERATIONS.md section 4.2](../OPERATIONS.md#42-restoring-the-database-out-of-process); the container mechanics are in [operations-storage-and-backup.md section 4](operations-storage-and-backup.md#4-database-restore-internals). The command is `src/bootstrap/cli/restore.py`.
-
-- The restore never writes into the database `DATABASE__URL` names, the target. It works from a maintenance connection to the `postgres` database (`template1` when the target is itself called `postgres`), because Postgres cannot rename the database a session is connected to.
-- It creates `<target>_restore_<timestamp>` from `template0`, with the target's encoding and collation when the target exists and UTF-8 otherwise. A name already taken gets a counter, and a long target name is shortened so every name fits the 63 byte identifier limit.
-- It feeds the archive into `psql -X -v ON_ERROR_STOP=1 --single-transaction` against that database, so the first failing statement aborts the whole load. A damaged, truncated or wrongly keyed archive is detected while it is read; psql is then killed rather than given an end of input, which would commit the part loaded so far.
-- `pg_dump` 17 and newer, and the backend image ships 18, writes `SET transaction_timeout = 0;` into every dump, and a Postgres older than 17 refuses that setting. The bundled Postgres is 18; for an external server older than 17 the restore drops that one line from the dump's preamble.
-- It then checks that the loaded database has a non-empty `alembic_version` table, which no complete Glados dump lacks, and reports its revision.
-- Only then does it swap. When the target exists, it stops new connections to it (`ALLOW_CONNECTIONS false`), terminates the open ones, renames it to `<target>_pre_restore_<timestamp>` and allows connections to it again. It retries the rename for a few seconds while a terminated connection is still exiting. Then it renames the restored database to the target's name and checks once more that the name opens the restored data.
-- When the target does not exist, as after losing it, the restored database simply takes its name and nothing is kept.
-- Every failure before the swap drops the fresh database and leaves the target untouched. A failure to move the target aside leaves it under its name with connections allowed again. A failure to rename the restored database renames the previous one back; should that fail too, the command names both databases so an operator can finish the rename by hand.
-- The command prints `Database restore FAILED.` and exits `1` on any failure, and prints `Database restore complete.` only after the final check. Argument errors exit `2`.
-- The database user needs the right to create databases and to rename and terminate connections to the target, which the bundled Postgres's `POSTGRES_USER`, a superuser, has. The kept database is never dropped by the restore.
-- The restore is proven on Postgres by `tests/pg/test_backup_restore_drill.py`, which CI runs on every pull request ([development-testing.md section 5.5](development-testing.md#55-the-backup-and-restore-drill)).
-
-## 9 webhook targets and signatures
-
-### 9.1 which targets are refused
+### 8.1 which targets are refused
 
 - A webhook URL must use `http` or `https` and must not carry a user name or password. Any port is allowed.
-- The host is refused by name when it is `localhost`, ends in `.localhost`, or is one of the stack's service names (`backend`, `frontend`, `postgres`, `redis`, `seaweedfs`, `pgadmin`, `maintenance`, `cloudflared`, `time-tracking`).
+- The host is refused by name when it is `localhost`, ends in `.localhost`, or is one of the stack's service names (`backend`, `frontend`, `postgres`, `redis`, `seaweedfs`, `pgadmin`, `maintenance`, `cloudflared`, `ark`, `ark-restore`, `time-tracking`).
 - Otherwise the host is resolved, and every A and AAAA answer must pass, not just the first. A host that does not resolve within five seconds is refused.
 - An address is always refused when it is loopback, link-local (which includes the 169.254.169.254 cloud metadata address and `fe80::/10`), unspecified or in `0.0.0.0/8`, multicast, reserved, IPv6 site-local, or inside a subnet of `NETWORK__INTERNAL_SUBNETS`, which the release compose file sets to the stack's two pinned networks. An IPv4-mapped IPv6 address is judged as the IPv4 address it carries.
 - Any other address that is not globally routable, such as RFC 1918, unique local IPv6 or the carrier-grade NAT range, passes only while *Allow Private Webhook Targets* is on.
@@ -134,7 +118,7 @@ The operator steps are in [OPERATIONS.md section 4.2](../OPERATIONS.md#42-restor
 - Redirects are not followed. A receiver that answers `3xx` counts as a failed delivery.
 - The delivery log records only a short category for a failure (refused, timed out, connection failed, TLS failed, invalid HTTP), never the raw error or anything the remote end sent. Refusals name the host but not the address it resolved to. The response body is never read.
 
-### 9.2 how a receiver verifies a delivery
+### 8.2 how a receiver verifies a delivery
 
 Every delivery is signed the [Standard Webhooks](https://www.standardwebhooks.com) way, so the libraries that project publishes can verify it directly. The headers are:
 

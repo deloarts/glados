@@ -4,10 +4,10 @@
 # Redis, throwaway secrets and the two images pinned by the caller. The
 # backend's entrypoint migrates the empty database, and the check passes
 # once the backend answers /health with the expected version and /ready with
-# 200, nginx accepts its configuration, and the frontend serves index.html
-# and proxies /health and /ready to the backend. The stack and its volumes
-# are removed afterwards, also on failure, which prints the containers' logs
-# first. Used by release.yml's smoke job; runs locally against any two
+# 200, Ark has its settings and sources, nginx accepts its configuration, and
+# the frontend serves index.html and proxies /health and /ready to the
+# backend. The stack and its volumes are removed afterwards, also on failure,
+# which prints the containers' logs first. Used by release.yml's smoke job; runs locally against any two
 # images, a local build included.
 #
 # Usage: scripts/smoke_release_images.sh BACKEND_IMAGE FRONTEND_IMAGE [VERSION]
@@ -82,20 +82,32 @@ REDIS__URL=redis://redis:6379/0
 SECURITY__SECRET_KEY_PERSISTENT=$(key)
 SECURITY__SECRET_KEY_NON_PERSISTENT=$(key)
 SECURITY__ENCRYPTION_KEY=$(key)
-SECURITY__BACKUP_ENCRYPTION_KEY=$(key)
+ARK_TOKEN=$(key)
+ARK_SECRET_KEY=$(key)
+ARK_DB_PASSWORD=$(key)
 INIT__FULL_NAME=Smoke Test
 INIT__MAIL=smoke@example.com
 INIT__PASSWORD=$(key)
 EOF
 
 # The release compose file names the images by tag; this override pins the
-# two images under test instead, so the stack runs exactly them.
+# two images under test instead, so the stack runs exactly them. Ark counts
+# as unhealthy until its first nightly backup, so the stack must not wait for
+# its own healthcheck; what it was told is checked below instead. The file also
+# renames the backup volume, whose fixed name a real stack on this machine
+# would share, since the clean-up deletes the volumes.
 cat >"$WORK/images.yml" <<EOF
 services:
   backend:
     image: $BACKEND_IMAGE
   frontend:
     image: $FRONTEND_IMAGE
+  ark:
+    healthcheck:
+      test: [ "CMD", "true" ]
+volumes:
+  ark_backups:
+    name: $PROJECT-ark-backups
 EOF
 
 compose() {
@@ -143,6 +155,14 @@ fi
 ready="$(compose exec -T backend curl -fsS http://localhost:3000/ready)" ||
   fail "The backend's /ready does not answer 200: $(compose exec -T backend curl -sS http://localhost:3000/ready || true)"
 echo "backend /ready: $ready"
+
+# The entrypoint gave Ark its database role, its settings and its sources.
+ark_status="$(compose exec -T backend sh -c \
+  'curl -fsS -H "Authorization: Bearer $ARK_TOKEN" http://ark:8080/v1/status')" ||
+  fail "Ark does not answer the backend."
+[[ "$ark_status" == *'"configured":true'* && "$ark_status" != *'"no_sources"'* ]] ||
+  fail "The backend did not configure Ark: $ark_status"
+echo "Ark is configured and knows its sources."
 
 compose exec -T frontend nginx -t || fail "nginx refuses the frontend's configuration."
 

@@ -14,7 +14,6 @@ import platform
 import sys
 from datetime import UTC
 from datetime import datetime
-from pathlib import Path
 
 import psutil
 
@@ -58,9 +57,3 @@ class PsutilSystemStatsReader:
     def disk_usage(self, path: str) -> tuple[int, int]:
         usage = psutil.disk_usage(path)
         return usage.used, usage.total
-
-    def filesystem_id(self, path: str) -> int | None:
-        try:
-            return Path(path).stat().st_dev
-        except OSError:
-            return None

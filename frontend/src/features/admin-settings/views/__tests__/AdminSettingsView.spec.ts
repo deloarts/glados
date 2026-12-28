@@ -43,9 +43,6 @@ vi.mock('@/features/admin-settings/components/AdminSettingsTabMail.vue', () =>
 vi.mock('@/features/admin-settings/components/AdminSettingsTabStorage.vue', () =>
   asyncTabStub('AdminSettingsTabStorage'),
 )
-vi.mock('@/features/admin-settings/components/AdminSettingsTabBackups.vue', () =>
-  asyncTabStub('AdminSettingsTabBackups'),
-)
 vi.mock('@/features/admin-settings/components/AdminSettingsTabSecurity.vue', () =>
   asyncTabStub('AdminSettingsTabSecurity'),
 )
@@ -111,7 +108,6 @@ const TAB_VALUES = [
   'auth',
   'mail',
   'storage',
-  'backups',
   'security',
   'numbering',
   'production',

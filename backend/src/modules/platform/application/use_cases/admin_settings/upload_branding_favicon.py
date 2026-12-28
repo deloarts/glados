@@ -1,6 +1,7 @@
 """Validate and upload a new system favicon to storage, replacing the previous one
 and auditing the change."""
 
+import uuid
 from dataclasses import replace
 
 from src.modules.platform.application.dto.admin_settings_dto.branding import (
@@ -67,7 +68,8 @@ class UploadBrandingFavicon:
         )
 
         current = await self._repo.get_branding()
-        key = f"public/favicon{resolve_extension(content_type, _EXT_OVERRIDES)}"
+        extension = resolve_extension(content_type, _EXT_OVERRIDES)
+        key = f"public/favicon-{uuid.uuid4().hex}{extension}"
 
         async def save() -> AdminBrandingSettings:
             saved = await self._repo.save_branding(replace(current, favicon_key=key))

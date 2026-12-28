@@ -29,6 +29,8 @@ STACK_SERVICE_NAMES = frozenset(
         "pgadmin",
         "maintenance",
         "cloudflared",
+        "ark",
+        "ark-restore",
         "time-tracking",
     }
 )

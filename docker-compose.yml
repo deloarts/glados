@@ -28,9 +28,16 @@
 #                     none (default: GLADOS_EXTERNAL_SUBNET, which covers a
 #                     reverse proxy on the host and the cloudflared tunnel)
 #
+# Backups: Ark (the ark service) dumps the database and copies the files
+# every night, takes a dump before every migration and runs a weekly restore
+# test. Set ARK_TOKEN, ARK_SECRET_KEY and ARK_DB_PASSWORD (see .env.example);
+# the backend configures Ark and shows it in the settings' Storage and Backup
+# tab. A restore runs the ark-restore service once, started by stack
+# variables (docs/OPERATIONS.md section 4).
+#
 # Maintenance (--profile maintenance): an opt-in do-nothing sidecar for
-# running recovery commands (restore/admin) without a host shell -- see
-# docs/OPERATIONS.md sections 4.2, 5 and 6.
+# running the admin commands without a host shell -- see
+# docs/OPERATIONS.md sections 5 and 6.
 #
 # pgAdmin (--profile pgadmin): an opt-in database console for one-off
 # inspection and data fixes no admin command covers. See the service below
@@ -43,6 +50,17 @@
 # ─────────────────────────────────────────────────────────────
 name: glados
 
+# Keys of the env file that only the ark services need. Every service that
+# loads the whole env file blanks them, so a compromised backend cannot read
+# the key that decrypts the backups or the credentials of the cloud copy.
+x-ark-only-keys: &ark-only-keys
+  ARK_TOKEN_PREVIOUS: ""
+  ARK_SECRET_KEY: ""
+  ARK_SECRET_KEY_PREVIOUS: ""
+  ARK_CLOUD_ACCESS_KEY_ID: ""
+  ARK_CLOUD_SECRET_ACCESS_KEY: ""
+  RESTORE_AGE_IDENTITY: ""
+
 services:
 
   # ─── Backend ────────────────────────────────────────────────
@@ -51,6 +69,7 @@ services:
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env}
     environment:
+      <<: *ark-only-keys
       # Prometheus multiprocess mode: must be set before Python starts.
       # prometheus_client picks single- vs multi-process value storage at
       # import time from this
@@ -70,6 +89,8 @@ services:
       # The stack's own networks, which outbound calls a user can aim at
       # must never reach.
       NETWORK__INTERNAL_SUBNETS: ${GLADOS_INTERNAL_SUBNET:-192.168.240.0/24},${GLADOS_EXTERNAL_SUBNET:-192.168.241.0/24}
+      # ARK_TOKEN and ARK_DB_PASSWORD come from the env file.
+      ARK_URL: http://ark:8080
       # The local provider writes into the media volume below and refuses
       # to write when it is not mounted, so no file lands in the container
       # layer. Set here so the env file cannot point it elsewhere.
@@ -84,14 +105,15 @@ services:
     volumes:
       - media:/app/media
       - logs:/app/logs
-      # The entrypoint's pre-migration dumps (docs/OPERATIONS.md section
-      # 3.1). A volume, so a dump outlives the container that took it.
-      - pre_migration_dumps:/app/pre-migration-dumps
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      ark:
+        # Never service_healthy: an unconfigured Ark is unhealthy, and the
+        # backend is what configures it.
+        condition: service_started
     networks:
       - internal
       - external
@@ -107,25 +129,24 @@ services:
 
   # ─── Maintenance sidecar (optional, --profile maintenance) ──
   # A do-nothing container on the same network/volumes/env as backend, for
-  # running `restore`/`admin` out-of-process without a host shell -- see
-  # docs/OPERATIONS.md sections 4.2, 5 and 6. Deliberately does not migrate and
+  # running `admin` out-of-process without a host shell -- see
+  # docs/OPERATIONS.md sections 5 and 6. Deliberately does not migrate and
   # does not start the app (docker/entrypoint.sh's "maintenance" case is
   # `exec sleep infinity`, dispatched before the `alembic upgrade head`
-  # line): `restore` needs the backend stopped, and this container might be
-  # started while the backend is still up (e.g. to run an `admin` command).
+  # line), so it works while the backend is up and while it is down.
   maintenance:
     image: ghcr.io/deloarts/glados/backend:${BACKEND_VERSION:-${GLADOS_VERSION:?GLADOS_VERSION is not set. Set it in the env file to the release to run, e.g. v0.1 (docs/INSTALLATION.md section 5)}}
     profiles: [ maintenance ]
     restart: "no"
     env_file: ${ENV_FILE:-.env}
     environment:
+      <<: *ark-only-keys
       STORAGE__LOCAL_DIR: /app/media
       STORAGE__LOCAL_REQUIRE_MOUNT: "true"
     command: maintenance
     volumes:
       - media:/app/media
       - logs:/app/logs
-      - pre_migration_dumps:/app/pre-migration-dumps
     depends_on:
       postgres:
         condition: service_healthy
@@ -142,6 +163,9 @@ services:
     # (DATABASE__POOL_SIZE + DATABASE__MAX_OVERFLOW) must stay well below it.
     command: ["postgres", "-c", "max_connections=100", "-c", "log_min_duration_statement=500"]
     env_file: ${ENV_FILE:-.env}
+    # The backend's database user is a superuser, who can read this
+    # container's environment as well.
+    environment: *ark-only-keys
     volumes:
       # Postgres 18 keeps its data in /var/lib/postgresql/18/docker and
       # declares /var/lib/postgresql as its volume. The volume is named after
@@ -154,6 +178,111 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+    networks:
+      - internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  # ─── Backups (Ark) ─────────────────────────────────────────
+  # Ark, the backup sidecar. Its port is never published, only the backend
+  # talks to it. It gets its own keys by name, never the whole env file, so
+  # it does not hold the app's secrets. The dumps hold the stored secrets
+  # encrypted, so a restore needs the same SECURITY__ENCRYPTION_KEY.
+  ark:
+    image: ghcr.io/deloarts/ark:v0.1.1@sha256:900b822a25a61e26fff2ae65124c56556d3de3feab917ecb82524ebea25b6d81
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [ /tmp ]
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    environment: &ark-environment
+      ARK_APP: glados
+      ARK_TOKEN: ${ARK_TOKEN:?ARK_TOKEN is not set, see .env.example}
+      ARK_TOKEN_PREVIOUS: ${ARK_TOKEN_PREVIOUS:-}
+      ARK_SECRET_KEY: ${ARK_SECRET_KEY:?ARK_SECRET_KEY is not set, see .env.example}
+      ARK_SECRET_KEY_PREVIOUS: ${ARK_SECRET_KEY_PREVIOUS:-}
+      ARK_AGE_RECIPIENT: ${ARK_AGE_RECIPIENT:-}
+      ARK_CLOUD_ENDPOINT: ${ARK_CLOUD_ENDPOINT:-}
+      ARK_CLOUD_REGION: ${ARK_CLOUD_REGION:-}
+      ARK_CLOUD_BUCKET: ${ARK_CLOUD_BUCKET:-}
+      ARK_CLOUD_PREFIX: ${ARK_CLOUD_PREFIX:-}
+      ARK_CLOUD_ACCESS_KEY_ID: ${ARK_CLOUD_ACCESS_KEY_ID:-}
+      ARK_CLOUD_SECRET_ACCESS_KEY: ${ARK_CLOUD_SECRET_ACCESS_KEY:-}
+      ARK_CLOUD_LOCK_DAYS: ${ARK_CLOUD_LOCK_DAYS:-}
+      ARK_TRUSTED_SIGNING_KEYS: ${ARK_TRUSTED_SIGNING_KEYS:-}
+      ARK_LOG_LEVEL: ${ARK_LOG_LEVEL:-INFO}
+      # Lets Ark warn while a finished restore request is still set.
+      ARK_RESTORE_REQUEST: ${ARK_RESTORE_REQUEST:-}
+      # The database Ark dumps. The defaults are the bundled Postgres; an
+      # external one needs the host, port and name of DATABASE__URL here.
+      PGHOST: ${ARK_DB_HOST:-postgres}
+      PGPORT: ${ARK_DB_PORT:-5432}
+      PGDATABASE: ${POSTGRES_DB:-glados}
+      PGUSER: ark_backup
+      PGPASSWORD: ${ARK_DB_PASSWORD:?ARK_DB_PASSWORD is not set, see .env.example}
+    volumes:
+      - ark_backups:/backups
+      - ark_state:/state
+      # The files of the local provider, read-only.
+      - media:/sources/local:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  # A restore, run once when the restore variables are set and the profile
+  # ark-restore is enabled (docs/OPERATIONS.md section 4). Never point the
+  # ark service at a restore instead: its restart policy would repeat it.
+  ark-restore:
+    image: ghcr.io/deloarts/ark:v0.1.1@sha256:900b822a25a61e26fff2ae65124c56556d3de3feab917ecb82524ebea25b6d81
+    profiles: [ ark-restore ]
+    restart: "no"
+    command: [ "restore-request" ]
+    # A one-shot job: the image's healthcheck asks the API, which this
+    # service does not run.
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs: [ /tmp ]
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    environment:
+      <<: *ark-environment
+      ARK_RESTORE_BACKUP: ${ARK_RESTORE_BACKUP:-}
+      ARK_RESTORE_CONFIRM: ${ARK_RESTORE_CONFIRM:-}
+      ARK_RESTORE_FILES: ${ARK_RESTORE_FILES:-}
+      ARK_RESTORE_SAFETY_BACKUP: ${ARK_RESTORE_SAFETY_BACKUP:-}
+      ARK_RESTORE_ALLOW_INCOMPLETE: ${ARK_RESTORE_ALLOW_INCOMPLETE:-}
+      ARK_RESTORE_FROM: ${ARK_RESTORE_FROM:-}
+      ARK_RESTORE_CLOUD_INDEX_SHA256: ${ARK_RESTORE_CLOUD_INDEX_SHA256:-}
+      # Where the files of the s3 provider are written back: the storage
+      # connection of the env file, so a restore writes where Glados reads.
+      ARK_RESTORE_SOURCE_S3_ENDPOINT: ${STORAGE__ENDPOINT_URL:-}
+      ARK_RESTORE_SOURCE_S3_BUCKET: ${STORAGE__BUCKET_NAME:-objects}
+      ARK_RESTORE_SOURCE_S3_REGION: ${STORAGE__REGION:-us-east-1}
+      ARK_RESTORE_SOURCE_S3_ACCESS_KEY_ID: ${STORAGE__ACCESS_KEY:-}
+      ARK_RESTORE_SOURCE_S3_SECRET_ACCESS_KEY: ${STORAGE__SECRET_KEY:-}
+      # The database owner, since Ark's own role only reads.
+      RESTORE_PGUSER: ${POSTGRES_USER:-glados}
+      RESTORE_PGPASSWORD: ${POSTGRES_PASSWORD:-}
+      RESTORE_AGE_IDENTITY: ${RESTORE_AGE_IDENTITY:-}
+    volumes:
+      - ark_backups:/backups
+      - ark_state:/state
+      # Read-write here, at the same path as in the ark service.
+      - media:/sources/local
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - internal
     logging:
@@ -336,5 +465,8 @@ volumes:
   seaweedfs:
   media:
   logs:
-  pre_migration_dumps:
+  ark_backups:
+    # A fixed name, so the sync container of an off-site copy can mount it.
+    name: ark-backups-glados
+  ark_state:
   pgadmin:

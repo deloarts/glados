@@ -28,19 +28,22 @@ def test_entrypoint_parses_without_syntax_errors():
     assert result.returncode == 0, result.stderr
 
 
-def test_entrypoint_dispatches_restore_and_admin_before_migrations():
+def test_entrypoint_dispatches_only_admin_before_migrations():
     text = ENTRYPOINT.read_text()
-    dispatch_index = text.index("restore|admin")
+    dispatch_index = text.index("  admin)")
     migration_index = text.index("alembic upgrade head")
     assert dispatch_index < migration_index
-    assert 'exec python -m "src.bootstrap.cli.${cmd}" "$@"' in text
+    assert 'exec python -m src.bootstrap.cli.admin "$@"' in text
+    # A restore runs in Ark's own service, never in the backend image.
+    assert "restore)" not in text
+    assert "restore|" not in text
 
 
 def test_entrypoint_dispatches_the_maintenance_sidecar_command():
     text = ENTRYPOINT.read_text()
     assert "maintenance)" in text
     assert "exec sleep infinity" in text
-    # Same allowlisted case block as restore|admin, not a bolted-on branch.
+    # Same allowlisted case block as admin, not a bolted-on branch.
     case_start = text.index('case "$1" in')
     case_end = text.index("esac")
     assert case_start < text.index("maintenance)") < case_end
@@ -55,21 +58,19 @@ def test_prometheus_multiproc_dir_is_created_before_migrations_and_wiped_after()
     assert mkdir_index < migration_index < rm_index < exec_index
 
 
-def _run_entrypoint(tmp_path, *, dump_exit: int, skip: str | None = None):
+def _run_entrypoint(tmp_path, *, python_exit: int):
     """Runs the entrypoint with `python` and `alembic` replaced by stubs that
-    record their calls, the dump stub exiting with `dump_exit`."""
+    record their calls, the python stub exiting with `python_exit`."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     calls = tmp_path / "calls"
-    (bin_dir / "python").write_text(f'#!/bin/sh\necho "python $*" >> {calls}\nexit {dump_exit}\n')
+    (bin_dir / "python").write_text(f'#!/bin/sh\necho "python $*" >> {calls}\nexit {python_exit}\n')
     (bin_dir / "alembic").write_text(f'#!/bin/sh\necho "alembic $*" >> {calls}\n')
     for stub in bin_dir.iterdir():
         stub.chmod(0o755)
     env = {key: value for key, value in os.environ.items() if key != "PROMETHEUS_MULTIPROC_DIR"}
     env["PATH"] = f"{bin_dir}:{env['PATH']}"
-    env.pop("GLADOS_SKIP_PRE_MIGRATION_DUMP", None)
-    if skip is not None:
-        env["GLADOS_SKIP_PRE_MIGRATION_DUMP"] = skip
+    env.pop("DEBUG", None)
     result = subprocess.run(
         ["sh", str(ENTRYPOINT), "true"], capture_output=True, text=True, env=env
     )
@@ -78,40 +79,26 @@ def _run_entrypoint(tmp_path, *, dump_exit: int, skip: str | None = None):
 
 
 def test_the_pre_migration_dump_runs_before_the_migrations(tmp_path):
-    result, calls = _run_entrypoint(tmp_path, dump_exit=0)
+    result, calls = _run_entrypoint(tmp_path, python_exit=0)
 
     assert result.returncode == 0, result.stderr
     assert calls == [
-        "python -m src.bootstrap.cli.admin pre-migration-dump",
+        "python -m src.bootstrap.cli.ark prepare",
         "alembic upgrade head",
+        "python -m src.bootstrap.cli.ark sources",
     ]
 
 
 def test_a_failed_dump_stops_the_start_without_migrating(tmp_path):
-    result, calls = _run_entrypoint(tmp_path, dump_exit=1)
+    result, calls = _run_entrypoint(tmp_path, python_exit=1)
 
     assert result.returncode == 1
-    assert calls == ["python -m src.bootstrap.cli.admin pre-migration-dump"]
-    assert "GLADOS_SKIP_PRE_MIGRATION_DUMP=true" in result.stderr
-
-
-def test_the_skip_variable_migrates_without_a_dump(tmp_path):
-    result, calls = _run_entrypoint(tmp_path, dump_exit=1, skip="true")
-
-    assert result.returncode == 0, result.stderr
-    assert calls == ["alembic upgrade head"]
-    assert "without a pre-migration dump" in result.stderr
-
-
-def test_any_other_skip_value_still_takes_the_dump(tmp_path):
-    result, calls = _run_entrypoint(tmp_path, dump_exit=0, skip="yes")
-
-    assert result.returncode == 0, result.stderr
-    assert calls[0] == "python -m src.bootstrap.cli.admin pre-migration-dump"
+    assert calls == ["python -m src.bootstrap.cli.ark prepare"]
+    assert "no migration was applied" in result.stderr
 
 
 def test_a_one_off_command_runs_without_the_multiprocess_metrics_dir(tmp_path):
-    """`docker compose run backend restore` inherits the backend's
+    """`docker compose run backend admin` inherits the backend's
     PROMETHEUS_MULTIPROC_DIR, whose directory only the server start creates;
     the command must not see it, or loading the app fails."""
     bin_dir = tmp_path / "bin"
@@ -125,10 +112,10 @@ def test_a_one_off_command_runs_without_the_multiprocess_metrics_dir(tmp_path):
     env["PATH"] = f"{bin_dir}:{env['PATH']}"
     env["PROMETHEUS_MULTIPROC_DIR"] = str(tmp_path / "missing")
     result = subprocess.run(
-        ["sh", str(ENTRYPOINT), "restore", "--backup", "key"],
+        ["sh", str(ENTRYPOINT), "admin", "unlock-users"],
         capture_output=True,
         text=True,
         env=env,
     )
     assert result.returncode == 0, result.stderr
-    assert seen.read_text().strip() == "dir=unset args=-m src.bootstrap.cli.restore --backup key"
+    assert seen.read_text().strip() == "dir=unset args=-m src.bootstrap.cli.admin unlock-users"

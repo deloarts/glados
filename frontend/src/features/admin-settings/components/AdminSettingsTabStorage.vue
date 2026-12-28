@@ -4,19 +4,25 @@ import { useI18n } from 'vue-i18n'
 import { useAppToast } from '@/core/composables/useAppToast'
 
 import { useAdminSettingsStore } from '../stores/adminSettingsStore'
+import { useBackupStore } from '../stores/backupStore'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useSettingsSave } from '../composables/useSettingsSave'
 import { extractApiError } from '@/core/utils/errors'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import type { StorageProvider } from '../types/adminSettingsTypes'
+import type { ArkRunTrigger } from '../types/backupTypes'
 import AdminSettingsTabShell from './AdminSettingsTabShell.vue'
+import BackupSection from './BackupSection.vue'
 
 const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const appToast = useAppToast()
 const store = useAdminSettingsStore()
+const backupStore = useBackupStore()
 const { hasPermission } = usePermissions()
+const { missing } = useMissingPermission()
 
 const canWrite = hasPermission(Permission.WRITE_SETTINGS)
 
@@ -30,19 +36,11 @@ const showS3 = computed(() => provider.value === 's3' || !!connection.value?.end
 
 interface Form {
   enabled: boolean
-  backup_enabled: boolean
-  backup_path: string
-  backup_cron: string
-  backup_retention_count: number
   disk_warning_percent: number
 }
 
 const form = reactive<Form>({
   enabled: false,
-  backup_enabled: false,
-  backup_path: '',
-  backup_cron: '',
-  backup_retention_count: 7,
   // Mirrors the backend's server_default; this form briefly renders it
   // before store.settings hydrates it via the watch below.
   disk_warning_percent: 90,
@@ -53,10 +51,6 @@ watch(
   (s) => {
     if (!s) return
     form.enabled = s.enabled
-    form.backup_enabled = s.backup_enabled
-    form.backup_path = s.backup_path ?? ''
-    form.backup_cron = s.backup_cron ?? ''
-    form.backup_retention_count = s.backup_retention_count
     form.disk_warning_percent = s.disk_warning_percent
   },
   { immediate: true },
@@ -66,15 +60,40 @@ function buildCommand() {
   return {
     provider: provider.value,
     enabled: form.enabled,
-    backup_enabled: form.backup_enabled,
-    backup_path: form.backup_path.trim() || null,
-    backup_cron: form.backup_cron.trim() || null,
-    backup_retention_count: form.backup_retention_count,
     disk_warning_percent: form.disk_warning_percent,
   }
 }
 
-const { saving, onSave } = useSettingsSave(() => store.saveStorage(buildCommand()))
+const { saving, onSave } = useSettingsSave(async () => {
+  await store.saveStorage(buildCommand())
+  await backupStore.saveDraft()
+})
+
+const RUN_BUTTONS = [
+  { trigger: 'manual', icon: 'mdi mdi-database-arrow-down-outline' },
+  { trigger: 'restore-test', icon: 'mdi mdi-backup-restore' },
+  { trigger: 'verify', icon: 'mdi mdi-shield-check-outline' },
+] as const satisfies readonly { trigger: ArkRunTrigger; icon: string }[]
+
+const arkStatus = computed(() => backupStore.overview?.status ?? null)
+const starting = ref<ArkRunTrigger | null>(null)
+
+function runBlocked(trigger: ArkRunTrigger): boolean {
+  if (!canWrite || backupStore.running || starting.value !== null) return true
+  return trigger === 'manual' && !!arkStatus.value?.paused.paused
+}
+
+async function onStartRun(trigger: ArkRunTrigger) {
+  starting.value = trigger
+  try {
+    await backupStore.start(trigger)
+    appToast.success(t('adminSettings.backup.runStarted'))
+  } catch (err) {
+    appToast.error(t('adminSettings.backup.runFailed'), extractApiError(err) ?? undefined)
+  } finally {
+    starting.value = null
+  }
+}
 
 const testing = ref(false)
 
@@ -115,6 +134,24 @@ async function onTest() {
             :disabled="!canWrite"
             @click="onTest"
           />
+          <template v-if="arkStatus">
+            <Divider layout="vertical" />
+            <span
+              v-for="button in RUN_BUTTONS"
+              :key="button.trigger"
+              v-tooltip.bottom="missing(Permission.WRITE_SETTINGS)"
+            >
+              <Button
+                :label="t(`adminSettings.backup.start.${button.trigger}`)"
+                :icon="button.icon"
+                severity="contrast"
+                text
+                :loading="starting === button.trigger"
+                :disabled="runBlocked(button.trigger)"
+                @click="onStartRun(button.trigger)"
+              />
+            </span>
+          </template>
         </template>
       </Toolbar>
     </template>
@@ -179,53 +216,6 @@ async function onTest() {
         </div>
       </template>
 
-      <Divider />
-
-      <p class="section-label">{{ t('adminSettings.storage.backupSection') }}</p>
-      <div class="field-row field-row--toggle">
-        <label :for="`${uid}-backup-enabled`">{{ t('adminSettings.storage.backupEnabled') }}</label>
-        <ToggleSwitch v-model="form.backup_enabled" :input-id="`${uid}-backup-enabled`" :disabled="!canWrite" />
-      </div>
-
-      <div class="field-row">
-        <label :for="`${uid}-backup-path`">
-          {{ t('adminSettings.storage.backupPath') }}
-          <span class="hint">{{ t(`adminSettings.storage.hints.backupPath.${provider}`) }}</span>
-        </label>
-        <InputText
-          v-model="form.backup_path"
-          :id="`${uid}-backup-path`"
-          :disabled="!canWrite || !form.backup_enabled"
-        />
-      </div>
-
-      <div class="field-row">
-        <label :for="`${uid}-backup-cron`">
-          {{ t('adminSettings.storage.backupCron') }}
-          <span class="hint">{{ t('adminSettings.storage.hints.backupCron') }}</span>
-        </label>
-        <InputText
-          v-model="form.backup_cron"
-          :id="`${uid}-backup-cron`"
-          :disabled="!canWrite || !form.backup_enabled"
-          placeholder="0 2 * * *"
-        />
-      </div>
-
-      <div class="field-row">
-        <label :for="`${uid}-backup-retention-count`">
-          {{ t('adminSettings.storage.backupRetentionCount') }}
-          <span class="hint">{{ t('adminSettings.storage.hints.backupRetentionCount') }}</span>
-        </label>
-        <InputNumber
-          v-model="form.backup_retention_count"
-          :input-id="`${uid}-backup-retention-count`"
-          :disabled="!canWrite || !form.backup_enabled"
-          :min="1"
-          :use-grouping="false"
-        />
-      </div>
-
       <div class="field-row">
         <label :for="`${uid}-disk-warning-percent`">
           {{ t('adminSettings.storage.diskWarningPercent') }}
@@ -241,9 +231,12 @@ async function onTest() {
           :use-grouping="false"
         />
       </div>
+
+      <Divider />
+
+      <BackupSection />
     </div>
   </AdminSettingsTabShell>
-
 </template>
 
 <style scoped lang="scss">

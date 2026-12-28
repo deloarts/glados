@@ -17,9 +17,6 @@ from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm.exc import StaleDataError
 
 from src.modules.platform.domain.exceptions import AuthenticationError
-from src.modules.platform.domain.exceptions import BackupAlreadyRunningError
-from src.modules.platform.domain.exceptions import BackupError
-from src.modules.platform.domain.exceptions import BackupNotConfiguredError
 from src.modules.platform.domain.exceptions import BadRequestError
 from src.modules.platform.domain.exceptions import ConcurrentModificationError
 from src.modules.platform.domain.exceptions import ConflictError
@@ -63,10 +60,6 @@ _STATUS: dict[type[DomainError], int] = {
     # A UserNotFoundError, but answered exactly like a wrong password, so a
     # 404 or 503 cannot reveal a directory outage or which usernames exist.
     CredentialsUnverifiableError: 401,
-    # Raised inside backup jobs, which record it on the run row instead.
-    BackupError: 500,
-    BackupNotConfiguredError: 400,
-    BackupAlreadyRunningError: 409,
 }
 
 # Errors an operator has to look at, logged as errors instead of warnings.

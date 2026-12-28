@@ -1,8 +1,7 @@
 """
-Unit tests for CheckDiskSpace: threshold gating, filesystem dedupe by
-device id, cooldown, and non-fatal behaviour throughout. A fake stats reader
-supplies both the usage and the device id per path, so the test never
-depends on the real filesystem's actual usage or a real backup_path.
+Unit tests for CheckDiskSpace: threshold gating, cooldown, and non-fatal
+behaviour throughout. A fake stats reader supplies the usage, so the test
+never depends on the real filesystem.
 """
 
 from types import SimpleNamespace
@@ -10,8 +9,8 @@ from types import SimpleNamespace
 from src.modules.platform.application.use_cases.system.check_disk_space import CheckDiskSpace
 
 
-def make_storage(backup_path: str | None = None, disk_warning_percent: int = 90):
-    return SimpleNamespace(backup_path=backup_path, disk_warning_percent=disk_warning_percent)
+def make_storage(disk_warning_percent: int = 90):
+    return SimpleNamespace(disk_warning_percent=disk_warning_percent)
 
 
 class FakeAdminSettingsRepo:
@@ -23,19 +22,11 @@ class FakeAdminSettingsRepo:
 
 
 class FakeStatsReader:
-    """Paths missing from `devices` read as missing or unreadable."""
-
-    def __init__(
-        self, usage: dict[str, tuple[int, int]], devices: dict[str, int] | None = None
-    ) -> None:
+    def __init__(self, usage: dict[str, tuple[int, int]]) -> None:
         self._usage = usage
-        self._devices = devices or {}
 
     def disk_usage(self, path: str) -> tuple[int, int]:
         return self._usage[path]
-
-    def filesystem_id(self, path: str) -> int | None:
-        return self._devices.get(path)
 
     def read(self):  # pragma: no cover - not used by CheckDiskSpace
         raise NotImplementedError
@@ -62,7 +53,7 @@ class FakeReplayGuard:
 class TestBelowThreshold:
     async def test_no_send_when_usage_is_below_the_threshold(self):
         storage = make_storage(disk_warning_percent=90)
-        stats = FakeStatsReader({"/": (50 * 1024**3, 100 * 1024**3)}, devices={"/": 1})  # 50%
+        stats = FakeStatsReader({"/": (50 * 1024**3, 100 * 1024**3)})  # 50%
         mail = FakeMailService()
 
         await CheckDiskSpace(
@@ -75,7 +66,7 @@ class TestBelowThreshold:
 class TestAtOrAboveThreshold:
     async def test_sends_when_usage_is_at_or_above_the_threshold(self):
         storage = make_storage(disk_warning_percent=90)
-        stats = FakeStatsReader({"/": (95 * 1024**3, 100 * 1024**3)}, devices={"/": 1})  # 95%
+        stats = FakeStatsReader({"/": (95 * 1024**3, 100 * 1024**3)})  # 95%
         mail = FakeMailService()
 
         await CheckDiskSpace(
@@ -83,74 +74,12 @@ class TestAtOrAboveThreshold:
         ).execute()
 
         assert mail.sent == [(95.0, 100.0)]
-
-    async def test_reports_the_worse_of_two_filesystems(self):
-        storage = make_storage(backup_path="/mnt/backup", disk_warning_percent=90)
-        stats = FakeStatsReader(
-            {
-                "/": (91 * 1024**3, 100 * 1024**3),  # 91%
-                "/mnt/backup": (99 * 1024**3, 100 * 1024**3),  # 99%, worse
-            },
-            devices={"/": 1, "/mnt/backup": 2},
-        )
-        mail = FakeMailService()
-
-        await CheckDiskSpace(
-            stats, FakeAdminSettingsRepo(storage), mail, FakeReplayGuard()
-        ).execute()
-
-        assert mail.sent == [(99.0, 100.0)]
 
 
 class TestThresholdZeroDisables:
     async def test_zero_percent_threshold_disables_the_check_entirely(self):
         storage = make_storage(disk_warning_percent=0)
-        stats = FakeStatsReader({"/": (99 * 1024**3, 100 * 1024**3)}, devices={"/": 1})
-        mail = FakeMailService()
-
-        await CheckDiskSpace(
-            stats, FakeAdminSettingsRepo(storage), mail, FakeReplayGuard()
-        ).execute()
-
-        assert mail.sent == []
-
-
-class TestFilesystemDedupe:
-    async def test_a_backup_path_on_the_same_device_as_root_is_measured_once(self):
-        """Both paths resolve to device id 1 (the common case: backup_path
-        lives on the root filesystem): only "/" (the first one checked)
-        may be measured, never both."""
-        storage = make_storage(backup_path="/var/backups", disk_warning_percent=90)
-        # Only "/" is in the usage map. If the dedupe failed and the
-        # backup_path were measured too, this would KeyError.
-        stats = FakeStatsReader(
-            {"/": (95 * 1024**3, 100 * 1024**3)}, devices={"/": 1, "/var/backups": 1}
-        )
-        mail = FakeMailService()
-
-        await CheckDiskSpace(
-            stats, FakeAdminSettingsRepo(storage), mail, FakeReplayGuard()
-        ).execute()
-
-        assert mail.sent == [(95.0, 100.0)]
-
-
-class TestMissingBackupPath:
-    async def test_a_backup_path_that_does_not_exist_is_skipped(self):
-        storage = make_storage(backup_path="/mnt/gone", disk_warning_percent=90)
-        stats = FakeStatsReader({"/": (95 * 1024**3, 100 * 1024**3)}, devices={"/": 1})
-        mail = FakeMailService()
-
-        await CheckDiskSpace(
-            stats, FakeAdminSettingsRepo(storage), mail, FakeReplayGuard()
-        ).execute()
-
-        # Would KeyError on "/mnt/gone" if it were measured despite not existing.
-        assert mail.sent == [(95.0, 100.0)]
-
-    async def test_no_backup_path_configured_only_measures_root(self):
-        storage = make_storage(backup_path=None, disk_warning_percent=90)
-        stats = FakeStatsReader({"/": (10 * 1024**3, 100 * 1024**3)}, devices={"/": 1})
+        stats = FakeStatsReader({"/": (99 * 1024**3, 100 * 1024**3)})
         mail = FakeMailService()
 
         await CheckDiskSpace(
@@ -163,7 +92,7 @@ class TestMissingBackupPath:
 class TestCooldown:
     async def test_a_second_check_within_the_cooldown_does_not_resend(self):
         storage = make_storage(disk_warning_percent=90)
-        stats = FakeStatsReader({"/": (95 * 1024**3, 100 * 1024**3)}, devices={"/": 1})
+        stats = FakeStatsReader({"/": (95 * 1024**3, 100 * 1024**3)})
         mail = FakeMailService()
         guard = FakeReplayGuard(claims=False)
 
@@ -174,7 +103,7 @@ class TestCooldown:
 
     async def test_below_threshold_never_even_consults_the_guard(self):
         storage = make_storage(disk_warning_percent=90)
-        stats = FakeStatsReader({"/": (10 * 1024**3, 100 * 1024**3)}, devices={"/": 1})
+        stats = FakeStatsReader({"/": (10 * 1024**3, 100 * 1024**3)})
         guard = FakeReplayGuard()
 
         await CheckDiskSpace(
@@ -186,7 +115,7 @@ class TestCooldown:
 
 class TestNonFatal:
     async def test_a_stat_failure_is_swallowed_not_raised(self):
-        # The fake reader knows no device ids, so "/" reads as unreadable.
+        # The fake reader knows no usage, so reading "/" raises.
         storage = make_storage(disk_warning_percent=90)
         mail = FakeMailService()
 

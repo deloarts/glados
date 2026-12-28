@@ -126,7 +126,7 @@ from src.modules.platform.adapters.inbound.api.v1.web.endpoints.admin_settings i
     auth as admin_settings_auth,
 )
 from src.modules.platform.adapters.inbound.api.v1.web.endpoints.admin_settings import (
-    backup as admin_settings_backup,
+    backups as admin_settings_backups,
 )
 from src.modules.platform.adapters.inbound.api.v1.web.endpoints.admin_settings import (
     branding as admin_settings_branding,
@@ -558,7 +558,7 @@ for admin_settings_tab in (
     admin_settings_auth,
     admin_settings_mail,
     admin_settings_storage,
-    admin_settings_backup,
+    admin_settings_backups,
     admin_settings_security,
     admin_settings_agents,
     admin_settings_features,

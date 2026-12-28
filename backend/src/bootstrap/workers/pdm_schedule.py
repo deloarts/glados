@@ -1,6 +1,6 @@
 """
 PdmPollScheduler: one interval job (src/modules/platform/infrastructure/interval_task.py),
-60s, mirroring BackupScheduler (system_schedule.py): immediate first tick,
+60s, like the jobs of MaintenanceScheduler (system_schedule.py): immediate first tick,
 then every 60s after the previous tick finished, so a slow tick never piles
 up behind the next one. Every tick opens its own SessionLocal(), re-reads settings from
 the DB (RunPdmPollIfDue does that itself) and builds the whole PDM use
@@ -395,7 +395,7 @@ class PdmPollScheduler:
                 ).execute()
         except Exception:
             # A tick must never kill the recurring job, same fail-open
-            # shape as BackupScheduler._tick: PollPdmVault itself already
+            # shape as the jobs of MaintenanceScheduler: PollPdmVault itself already
             # persisted last_poll_error for whatever it managed to run
             # before failing, this is just the "still alive" log line.
             log.exception("PdmPollScheduler: tick failed.")
