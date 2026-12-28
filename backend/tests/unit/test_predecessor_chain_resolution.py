@@ -185,7 +185,9 @@ class FakeOrderRepo:
     async def get_by_lot_position_id(self, lot_position_id: int) -> list[ProductionOrder]:
         return [o for o in self._orders if o.lot_position_id == lot_position_id]
 
-    async def get_by_lot_position_ids(self, lot_position_ids: list[int]) -> list[ProductionOrder]:
+    async def get_by_lot_position_ids(
+        self, lot_position_ids: list[int], *, facts_only: bool = False
+    ) -> list[ProductionOrder]:
         self.batch_calls += 1
         return [o for o in self._orders if o.lot_position_id in lot_position_ids]
 
@@ -200,11 +202,13 @@ class FakeOrderItemRepo:
         self.single_calls += 1
         return self._by_position.get(lot_position_id)
 
-    async def get_by_lot_position_ids(self, lot_position_ids: list[int]) -> list[OrderItem]:
+    async def get_by_lot_position_ids(
+        self, lot_position_ids: list[int], *, facts_only: bool = False
+    ) -> list[OrderItem]:
         self.batch_calls += 1
         return [self._by_position[pid] for pid in lot_position_ids if pid in self._by_position]
 
-    async def get_by_ids(self, ids: list[int]) -> list[OrderItem]:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list[OrderItem]:
         return []
 
 
@@ -219,7 +223,7 @@ class FakeLotRepoForContexts:
     async def get_by_id(self, lot_id: int) -> ProductionLot | None:
         return self._lot if lot_id == self._lot.id else None
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 
@@ -240,7 +244,7 @@ class FakeEmptyRepo:
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
         return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         return []
 
     async def get_by_lot_id(self, lot_id: int) -> list:
@@ -524,7 +528,7 @@ async def test_build_contexts_batches_order_item_lookups_across_the_whole_pass()
 async def test_compute_conflicts_for_orders_batches_order_item_lookups_across_the_whole_pass():
     """Same N+1 shape as build_contexts (see the test above), but for the
     read-side batch path: compute_conflicts_for_orders is what
-    GetLot/GetLots/GetProductionOrder(s)/get_qa_tasks all funnel through,
+    GetLot/GetLots/GetProductionOrder(s) all funnel through,
     so without the prefetch a list view would pay one live order-item
     query per EXTERNAL/MIXED earlier position, per order, on every page
     read. _prefetch_sibling_orders_by_position's own docstring names

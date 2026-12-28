@@ -383,7 +383,9 @@ class _MovedBeforeTheLockedRead(FakeOrderItemRepository):
     """Moves line #1 to order #2 when deliver-all reads its locked lines
     again, as a move that commits while deliver-all waits for the locks."""
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list:
         found = await super().get_by_ids(ids, refresh=refresh)
         for item in found:
             if refresh and item.id == 1:

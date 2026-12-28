@@ -69,7 +69,7 @@ const demandsResponse = { data: { items: [demand(1), demand(2)], total: 2, limit
 vi.mock('@/core/api', () => ({
   default: {
     get: vi.fn<(url: string) => Promise<unknown>>().mockImplementation((url: string) => {
-      if (url === '/bought-items-demands') return Promise.resolve(demandsResponse)
+      if (url === '/bought-items-demands/') return Promise.resolve(demandsResponse)
       return Promise.resolve({ data: { items: [], total: 0, limit: 25, skip: 0 } })
     }),
     post: vi.fn<() => Promise<unknown>>().mockResolvedValue({ data: {} }),

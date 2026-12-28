@@ -94,6 +94,14 @@ class ProductionOrder(Entity):
     # while nobody entered one.
     expected_setup_minutes: int | None = None
     expected_setup_predecessor_order_id: int | None = None
+    # Whether Start would accept the order on state grounds, as the global
+    # schedule walk last judged it (recompute_machine_schedule.py), which is
+    # its only writer. Stored so a list can filter, sort and group on it
+    # in SQL. It lags a commit by the walk, and the walk leaves it as it
+    # was once the order is in progress, completed or canceled, so it means
+    # something only for a queued or paused order. can_start below is the
+    # fresh value of the same rule.
+    ready_to_start: bool = False
 
     # When the order was canceled, None until then: the intent the order's
     # derived status reads (src/modules/fulfillment/domain/services/lifecycle/production_order.py).

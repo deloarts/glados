@@ -78,7 +78,7 @@ class FakeEmptyRepo:
     async def get_by_id(self, id: int):
         return None
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         return []
 
     async def get_by_demand_item_id(self, demand_item_id: int) -> list:

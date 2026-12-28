@@ -2181,13 +2181,13 @@
         "readOnlyHint": true,
         "title": "Shop floor now"
       },
-      "description": "What is in production right now: every lot in work with the piece counts of each of its stages and the machines or suppliers holding them, and the open QA tasks with their inspection method and whether the required evidence is on file.",
+      "description": "What is in production right now: the open production orders, late ones first and then by planned start, each with its lot, part, machine or pool, quantities, planned window and conflicts, and the open inspections among them as qa_tasks with the same fields.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "include_future_qa": {
             "default": false,
-            "description": "Also list the QA tasks that cannot be worked yet because an earlier step is open.",
+            "description": "Also list the inspections that cannot start yet, for example because an earlier step is open.",
             "title": "Include Future Qa",
             "type": "boolean"
           },

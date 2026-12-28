@@ -247,7 +247,6 @@ const orderNumber = (lot: number, step: number): string => `PO26-${String(412 + 
 
 export const productionOrders: Schemas['ProductionOrderResponse'][] = []
 export const lots: Schemas['LotSummaryResponse'][] = []
-export const wipLots: Schemas['WipLotResponse'][] = []
 
 LOTS.forEach((spec, lotIndex) => {
   const item = madeItems[spec.item]!
@@ -255,7 +254,6 @@ LOTS.forEach((spec, lotIndex) => {
   const lotId = 500 + lotIndex
   const positions: Schemas['LotSummaryPositionResponse'][] = []
   const steps: Schemas['LotSummaryStepResponse'][] = []
-  const stages: Schemas['WipStageResponse'][] = []
 
   spec.steps.forEach((step, stepIndex) => {
     const [machineName, , method] = MACHINES[step.machine - 1]!
@@ -316,6 +314,7 @@ LOTS.forEach((spec, lotIndex) => {
       expected_setup_minutes: null,
       expected_setup_predecessor_order_id: null,
       waiting_on_raw_material: false,
+      ready_to_start: status === 'queued',
       edit_version: 0,
       conflicts: [],
       completions: [],
@@ -410,17 +409,6 @@ LOTS.forEach((spec, lotIndex) => {
       created: NOW,
       creator_id: 1,
     })
-
-    stages.push({
-      position_id: positionId,
-      sequence: stepIndex + 1,
-      kind: 'internal',
-      status: positionStatus,
-      machine_names: [machineName],
-      supplier_name: '',
-      quantity: spec.quantity,
-      quantity_completed: completed,
-    })
   })
 
   const lot: Schemas['LotSummaryResponse'] = {
@@ -482,23 +470,6 @@ LOTS.forEach((spec, lotIndex) => {
   }
   lots.push(lot)
 
-  if (spec.status === 'in_progress') {
-    wipLots.push({
-      id: lotId,
-      public_id: uuid(lotId),
-      lot_number: lot.lot_number,
-      status: spec.status,
-      priority: spec.priority,
-      quantity: spec.quantity,
-      made_item_id: item.id,
-      made_item_part_number: lot.made_item_part_number,
-      made_item_revision: item.revision,
-      made_item_article_name: item.article_name,
-      finished_count: stages.find((stage) => stage.status === 'in_progress')?.quantity_completed ?? 0,
-      raw_count: spec.quantity,
-      stages,
-    })
-  }
 })
 
 export const dashboardSummary: Schemas['DashboardSummaryResponse'] = {

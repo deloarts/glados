@@ -21,11 +21,11 @@ class ProductionOrderFilterDto:
     limit: int | None = None
     search: str | None = None
     status: str | None = None
-    # Multi-value counterpart to `status`, so the QA worklist can ask for
+    # Multi-value counterpart to `status`, so a list can ask for
     # queued, in_progress and paused at once. Applied in addition to `status`.
     statuses: list[str] | None = None
     # Keeps only orders whose lot position has at least one step with this
-    # StepRole ('inspection' selects the QA worklist). Matched with EXISTS,
+    # StepRole ('inspection' selects the inspections). Matched with EXISTS,
     # so an order is returned once regardless of how many steps match.
     step_role: str | None = None
     machine_id: int | None = None
@@ -33,11 +33,9 @@ class ProductionOrderFilterDto:
     lot_id: int | None = None
     order_by: str | None = None
     order_dir: str | None = None
-    # Row filters of the QA worklist. Text filters are case-insensitive
-    # substring matches. The inspection method matches any inspection step
-    # of the order's position. Date bounds are inclusive calendar days in
-    # UTC over the order's timestamps. finished_by_ids matches any recorded
-    # completion by one of those operators, not only the latest one.
+    # Row filters. Text filters are case-insensitive substring matches. The
+    # inspection method matches any inspection step of the order's position.
+    # Date bounds are inclusive calendar days in the tenant's timezone.
     step_inspection_method_ids: list[int] | None = None
     lot_number: str | None = None
     project_number: str | None = None
@@ -46,12 +44,48 @@ class ProductionOrderFilterDto:
     quantity_max: float | None = None
     planned_start_from: date | None = None
     planned_start_to: date | None = None
-    actual_end_from: date | None = None
-    actual_end_to: date | None = None
-    finished_by_ids: list[int] | None = None
     # Orders last changed, or created when never changed, at or after this
     # instant.
     changed_from: datetime | None = None
+    # Filters of the production orders list. ids narrows the list to the
+    # given orders, for the live refetch of changed rows. customer is a
+    # case-insensitive substring of the name of the lot project's customer.
+    ids: list[int] | None = None
+    priorities: list[str] | None = None
+    machine_ids: list[int] | None = None
+    machine_pool_ids: list[int] | None = None
+    customer: str | None = None
+    # The first instant of the tenant's today, as UTC, which the late rule
+    # compares against (see the repository's late expression). The use case
+    # sets it whenever late_only is on or the list is sorted by lateness.
+    late_before: datetime | None = None
+    late_only: bool = False
+    # Leaves out the queued and paused orders whose stored readiness says
+    # Start would refuse them.
+    hide_not_ready: bool = False
+    # The list's other column filters. The text filters are case-insensitive
+    # substrings; source_dimension and source_type match the two lines of
+    # the lot's material source as the lots list does. ready_states keeps
+    # the orders in any of running, ready and not ready. A fabrication
+    # method matches any fabrication step of the order's position; given
+    # together with step_inspection_method_ids, an order matching either
+    # list is kept. The planned end range is inclusive tenant days.
+    order_number: str | None = None
+    item_part_number: str | None = None
+    item_article_name: str | None = None
+    material: str | None = None
+    note: str | None = None
+    source_dimension: str | None = None
+    source_type: str | None = None
+    ready_states: list[str] | None = None
+    step_fabrication_method_ids: list[int] | None = None
+    estimated_minutes_min: int | None = None
+    estimated_minutes_max: int | None = None
+    planned_end_from: date | None = None
+    planned_end_to: date | None = None
+    # The grouping of the list. Its key is sorted on before order_by, so a
+    # group stays together across pages.
+    group_by: str | None = None
 
 
 @dataclass(frozen=True)
@@ -105,8 +139,10 @@ class IProductionOrderRepository(Protocol):
     # Batch counterpart in one query, so the scheduler avoids an N+1. With
     # refresh, rows the session already holds are re-read, as the lifecycle
     # reconciler needs.
+    # With facts_only, the users and every denormalized field except the lot
+    # id and the position sequence stay empty, for planning.
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[ProductionOrder]: ...
 
     # Machine queue listing (ordered by queue_sequence).
@@ -169,6 +205,14 @@ class IProductionOrderRepository(Protocol):
         order, so only differing values are written and the version check is
         skipped. A row whose pin no longer matches pinned_when_read keeps the
         window a person pinned meanwhile, and missing ids are skipped."""
+        ...
+
+    async def save_readiness(self, readiness: dict[int, bool]) -> None:
+        """Writes ready_to_start of persisted orders, keyed by order id, and
+        flushes, for the schedule recompute, its only writer. The rows are
+        locked and re-read in ascending id order, so only differing values
+        are written and no other column is touched. Missing ids are
+        skipped."""
         ...
 
     async def next_production_order_number(self, template: str) -> str: ...

@@ -2,6 +2,8 @@
 import { ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useAppToast } from '@/core/composables/useAppToast'
+import { useLotDetail } from '@/shared/composables/useLotDetail'
 import { useSubmitAction } from '@/shared/composables/useSubmitAction'
 import { roundTo } from '@/core/utils/numbers'
 import { dateToParam, earlierDate, toLocalDayStart } from '@/core/utils/dates'
@@ -10,7 +12,7 @@ import { useMadeItemsAllocationsStore } from '../stores/madeItemsAllocationsStor
 import { useProductionLotsStore } from '../../stores/productionLotsStore'
 import { LOT_PRIORITIES } from '../../utils/lotStatus'
 
-import type { LotPriority } from '../../types/productionLotsResponse'
+import type { LotPriority, LotResponse } from '../../types/productionLotsResponse'
 import type { ProjectRef } from '@/core/types/projectRef'
 import { useMadeItemsDemandsStore, useMadeItemLabel } from '@/features/made-items'
 import EmptyState from '@/shared/components/EmptyState.vue'
@@ -147,6 +149,25 @@ function removeDemand(demandId: number): void {
 const priorityOptions = LOT_PRIORITIES.map((p) => ({ value: p, label: p }))
 
 const { submitting, errorMessage, run } = useSubmitAction()
+const toast = useAppToast()
+const { openLotDetail } = useLotDetail()
+
+// A single lot is named and opens from the toast.
+function notifyCreated(lots: LotResponse[]): void {
+  const [first] = lots
+  if (!first) return
+  toast.success(
+    t('madeItems.demands.manageLots.title'),
+    t(
+      'madeItems.demands.manageLots.created',
+      { lot: first.lot_number, count: lots.length },
+      lots.length,
+    ),
+    lots.length === 1
+      ? { action: { label: t('productionOrders.contextMenu.openLot'), run: () => openLotDetail(first.id) } }
+      : undefined,
+  )
+}
 
 async function onSubmit(): Promise<void> {
   const rows = editableRows.value.filter(
@@ -155,8 +176,9 @@ async function onSubmit(): Promise<void> {
   if (rows.length === 0) return
 
   await run(async () => {
+    const created: LotResponse[] = []
     for (const row of rows) {
-      await lotsStore.create({
+      const lot = await lotsStore.create({
         made_item_id: row.made_item_id,
         project_id: row.project.id,
         quantity: row.quantity,
@@ -166,9 +188,11 @@ async function onSubmit(): Promise<void> {
           .filter((d) => d.quantity > 0)
           .map((d) => ({ demand_item_id: d.id, quantity: d.quantity })),
       })
+      created.push(lot)
     }
     procurementStore.clearSelection()
     procurementStore.triggerRefresh()
+    notifyCreated(created)
   }, t('madeItems.demands.manageLots.errors.unknown'))
 }
 </script>

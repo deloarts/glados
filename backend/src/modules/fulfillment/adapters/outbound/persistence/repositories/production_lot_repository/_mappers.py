@@ -57,7 +57,7 @@ from src.modules.workspace.adapters.outbound.persistence.models.project_model im
 # configures the mappers, which fails at import time if a model referenced by
 # string is not registered yet. Each set lists every relationship its mapper
 # dereferences, because the models are lazy="raise_on_sql". user_orm_to_entity
-# reads UserOrmModel.members, which is lazy="selectin" itself.
+# reads columns only.
 @lru_cache(maxsize=1)
 def step_load_options() -> tuple[ORMOption, ...]:
     """Everything step_orm_to_entity dereferences."""
@@ -164,7 +164,9 @@ def position_load_options() -> tuple[ORMOption, ...]:
     )
 
 
-def position_orm_to_entity(orm: LotPositionOrmModel) -> LotPosition:
+def position_orm_to_entity(orm: LotPositionOrmModel, *, facts_only: bool = False) -> LotPosition:
+    """With facts_only, the users behind the position stay out, so they need
+    not be loaded."""
     return LotPosition(
         id=orm.id,
         public_id=orm.public_id,
@@ -180,8 +182,8 @@ def position_orm_to_entity(orm: LotPositionOrmModel) -> LotPosition:
         expected_complexity=ComplexityClass(orm.expected_complexity)
         if orm.expected_complexity
         else None,
-        **creator_kwargs(orm.creator_id, orm.creator),
-        **changed_by_kwargs(orm.changed_by_id, orm.changed_by),
+        **creator_kwargs(orm.creator_id, None if facts_only else orm.creator),
+        **changed_by_kwargs(orm.changed_by_id, None if facts_only else orm.changed_by),
         lot_id=orm.lot_id,
         steps=[step_orm_to_entity(s) for s in sorted(orm.steps, key=lambda s: s.sequence)],
         planned_pickup_date=orm.planned_pickup_date,
@@ -317,6 +319,16 @@ def lot_load_options() -> tuple[ORMOption, ...]:
     )
 
 
+@lru_cache(maxsize=1)
+def lot_facts_load_options() -> tuple[ORMOption, ...]:
+    """Everything lot_orm_to_entity dereferences with facts_only."""
+    steps = selectinload(ProductionLotOrmModel.positions).selectinload(LotPositionOrmModel.steps)
+    return (
+        steps.selectinload(LotStepOrmModel.fabrication_method),
+        steps.selectinload(LotStepOrmModel.inspection_method),
+    )
+
+
 def _lot_source_label(orm: ProductionLotOrmModel) -> str:
     if orm.source_bought_item:
         return orm.source_bought_item.article_name
@@ -344,8 +356,34 @@ def _lot_source_material(orm: ProductionLotOrmModel) -> str:
     return ""
 
 
-def lot_orm_to_entity(orm: ProductionLotOrmModel) -> ProductionLot:
-    positions = [position_orm_to_entity(p) for p in sorted(orm.positions, key=lambda p: p.sequence)]
+def _lot_display_fields(orm: ProductionLotOrmModel) -> dict[str, Any]:
+    """The names of the records a lot refers to, which only screens and
+    documents read."""
+    made_item = orm.made_item
+    project = orm.project
+    return {
+        "made_item_part_number": (made_item.part_number or "") if made_item else "",
+        "made_item_article_name": made_item.article_name if made_item else "",
+        "made_item_revision": made_item.revision if made_item else "",
+        "made_item_material": (made_item.material or "") if made_item else "",
+        "made_item_public_id": made_item.public_id if made_item else None,
+        "source_label": _lot_source_label(orm),
+        "source_sublabel": _lot_source_sublabel(orm),
+        "source_material": _lot_source_material(orm),
+        "project_number": project.project_number if project else "",
+        "project_customer": project.customer.name if project and project.customer else "",
+        "product_id": project.product_id if project else None,
+        "product_number": project.product.product_number if project and project.product else None,
+    }
+
+
+def lot_orm_to_entity(orm: ProductionLotOrmModel, *, facts_only: bool = False) -> ProductionLot:
+    """With facts_only, the users and the display fields stay empty, so the
+    relationships behind them need not be loaded."""
+    positions = [
+        position_orm_to_entity(p, facts_only=facts_only)
+        for p in sorted(orm.positions, key=lambda p: p.sequence)
+    ]
     flat_steps = sorted(
         (step for position in positions for step in position.steps),
         key=lambda s: s.sequence,
@@ -364,8 +402,8 @@ def lot_orm_to_entity(orm: ProductionLotOrmModel) -> ProductionLot:
         required_delivery_date=orm.required_delivery_date,
         completed_at=orm.completed_at,
         quantity_scrapped=orm.quantity_scrapped,
-        **creator_kwargs(orm.creator_id, orm.creator),
-        **changed_by_kwargs(orm.changed_by_id, orm.changed_by),
+        **creator_kwargs(orm.creator_id, None if facts_only else orm.creator),
+        **changed_by_kwargs(orm.changed_by_id, None if facts_only else orm.changed_by),
         made_item_id=orm.made_item_id,
         project_id=orm.project_id,
         input_demand_id=orm.input_demand_id,
@@ -390,20 +428,7 @@ def lot_orm_to_entity(orm: ProductionLotOrmModel) -> ProductionLot:
         force_completed_at=orm.force_completed_at,
         released_at=orm.released_at,
         released_by_id=orm.released_by_id,
-        made_item_part_number=(orm.made_item.part_number or "") if orm.made_item else "",
-        made_item_article_name=orm.made_item.article_name if orm.made_item else "",
-        made_item_revision=orm.made_item.revision if orm.made_item else "",
-        made_item_material=(orm.made_item.material or "") if orm.made_item else "",
-        made_item_public_id=orm.made_item.public_id if orm.made_item else None,
-        source_label=_lot_source_label(orm),
-        source_sublabel=_lot_source_sublabel(orm),
-        source_material=_lot_source_material(orm),
-        project_number=orm.project.project_number if orm.project else "",
-        project_customer=orm.project.customer.name if orm.project and orm.project.customer else "",
-        product_id=orm.project.product_id if orm.project else None,
-        product_number=(
-            orm.project.product.product_number if orm.project and orm.project.product else None
-        ),
+        **({} if facts_only else _lot_display_fields(orm)),
         positions=positions,
         steps=flat_steps,
     )

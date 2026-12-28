@@ -8,5 +8,5 @@ export async function createBucket(
   resourceType: BucketResourceType,
   payload: BucketCreateRequest,
 ): Promise<BucketResponse> {
-  return webApi.post(BUCKET_API_BASE[resourceType], { body: payload })
+  return webApi.post(`${BUCKET_API_BASE[resourceType]}/`, { body: payload })
 }

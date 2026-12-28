@@ -104,6 +104,17 @@ class SqlAlchemyPromiseStatusRepository:
         )
         return list(rows.all())
 
+    async def get_completed_lot_ids(self) -> set[int]:
+        rows = await self._db.scalars(
+            select(LotPromiseStatusOrmModel.lot_id)
+            .join(
+                ProductionLotOrmModel,
+                ProductionLotOrmModel.id == LotPromiseStatusOrmModel.lot_id,
+            )
+            .where(ProductionLotOrmModel.status == LotStatus.COMPLETED.value)
+        )
+        return set(rows.all())
+
     async def get_all_lot_statuses(self) -> list[LotPromiseStatus]:
         rows = await self._db.scalars(
             select(LotPromiseStatusOrmModel).order_by(LotPromiseStatusOrmModel.lot_id)

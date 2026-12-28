@@ -158,6 +158,8 @@ export default {
       hideCanceled: 'Hide Canceled',
       simpleMode: 'Simple Mode',
       widescreenMode: 'Widescreen Mode',
+      inWork: 'In Work',
+      inWorkTooltip: 'Only shows lots that are planned, at least in part, and not yet finished',
       needsAssignment: 'Needs Assignment',
       needsAssignmentTooltip: 'Only shows lots that are not, or only partially, planned',
       needsApproval: 'Needs Approval',
@@ -255,6 +257,7 @@ export default {
       title: 'Manage Source',
       selectSource: 'Source Material',
       confirm: 'Apply Source',
+      switched: 'Source material set for {lot}. | Source material set for {count} lots.',
       openDemandHint: 'This lot has an open source item demand that will be replaced.',
       skippedHint: 'This lot is finished, so its source can no longer change. It is skipped.',
       skippedCount: '{count} finished lot is skipped. | {count} finished lots are skipped.',
@@ -1187,13 +1190,6 @@ export default {
       },
     },
   },
-  orderDetail: {
-    back: 'Back to Queue',
-    notFound: 'This production order does not exist.',
-    loadError: 'The production order could not be loaded.',
-    placeholder: 'The production order detail page is under construction.',
-    lot: 'Lot {number}',
-  },
   machineDetail: {
     notFound: 'This machine does not exist.',
     loadError: 'Failed to load this machine and its orders.',
@@ -1263,8 +1259,9 @@ export default {
     note: 'Note',
     createReplacement: 'Create replacement lot',
     printScrapTag: 'Print scrap tag',
-    preview: 'Replacement lot with {n} pieces.',
-    previewWithDate: 'Replacement lot with {n} pieces, required delivery {date}.',
+    preview: 'Replacement lot with {n} piece. | Replacement lot with {n} pieces.',
+    previewWithDate:
+      'Replacement lot with {n} piece, required delivery {date}. | Replacement lot with {n} pieces, required delivery {date}.',
     previewNoReplacement:
       'No replacement lot will be created, so the demand coverage is reduced instead.',
     submit: 'Scrap Pieces',

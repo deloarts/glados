@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
-import { useRemoteOptions } from '@/shared/composables/useRemoteOptions'
+import { REMOTE_FILTER_MATCH_MODE, useRemoteOptions } from '@/shared/composables/useRemoteOptions'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
 import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSelectionWarning.vue'
 import { getMadeItems } from '../api/getMadeItems'
@@ -80,7 +80,7 @@ function materialInfo(item: MadeItemResponse): string {
       v-model="model"
       :options="options"
       :filter="true"
-      :filter-fields="['part_number', 'article_name']"
+      :filter-match-mode="REMOTE_FILTER_MATCH_MODE"
       :loading="loading"
       :option-disabled="(option: MadeItemResponse) => refusalOf(option) !== null"
       @filter="(e) => debouncedSearch(e.value)"

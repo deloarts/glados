@@ -58,6 +58,16 @@ describe('LotsViewsBar', () => {
     expect(store.needsApprovalOnly).toBe(false)
   })
 
+  it('toggles In Work from the full bar and from the compact menu', async () => {
+    const full = mountBar(false)
+    await full.find('[data-testid="lots-views-in-work"]').trigger('click')
+    expect(useProductionLotsFiltersStore().inWorkOnly).toBe(true)
+
+    const compact = mountBar(true)
+    run(splitButton(compact, 'lots-views-quick-filters').props('model') as MenuItem[], label('inWork'))
+    expect(useProductionLotsFiltersStore().inWorkOnly).toBe(true)
+  })
+
   it('puts the modes behind a split button that picks one and returns to Column Mode', async () => {
     const wrapper = mountBar(true)
     const store = useProductionLotsFiltersStore()

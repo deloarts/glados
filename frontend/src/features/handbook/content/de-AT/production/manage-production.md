@@ -17,7 +17,7 @@ Eine Position, die eine Maschine braucht, wird an eine Maschine oder, häufiger,
 
 ## Eine Position vergeben {#commit}
 
-Wähl unter **Maschine oder Pool** eine Maschine oder einen Pool, und jede ausgewählte Zeile geht dorthin. Mit eingeschaltetem **Smart-Filter** schränkt die Wahl die Liste außerdem auf Lose ein, die sie fertigen kann. Wählst du nichts, geht jede Zeile an ihren am besten passenden Pool, der neben der Zeile steht, und ein Hinweis sagt das, bevor du auf **Zuweisen** klickst. Eine Zeile, die kein Pool fertigen kann, ist deaktiviert, und ihr Tooltip nennt die Fertigungsverfahren, die niemand abdeckt. Eine Position mit nur manuellen Schritten nimmt **Ohne Maschine einplanen**, und eine Prüfposition geht nur an eine QS-Maschine.
+Wähl unter **Maschine oder Pool** eine Maschine oder einen Pool, und jede ausgewählte Zeile geht dorthin. Schritte, die du vorher ausgewählt hast, bleiben ausgewählt, wenn sie dort gefertigt werden können. Mit eingeschaltetem **Smart-Filter** schränkt die Wahl die Liste außerdem auf Lose ein, die sie fertigen kann. Wählst du nichts, geht jede Zeile an ihren am besten passenden Pool, der neben der Zeile steht, und ein Hinweis sagt das, bevor du auf **Zuweisen** klickst. Eine Zeile, die kein Pool fertigen kann, ist deaktiviert, und ihr Tooltip nennt die Fertigungsverfahren, die niemand abdeckt. Eine Position mit nur manuellen Schritten nimmt **Ohne Maschine einplanen**, und eine Prüfposition geht nur an eine QS-Maschine.
 
 **Menge** nimmt ganze Stück bis zur offenen Menge. Im Tab Lose werden archivierte Maschinen und Pools nicht angeboten, weil sie keine neuen Aufträge annehmen. Bei einem einzelnen Los stehen sie am Ende der Liste, nehmen aber ebenfalls keine neuen Aufträge an. In **Position intern vergeben** kannst du eine Position mit **Maschine hinzufügen** auf mehrere Maschinen aufteilen, jede mit eigener **Menge**, während **Zugewiesen** und **Verbleibend** zeigen, was übrig ist. Positionen, deren Fertigungsauftrag noch keine Maschine hat, stehen unter **Benötigt eine Maschine**.
 
@@ -27,7 +27,7 @@ Nachdem du auf der Losseite auf **Verwalten** geklickt hast, vergibt die Spalte 
 
 ## Die Maschine festlegen {#resolve}
 
-Ein Poolauftrag zeigt ein Pool-Tag, bis er eine Maschine hat, die auf einem von vier Wegen gewählt wird. Der Dialog **Fertigungsauftrag starten** fragt nach der **Maschine** und bei einem gemeinsamen Konto auch nach dem **Bediener**. Du kannst die Karte auf der [Warteschlange](/handbook/production/queue) in eine Maschinenspalte ziehen, in der Schrittliste eine Maschine wählen oder [Auto-Planen](/handbook/production/auto-plan) auf der Ebene **Maschinen** ausführen.
+Ein Poolauftrag steht auf dem Board in der Spalte seines Pools und trägt in der Liste ein Tag **Pool**, bis er eine Maschine hat, die auf einem von vier Wegen gewählt wird. Der Dialog **Fertigungsauftrag starten** fragt nach der **Maschine** und bei einem gemeinsamen Konto auch nach dem **Bediener**. Du kannst die Karte auf dem [Board](/handbook/production/orders#board) in eine Maschinenspalte ziehen, in der Schrittliste eine Maschine wählen oder [Auto-Planen](/handbook/production/auto-plan) auf der Ebene **Maschinen** ausführen.
 
 Ein Auftrag kann nur starten, solange sein Los nicht pausiert ist und Stück aus dem vorherigen Schritt oder Rohmaterial verfügbar sind.
 

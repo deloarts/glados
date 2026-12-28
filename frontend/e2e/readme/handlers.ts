@@ -18,7 +18,6 @@ import {
   scheduleBoard,
   todoSources,
   userDirectory,
-  wipLots,
 } from './fixtures'
 
 type Schemas = components['schemas']
@@ -48,7 +47,6 @@ export function readmeHandlers(dark: boolean): MockHandler[] {
       body: (url: URL) => productionOrders.find((order) => order.id === Number(url.pathname.split('/').pop())),
     },
     { path: '/web/production-operators/', body: productionOperators },
-    { path: '/web/production-wip/', body: wipLots },
     { path: '/web/production-lots/', body: page(lots) },
     { path: /^\/web\/production-lots\/\d+$/, body: (url: URL) => lotDetail(Number(url.pathname.split('/').pop())) },
     {

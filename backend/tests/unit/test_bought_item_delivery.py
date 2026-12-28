@@ -136,7 +136,9 @@ class FakeOrderItemRepository:
         self._items: dict[int, OrderItem] = {i.id: i for i in (items or [])}
         self.for_update_calls: list[int] = []
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// The production section page. It is a feature of its own so it can host
-// the QA tab next to the production tabs: QA builds on production, so
-// production itself must not import it.
+// The production section page, which hosts the production tabs.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -26,22 +24,16 @@ const TABS: TabConfig[] = [
     component: asyncTab(PRODUCTION_TABS.loaders['lots']),
   },
   {
-    value: 'queue',
-    labelKey: 'productionQueue.tabLabel',
-    icon: 'mdi-view-column',
-    component: asyncTab(PRODUCTION_TABS.loaders['queue']),
+    value: 'orders',
+    labelKey: 'productionOrders.tabLabel',
+    icon: 'mdi-clipboard-list-outline',
+    component: asyncTab(PRODUCTION_TABS.loaders['orders']),
   },
   {
     value: 'planning',
     labelKey: 'productionPlanning.tabLabel',
     icon: 'mdi-chart-gantt',
     component: asyncTab(PRODUCTION_TABS.loaders['planning']),
-  },
-  {
-    value: 'wip',
-    labelKey: 'productionWip.tabLabel',
-    icon: 'mdi-progress-clock',
-    component: asyncTab(PRODUCTION_TABS.loaders['wip']),
   },
   {
     value: 'exceptions',
@@ -56,12 +48,6 @@ const TABS: TabConfig[] = [
     component: asyncTab(PRODUCTION_TABS.loaders['capacity']),
   },
   {
-    value: 'qa',
-    labelKey: 'productionQa.tabLabel',
-    icon: 'mdi-clipboard-check-outline',
-    component: asyncTab(PRODUCTION_TABS.loaders['qa']),
-  },
-  {
     value: 'kpi',
     labelKey: 'productionKpi.tabLabel',
     icon: 'mdi-speedometer',
@@ -70,6 +56,7 @@ const TABS: TabConfig[] = [
 ]
 
 const LOTS_ROUTE_NAMES = new Set(['ProductionLots', 'ProductionLotsTimeline'])
+const ORDERS_ROUTE_NAMES = new Set(['ProductionOrdersBoard'])
 
 const { t } = useI18n()
 const route = useRoute()
@@ -79,6 +66,7 @@ const shownTabs = computed(() => TABS.filter((tab) => tabOffered(tab.value)))
 
 function resolveTab(): ProductionTab {
   if (typeof route.name === 'string' && LOTS_ROUTE_NAMES.has(route.name)) return 'lots'
+  if (typeof route.name === 'string' && ORDERS_ROUTE_NAMES.has(route.name)) return 'orders'
   const param = route.params.tab
   return PRODUCTION_TABS.isTab(param) ? param : PRODUCTION_TABS.defaultTab
 }

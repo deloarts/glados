@@ -14,6 +14,7 @@ from pydantic import Field
 from pydantic import field_validator
 from pydantic import model_validator
 
+from src.modules.catalogue.domain.value_objects.step_role import StepRole
 from src.modules.fulfillment.domain.services.manufacturing_assessment_rules import (
     assessed_minutes_refusal,
 )
@@ -256,10 +257,101 @@ class ProductionOrderFilterParams(PageParams):
     machine_id: int | None = Query(default=None)
     lot_position_id: int | None = Query(default=None)
     lot_id: int | None = Query(default=None)
-    order_by: Literal["id", "production_order_number", "created", "queue_sequence"] | None = Query(
-        default=None
+    # Keeps the orders whose position has a step of this role, so inspection
+    # selects the inspections.
+    step_role: StepRole | None = Query(default=None)
+    # The production orders list. ids narrows it to the given orders, for
+    # the live refetch of changed rows. The text filters are case-insensitive
+    # substrings, item_text over the part number and article name, customer
+    # over the lot project's customer. The planned range is inclusive tenant
+    # days over the planned start.
+    ids: list[int] | None = Query(default=None, max_length=500)
+    priorities: list[UrgencyClass] | None = Query(default=None, max_length=10)
+    machine_ids: list[int] | None = Query(default=None, max_length=200)
+    machine_pool_ids: list[int] | None = Query(default=None, max_length=200)
+    lot_number: str | None = Query(default=None, max_length=200)
+    project_number: str | None = Query(default=None, max_length=200)
+    customer: str | None = Query(default=None, max_length=200)
+    item_text: str | None = Query(default=None, max_length=200)
+    planned_start_from: date | None = Query(default=None)
+    planned_start_to: date | None = Query(default=None)
+    # One filter per column of the list. The text filters are substrings as
+    # above: the order number, the item's part number and article name on
+    # their own, the item's material, the order's note, and the lot's
+    # material source by the two lines of its cell. ready_states matches
+    # any of running, ready and not ready, ready by the stored readiness.
+    # The method ids match any step of the order's position with one of the
+    # fabrication or inspection methods. The ranges are inclusive; the
+    # planned end range is tenant days like the planned start range.
+    order_number: str | None = Query(default=None, max_length=200)
+    item_part_number: str | None = Query(default=None, max_length=200)
+    item_article_name: str | None = Query(default=None, max_length=200)
+    material: str | None = Query(default=None, max_length=200)
+    note: str | None = Query(default=None, max_length=200)
+    source_dimension: str | None = Query(default=None, max_length=200)
+    source_type: str | None = Query(default=None, max_length=200)
+    ready_states: list[Literal["running", "ready", "not_ready"]] | None = Query(
+        default=None, max_length=3
     )
+    step_fabrication_method_ids: list[int] | None = Query(default=None, max_length=200)
+    step_inspection_method_ids: list[int] | None = Query(default=None, max_length=200)
+    quantity_min: float | None = Query(default=None, ge=0)
+    quantity_max: float | None = Query(default=None, ge=0)
+    estimated_minutes_min: int | None = Query(default=None, ge=0)
+    estimated_minutes_max: int | None = Query(default=None, ge=0)
+    planned_end_from: date | None = Query(default=None)
+    planned_end_to: date | None = Query(default=None)
+    # Late is the queue board's Overdue: a queued order planned to start
+    # before today, or a paused one that last began running (or, never
+    # started, was planned to start) before today, in the tenant's timezone.
+    late_only: bool = Query(default=False)
+    # Leaves out the queued and paused orders that the stored readiness says
+    # Start would refuse.
+    hide_not_ready: bool = Query(default=False)
+    # Sorted on before order_by, so a group stays together across pages.
+    # "planned" orders by the planned start, which serves a grouping by day,
+    # week or month alike.
+    group_by: (
+        Literal[
+            "lot",
+            "project",
+            "customer",
+            "item",
+            "machine",
+            "pool",
+            "priority",
+            "status",
+            "planned",
+            "ready",
+        ]
+        | None
+    ) = Query(default=None)
+    # "late" puts the late orders first, then the planned start (undated
+    # last) and the queue sequence; it ignores order_dir.
+    order_by: (
+        Literal[
+            "id",
+            "production_order_number",
+            "created",
+            "queue_sequence",
+            "planned_start",
+            "priority",
+            "lot_number",
+            "late",
+        ]
+        | None
+    ) = Query(default=None)
     order_dir: Literal["asc", "desc"] | None = Query(default=None)
+
+    @model_validator(mode="after")
+    def validate_range_filters(self) -> "ProductionOrderFilterParams":
+        for name, low, high in (
+            ("quantity", self.quantity_min, self.quantity_max),
+            ("estimated_minutes", self.estimated_minutes_min, self.estimated_minutes_max),
+        ):
+            if low is not None and high is not None and low > high:
+                raise ValueError(f"{name}_min must not exceed {name}_max.")
+        return self
 
     def to_dto(self) -> ProductionOrderFilterDto:
         return ProductionOrderFilterDto(**self.model_dump())
@@ -371,6 +463,11 @@ class ProductionOrderResponse(EntityResponse):
     # before it on its machine when it was entered.
     expected_setup_minutes: int | None = None
     expected_setup_predecessor_order_id: int | None = None
+    # Whether Start would accept the order, as the schedule walk last stored
+    # it. It lags a commit by the walk and means something only for a queued
+    # or paused order; it is what the production orders list filters, sorts
+    # and groups on. can_start is the fresh value of the same rule.
+    ready_to_start: bool = False
     machine_id: int | None
     machine_internal_name: str
     machine_pool_id: int | None = None

@@ -20,7 +20,7 @@ The made items catalogue lists the parts your workshop makes itself. Every revis
 
 ## The item page
 
-The page shows the item, its **Processes** with the routing, its **Material Source**, its **Demands**, **Orders** and **Lots**, its **Files**, where it is **Used in**, and its **Changelog**. From the top you can **Edit item**, **Create demand**, which needs **Write Demand Items**, and **Print** a label or a docket. **Add to order** stays disabled, because a made item is ordered from a lot's step list.
+The page shows the item, its **Processes** with the routing, its **Material Source**, its **Demands**, **Orders** and **Lots**, its **Files**, where it is **Used in**, and its **Changelog**. From the top you can **Edit Item**, **Create Demand**, which needs **Write Demand Items**, and **Print** a label or a docket. **Add to order** stays disabled, because a made item is ordered from a lot's step list.
 
 ## Learned per piece {#learned-per-piece}
 

@@ -3,7 +3,7 @@
  * The single-choice sibling of LookupMultiSelect: an OpenVue `Select` backed
  * by a server-side search, for a column filter that picks one entity (a
  * project, a manufacturer) out of a list too long to load whole. The first
- * page loads when the filter mounts, typing narrows it on the server, and
+ * page loads when the panel first opens, typing narrows it on the server, and
  * the caller's `fetch` owns the page size.
  *
  * The chosen entry stays an option while a search shows others. A choice
@@ -13,6 +13,7 @@
  * a form.
  */
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import { useLookupSearch } from './useLookupSearch'
 
@@ -33,8 +34,10 @@ const emit = defineEmits<{
   'update:modelValue': [value: number | null]
 }>()
 
+const { t } = useI18n()
+
 const selected = ref<LookupOption | null>(null)
-const { fetched, loading, onFilter, onHide } = useLookupSearch((query) => props.fetch(query))
+const { fetched, loading, onOpen, onFilter, onHide } = useLookupSearch((query) => props.fetch(query))
 
 const options = computed<LookupOption[]>(() => {
   const chosen = selected.value
@@ -74,6 +77,7 @@ watch(() => props.modelValue, resolveUnknownId, { immediate: true })
     option-value="id"
     data-key="id"
     :loading="loading"
+    :empty-message="loading ? t('common.loading') : undefined"
     filter
     :filter-fields="['label', 'sublabel']"
     reset-filter-on-hide
@@ -82,6 +86,7 @@ watch(() => props.modelValue, resolveUnknownId, { immediate: true })
     fluid
     :placeholder="placeholder"
     @update:model-value="onUpdate"
+    @before-show="onOpen"
     @filter="(e) => onFilter(e.value)"
     @hide="onHide"
   >

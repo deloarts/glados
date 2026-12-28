@@ -27,6 +27,22 @@ export interface UseLiveRowsOptions<T extends RowLike> {
    * reconnect. These are expected to show the normal loading state.
    */
   onFullRefresh: () => void
+  /**
+   * What a bulk signal does. 'full' (the default) refetches the whole table.
+   * 'visible' refetches only the rows on screen in place, for a table whose
+   * bulk signals mostly come from a recompute that touches many rows at once
+   * and rarely adds or removes one. A row that left the filtered set still
+   * falls back to the full refresh.
+   */
+  bulk?: 'full' | 'visible'
+  /**
+   * Reloads the page without the loading state, for a table that must not
+   * flash while someone works in it. With it, a row that left the filtered
+   * set disappears at once and the page is topped up in the background, and
+   * a created row arrives the same way. Signals inside one coalescing window
+   * share a single reload. A reconnect still runs the full refresh.
+   */
+  onQuietRefresh?: () => void
 }
 
 /**
@@ -44,6 +60,7 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
   const live = useLiveStore()
 
   const pending = new Set<number>()
+  let reloadPending = false
   let flushTimer: ReturnType<typeof setTimeout> | null = null
 
   function scheduleFlush(): void {
@@ -57,6 +74,12 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
   async function flush(): Promise<void> {
     const ids = [...pending]
     pending.clear()
+    if (reloadPending) {
+      // The reloaded page brings the changed rows along.
+      reloadPending = false
+      options.onQuietRefresh?.()
+      return
+    }
     if (ids.length === 0) return
 
     let rows: T[]
@@ -76,10 +99,17 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
     // A requested id missing from the response means the row left the
     // filtered set (a field it's grouped/filtered on changed); position
     // under the current sort/pagination is unknowable client-side, so
-    // fall back to a full refresh rather than guessing.
-    if (ids.some((id) => !found.has(id))) {
+    // reload the page rather than guessing.
+    const left = new Set(ids.filter((id) => !found.has(id)))
+    if (left.size === 0) return
+    if (!options.onQuietRefresh) {
       options.onFullRefresh()
+      return
     }
+    const kept = options.items.value.filter((item) => !left.has(item.id))
+    options.total.value = Math.max(0, options.total.value - (options.items.value.length - kept.length))
+    options.items.value = kept
+    options.onQuietRefresh()
   }
 
   function handleSignal(signal: LiveSignal): void {
@@ -92,9 +122,21 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
         }
         break
       }
-      case 'created':
       case 'bulk':
-        options.onFullRefresh()
+        if (options.bulk === 'visible') {
+          for (const item of options.items.value) pending.add(item.id)
+          scheduleFlush()
+        } else {
+          options.onFullRefresh()
+        }
+        break
+      case 'created':
+        if (options.onQuietRefresh) {
+          reloadPending = true
+          scheduleFlush()
+        } else {
+          options.onFullRefresh()
+        }
         break
       case 'updated': {
         // The big win: a table showing 25 of 5000 rows discards ~99.5% of

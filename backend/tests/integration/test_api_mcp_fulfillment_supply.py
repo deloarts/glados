@@ -239,14 +239,16 @@ async def test_schedule_lists_the_machine_with_its_production_order(
     assert refused["isError"] is True
 
 
-async def test_shop_floor_now_lists_the_lot_in_work(
+async def test_shop_floor_now_lists_the_open_production_orders(
     client: httpx.AsyncClient, graph: Graph, token: str
 ) -> None:
     await graph.production_order()
 
     data = await _data(client, token, "shop_floor_now")
 
-    [lot] = data["work_in_progress"]["items"]
-    assert lot["lot_number"] == "L-1"
-    assert [s["machine_names"] for s in lot["stages"]] == [["MILL-1"]]
+    assert data["production_orders"]["total"] == 1
+    [order] = data["production_orders"]["items"]
+    assert order["production_order_number"] == "PO-1"
+    assert (order["lot_number"], order["machine_internal_name"]) == ("L-1", "MILL-1")
+    assert order["status"] == "in_progress"
     assert data["qa_tasks"] == {"total": 0, "items": []}

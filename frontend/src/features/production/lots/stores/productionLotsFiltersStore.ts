@@ -32,6 +32,8 @@ type ProductionLotsFilterFields = {
   needsAssignmentOnly: boolean
   // Lots with a pending source approval.
   needsApprovalOnly: boolean
+  // Lots with work under way or about to start, see IN_WORK_LOT_STATUSES.
+  inWorkOnly: boolean
   // Set by opening any Manage panel, narrowing the list to lots with
   // something to act on. A field of its own, so Clear can widen the list
   // while the panel stays open.
@@ -115,6 +117,10 @@ function extend(base: FiltersStoreBase<ProductionLotsFilterFields, LotSortBy, tr
     base.needsApprovalOnly.value = !base.needsApprovalOnly.value
   }
 
+  function toggleInWorkOnly(): void {
+    base.inWorkOnly.value = !base.inWorkOnly.value
+  }
+
   function toggleSimpleMode(): void {
     simpleMode.value = !simpleMode.value
   }
@@ -138,6 +144,7 @@ function extend(base: FiltersStoreBase<ProductionLotsFilterFields, LotSortBy, tr
       toggleHideCanceled,
       toggleNeedsAssignmentOnly,
       toggleNeedsApprovalOnly,
+      toggleInWorkOnly,
       toggleSimpleMode,
       toggleWidescreenMode,
       toggleSmartFilter,
@@ -174,6 +181,7 @@ export const useProductionLotsFiltersStore = createFiltersStore<
     hideCanceled: false,
     needsAssignmentOnly: false,
     needsApprovalOnly: false,
+    inWorkOnly: false,
     actionableFilterArmed: false,
     coverageFilterArmed: false,
     lotNumber: '',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import { useRemoteOptions } from '@/shared/composables/useRemoteOptions'
+import { REMOTE_FILTER_MATCH_MODE, useRemoteOptions } from '@/shared/composables/useRemoteOptions'
 import { getLots } from '../../api/getLots'
 import { lotStatusSeverity } from '../../utils/lotStatus'
 import { canDemandSourceItem } from '../utils/lotSourceEligibility'
@@ -73,12 +73,7 @@ const {
     data-key="id"
     :loading="loading"
     :filter="true"
-    :filter-fields="[
-      'lot_number',
-      'made_item_part_number',
-      'made_item_article_name',
-      'project_number',
-    ]"
+    :filter-match-mode="REMOTE_FILTER_MATCH_MODE"
     :placeholder="props.placeholder ?? t('production.lots.select.placeholder')"
     show-clear
     @filter="(e) => debouncedSearch(e.value)"

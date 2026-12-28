@@ -42,7 +42,7 @@ export interface ReportPrintOptions {
 
 /** Enabled document printers, the default one first, then by name. */
 export async function getDocumentPrinters(): Promise<DocumentPrinter[]> {
-  const page = await webApi.get('/printers', {
+  const page = await webApi.get('/printers/', {
     query: { kind: 'ipp_document', enabled: true, limit: API_MAX_PAGE_SIZE, order_by: 'name' },
   })
   return [...page.items].sort((a, b) => Number(b.is_default) - Number(a.is_default))

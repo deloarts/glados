@@ -74,7 +74,9 @@ class FakeProductionOrderRepositoryForCompletion:
     async def get_by_id_for_update(self, id: int) -> ProductionOrder | None:
         return self._orders.get(id)
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[ProductionOrder]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[ProductionOrder]:
         return [self._orders[i] for i in ids if i in self._orders]
 
     async def lock_for_update(self, ids: list[int]) -> None:
@@ -84,7 +86,7 @@ class FakeProductionOrderRepositoryForCompletion:
         return [o for o in self._orders.values() if o.lot_position_id == lot_position_id]
 
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[ProductionOrder]:
         return [o for o in self._orders.values() if o.lot_position_id in lot_position_ids]
 

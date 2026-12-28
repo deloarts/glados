@@ -35,12 +35,12 @@ function emit(resource: string, id: number, action: LiveAction): void {
   subscribers.get(resource)?.({ resource, id, action, actor_id: null })
 }
 
-function setup(items: Ref<Row[]>, total: Ref<number>) {
+function setup(items: Ref<Row[]>, total: Ref<number>, bulk?: 'full' | 'visible') {
   const fetchByIds = vi.fn<(ids: number[]) => Promise<Row[]>>().mockResolvedValue([])
   const onFullRefresh = vi.fn<() => void>()
   const scope = effectScope()
   scope.run(() => {
-    useLiveRows<Row>({ resource: 'orders', items, total, fetchByIds, onFullRefresh })
+    useLiveRows<Row>({ resource: 'orders', items, total, fetchByIds, onFullRefresh, bulk })
   })
   return { fetchByIds, onFullRefresh, scope }
 }
@@ -168,6 +168,43 @@ describe('useLiveRows', () => {
     scope.stop()
   })
 
+  it('bulk refetches only the visible rows in place when asked to', async () => {
+    const items = ref<Row[]>([
+      { id: 1, name: 'a' },
+      { id: 2, name: 'b' },
+    ])
+    const total = ref(40)
+    const { fetchByIds, onFullRefresh, scope } = setup(items, total, 'visible')
+    fetchByIds.mockResolvedValue([
+      { id: 1, name: 'a2' },
+      { id: 2, name: 'b2' },
+    ])
+
+    emit('orders', 0, 'bulk')
+    await vi.runAllTimersAsync()
+
+    expect(fetchByIds).toHaveBeenCalledWith([1, 2])
+    expect(items.value.map((row) => row.name)).toEqual(['a2', 'b2'])
+    expect(onFullRefresh).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('falls back to a full refresh when a bulk refetch misses a visible row', async () => {
+    const items = ref<Row[]>([
+      { id: 1, name: 'a' },
+      { id: 2, name: 'b' },
+    ])
+    const total = ref(2)
+    const { fetchByIds, onFullRefresh, scope } = setup(items, total, 'visible')
+    fetchByIds.mockResolvedValue([{ id: 1, name: 'a2' }])
+
+    emit('orders', 0, 'bulk')
+    await vi.runAllTimersAsync()
+
+    expect(onFullRefresh).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
+
   it('a signal for a different resource is not dispatched to this subscription', () => {
     const items = ref<Row[]>([{ id: 1, name: 'a' }])
     const total = ref(1)
@@ -200,5 +237,69 @@ describe('useLiveRows', () => {
     emit('orders', 1, 'deleted')
 
     expect(items.value).toEqual([{ id: 1, name: 'a' }])
+  })
+
+  describe('with a quiet refresh', () => {
+    function setupQuiet(items: Ref<Row[]>, total: Ref<number>) {
+      const fetchByIds = vi.fn<(ids: number[]) => Promise<Row[]>>().mockResolvedValue([])
+      const onFullRefresh = vi.fn<() => void>()
+      const onQuietRefresh = vi.fn<() => void>()
+      const scope = effectScope()
+      scope.run(() => {
+        useLiveRows<Row>({
+          resource: 'orders',
+          items,
+          total,
+          fetchByIds,
+          onFullRefresh,
+          onQuietRefresh,
+        })
+      })
+      return { fetchByIds, onFullRefresh, onQuietRefresh, scope }
+    }
+
+    it('removes a row that left the filters in place and tops the page up quietly', async () => {
+      const items = ref<Row[]>([
+        { id: 1, name: 'a' },
+        { id: 2, name: 'b' },
+      ])
+      const total = ref(40)
+      const { onFullRefresh, onQuietRefresh, scope } = setupQuiet(items, total)
+
+      emit('orders', 1, 'updated')
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(items.value.map((row) => row.id)).toEqual([2])
+      expect(total.value).toBe(39)
+      expect(onQuietRefresh).toHaveBeenCalledTimes(1)
+      expect(onFullRefresh).not.toHaveBeenCalled()
+      scope.stop()
+    })
+
+    it('reloads once for several created rows and the changes beside them', async () => {
+      const items = ref<Row[]>([{ id: 1, name: 'a' }])
+      const { fetchByIds, onFullRefresh, onQuietRefresh, scope } = setupQuiet(items, ref(1))
+
+      emit('orders', 1, 'updated')
+      emit('orders', 8, 'created')
+      emit('orders', 9, 'created')
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(onQuietRefresh).toHaveBeenCalledTimes(1)
+      expect(fetchByIds).not.toHaveBeenCalled()
+      expect(onFullRefresh).not.toHaveBeenCalled()
+      scope.stop()
+    })
+
+    it('still refreshes in full after a reconnect', async () => {
+      const { onFullRefresh, onQuietRefresh, scope } = setupQuiet(ref([]), ref(0))
+
+      fakeReconnectCount.value++
+      await nextTick()
+
+      expect(onFullRefresh).toHaveBeenCalledTimes(1)
+      expect(onQuietRefresh).not.toHaveBeenCalled()
+      scope.stop()
+    })
   })
 })

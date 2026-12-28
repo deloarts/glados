@@ -358,7 +358,9 @@ async def read_lots_bulk(
     exist are silently omitted from the result, never a 404, since a lot
     can vanish from a caller's working set (e.g. between it being listed
     and this refetch) without that being an error condition."""
-    result = await use_case.execute(ids=params.ids, actor=actor)
+    result = await use_case.execute(
+        ids=params.ids, actor=actor, with_production_orders=params.with_production_orders
+    )
     await actions.lots(result, actor)
     return result
 

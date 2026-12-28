@@ -5,7 +5,7 @@ sourceRefs:
   - frontend/src/features/production/queue/components/ManufacturingAssessmentDialog.vue
   - frontend/src/features/production/lots/components/lot-detail/LotProductionOrderRecord.vue
   - frontend/src/features/production/lots/utils/timeComparison.ts
-  - frontend/src/features/production-qa/views/ProductionQaTaskView.vue
+  - frontend/src/features/production/orders/views/ProductionOrderDetailView.vue
   - backend/src/modules/fulfillment/application/use_cases/production_order/record_manufacturing_assessment.py
   - backend/src/modules/fulfillment/domain/services/manufacturing_assessment_rules.py
 lastVerified: 2026-12-11

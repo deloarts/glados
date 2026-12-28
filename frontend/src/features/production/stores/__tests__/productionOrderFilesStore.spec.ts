@@ -3,15 +3,15 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import type { ProductionOrderFile } from '../../types/productionOrdersResponse'
 
-const getForItemMock = vi.fn<(orderId: number) => Promise<ProductionOrderFile[]>>()
+const getForItemsMock = vi.fn<(orderIds: number[]) => Promise<ProductionOrderFile[]>>()
 const uploadMock =
   vi.fn<
     (orderId: number, file: File, category: 'measurement_report') => Promise<ProductionOrderFile>
   >()
 const removeMock = vi.fn<(orderId: number, fileId: number) => Promise<void>>()
 
-vi.mock('../../api/getProductionOrderFiles', () => ({
-  getProductionOrderFiles: (orderId: number) => getForItemMock(orderId),
+vi.mock('../../api/getProductionOrderFilesForItems', () => ({
+  getProductionOrderFilesForItems: (orderIds: number[]) => getForItemsMock(orderIds),
 }))
 vi.mock('../../api/uploadProductionOrderFile', () => ({
   uploadProductionOrderFile: (orderId: number, file: File, category: 'measurement_report') =>
@@ -44,35 +44,32 @@ function makeFile(overrides: Partial<ProductionOrderFile> = {}): ProductionOrder
 
 // productionOrderFilesStore is a thin createFilesStore configuration (see
 // createFilesStore.spec.ts for the generic caching/coalescing behaviour).
-// These tests pin down its own wiring: no bulk getForItems (production
-// orders have no bulk file endpoint), itemIdOf keyed off
-// production_order_id, and an empty singletonCategories list (a completion
+// These tests pin down its own wiring: the bulk getForItems, itemIdOf keyed
+// off production_order_id, and an empty singletonCategories list (a completion
 // can carry more than one measurement_report).
 describe('useProductionOrderFilesStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    getForItemMock.mockReset()
+    getForItemsMock.mockReset()
     uploadMock.mockReset()
     removeMock.mockReset()
   })
 
-  it('has no bulk endpoint configured: fetchFiles falls back to one getProductionOrderFiles call per order id', async () => {
-    getForItemMock.mockImplementation((orderId: number) =>
-      Promise.resolve([makeFile({ id: orderId, production_order_id: orderId })]),
-    )
+  it('loads the files of several orders in one request', async () => {
+    const first = makeFile({ id: 1, production_order_id: 1 })
+    const second = makeFile({ id: 2, production_order_id: 2 })
+    getForItemsMock.mockResolvedValueOnce([first, second])
     const store = useProductionOrderFilesStore()
 
     await Promise.all([store.fetchFiles(1), store.fetchFiles(2)])
 
-    expect(getForItemMock).toHaveBeenCalledTimes(2)
-    expect(getForItemMock).toHaveBeenCalledWith(1)
-    expect(getForItemMock).toHaveBeenCalledWith(2)
-    expect(store.getFiles(1)).toEqual([makeFile({ id: 1, production_order_id: 1 })])
-    expect(store.getFiles(2)).toEqual([makeFile({ id: 2, production_order_id: 2 })])
+    expect(getForItemsMock).toHaveBeenCalledExactlyOnceWith([1, 2])
+    expect(store.getFiles(1)).toEqual([first])
+    expect(store.getFiles(2)).toEqual([second])
   })
 
   it('itemIdOf buckets a file under its production_order_id', async () => {
-    getForItemMock.mockResolvedValueOnce([makeFile({ id: 9, production_order_id: 5 })])
+    getForItemsMock.mockResolvedValueOnce([makeFile({ id: 9, production_order_id: 5 })])
     const store = useProductionOrderFilesStore()
 
     await store.fetchFiles(5)
@@ -96,7 +93,7 @@ describe('useProductionOrderFilesStore', () => {
 
   it('remove calls deleteProductionOrderFile and drops the file from the cache', async () => {
     const file = makeFile({ id: 1 })
-    getForItemMock.mockResolvedValueOnce([file])
+    getForItemsMock.mockResolvedValueOnce([file])
     const store = useProductionOrderFilesStore()
     await store.fetchFiles(1)
 

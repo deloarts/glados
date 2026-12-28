@@ -44,6 +44,23 @@ describe('getLotsBulk', () => {
     expect(lots).toHaveLength(450)
   })
 
+  it('asks every request to leave out the production orders and passes the abort signal on', async () => {
+    const { signal } = new AbortController()
+
+    await getLotsBulk(
+      Array.from({ length: 201 }, (_, i) => i + 1),
+      { withProductionOrders: false, signal },
+    )
+
+    expect(getMock).toHaveBeenCalledTimes(2)
+    for (const [, options] of getMock.mock.calls) {
+      expect(options).toEqual({
+        query: { ids: expect.any(Array), with_production_orders: false },
+        config: { signal },
+      })
+    }
+  })
+
   it('returns only the lots the server found', async () => {
     getMock.mockResolvedValue([makeLotResponse({ id: 1 })])
 

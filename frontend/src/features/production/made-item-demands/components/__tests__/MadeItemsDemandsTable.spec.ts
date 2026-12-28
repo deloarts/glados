@@ -79,7 +79,7 @@ vi.mock('@/core/api', () => ({
     // `.find()` on the result (see the FabricationMethodManagementTable
     // spec for the same pattern with a different reason).
     get: vi.fn<(url: string) => Promise<unknown>>().mockImplementation((url: string) => {
-      if (url === '/made-items-demands') return Promise.resolve(demandsResponse)
+      if (url === '/made-items-demands/') return Promise.resolve(demandsResponse)
       if (url.startsWith('/made-items-allocations/demand/')) return Promise.resolve({ data: [] })
       if (url === '/made-items-allocations/summary') return Promise.resolve({ data: {} })
       // Generic paginated-envelope fallback for everything else this table

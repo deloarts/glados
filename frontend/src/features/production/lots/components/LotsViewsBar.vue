@@ -136,6 +136,7 @@ const quickFilterCount = computed(
     [
       filtersStore.hideCompleted,
       filtersStore.hideCanceled,
+      filtersStore.inWorkOnly,
       filtersStore.needsAssignmentOnly,
       filtersStore.needsApprovalOnly,
     ].filter(Boolean).length,
@@ -161,6 +162,11 @@ const quickFilterItems = computed<MenuItem[]>(() => [
     command: () => filtersStore.toggleHideCanceled(),
   },
   {
+    label: t('production.lots.views.inWork'),
+    icon: checkIcon(filtersStore.inWorkOnly),
+    command: () => filtersStore.toggleInWorkOnly(),
+  },
+  {
     label: t('production.lots.views.needsAssignment'),
     icon: checkIcon(filtersStore.needsAssignmentOnly),
     command: () => filtersStore.toggleNeedsAssignmentOnly(),
@@ -178,11 +184,12 @@ const quickFilterItems = computed<MenuItem[]>(() => [
   },
 ])
 
-// The button itself clears the four quick filters, as Group By and Sort By
-// clear theirs.
+// The button itself clears the quick filters, as Group By and Sort By clear
+// theirs.
 function clearQuickFilters(): void {
   if (filtersStore.hideCompleted) filtersStore.toggleHideCompleted()
   if (filtersStore.hideCanceled) filtersStore.toggleHideCanceled()
+  if (filtersStore.inWorkOnly) filtersStore.toggleInWorkOnly()
   if (filtersStore.needsAssignmentOnly) filtersStore.toggleNeedsAssignmentOnly()
   if (filtersStore.needsApprovalOnly) filtersStore.toggleNeedsApprovalOnly()
 }
@@ -270,6 +277,15 @@ function clearQuickFilters(): void {
           severity="contrast"
           :text="!filtersStore.hideCanceled"
           @click="filtersStore.toggleHideCanceled()"
+        />
+        <Button
+          :label="t('production.lots.views.inWork')"
+          icon="mdi mdi-progress-wrench"
+          severity="contrast"
+          :text="!filtersStore.inWorkOnly"
+          v-tooltip.bottom="t('production.lots.views.inWorkTooltip')"
+          data-testid="lots-views-in-work"
+          @click="filtersStore.toggleInWorkOnly()"
         />
         <Button
           :label="t('production.lots.views.needsAssignment')"

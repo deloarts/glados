@@ -63,11 +63,11 @@ export function createDemandApi<T extends DemandApiTypes>(kind: DemandKind) {
 
   return {
     async list(params?: T['filters'], config?: WebRequestConfig): Promise<PageResponse<T['demand']>> {
-      return (await webApi.get(demands, { query: params, config })) as PageResponse<T['demand']>
+      return (await webApi.get(`${demands}/`, { query: params, config })) as PageResponse<T['demand']>
     },
 
     async create(payload: T['createRequest']): Promise<T['demand']> {
-      return (await webApi.post(demands, { body: payload })) as T['demand']
+      return (await webApi.post(`${demands}/`, { body: payload })) as T['demand']
     },
 
     async update(id: number, payload: T['updateRequest']): Promise<T['demand']> {

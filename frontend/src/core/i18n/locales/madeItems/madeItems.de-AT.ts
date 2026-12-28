@@ -292,6 +292,7 @@ export default {
       zeroQuantityWarning:
         'Diese Bedarfe sind bereits vollständig zugeordnet, dieses Los würde mit Menge null erstellt.',
       createLots: 'Lose erstellen',
+      created: 'Los {lot} erstellt. | {count} Lose erstellt.',
       clearSelection: 'Auswahl aufheben',
       errors: {
         unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',

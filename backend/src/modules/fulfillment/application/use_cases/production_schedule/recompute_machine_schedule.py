@@ -41,7 +41,6 @@ request ran no walk and skips it, since an empty result would wipe every
 promise.
 """
 
-import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -53,6 +52,7 @@ from anyio import to_thread
 
 from src.modules.fulfillment.application.services.crew_load_service import CrewLoadReader
 from src.modules.fulfillment.application.services.lot_release import release_due_lots
+from src.modules.fulfillment.application.services.phase_clock import PhaseClock
 from src.modules.fulfillment.application.services.promise_service import IWalkObserver
 from src.modules.fulfillment.application.services.promise_service import walk_outcome
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
@@ -60,6 +60,7 @@ from src.modules.fulfillment.application.services.scheduling_context import (
     describe_external_work_chains,
 )
 from src.modules.fulfillment.application.services.scheduling_context import prefetch_scheduling_data
+from src.modules.fulfillment.application.services.scheduling_context import resolve_readiness
 from src.modules.fulfillment.application.use_cases.production_schedule._walk_inputs import (
     ScheduleWalkInputs,
 )
@@ -158,6 +159,19 @@ def _walked_contexts(inputs: ScheduleWalkInputs) -> list[OrderSchedulingContext]
     contexts.extend(inputs.manual_queue)
     contexts.extend(inputs.unassigned)
     return contexts
+
+
+def _changed_readiness(inputs: ScheduleWalkInputs) -> dict[int, bool]:
+    """The readiness of every walked order whose stored ready_to_start
+    differs from what the contexts say now."""
+    readiness = resolve_readiness(
+        _walked_contexts(inputs), inputs.orders_by_id, inputs.prefetch.lots_by_id
+    )
+    return {
+        order_id: ready
+        for order_id, ready in readiness.items()
+        if ready != inputs.orders_by_id[order_id].ready_to_start
+    }
 
 
 def _changed_planning_fields(
@@ -355,7 +369,7 @@ class RecomputeMachineSchedule:
     ) -> ScheduleWalkResult:
         """Walks every non-terminal order in one unified pass and commits
         once. Callers that already hold the settings pass them in."""
-        started = time.perf_counter()
+        clock = PhaseClock()
         orders = await self._repos.orders.get_all_non_terminal()
         external_work_lot_ids = await self._repos.lots.get_ids_with_external_work()
         if not orders and not external_work_lot_ids:
@@ -399,12 +413,16 @@ class RecomputeMachineSchedule:
         # Read on every run, under the lock and in the read transaction, so a
         # change of the planning settings takes effect with the next walk.
         planning = await self._settings.get_planning()
+        clock.mark("orders")
         # The release mode's releases are stamped first, so the dating
         # already plans those lots' orders in their place.
-        lots = await self._repos.lots.get_by_ids(sorted({o.lot_id for o in orders}))
+        lots = await self._repos.lots.get_by_ids(
+            sorted({o.lot_id for o in orders}), facts_only=True
+        )
         await release_due_lots(
             lots, self._repos, self._settings, self._calendars, planning, zone=zone, now=now
         )
+        clock.mark("lots")
         inputs = await build_schedule_walk_inputs(
             orders,
             self._repos,
@@ -434,22 +452,27 @@ class RecomputeMachineSchedule:
             plan_with_people=planning.plan_with_people,
             today=now.astimezone(zone).date(),
         )
+        clock.mark("contexts")
+        # Readiness needs only the contexts, so it is written here, before
+        # the engine runs, and an engine failure cannot leave it behind.
+        await self._repos.orders.save_readiness(_changed_readiness(inputs))
         # The reads are done; ending their transaction keeps the CPU phase
         # from sitting idle in one, which the server ends after a while. The
         # write guards each row against a change made meanwhile.
         await self._uow.commit()
+        clock.mark("readiness")
         dating = await to_thread.run_sync(
             date_with_engine, snapshot, planning.engine_time_budget_seconds
         )
         if dating.failure is not None or dating.result is None:
             raise EngineDatingFailedError(dating.failure or _UNKNOWN_FAILURE)
         result = dating.result
+        clock.mark("engine")
 
         # One lean write for every changed order: nothing here reads the
         # saved rows back, so the per-row save-and-reload is skipped.
-        await self._repos.orders.save_planning_fields(
-            _changed_planning_fields(result, inputs.orders_by_id)
-        )
+        changed_dates = _changed_planning_fields(result, inputs.orders_by_id)
+        await self._repos.orders.save_planning_fields(changed_dates)
 
         # The walk forecasts the positions that feed a later order; the
         # lots' own chains add every other external position, such as the
@@ -466,15 +489,16 @@ class RecomputeMachineSchedule:
         await self._repos.lots.save_position_forecasts(list(forecasts.values()))
 
         await self._uow.commit()
+        clock.mark("writes")
         if self._promise_observer is not None:
             cycles = cycle_blocked_order_ids(inputs.machine_queues, _walked_contexts(inputs))
             await self._observe(result, now, cycles)
 
-        elapsed_ms = (time.perf_counter() - started) * 1000
+        clock.mark("promises")
         log.info(
             f"Global schedule recompute: {len(orders)} order(s), "
-            f"{len(result.by_machine)} machine(s), {len(result.by_pool)} pool(s) "
-            f"in {elapsed_ms:.1f}ms."
+            f"{len(result.by_machine)} machine(s), {len(result.by_pool)} pool(s), "
+            f"{len(changed_dates)} date(s) changed in {clock.summary()}."
         )
         return result
 

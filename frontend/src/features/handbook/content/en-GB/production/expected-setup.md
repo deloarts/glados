@@ -12,7 +12,7 @@ The setup time of a production order comes from the steps of its lot, estimated 
 
 ## Where to set it {#where}
 
-Open **More actions** on the order's card on the [Queue](/handbook/production/queue) and pick **Expected Setup**, or press **Expected Setup** in the production order dialog. Enter the minutes under **Setup**, between 0 and 1440, and save. The order dialog then shows the value under **Expected Setup**.
+Open **More actions** on the order's row or card under [Production Orders](/handbook/production/orders) and pick **Expected Setup**, or press **Expected Setup** in the production order dialog. Enter the minutes under **Setup**, between 0 and 1440, and save. The order dialog then shows the value under **Expected Setup**.
 
 Only a queued order takes an expected setup, because a running order has already been set up. It needs **Write Production Orders**, and **Manage Production Orders** when the order is pinned. A menu entry or button whose permission you lack shows disabled and names the permission.
 

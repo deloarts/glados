@@ -27,7 +27,8 @@ vi.mock('@/features/production', () => ({
     orderedDateByPositionId: ref(new Map()),
   }),
   computeProductionSchedule: () => new Map(),
-  getProductionWip: () => Promise.resolve([]),
+  getLots: () => Promise.resolve({ items: [], total: 0 }),
+  IN_WORK_LOT_STATUSES: [],
 }))
 vi.mock('@/features/notifications', () => ({
   useNotificationsStore: () => ({ unreadCount: 0 }),

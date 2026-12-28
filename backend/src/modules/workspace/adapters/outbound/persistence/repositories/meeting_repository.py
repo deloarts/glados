@@ -28,7 +28,6 @@ from src.modules.platform.adapters.outbound.persistence.models.user_model import
 from src.modules.platform.adapters.outbound.persistence.number_counters import NumberFamily
 from src.modules.platform.adapters.outbound.persistence.number_counters import draw_number
 from src.modules.platform.adapters.outbound.persistence.statements import lock_row
-from src.modules.platform.adapters.outbound.persistence.user_loading import user_load_options
 from src.modules.platform.adapters.outbound.persistence.user_loading import user_orm_to_entity
 from src.modules.platform.domain.entities.user import User
 from src.modules.workspace.adapters.outbound.persistence.models.meeting_model import (
@@ -460,9 +459,7 @@ class SqlAlchemyMeetingRepository:
     async def get_users(self, ids: set[int]) -> dict[int, User]:
         if not ids:
             return {}
-        rows = await self._db.scalars(
-            select(UserOrmModel).where(UserOrmModel.id.in_(ids)).options(*user_load_options())
-        )
+        rows = await self._db.scalars(select(UserOrmModel).where(UserOrmModel.id.in_(ids)))
         return {row.id: user_orm_to_entity(row) for row in rows}
 
     async def add_event(self, event: MeetingEvent) -> MeetingEvent:

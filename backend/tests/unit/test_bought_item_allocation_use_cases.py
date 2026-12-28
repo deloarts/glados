@@ -245,7 +245,9 @@ class FakeOrderItemRepository:
     async def get_by_id_for_update(self, id: int) -> OrderItem | None:
         return self._items.get(id)
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[OrderItem]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[OrderItem]:
         return [self._items[i] for i in ids if i in self._items]
 
     async def get_by_order_id(self, order_id: int) -> list[OrderItem]:

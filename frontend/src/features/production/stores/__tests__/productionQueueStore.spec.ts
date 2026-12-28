@@ -588,6 +588,43 @@ describe('productionQueueStore one-click actions', () => {
     expect(startMock).toHaveBeenCalledTimes(2)
   })
 
+  it('marks an order busy until its action answers', async () => {
+    let finish: (value: ProductionOrderResponse) => void = () => {}
+    startMock.mockImplementation(() => new Promise((resolve) => (finish = resolve)))
+    const store = useProductionQueueStore()
+
+    const running = store.start(1)
+
+    expect([...store.busyOrderIds]).toEqual([1])
+    finish(makeOrder({ id: 1, status: 'in_progress' }))
+    await running
+    expect(store.busyOrderIds.size).toBe(0)
+  })
+
+  it('clears the busy mark when the action fails', async () => {
+    startMock.mockRejectedValue(new Error('409'))
+    const store = useProductionQueueStore()
+
+    await expect(store.start(1)).rejects.toThrow('409')
+
+    expect(store.busyOrderIds.size).toBe(0)
+  })
+
+  it('hands every order a mutation returned to a listener until it unsubscribes', async () => {
+    const updated = makeOrder({ id: 1, status: 'in_progress' })
+    startMock.mockResolvedValue(updated)
+    const store = useProductionQueueStore()
+    const listener = vi.fn<(orders: ProductionOrderResponse[]) => void>()
+
+    const unsubscribe = store.onOrdersApplied(listener)
+    await store.start(1)
+    unsubscribe()
+    await store.start(1)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(listener).toHaveBeenCalledWith([updated])
+  })
+
   it('sends a cancel only once on a double click', async () => {
     cancelMock.mockResolvedValue(makeOrder({ id: 1, status: 'canceled' }))
     const store = useProductionQueueStore()

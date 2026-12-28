@@ -72,7 +72,11 @@ async def _load_supply(lots: list[ProductionLot], repos: SchedulingRepos) -> _Su
     arrived = await repos.lots.get_raw_material_arrived_quantities(demand_ids)
     allocations = await repos.source_item_allocations.get_by_demand_item_ids(demand_ids)
     item_ids = sorted({a.order_item_id for a in allocations if a.order_item_id is not None})
-    items = {oi.id: oi for oi in await repos.order_items.get_by_ids(item_ids)} if item_ids else {}
+    items = (
+        {oi.id: oi for oi in await repos.order_items.get_by_ids(item_ids, facts_only=True)}
+        if item_ids
+        else {}
+    )
     lines: dict[int, list[OrderItem]] = {}
     for allocation in allocations:
         if allocation.order_item_id in items:

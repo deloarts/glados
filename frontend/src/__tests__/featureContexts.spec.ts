@@ -75,14 +75,14 @@ const CONTEXT_FEATURES: Record<Context, string[]> = {
     'production-machines',
     'quote-requests',
   ],
-  quality: ['checklists', 'print-dockets', 'print-labels', 'printers', 'production-qa', 'sequences', 'tools'],
+  quality: ['checklists', 'print-dockets', 'print-labels', 'printers', 'sequences', 'tools'],
   operations: ['infoscreens', 'terminals', 'time-tracking'],
   // Cross-context readers (dashboard, search, scan, the to-do list), the
   // handbook, and the pages that compose several contexts: the catalogue item
   // detail pages with their orders, lots and project usage, the catalogue
   // section that hands the item catalogues their order and lot dialogs, the
   // inspection method management page that picks QA machines, the resources
-  // section, the production section with its QA tab, and the workspace
+  // section, the production section, and the workspace
   // section with the product and project pages.
   read: [
     'catalogue',

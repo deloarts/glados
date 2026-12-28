@@ -36,7 +36,7 @@ import { useMadeItemsDemandsFiltersStore } from '../../stores/madeItemsDemandsFi
 
 function demandRequestParams(): Record<string, unknown>[] {
   return get.mock.calls
-    .filter(([url]) => url === '/made-items-demands')
+    .filter(([url]) => url === '/made-items-demands/')
     .map(([, config]) => config?.params ?? {})
 }
 

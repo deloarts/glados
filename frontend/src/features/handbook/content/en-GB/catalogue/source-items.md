@@ -22,7 +22,7 @@ You can also create a source item while choosing a made item's material source: 
 
 **Edit** switches the list into edit mode for changing several items at once. The row menu offers **Edit**, **Print Label**, **Archive** or **Restore** and **Copy UUID**. Editing needs **Write Source Items**, archiving **Archive Source Items**, and without them the actions show disabled.
 
-The item page shows the item, its **Files**, the **Orders** and **Demands** that name it with their lots, where it is **Used in**, and its **Changelog**. **Create demand** and **Add to order** stay disabled there, because a source item demand is created from a lot's material source and the material is ordered from its demands.
+The item page shows the item, its **Files**, the **Orders** and **Demands** that name it with their lots, where it is **Used in**, and its **Changelog**. **Create Demand** and **Add to order** stay disabled there, because a source item demand is created from a lot's material source and the material is ordered from its demands.
 
 ## Status
 

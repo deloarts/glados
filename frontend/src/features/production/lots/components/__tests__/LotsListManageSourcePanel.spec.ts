@@ -26,6 +26,9 @@ const postMock = vi
   .fn<(url: string, payload: unknown) => Promise<unknown>>()
   .mockResolvedValue({ data: {} })
 
+const successMock = vi.fn<(summary: string, detail?: string, options?: unknown) => void>()
+vi.mock('@/core/composables/useAppToast', () => ({ useAppToast: () => ({ success: successMock }) }))
+
 vi.mock('@/core/api', () => ({
   default: {
     get: () => getMock(),
@@ -119,6 +122,7 @@ function mountPanel() {
 
 describe('LotsListManageSourcePanel', () => {
   beforeEach(() => {
+    successMock.mockClear()
     getMock.mockClear()
     putMock.mockClear()
     postMock.mockClear()
@@ -178,6 +182,11 @@ describe('LotsListManageSourcePanel', () => {
     expect(sourceStore.selectedLots).toHaveLength(0)
     expect(lotsStore.triggerRefresh).toHaveBeenCalled()
     expect(wrapper.emitted('assigned')).toHaveLength(1)
+    expect(successMock).toHaveBeenCalledExactlyOnceWith(
+      'Manage Source',
+      'Source material set for 2 lots.',
+      undefined,
+    )
   })
 
   it('skips a finished lot that offers no source switch and sends only the others', async () => {

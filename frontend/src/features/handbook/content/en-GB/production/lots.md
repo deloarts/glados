@@ -26,7 +26,7 @@ The four Manage buttons open a panel beside the table, explained in [Manage Orde
 
 ## Finding lots {#views}
 
-**Timeline** shows the lots as bars over time. **Column Mode**, the default, gives each step of a lot its own row, **Simple Mode** puts all steps into one cell, and **Widescreen Mode** gives each step its own columns. Grouping by status, priority or project switches to Widescreen Mode. **Hide Completed**, **Hide Canceled**, **Needs Assignment** and **Needs Approval** narrow the list. **Smart Filter** is on by default and, while a Manage panel is open, shows only lots with something left to do there. On a narrow screen the modes and these filters fold into two buttons, and **Filters** counts the ones that are on.
+**Timeline** shows the lots as bars over time. **Column Mode**, the default, gives each step of a lot its own row, **Simple Mode** puts all steps into one cell, and **Widescreen Mode** gives each step its own columns. Grouping by status, priority or project switches to Widescreen Mode. **Hide Completed**, **Hide Canceled**, **Needs Assignment** and **Needs Approval** narrow the list. **In Work** keeps the lots that are planned at least in part and not yet finished, the lots whose pieces are on the shop floor right now. **Smart Filter** is on by default and, while a Manage panel is open, shows only lots with something left to do there. On a narrow screen the modes and these filters fold into two buttons, and **Filters** counts the ones that are on.
 
 In the filter row, the item and source columns search their two lines separately, and quantity, setup and per piece take a minimum and a maximum.
 
@@ -38,7 +38,7 @@ The buttons above print the docket, the label, the scrap tag or the inspection r
 
 ## The promise {#promise}
 
-The promise is a coloured tag that says whether a lot will be ready by its target date. It sits under the date in the **Required Delivery** column of the list, beside the status on the lot page and in the header of the lot dialog, and reads **On Track**, **Tight**, **Late**, **Unknown** or **No Target**. Its tooltip says what set the date and whether the forecast rests on estimates or on an assumed material date. Keep it apart from the lot's state tags such as **On track** or **Late**, which read only the planned dates. The promise also estimates work that has no planned date yet, so the two can disagree. The phone list leaves the promise out. See [Promise](/handbook/production/promise) for what each colour means.
+The promise is a coloured tag that says whether a lot will be ready by its target date. It sits under the date in the **Required Delivery** column of the list, beside the status on the lot page and in the header of the lot dialog, and reads **Safe**, **Tight**, **At Risk**, **Unknown** or **No Target**. Its tooltip says what set the date and whether the forecast rests on estimates or on an assumed material date. Keep it apart from the lot's state tags such as **On track** or **Late**, which read only the planned dates. The promise also estimates work that has no planned date yet, so the two can disagree. The phone list leaves the promise out. See [Promise](/handbook/production/promise) for what each colour means.
 
 ## Unattended share of a step {#unattended}
 

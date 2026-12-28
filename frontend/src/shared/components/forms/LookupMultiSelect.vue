@@ -19,6 +19,7 @@
  * `:compact="false"` to match the inputs beside it.
  */
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import { useLookupSearch } from './useLookupSearch'
 
@@ -39,8 +40,10 @@ const emit = defineEmits<{
   'update:modelValue': [value: number[]]
 }>()
 
+const { t } = useI18n()
+
 const selected = ref(new Map<number, LookupOption>())
-const { fetched, loading, onFilter, onHide } = useLookupSearch((query) => props.fetch(query))
+const { fetched, loading, onOpen, onFilter, onHide } = useLookupSearch((query) => props.fetch(query))
 
 const options = computed<LookupOption[]>(() => {
   const fetchedIds = new Set(fetched.value.map((option) => option.id))
@@ -96,6 +99,7 @@ watch(() => props.modelValue, resolveUnknownIds, { immediate: true })
     option-value="id"
     data-key="id"
     :loading="loading"
+    :empty-message="loading ? t('common.loading') : undefined"
     filter
     :filter-fields="['label', 'sublabel']"
     reset-filter-on-hide
@@ -105,6 +109,7 @@ watch(() => props.modelValue, resolveUnknownIds, { immediate: true })
     fluid
     :placeholder="placeholder"
     @update:model-value="onUpdate"
+    @before-show="onOpen"
     @filter="(e) => onFilter(e.value)"
     @hide="onHide"
   >

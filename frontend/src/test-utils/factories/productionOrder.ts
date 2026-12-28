@@ -62,6 +62,7 @@ export function makeProductionOrderResponse(
     lot_position_sequence: 1,
     lot_position_count: 1,
     waiting_on_raw_material: false,
+    ready_to_start: true,
     can_start: true,
     completions: [],
     conflicts: [],

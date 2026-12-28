@@ -136,10 +136,14 @@ class IOrderItemRepository(Protocol):
         writes the entity it got here, never one it read before the lock."""
         ...
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[OrderItem]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[OrderItem]:
         """With refresh, rows the session already holds are re-read, as the
         lifecycle reconciler needs; the same holds for the refresh of the
-        other batch reads below."""
+        other batch reads below. With facts_only, the users and every
+        denormalized field except the lot id and the supplier's lead time
+        stay empty, for planning."""
         ...
 
     async def lock_for_update(self, ids: list[int]) -> None:
@@ -168,7 +172,7 @@ class IOrderItemRepository(Protocol):
     # line itself. Mirrors
     # IProductionOrderRepository.get_by_lot_position_ids.
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[OrderItem]: ...
 
     async def get_by_source_item_id(self, source_item_id: int) -> list[OrderItem]: ...

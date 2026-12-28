@@ -31,6 +31,13 @@ function mountSelect(
   })
 }
 
+async function open(wrapper: ReturnType<typeof mountSelect>) {
+  const multiSelect = wrapper.findComponent({ name: 'MultiSelect' })
+  multiSelect.vm.$emit('before-show')
+  await flushPromises()
+  return multiSelect
+}
+
 describe('LookupMultiSelect', () => {
   beforeEach(() => {
     // Only the timer the debounce relies on is faked; flushPromises still
@@ -42,26 +49,41 @@ describe('LookupMultiSelect', () => {
     vi.useRealTimers()
   })
 
-  it('fetches with an empty query on mount and lists the results', async () => {
+  it('fetches with an empty query on the first open only and lists the results', async () => {
     const fetch = vi.fn<LookupFetch>().mockResolvedValue(ALL)
     const wrapper = mountSelect(fetch)
     await flushPromises()
+    expect(fetch).not.toHaveBeenCalled()
+
+    const multiSelect = await open(wrapper)
+    await open(wrapper)
 
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(fetch).toHaveBeenCalledWith('')
-    const multiSelect = wrapper.findComponent({ name: 'MultiSelect' })
     expect(multiSelect.props('options')).toEqual(ALL)
     expect(multiSelect.props('loading')).toBe(false)
     expect(multiSelect.props('placeholder')).toBe('Any')
   })
 
+  it('says it is loading instead of empty until the first page is there', async () => {
+    const first = deferred<LookupOption[]>()
+    const fetch = vi.fn<LookupFetch>().mockReturnValue(first.promise)
+    const wrapper = mountSelect(fetch)
+
+    const multiSelect = await open(wrapper)
+    expect(multiSelect.props('emptyMessage')).toBe('Loading…')
+
+    first.resolve([])
+    await flushPromises()
+    expect(multiSelect.props('emptyMessage')).not.toBe('Loading…')
+  })
+
   it('refetches with the typed filter after the debounce, once per settled query', async () => {
     const fetch = vi.fn<LookupFetch>().mockResolvedValue(ALL)
     const wrapper = mountSelect(fetch)
-    await flushPromises()
+    const multiSelect = await open(wrapper)
     fetch.mockClear()
 
-    const multiSelect = wrapper.findComponent({ name: 'MultiSelect' })
     multiSelect.vm.$emit('filter', { originalEvent: new Event('input'), value: 'PO-0' })
     multiSelect.vm.$emit('filter', { originalEvent: new Event('input'), value: 'PO-00' })
     expect(fetch).not.toHaveBeenCalled()
@@ -76,9 +98,8 @@ describe('LookupMultiSelect', () => {
   it('emits the new ids and keeps a selected option listed when a later search drops it', async () => {
     const fetch = vi.fn<LookupFetch>().mockResolvedValue(ALL)
     const wrapper = mountSelect(fetch)
-    await flushPromises()
 
-    const multiSelect = wrapper.findComponent({ name: 'MultiSelect' })
+    const multiSelect = await open(wrapper)
     multiSelect.vm.$emit('update:modelValue', [2])
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')).toEqual([[[2]]])
@@ -98,7 +119,7 @@ describe('LookupMultiSelect', () => {
     const fetch = vi.fn<LookupFetch>()
     fetch.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
     const wrapper = mountSelect(fetch)
-    const multiSelect = wrapper.findComponent({ name: 'MultiSelect' })
+    const multiSelect = await open(wrapper)
 
     multiSelect.vm.$emit('filter', { originalEvent: new Event('input'), value: 'PO-003' })
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS)
@@ -119,8 +140,7 @@ describe('LookupMultiSelect', () => {
   it('reloads the unfiltered page when the panel hides after a search', async () => {
     const fetch = vi.fn<LookupFetch>().mockResolvedValue(ALL)
     const wrapper = mountSelect(fetch)
-    await flushPromises()
-    const multiSelect = wrapper.findComponent({ name: 'MultiSelect' })
+    const multiSelect = await open(wrapper)
 
     multiSelect.vm.$emit('filter', { originalEvent: new Event('input'), value: 'PO-001' })
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS)
@@ -144,7 +164,12 @@ describe('LookupMultiSelect', () => {
 
     expect(fetchByIds).toHaveBeenCalledTimes(1)
     expect(fetchByIds).toHaveBeenCalledWith([99])
-    const multiSelect = wrapper.findComponent({ name: 'MultiSelect' })
+    expect(wrapper.findComponent({ name: 'MultiSelect' }).props('options')).toEqual([
+      { id: 99, label: 'PO-099', sublabel: 'Restored' },
+    ])
+    expect(fetch).not.toHaveBeenCalled()
+
+    const multiSelect = await open(wrapper)
     expect(multiSelect.props('options')).toEqual([
       { id: 99, label: 'PO-099', sublabel: 'Restored' },
       ALL[0],
@@ -159,9 +184,8 @@ describe('LookupMultiSelect', () => {
   it('does not look ids up when no fetchByIds is given', async () => {
     const fetch = vi.fn<LookupFetch>().mockResolvedValue(ALL)
     const wrapper = mountSelect(fetch, [99])
-    await flushPromises()
 
-    const multiSelect = wrapper.findComponent({ name: 'MultiSelect' })
+    const multiSelect = await open(wrapper)
     expect(multiSelect.props('options')).toEqual(ALL)
   })
 

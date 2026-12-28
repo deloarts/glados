@@ -9,7 +9,7 @@ sourceRefs:
 lastVerified: 2026-12-21
 ---
 
-Die Maschinenseite zeigt eine Maschine und ihre Arbeit und ist dafür gedacht, die ganze Schicht über auf einem Bildschirm an der Maschine offen zu bleiben. Du öffnest sie mit einem Klick auf einen Maschinennamen in der [Warteschlange](/handbook/production/queue) oder auf eine Maschine in der Liste **Fertigungsmaschinen** unter Ressourcen. Sie aktualisiert sich von selbst, sobald sich ein Auftrag, ein Los oder die Maschine ändert.
+Die Maschinenseite zeigt eine Maschine und ihre Arbeit und ist dafür gedacht, die ganze Schicht über auf einem Bildschirm an der Maschine offen zu bleiben. Du öffnest sie mit einem Klick auf einen Maschinennamen auf dem [Board der Fertigungsaufträge](/handbook/production/orders#board) oder auf eine Maschine in der Liste **Fertigungsmaschinen** unter Ressourcen. Sie aktualisiert sich von selbst, sobald sich ein Auftrag, ein Los oder die Maschine ändert.
 
 ## Die Leiste oben {#info}
 
@@ -23,7 +23,7 @@ Die Leiste oben nennt die Maschine mit Hersteller und Modell, ihre Fertigungsver
 
 ## Die Schaltflächen {#controls}
 
-Die Schaltflächen in der Steuerleiste wirken auf den aktuellen Auftrag, oder auf den ersten Auftrag der Warteschlange, wenn nichts läuft. **Starten** oder **Fortsetzen**, **Pausieren**, **Abschließen**, **Teile verschrotten** und **Stornieren** funktionieren wie in der [Warteschlange](/handbook/production/queue) beschrieben, und **Abschließen** öffnet den Dialog aus [Fertigmeldungen erfassen](/handbook/production/completions). **Laufzettel drucken** druckt den Laufzettel des Auftrags, und sein Menü bietet auch **Etikett drucken**. **Artikel öffnen**, **Materialquelle öffnen** und **Auftrag öffnen** zeigen die Details in einem Dialog. **Stillstände** öffnet die Stillstände der Maschine, wie unter [Fertigungsmaschinen](/handbook/resources/machines) beschrieben.
+Die Schaltflächen in der Steuerleiste wirken auf den aktuellen Auftrag, oder auf den ersten Auftrag der Warteschlange, wenn nichts läuft. **Starten** oder **Fortsetzen**, **Pausieren**, **Abschließen**, **Teile verschrotten** und **Stornieren** funktionieren wie unter [Fertigungsaufträge](/handbook/production/orders) beschrieben, und **Abschließen** öffnet den Dialog aus [Fertigmeldungen erfassen](/handbook/production/completions). **Laufzettel drucken** druckt den Laufzettel des Auftrags, und sein Menü bietet auch **Etikett drucken**. **Artikel öffnen**, **Materialquelle öffnen** und **Auftrag öffnen** zeigen die Details in einem Dialog. **Stillstände** öffnet die Stillstände der Maschine, wie unter [Fertigungsmaschinen](/handbook/resources/machines) beschrieben.
 
 Die Auftragsschaltflächen brauchen **Fertigungsaufträge schreiben**, und Drucken braucht **Dokumente drucken**. Eine Schaltfläche, für die dir die Berechtigung fehlt, bleibt deaktiviert, und ihr Tooltip nennt die Berechtigung.
 

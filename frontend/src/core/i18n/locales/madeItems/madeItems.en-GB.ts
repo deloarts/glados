@@ -286,6 +286,7 @@ export default {
       zeroQuantityWarning:
         'These demands are already fully allocated, this lot would be created with zero quantity.',
       createLots: 'Create Lots',
+      created: 'Lot {lot} created. | {count} lots created.',
       clearSelection: 'Clear selection',
       errors: {
         unknown: 'Something went wrong. Please try again.',

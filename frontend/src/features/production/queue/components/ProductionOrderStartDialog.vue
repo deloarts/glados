@@ -212,7 +212,7 @@ async function onSubmit(): Promise<void> {
     </template>
   </Dialog>
 
-  <HelpDrawer v-model:visible="explainVisible" slug="production/queue" anchor="start" />
+  <HelpDrawer v-model:visible="explainVisible" slug="production/orders" anchor="start" />
 </template>
 
 <style scoped lang="scss">

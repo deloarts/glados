@@ -163,9 +163,15 @@ class IProductionLotRepository(Protocol):
         save of an entity read before the lock would write its stale values back."""
         ...
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[ProductionLot]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[ProductionLot]:
         """The lots with their positions. With refresh, rows the session
-        already holds are re-read, as the lifecycle reconciler needs."""
+        already holds are re-read, as the lifecycle reconciler needs. With
+        facts_only, the users and the names of the project, the item and the
+        source stay empty, which costs a fraction of the queries: for
+        planning, which reads quantities, dates, steps and the positions'
+        orders and deliveries, never names."""
         ...
 
     async def lock_for_update(self, ids: list[int]) -> None:

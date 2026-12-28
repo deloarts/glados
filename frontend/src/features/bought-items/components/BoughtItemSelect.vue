@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
-import { useRemoteOptions } from '@/shared/composables/useRemoteOptions'
+import { REMOTE_FILTER_MATCH_MODE, useRemoteOptions } from '@/shared/composables/useRemoteOptions'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
 import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSelectionWarning.vue'
 import { getBoughtItems } from '../api/getBoughtItems'
@@ -73,7 +73,7 @@ const { sortedOptions: options, isArchived } = useArchivableOptions(filteredItem
       v-model="model"
       :options="options"
       :filter="true"
-      :filter-fields="['order_code_1', 'article_name']"
+      :filter-match-mode="REMOTE_FILTER_MATCH_MODE"
       :loading="loading"
       :option-disabled="(option: BoughtItemResponse) => refusalOf(option) !== null"
       :disabled="props.disabled"

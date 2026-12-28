@@ -254,7 +254,9 @@ class FakeOrderItemRepository:
             self._items[i.id] = i
             self._next_id = max(self._next_id, i.id + 1)
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 

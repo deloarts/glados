@@ -63,6 +63,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.order_model im
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_file_model import (
+    ProductionOrderFileOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_model import (
     ProductionOrderOrmModel,
 )
@@ -507,6 +510,12 @@ async def test_catalogue_item_archive_signals_updated(session_factory, fake_redi
     [
         (MadeItemFileOrmModel, "made_item_id", "mesh", LiveResource.MADE_ITEMS),
         (SourceItemFileOrmModel, "source_item_id", "mesh", LiveResource.SOURCE_ITEMS),
+        (
+            ProductionOrderFileOrmModel,
+            "production_order_id",
+            "measurement_report",
+            LiveResource.PRODUCTION_ORDERS,
+        ),
     ],
 )
 async def test_item_file_signals_its_item_as_updated(

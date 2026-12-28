@@ -174,7 +174,7 @@ Auto-Plan lives in `src/modules/fulfillment/application/use_cases/production_sch
 - Every other day in the scheduling package is a day of that timezone too, while stored instants stay UTC.
 - An instant counts on the local day it falls on. This covers a planned end against the lot's target date (an order ending at 23:30 UTC on its target date is late in Vienna, where it is already the next day), an actual delivery, a ready-for-pickup event or a planned end as a readiness date, and a running order's start in the earliest-start explanation.
 - A day used as a floor, such as `not_before` or a readiness date, starts at local midnight with that day's own offset, also on a daylight saving switch.
-- The waiting flag, the planning exceptions' late check, the late arrival rule and the QA worklist's future filter compare with the local today. The walk and Auto-Plan each read the clock once per run and hand that day to every context they build (`SchedulingPrefetch.today`), and read paths take `today_in(zone)`.
+- The waiting flag, the planning exceptions' late check and the late arrival rule compare with the local today. The walk and Auto-Plan each read the clock once per run and hand that day to every context they build (`SchedulingPrefetch.today`), and read paths take `today_in(zone)`.
 - The zone is passed explicitly. Each `OrderSchedulingContext` carries it as `zone`, the readiness resolvers take it as a parameter, the walk callers pass it to `build_contexts`, and the read paths resolve it from `SchedulingRepos.settings`.
 
 ## 6 machine calendars and downtime
@@ -415,7 +415,7 @@ A planner commits the floor's next working days, so the floor works from a fixed
 ### 13.5 where the floor sees it
 
 - The machine page's dispatch list shows every queued order of the machine numbered in the order the floor works it: the orders of released lots first, then by planned start, then queue sequence, the undated orders last. Around a pinned window, where other orders fill the time before it, the two orders differ; without pins they agree. The queue board lists every column the same way (`compareByPlannedStart`). An order past the first `dispatch_tolerance` entries offers Start Out Of Sequence, which asks for a confirmation and then starts as usual; starting is never blocked. The pool backlog below keeps the overdue and today rule.
-- A committed order shows its committed day on the queue card, the QA worklist and the infoscreen order cards (`committed_day` on the QA task and the feed's order and QA rows). The mark turns late once the forecast start falls after that day.
+- A committed order shows its committed day on the queue card, the production orders list, the order's page and the infoscreen order cards (`committed_day` on the order and on the feed's order and QA rows). The mark turns late once the forecast start falls after that day.
 
 ### 13.6 the planning board
 

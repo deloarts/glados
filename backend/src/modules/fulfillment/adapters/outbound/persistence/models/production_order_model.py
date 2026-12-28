@@ -238,6 +238,11 @@ class ProductionOrderOrmModel(ChangedByColumns, Base):
         nullable=True,
         index=True,
     )
+    # See production_order.py's matching field comment. Written only by the
+    # global schedule walk.
+    ready_to_start: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
     machine_id: Mapped[int | None] = mapped_column(
         Integer,

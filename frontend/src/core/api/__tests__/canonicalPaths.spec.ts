@@ -23,7 +23,7 @@ const sources = import.meta.glob(['/src/**/*.ts', '!/src/**/__tests__/**', '!/sr
   eager: true,
 }) as Record<string, string>
 
-const CALL = /api\.(get|post|put|patch|delete)(?:<[^()]*?>)?\(\s*(['`])(\/[^'`?]*)\2/g
+const CALL = /[aA]pi\.(get|post|put|patch|delete)(?:<[^()]*?>)?\(\s*(['`])(\/[^'`?]*)\2/g
 
 describe('hand-written API calls', () => {
   it('use the canonical path of a collection route, with its trailing slash', () => {

@@ -426,9 +426,7 @@ class TestAssessmentEnrichment:
 
 class TestQueryCountRegression:
     """Pins the query count of `order_orm_to_entity`'s fan-out (11 lazily-loaded
-    relationship accesses, plus a hidden second hop through
-    `UserOrmModel.members` for every distinct creator/planned_by/
-    completion-operator/completion-recorded_by) across the two read paths
+    relationship accesses) across the two read paths
     that pay for it on every call: `get_by_machine_id` (queue board) and
     `get_multi` (orders list).
 
@@ -443,8 +441,8 @@ class TestQueryCountRegression:
     Plain lazy loading through the mapper's bare relationships, with no
     loader options, costs get_by_machine_id 36 statements and get_multi 37
     (one extra for `total = q.count()`) for the 12-order fixture below.
-    With per-query `selectinload` via `_order_loaders()` they cost 16 and
-    17, batched down to a small constant number of IN-queries per
+    With per-query `selectinload` via `_order_loaders()` they cost 14 and
+    15, batched down to a small constant number of IN-queries per
     relationship rather than one lazy load per row. That count is
     independent of row count (see the parametrized test below), which is
     the property that matters: it does not grow toward O(rows) as the
@@ -459,7 +457,7 @@ class TestQueryCountRegression:
             orders = await repo.get_by_machine_id(machine_id)
 
         assert len(orders) == 12
-        assert len(statements) == 17, "\n".join(statements)
+        assert len(statements) == 14, "\n".join(statements)
 
     async def test_get_multi_query_count_is_bounded(self, db, create_user, query_counter):
         await _seed_order_fanout(db, create_user)
@@ -470,7 +468,7 @@ class TestQueryCountRegression:
 
         assert total == 12
         assert len(orders) == 12
-        assert len(statements) == 18, "\n".join(statements)
+        assert len(statements) == 15, "\n".join(statements)
 
     @pytest.mark.parametrize("lot_count", [1, 3])
     async def test_get_by_machine_id_query_count_is_independent_of_row_count(
@@ -486,7 +484,7 @@ class TestQueryCountRegression:
             orders = await repo.get_by_machine_id(machine_id)
 
         assert len(orders) == lot_count * 4
-        assert len(statements) == 17, "\n".join(statements)
+        assert len(statements) == 14, "\n".join(statements)
 
     async def test_eager_loaded_read_matches_lazy_read(self, db, create_user):
         """Reading via the new eager-loaded query path must produce

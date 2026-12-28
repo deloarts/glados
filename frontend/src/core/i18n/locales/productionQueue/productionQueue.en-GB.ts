@@ -1,13 +1,12 @@
 // Messages for productionQueue, merged into the en-GB locale.
 export default {
-  tabLabel: 'Queue',
   board: {
     title: 'Production Queue',
     empty: 'No production machines found.',
     machineEmpty: 'No orders queued.',
     loadError: 'Failed to load the production queue.',
     showCompleted: 'Show Completed',
-    hideNotReady: 'Hide Not-Ready',
+    hideNotReady: 'Hide Not Ready',
     hideNotReadyTooltip: 'Hides the waiting orders that cannot be started yet',
     dateRange: 'Date range',
     modeHorizontal: 'Horizontal',
@@ -38,7 +37,7 @@ export default {
     critical: 'Critical',
   },
   card: {
-    pin: 'Pin to top',
+    pin: 'Pin to Top',
     unpin: 'Unpin',
     printLabel: 'Print Label',
     printLabelSent: 'Label sent to printer.',

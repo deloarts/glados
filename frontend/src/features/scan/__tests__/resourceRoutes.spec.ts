@@ -54,7 +54,7 @@ describe('routeForResource', () => {
     expect(routeForResource('nonsense')).toBeNull()
   })
 
-  it('routes production orders to the queue tab that lists them', () => {
-    expect(routeForResource('production-orders')).toBe('/production/queue')
+  it('routes production orders to the orders tab that lists them', () => {
+    expect(routeForResource('production-orders')).toBe('/production/orders')
   })
 })

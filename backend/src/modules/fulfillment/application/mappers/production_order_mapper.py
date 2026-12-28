@@ -97,6 +97,7 @@ class ProductionOrderMapper:
             lot_released=entity.lot_released,
             expected_setup_minutes=entity.expected_setup_minutes,
             expected_setup_predecessor_order_id=entity.expected_setup_predecessor_order_id,
+            ready_to_start=entity.ready_to_start,
             machine_id=entity.machine_id,
             machine_internal_name=entity.machine_internal_name,
             machine_pool_id=entity.machine_pool_id,

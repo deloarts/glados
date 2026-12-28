@@ -1,7 +1,7 @@
 // Messages for PDF reports and their export dialog, merged into the en-GB locale.
 export default {
   export: {
-    title: 'Export report',
+    title: 'Export Report',
     language: 'Language',
     download: 'Download PDF',
     printHeading: 'Print',

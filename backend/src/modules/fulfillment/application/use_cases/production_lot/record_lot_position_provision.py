@@ -37,6 +37,10 @@ from src.modules.fulfillment.ports.outbound.repositories.production_lot_reposito
     IProductionLotRepository,
 )
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
+from src.modules.platform.application.services.schedule_recompute_port import (
+    recompute_schedule_after_commit,
+)
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.services.quantities import quantity_gt
 from src.modules.platform.infrastructure.logging.logger import log
@@ -52,10 +56,12 @@ class RecordLotPositionProvision:
         *,
         uow: IUnitOfWork,
         lock_plan: LockPlan | None = None,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
         self._lots = lot_repo
         self._uow = uow
         self._lock_plan = lock_plan
+        self._recompute = recompute_schedule
 
     async def execute(
         self,
@@ -144,6 +150,16 @@ class RecordLotPositionProvision:
             )
         )
         await self._uow.commit()
+        # The pieces handed to the supplier count as processed at the
+        # position, so a MIXED position's own orders may no longer be ready
+        # to start, which the walk stores.
+        await recompute_schedule_after_commit(
+            self._recompute,
+            after=(
+                f"recording a provision for position #{position_id} of lot #{lot_id}; "
+                f"the provision itself is committed."
+            ),
+        )
 
         log.info(
             f"Recorded a provision of {cmd.quantity:.3f} for "

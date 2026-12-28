@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { hasAction } from '@/core/utils/lifecycleActions'
-import { useAppToast } from '@/core/composables/useAppToast'
 import {
   isProductionOrderLocked,
   productionOrderPrioritySeverity,
@@ -13,16 +12,17 @@ import {
   conflictLabelKey,
   conflictSeverity,
   conflictTooltipKey,
+  orderConflicts,
 } from '../../utils/productionOrderConflicts'
 import { useSourceMaterialCache } from '../composables/useSourceMaterialCache'
 import { useOrderCardMoreMenu } from '../composables/useOrderCardMoreMenu'
+import { useOrderActionGuards } from '../composables/useOrderActionGuards'
+import {
+  useProductionOrderPrint,
+  type OrderPrintClassifier,
+} from '../composables/useProductionOrderPrint'
 import { useLotDetail } from '@/shared/composables/useLotDetail'
-import { usePermissions } from '@/core/composables/usePermissions'
-import { Permission } from '@/core/auth/permissions'
-import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { formatDateOrDash, formatISODate } from '@/core/utils/dates'
-import { extractApiError } from '@/core/utils/errors'
-import { usePrint } from '@/shared/print'
 import { formatMinutesDuration } from '../../utils/lotStepDisplay'
 import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 
@@ -73,48 +73,15 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const toast = useAppToast()
-const printService = usePrint()
 const { resolve: resolveSourceItem } = useSourceMaterialCache()
 const { openLotDetail } = useLotDetail()
-const { hasPermission } = usePermissions()
-const { missing } = useMissingPermission()
 const { format: madeItemLabel } = useMadeItemLabel()
 const { formatNumber } = useLocaleFormat()
 
-// Printing stays available on finished orders, since reprinting a lost
-// label is normal.
-const canPrint = computed(() => hasPermission(Permission.PRINT_DOCUMENTS))
+const { canPrint, printing, print } = useProductionOrderPrint()
 
-type OrderPrintClassifier = 'production_order_label' | 'production_order_docket'
-
-const printing = ref<OrderPrintClassifier | null>(null)
-
-async function onPrint(classifier: OrderPrintClassifier): Promise<void> {
-  const i18nStem = classifier === 'production_order_label' ? 'printLabel' : 'printDocket'
-  printing.value = classifier
-  try {
-    const [job] = await printService.print({
-      root_type: 'production_order',
-      root_id: props.order.id,
-      items: [{ classifier }],
-    })
-    if (job?.status === 'sent') {
-      toast.success(props.order.production_order_number, t(`productionQueue.card.${i18nStem}Sent`))
-    } else {
-      toast.error(
-        props.order.production_order_number,
-        job?.error_message ?? t(`productionQueue.card.${i18nStem}Failed`),
-      )
-    }
-  } catch (e) {
-    toast.error(
-      props.order.production_order_number,
-      extractApiError(e) ?? t(`productionQueue.card.${i18nStem}Failed`),
-    )
-  } finally {
-    printing.value = null
-  }
+function onPrint(classifier: OrderPrintClassifier): void {
+  void print(props.order, classifier)
 }
 
 const locked = computed(() => isProductionOrderLocked(props.order))
@@ -123,61 +90,23 @@ const locked = computed(() => isProductionOrderLocked(props.order))
 const isTerminal = computed(
   () => props.order.status === 'completed' || props.order.status === 'canceled',
 )
-// A pure-manual position never gets a machine. False until the lot loads.
-const isManualPosition = computed(() => {
-  const steps =
-    props.lot?.positions?.find((p) => p.id === props.order.lot_position_id)?.steps ?? []
-  return steps.length > 0 && steps.every((s) => !s.fabrication_method_requires_machine)
-})
-// Operating an inspection position also needs write:inspections, as the
-// backend enforces.
-const canOperateInspection = computed(() => {
-  const steps =
-    props.lot?.positions?.find((p) => p.id === props.order.lot_position_id)?.steps ?? []
-  const hasInspectionStep = steps.some((s) => s.role === 'inspection')
-  return !hasInspectionStep || hasPermission(Permission.WRITE_INSPECTIONS)
-})
-// A pool-assigned order can start, the start dialog picks the machine.
-// Only an order with neither blocks, unless the position is manual.
-const needsMachineOrPool = computed(
-  () =>
-    !isManualPosition.value &&
-    props.order.machine_id === null &&
-    props.order.machine_pool_id == null,
-)
-
-// The backend's verdict on whether Start would be accepted right now.
-const startBlocked = computed(
-  () => needsMachineOrPool.value || !canOperateInspection.value || !props.order.can_start,
-)
-
-// canWrite and canManage are write:production_orders and
-// manage:production_orders. Without them the card's actions stay visible
-// but disabled, naming the missing permission.
-const writeBlocked = computed(() =>
-  props.canWrite ? '' : missing(Permission.WRITE_PRODUCTION_ORDERS),
-)
-const manageBlocked = computed(() =>
-  props.canManage ? '' : missing(Permission.MANAGE_PRODUCTION_ORDERS),
-)
-const completeBlocked = computed<string | undefined>(() => {
-  if (writeBlocked.value) return writeBlocked.value
-  if (!canOperateInspection.value) return t('productionQueue.card.inspectionPermissionTooltip')
-  return undefined
-})
-
-// Most actionable message first; out of sequence is a hint, not a block.
-const startBlockedTooltip = computed<string | undefined>(() => {
-  if (writeBlocked.value) return writeBlocked.value
-  if (needsMachineOrPool.value) return t('productionQueue.card.noMachineTooltip')
-  if (!canOperateInspection.value) return t('productionQueue.card.inspectionPermissionTooltip')
-  if (!props.order.can_start) return t('productionQueue.card.cannotStartTooltip')
-  if (props.outOfSequence) return t('productionQueue.card.outOfSequenceTooltip')
-  return undefined
+const {
+  canOperateInspection,
+  startBlocked,
+  writeBlocked,
+  manageBlocked,
+  completeBlocked,
+  startBlockedTooltip,
+} = useOrderActionGuards({
+  order: () => props.order,
+  lot: () => props.lot,
+  canWrite: () => props.canWrite,
+  canManage: () => props.canManage,
+  outOfSequence: () => props.outOfSequence,
 })
 
 const visibleConflicts = computed<ScheduleConflict[]>(() =>
-  (props.order.conflicts ?? []).filter(
+  orderConflicts(props.order).filter(
     (c) => !(props.hideNoMachineConflict && c === 'no_machine_assigned'),
   ),
 )
@@ -337,30 +266,12 @@ function toggleMoreMenu(event: Event): void {
           :severity="productionOrderPrioritySeverity[order.priority]"
         />
         <Tag
-          v-if="order.waiting_on_raw_material"
-          :value="t('productionQueue.card.waitingOnRawMaterial')"
-          severity="warn"
-          icon="mdi mdi-alert"
-          v-tooltip.top="t('productionQueue.card.waitingOnRawMaterialTooltip')"
-        />
-        <Tag
           v-if="!order.lot_released"
           :value="t('productionSchedule.release.notReleasedTag')"
           severity="secondary"
           icon="mdi mdi-flag-outline"
           v-tooltip.top="t('productionSchedule.release.notReleasedTooltip')"
           data-testid="order-card-unreleased"
-        />
-        <Tag
-          v-if="order.machine_pool_id"
-          :value="t('productionQueue.card.poolTag', { pool: order.machine_pool_name })"
-          severity="info"
-          icon="mdi mdi-view-grid-outline"
-          v-tooltip.top="
-            order.machine_id === null
-              ? t('productionQueue.card.poolUnresolvedTooltip')
-              : t('productionQueue.card.poolResolvedTooltip')
-          "
         />
         <Tag
           v-for="conflict in visibleConflicts"
@@ -520,7 +431,7 @@ function toggleMoreMenu(event: Event): void {
   background: var(--p-content-background);
 
   &.locked {
-    background: var(--p-surface-100, var(--p-content-background));
+    background: var(--p-content-hover-background);
   }
 }
 

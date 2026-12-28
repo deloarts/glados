@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { useRemoteOptions } from '@/shared/composables/useRemoteOptions'
+import { REMOTE_FILTER_MATCH_MODE, useRemoteOptions } from '@/shared/composables/useRemoteOptions'
 import { searchSubstituteItems } from '../api/searchSubstituteItems'
 import type { SubstituteItemOption } from '../api/searchSubstituteItems'
 
@@ -43,7 +43,7 @@ const options = computed(() => {
     option-label="name"
     data-key="id"
     filter
-    :filter-fields="['name', 'code']"
+    :filter-match-mode="REMOTE_FILTER_MATCH_MODE"
     :loading="loading"
     :disabled="props.disabled"
     :input-id="props.inputId"

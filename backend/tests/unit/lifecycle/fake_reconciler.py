@@ -96,7 +96,9 @@ class ReconcilerOrders:
         self._fake = fake
         self._lock_log: LockLog = lock_log if lock_log is not None else []
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[Any]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[Any]:
         found = [await self._fake.get_by_id(i) for i in ids]
         return [order for order in found if order is not None]
 
@@ -117,7 +119,9 @@ class ReconcilerOrderItems:
         self._fake = fake
         self._lock_log: LockLog = lock_log if lock_log is not None else []
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[Any]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[Any]:
         found = [await self._fake.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 
@@ -128,7 +132,7 @@ class ReconcilerOrderItems:
         return lines
 
     async def get_by_lot_position_ids(
-        self, position_ids: list[int], *, refresh: bool = False
+        self, position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[Any]:
         by_position = getattr(self._fake, "get_by_lot_position_id", None)
         if by_position is None:
@@ -153,14 +157,16 @@ class EmptyRows:
         self._aggregate = aggregate
         self._lock_log: LockLog = lock_log if lock_log is not None else []
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[Any]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[Any]:
         return []
 
     async def get_positions_by_ids(self, position_ids: list[int]) -> list[Any]:
         return []
 
     async def get_by_lot_position_ids(
-        self, position_ids: list[int], *, refresh: bool = False
+        self, position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[Any]:
         return []
 

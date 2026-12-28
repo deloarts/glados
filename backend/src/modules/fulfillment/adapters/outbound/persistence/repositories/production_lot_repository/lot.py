@@ -129,6 +129,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
     lot_entity_to_dict,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository._mappers import (
+    lot_facts_load_options,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository._mappers import (
     lot_load_options,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository._mappers import (
@@ -246,7 +249,9 @@ class SqlAlchemyProductionLotRepository(LotReadModelMixin):
         await self._enrich_lots_with_lineage_info([lot])
         return lot
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[ProductionLot]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[ProductionLot]:
         """With refresh, the lots and their positions are re-read even where
         the session holds them already. The position enrichment is not, since
         it only fills display fields the reconciler does not read."""
@@ -256,12 +261,14 @@ class SqlAlchemyProductionLotRepository(LotReadModelMixin):
             await self._db.scalars(
                 select(ProductionLotOrmModel)
                 .where(ProductionLotOrmModel.id.in_(ids))
-                .options(*lot_load_options())
+                .options(*(lot_facts_load_options() if facts_only else lot_load_options()))
                 .execution_options(populate_existing=refresh)
             )
         ).all()
-        lots = [lot_orm_to_entity(r) for r in rows]
-        await self._enrich_lots_with_position_info(lots)
+        lots = [lot_orm_to_entity(r, facts_only=facts_only) for r in rows]
+        await self._enrich_lots_with_position_info(lots, facts_only=facts_only)
+        if facts_only:
+            return lots
         await self._enrich_lots_with_demand_info(lots)
         await self._enrich_lots_with_lineage_info(lots)
         return lots

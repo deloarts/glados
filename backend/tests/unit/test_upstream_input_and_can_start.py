@@ -136,7 +136,7 @@ class FakeEmptyRepo:
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
         return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
 
-    async def get_by_ids(self, ids: list[int]) -> list:
+    async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         return []
 
     async def get_by_lot_id(self, lot_id: int) -> list:

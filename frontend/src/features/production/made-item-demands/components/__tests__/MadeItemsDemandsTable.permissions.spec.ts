@@ -48,7 +48,7 @@ const demandsResponse = { data: { items: [demand(1), demand(2)], total: 2, limit
 vi.mock('@/core/api', () => ({
   default: {
     get: vi.fn<(url: string) => Promise<unknown>>().mockImplementation((url: string) => {
-      if (url === '/made-items-demands') return Promise.resolve(demandsResponse)
+      if (url === '/made-items-demands/') return Promise.resolve(demandsResponse)
       if (url.startsWith('/made-items-allocations/demand/')) return Promise.resolve({ data: [] })
       if (url === '/made-items-allocations/summary') return Promise.resolve({ data: {} })
       return Promise.resolve({ data: { items: [], total: 0, limit: 25, skip: 0 } })

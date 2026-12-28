@@ -298,7 +298,9 @@ class WorldOrderItems(FakeOrderItemRepository):
     async def get_by_id_for_update(self, id: int) -> OrderItem | None:
         return self._stamped(await super().get_by_id_for_update(id))
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[OrderItem]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[OrderItem]:
         return self._stamped(await super().get_by_ids(ids))
 
     async def get_by_order_id(self, order_id: int) -> list[OrderItem]:
@@ -311,7 +313,7 @@ class WorldOrderItems(FakeOrderItemRepository):
         return self._stamped(await super().get_by_lot_position_id(lot_position_id))
 
     async def get_by_lot_position_ids(
-        self, lot_position_ids: list[int], *, refresh: bool = False
+        self, lot_position_ids: list[int], *, refresh: bool = False, facts_only: bool = False
     ) -> list[OrderItem]:
         return self._stamped(await super().get_by_lot_position_ids(lot_position_ids))
 

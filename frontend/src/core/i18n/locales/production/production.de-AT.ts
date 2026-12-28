@@ -159,6 +159,8 @@ export default {
       hideCanceled: 'Storniert ausblenden',
       simpleMode: 'Einfacher Modus',
       widescreenMode: 'Breitbildmodus',
+      inWork: 'In Arbeit',
+      inWorkTooltip: 'Zeigt nur Lose, die zumindest teilweise geplant und noch nicht fertig sind',
       needsAssignment: 'Zuweisung erforderlich',
       needsAssignmentTooltip: 'Zeigt nur Lose, die nicht oder nur teilweise geplant sind',
       needsApproval: 'Freigabe erforderlich',
@@ -256,6 +258,7 @@ export default {
       title: 'Quelle verwalten',
       selectSource: 'Ausgangsmaterial',
       confirm: 'Quelle anwenden',
+      switched: 'Ausgangsmaterial für {lot} übernommen. | Ausgangsmaterial für {count} Lose übernommen.',
       openDemandHint: 'Dieses Los hat einen offenen Rohblock-Bedarf, der ersetzt wird.',
       skippedHint:
         'Dieses Los ist abgeschlossen, seine Quelle lässt sich nicht mehr ändern. Es wird übersprungen.',
@@ -1192,13 +1195,6 @@ export default {
         },
       },
     },
-  },
-  orderDetail: {
-    back: 'Zurück zur Warteschlange',
-    notFound: 'Dieser Fertigungsauftrag existiert nicht.',
-    loadError: 'Der Fertigungsauftrag konnte nicht geladen werden.',
-    placeholder: 'Die Detailseite für Fertigungsaufträge befindet sich im Aufbau.',
-    lot: 'Los {number}',
   },
   machineDetail: {
     notFound: 'Diese Maschine existiert nicht.',

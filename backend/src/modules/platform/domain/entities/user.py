@@ -81,6 +81,8 @@ class User(Entity):
     # Operators eligible to act under this shared account. Meaningless on
     # personal accounts; empty on a shared account means it cannot act at
     # all until an admin assigns members (strict, no implicit fallback).
+    # Filled by the user repository only, like the groups below: a user
+    # loaded as part of another row never acts, so it carries none.
     member_ids: list[int] = field(default_factory=list)
 
     # Which credential store answers for this user. Admin-only, forced back

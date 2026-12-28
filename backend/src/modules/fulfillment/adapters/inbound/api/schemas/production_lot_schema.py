@@ -234,9 +234,13 @@ class LotBulkReadParams(BaseModel):
     """Query params for GET /production-lots/bulk. `ids` mirrors
     LotFilterParams.ids' max_length=200 ceiling, but is required with at
     least one id: unlike the list endpoint's filter, there is no
-    meaningful bulk-read request with no ids at all."""
+    meaningful bulk-read request with no ids at all.
+
+    `with_production_orders=false` leaves every position's
+    `production_orders` empty, for a page that holds the orders already."""
 
     ids: list[int] = Query(..., min_length=1, max_length=200)
+    with_production_orders: bool = True
 
 
 class AddLotStepRequest(BaseModel):

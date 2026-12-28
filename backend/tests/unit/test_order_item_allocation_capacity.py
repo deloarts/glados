@@ -146,7 +146,9 @@ class LoggedLines(Lines):
         self._log.append(("lock line", id))
         return await super().get_by_id_for_update(id)
 
-    async def get_by_ids(self, ids: list[int], *, refresh: bool = False) -> list[OrderItem]:
+    async def get_by_ids(
+        self, ids: list[int], *, refresh: bool = False, facts_only: bool = False
+    ) -> list[OrderItem]:
         # A refreshed batch read is how a use case reads lines it locked
         # through the lock plan, so it counts as their locked read.
         if refresh:

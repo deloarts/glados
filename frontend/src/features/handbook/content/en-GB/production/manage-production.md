@@ -17,7 +17,7 @@ A position that needs a machine is committed to a machine or, more often, to a m
 
 ## Committing a position {#commit}
 
-Pick a machine or pool under **Machine or pool**, and every selected row goes there. With the **Smart Filter** on, picking one also narrows the list to lots it can make. If you pick nothing, each row goes to its best fitting pool, shown next to the row, and a banner says so before you click **Assign**. A row that no pool can make is disabled, and its tooltip names the fabrication methods nobody covers. A position whose steps are all manual takes **Queue without a machine**, and an inspection position goes only to a QA machine.
+Pick a machine or pool under **Machine or pool**, and every selected row goes there. Steps you checked before picking stay checked when it can make them. With the **Smart Filter** on, picking one also narrows the list to lots it can make. If you pick nothing, each row goes to its best fitting pool, shown next to the row, and a banner says so before you click **Assign**. A row that no pool can make is disabled, and its tooltip names the fabrication methods nobody covers. A position whose steps are all manual takes **Queue without a machine**, and an inspection position goes only to a QA machine.
 
 **Quantity** takes whole pieces up to the remaining quantity. On the Lots tab, archived machines and pools are not offered, because they take no new orders. On a single lot they are listed last, but they take no new orders either. In **Assign Position Internally** you can split a position over several machines with **Add Machine**, each with its own **Quantity**, while **Assigned** and **Remaining** show what is left. Positions whose production order still has no machine are listed under **Needs a Machine**.
 
@@ -27,7 +27,7 @@ After clicking **Manage** on the lot page, the **Machine / Order** column of the
 
 ## Resolving the machine {#resolve}
 
-A pool order shows a pool tag until it has a machine, which is chosen in one of four ways. The **Start Production Order** dialog asks for the **Machine**, and on a shared account also for the **Operator**. You can drag the card to a machine column on the [queue board](/handbook/production/queue), pick a machine in the step list, or run [Auto-Plan](/handbook/production/auto-plan) at the **Machines** level.
+A pool order sits in its pool's column on the board, and the list marks it with a **Pool** tag, until it has a machine, which is chosen in one of four ways. The **Start Production Order** dialog asks for the **Machine**, and on a shared account also for the **Operator**. You can drag the card to a machine column on the [board](/handbook/production/orders#board), pick a machine in the step list, or run [Auto-Plan](/handbook/production/auto-plan) at the **Machines** level.
 
 An order can start only while its lot is not on hold and pieces are available from the previous step or the raw material.
 

@@ -1,7 +1,7 @@
 import type { ResolvePublicIdResponse } from './types/resolvePublicIdResponse'
 
 // Maps a resolved resource to the route that lists it, following each shell
-// view's tabs. Production orders map to the queue tab.
+// view's tabs. Production orders map to the orders tab.
 const RESOURCE_ROUTES: Record<string, string> = {
   products: '/workspace/products',
   projects: '/workspace/projects',
@@ -18,7 +18,7 @@ const RESOURCE_ROUTES: Record<string, string> = {
   'source-items': '/catalogue/source-items',
   orders: '/procurement/orders',
   'production-lots': '/production/lots',
-  'production-orders': '/production/queue',
+  'production-orders': '/production/orders',
   users: '/settings/users',
   calculations: '/calculations',
   checklists: '/checklists',

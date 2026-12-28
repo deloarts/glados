@@ -60,9 +60,9 @@ describe('createDemandApi', () => {
       await api.deleteStockAllocation(4)
 
       expect(calls).toEqual([
-        { method: 'get', args: [demands, { params: { skip: 0 } }] },
-        { method: 'get', args: [demands] },
-        { method: 'post', args: [demands, { quantity: 1 }] },
+        { method: 'get', args: [`${demands}/`, { params: { skip: 0 } }] },
+        { method: 'get', args: [`${demands}/`] },
+        { method: 'post', args: [`${demands}/`, { quantity: 1 }] },
         { method: 'put', args: [`${demands}/3`, { quantity: 2 }] },
         { method: 'put', args: [`${demands}/3/bucket`, { bucket_id: null }] },
         {

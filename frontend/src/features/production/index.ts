@@ -15,11 +15,10 @@ export { useProductionLotDetailStore } from './lots/stores/productionLotDetailSt
 export { useProductionLotsStore } from './stores/productionLotsStore'
 export { useProductionOrderFilesStore } from './stores/productionOrderFilesStore'
 export { useProductionQueueStore } from './stores/productionQueueStore'
-export { LOT_PRIORITIES, lotStatusSeverity } from './utils/lotStatus'
+export { IN_WORK_LOT_STATUSES, LOT_PRIORITIES, lotStatusSeverity } from './utils/lotStatus'
 export { productionOrderStatusSeverity } from './utils/productionOrderStatus'
 export { computeProductionSchedule } from './utils/productionPlanningTasks'
 export { inspectionReportSpec } from './lots/utils/inspectionReport'
-export { getProductionWip } from './wip/api/getProductionWip'
 
 export type {
   AutoAssignLotGroupResponse,
@@ -39,7 +38,6 @@ export type {
   ScrapReason,
 } from './types/productionOrdersResponse'
 export type { ProjectedSpan } from './utils/productionPlanningTasks'
-export type { WipLotResponse } from './wip/types/productionWipResponse'
 
 export { default as LotCreateDialog } from './lots/components/LotCreateDialog.vue'
 export { default as CommittedDayMark } from './components/CommittedDayMark.vue'
