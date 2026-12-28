@@ -345,6 +345,24 @@ async def test_a_restored_database_sends_its_configuration_once(ark: FakeArk) ->
     assert ark.config == BackupConfig(keep_days=30)
 
 
+@pytest.mark.parametrize("failing", ["status", "put_config"])
+async def test_a_restored_configuration_survives_an_ark_that_refuses_it(
+    ark: FakeArk, failing: str
+) -> None:
+    work = create_hourly_backup_work(ark)
+    ark.config = BackupConfig(keep_days=90)
+    await work.sync_config()
+    ark.config = BackupConfig()
+    ark.last_restore = _restore("2026-12-13T19:56:00Z", "awaiting_app_start")
+    ark.fail(failing, "unavailable")
+
+    await work.sync_config()
+    assert ark.config == BackupConfig()
+    # The next turn still finds the restored settings and sends them.
+    await work.sync_config()
+    assert ark.config == BackupConfig(keep_days=90)
+
+
 async def test_the_gauges_read_what_the_hourly_work_stored(
     ark: FakeArk, mail_settings: None
 ) -> None:

@@ -50,6 +50,17 @@
 # ─────────────────────────────────────────────────────────────
 name: glados
 
+# Keys of the env file that only the ark services need. Every service that
+# loads the whole env file blanks them, so a compromised backend cannot read
+# the key that decrypts the backups or the credentials of the cloud copy.
+x-ark-only-keys: &ark-only-keys
+  ARK_TOKEN_PREVIOUS: ""
+  ARK_SECRET_KEY: ""
+  ARK_SECRET_KEY_PREVIOUS: ""
+  ARK_CLOUD_ACCESS_KEY_ID: ""
+  ARK_CLOUD_SECRET_ACCESS_KEY: ""
+  RESTORE_AGE_IDENTITY: ""
+
 services:
 
   # ─── Backend ────────────────────────────────────────────────
@@ -58,6 +69,7 @@ services:
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env}
     environment:
+      <<: *ark-only-keys
       # Prometheus multiprocess mode: must be set before Python starts.
       # prometheus_client picks single- vs multi-process value storage at
       # import time from this
@@ -128,6 +140,7 @@ services:
     restart: "no"
     env_file: ${ENV_FILE:-.env}
     environment:
+      <<: *ark-only-keys
       STORAGE__LOCAL_DIR: /app/media
       STORAGE__LOCAL_REQUIRE_MOUNT: "true"
     command: maintenance
@@ -150,6 +163,9 @@ services:
     # (DATABASE__POOL_SIZE + DATABASE__MAX_OVERFLOW) must stay well below it.
     command: ["postgres", "-c", "max_connections=100", "-c", "log_min_duration_statement=500"]
     env_file: ${ENV_FILE:-.env}
+    # The backend's database user is a superuser, who can read this
+    # container's environment as well.
+    environment: *ark-only-keys
     volumes:
       # Postgres 18 keeps its data in /var/lib/postgresql/18/docker and
       # declares /var/lib/postgresql as its volume. The volume is named after

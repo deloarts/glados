@@ -21,7 +21,7 @@ The rules for running and writing backend tests: how the suite is run and isolat
     - [5.2 how a race test works](#52-how-a-race-test-works)
     - [5.3 race coverage of reconciler use cases](#53-race-coverage-of-reconciler-use-cases)
     - [5.4 what the version column catches](#54-what-the-version-column-catches)
-    - [5.5 the migration lock test](#55-the-migration-lock-test)
+    - [5.5 the migration lock and Ark role tests](#55-the-migration-lock-and-ark-role-tests)
 
 ## 1 running tests
 
@@ -49,7 +49,7 @@ poetry run pytest tests/pg -q                       # race tests, one process
 
 - CI runs the full suite on every pull request, split into four parallel shards by pytest-split, and enforces the coverage threshold on the combined result.
 - CI runs the race tests in their own job, `backend-pg-races`, split into four parallel shards that each get an empty Postgres service. The backend test shards leave all of `tests/pg` out. Which branches run them is in [releasing-ci.md section 1](releasing-ci.md#1-the-ci-workflow), and `nightly.yml` runs all of `tests/pg` on `main` every night ([releasing-ci.md section 1.4](releasing-ci.md#14-the-nightly-workflow)).
-- The migration lock test ([section 5.5](#55-the-migration-lock-test)) runs in the first backend test shard on every run, in its own step.
+- The migration lock test ([section 5.5](#55-the-migration-lock-and-ark-role-tests)) runs in the first backend test shard on every run, in its own step.
 - CI passes `--hypothesis-profile ci` ([section 4](#4-property-tests-and-hypothesis-profiles)).
 
 ## 2 isolation
@@ -142,8 +142,9 @@ Row locks, advisory locks and the version columns only behave as in production o
 - A use case that checks before it writes therefore takes its row locks through the request's lock plan before it reads, and the version check is the backstop behind those locks.
 - A writer that draws a queue place takes the queue's lock before any row lock. An edit of a production order's pin or planned window does so too, so it waits for a running Auto-Plan and is applied on top of its result.
 
-### 5.5 the migration lock test
+### 5.5 the migration lock and Ark role tests
 
 - `tests/pg/test_migration_lock.py` shows that a second migration waits while another process holds the migration lock.
 - It creates its own scratch database on the server `GLADOS_TEST_PG_URL` names and drops it at the end, so its user must be allowed to create databases. The shared throwaway database is never migrated.
+- `tests/pg/test_ark_role.py` shows that containers starting together all get through the setup of the `ark_backup` role. It drops the role afterwards and refuses to run on a server that already has it.
 - Backups and restores are Ark's and are tested in its repository. `tests/ark_fake.py` stands in for Ark's API in Glados' own tests.

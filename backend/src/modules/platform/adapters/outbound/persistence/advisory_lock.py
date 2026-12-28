@@ -57,6 +57,9 @@ class AdvisoryLockKey(IntEnum):
     PROMISE_DIGEST = 0x0107BC
     # Held while one worker syncs the learning samples; the others skip.
     LEARNING_SAMPLES = 0x0107BD
+    # Held by bootstrap/cli/ark.py while it sets up the role Ark dumps with,
+    # so two containers starting at once never change it together.
+    ARK_ROLE = 0x0107BE
     INIT_DB_SEED = 7874131
     QUEUE_SEQUENCE_NAMESPACE = 1901054801
     TIME_BUDGET_NAMESPACE = 1901054802

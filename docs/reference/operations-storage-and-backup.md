@@ -62,7 +62,7 @@ Ark runs as the `ark` service and does the backups, the retention, the restore t
 | Row | Holds |
 | --- | ----- |
 | `backup_sources` | The generation of the source list and its HMAC |
-| `backup_config` | The copy of Ark's schedule and retention, and the restore it was last sent for |
+| `backup_config` | The copy of Ark's schedule and retention, and the restore it was last sent for. It is updated only after Ark accepted the restored settings, so an Ark that does not answer after a restore cannot overwrite them |
 | `backup_alerts` | The error codes already reported, the time of the last mail and the last check, and the times of the newest good and the newest failed backup |
 
 `/ready`, the two backup gauges ([operations-monitoring.md](operations-monitoring.md)) and the integrations overview read these rows and never call Ark, so they are up to an hour behind it. A failed restore test or verification does not count as a failed backup. The time of the last good backup stays when Ark no longer names one.
@@ -86,7 +86,8 @@ No route downloads or restores a backup.
 
 - With `ARK_URL` set, the boot guard (`assert_ark_env_ok`) requires `ARK_TOKEN` and `ARK_DB_PASSWORD` and refuses sample values outside debug mode. The compose file refuses to start without `ARK_TOKEN`, `ARK_SECRET_KEY` and `ARK_DB_PASSWORD`.
 - `ARK_SECRET_KEY` encrypts the S3 key pair Ark stores in its state. Only Ark reads it.
-- Ark dumps as the role `ark_backup`, which may only read. The entrypoint creates it when it is missing, sets its password to `ARK_DB_PASSWORD` as a SCRAM verifier, so the plaintext never reaches the Postgres log, and grants it `pg_read_all_data`. The user of `DATABASE__URL` must therefore be allowed to create roles.
+- `backend`, `maintenance` and `postgres` load the whole env file, so `docker-compose.yml` blanks the keys only Ark needs for them (`x-ark-only-keys`): `ARK_SECRET_KEY`, the two `_PREVIOUS` values, the key pair of the cloud bucket and `RESTORE_AGE_IDENTITY`. A new secret of Ark belongs in that list too.
+- Ark dumps as the role `ark_backup`, which may only read. The entrypoint creates it when it is missing, sets its password to `ARK_DB_PASSWORD` as a SCRAM verifier, so the plaintext never reaches the Postgres log, and grants it `pg_read_all_data`. The user of `DATABASE__URL` must therefore be allowed to create roles. The advisory lock `AdvisoryLockKey.ARK_ROLE` lets containers that start together do this one after the other.
 - Ark supports Postgres 18 only and reports any other version as `postgres_unsupported`.
 - Nothing in the stack waits for Ark's healthcheck. A new Ark is unhealthy until its first scheduled run has succeeded.
 

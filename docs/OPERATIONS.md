@@ -231,7 +231,7 @@ A restore runs on the server and is started through the stack's variables, so it
    | `COMPOSE_PROFILES` | Add `ark-restore` to what is already there, e.g. `seaweedfs,ark-restore` |
    | `RESTORE_AGE_IDENTITY` | Only for an encrypted backup: the content of `ark-identity.txt` ([3.3](#33-encryption)) |
 
-3. **Update the stack**, or run `docker compose up -d`. Glados keeps running at first and fails its requests from the moment the databases are swapped, so tell the users beforehand.
+3. **Update the stack**, or run `docker compose up -d`. The update also restarts the backend and Postgres, because their env file changed. Glados then keeps running and fails its requests from the moment the databases are swapped, so tell the users beforehand.
 
 4. **Follow the log** of `glados-ark-restore-1` until it reports that the restore is finished and the container exits with `0`. Ark first checks the backup and backs up the current state. A restore that stops before the swap changes nothing, and the log says why.
 
@@ -251,6 +251,15 @@ A restore runs on the server and is started through the stack's variables, so it
 **The previous database** stays as `glados_before_restore_<time>` until the next restore, so what was written after the backup can still be looked up there, for example with pgAdmin ([5.7](#57-database-console-pgadmin)). To undo a restore, restore the backup Ark took at its start.
 
 **When writing the files failed**, the database stays closed and the backend does not start. Fix the cause the log names, set `ARK_RESTORE_REQUEST` to the current time and update the stack again; Ark then writes only the files.
+
+**When Ark's own state is lost** after the swap, for example because the `ark_state` volume was deleted, the backend does not start either, since Ark no longer reports that a restore waits for it. Set `ARK_RESTORE_REQUEST` to the current time and update the stack again to repeat the restore. If the log of the first restore already reported that it finished, opening the database by hand is enough; with other values of `POSTGRES_USER` and `POSTGRES_DB`, change both names:
+
+```bash
+docker compose exec postgres psql -U glados -d postgres \
+  -c 'ALTER DATABASE "glados" WITH ALLOW_CONNECTIONS true'
+```
+
+Without a shell, run the `ALTER DATABASE` statement in pgAdmin ([5.7](#57-database-console-pgadmin)), connected to the database `postgres`.
 
 > [!WARNING]
 > Never point the `ark` service at a restore by changing its command. Its
@@ -272,6 +281,7 @@ An older image cannot run on a database a newer one has migrated, so going back 
 
 1. Restore the pre-migration dump of the update as in [4.1](#41-restoring-a-backup), steps 1 to 4, with the new version still set. It holds the database only; the files stay as they are.
 2. Instead of restarting the backend, set `GLADOS_VERSION` back to the previous release, remove the restore variables and the profile, and update the stack. The backend starts with the old image and opens the restored database.
+3. Only when the previous version does not use Ark yet, such as an older staging image: it cannot open the database, so its backend keeps restarting. Once the stack runs the old version, open the database by hand with the `ALTER DATABASE` command of [4.1](#41-restoring-a-backup). Not earlier, because the new version would migrate the database again.
 
 When a migration failed, the database is unchanged and no restore is needed: set `GLADOS_VERSION` back and update the stack.
 

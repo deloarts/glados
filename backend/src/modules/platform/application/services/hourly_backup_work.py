@@ -28,7 +28,7 @@ class HourlyBackupWork:
         self._sync = sync
         self._alerts = alerts
 
-    async def configure(self) -> None:
+    async def configure(self) -> bool:
         """Sends Ark the configuration kept in the database when Ark has none
         yet or a restore has just brought that copy back.
 
@@ -40,6 +40,8 @@ class HourlyBackupWork:
         reports `not_configured` as an error until an app sent a
         configuration; without a copy in the database the app confirms Ark's
         defaults as its own.
+
+        Returns False when Ark refused or did not answer.
         """
         try:
             status = await self._ark.status()
@@ -55,13 +57,15 @@ class HourlyBackupWork:
                 await self._ark.put_config(stored.config)
                 await self._mirror.mark_restore(restore.started)
                 log.info("Sent Ark the configuration of the restored database")
-                return
+                return True
             if status.configured:
-                return
+                return True
             await self._ark.put_config(stored.config if stored else await self._ark.get_config())
             log.info("Sent Ark its first configuration")
         except ArkError as exc:
             log.warning("Could not configure Ark: %s", exc.code)
+            return False
+        return True
 
     async def mirror_config(self) -> None:
         """Copies Ark's settings into the database, so a backup carries them."""
@@ -69,6 +73,16 @@ class HourlyBackupWork:
             await self._mirror.save(await self._ark.get_config())
         except ArkError as exc:
             log.warning("Could not read Ark's settings: %s", exc.code)
+
+    async def sync_config(self) -> None:
+        """Configures Ark, then copies its settings into the database.
+
+        The copy waits until Ark has been configured. After a restore it is
+        the only place that still holds the administrator's settings, and
+        copying Ark's own over it would lose them. The next turn tries again.
+        """
+        if await self.configure():
+            await self.mirror_config()
 
     async def run(self) -> None:
         """One turn; does nothing when another process took it."""
@@ -78,6 +92,5 @@ class HourlyBackupWork:
             await self._sync.send()
         except ArkError as exc:
             log.warning("Could not send the sources to Ark: %s", exc.code)
-        await self.configure()
-        await self.mirror_config()
+        await self.sync_config()
         await self._alerts.check()

@@ -51,6 +51,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
 from src.modules.platform.adapters.outbound.external.ark.ark_http import HttpArkClient
+from src.modules.platform.adapters.outbound.persistence.advisory_lock import AdvisoryLockKey
 from src.modules.platform.domain.entities.ark import ArkError
 from src.modules.platform.domain.entities.ark import ArkStatus
 from src.modules.platform.infrastructure.config.boot_guard import assert_ark_env_ok
@@ -182,7 +183,12 @@ def password_statement(verifier: str) -> str:
 
 def ensure_role(db_url: str, password: str) -> None:
     """Creates `ark_backup` when missing, sets its password and grants it
-    read access."""
+    read access.
+
+    Postgres fails one of two sessions that change the same role at once, so
+    an advisory lock lets one container do it at a time. The session holds the
+    lock, and NullPool closes the session with the connection, which releases it.
+    """
     verifier = scram_verifier(password)
     # ALTER ROLE takes no bind parameters; the verifier holds only base64
     # characters, digits and separators, never a quote or a percent sign. It
@@ -193,6 +199,9 @@ def ensure_role(db_url: str, password: str) -> None:
     engine = create_engine(sync_url(db_url), poolclass=NullPool, isolation_level="AUTOCOMMIT")
     try:
         with engine.connect() as connection:
+            connection.execute(
+                text("SELECT pg_advisory_lock(:key)"), {"key": int(AdvisoryLockKey.ARK_ROLE)}
+            )
             exists = connection.execute(
                 text("SELECT 1 FROM pg_roles WHERE rolname = :name"), {"name": ROLE}
             ).scalar_one_or_none()
@@ -390,9 +399,7 @@ async def send_sources(settings: Settings) -> None:
             if check.reachable is False:
                 complain(f"Ark cannot read the source {check.id}: {check.error}")
         say(f"Ark: sent {len(checks)} source(s).")
-        work = create_hourly_backup_work(ark)
-        await work.configure()
-        await work.mirror_config()
+        await create_hourly_backup_work(ark).sync_config()
     except ArkError as exc:
         complain(f"Ark: the sources were not sent ({exc.code}): {exc.message}")
     except Exception as exc:

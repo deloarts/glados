@@ -37,6 +37,26 @@ def test_ark_is_hardened_and_publishes_no_port(name: str) -> None:
     assert "env_file" not in service
 
 
+def test_only_ark_gets_the_keys_that_open_the_backups() -> None:
+    """The env file holds every key, so whoever loads it must blank Ark's."""
+    services = _compose()["services"]
+    loading = {name for name, service in services.items() if "env_file" in service}
+    assert loading == {"backend", "maintenance", "postgres"}
+    for name in loading:
+        environment = services[name]["environment"]
+        for key in (
+            "ARK_TOKEN_PREVIOUS",
+            "ARK_SECRET_KEY",
+            "ARK_SECRET_KEY_PREVIOUS",
+            "ARK_CLOUD_ACCESS_KEY_ID",
+            "ARK_CLOUD_SECRET_ACCESS_KEY",
+            "RESTORE_AGE_IDENTITY",
+        ):
+            assert environment[key] == "", f"{name} can read {key}"
+    # The backend needs these two itself.
+    assert not {"ARK_TOKEN", "ARK_DB_PASSWORD"} & services["backend"]["environment"].keys()
+
+
 def test_only_the_restore_may_write_the_files() -> None:
     services = _compose()["services"]
     assert "media:/app/media" in services["backend"]["volumes"]
