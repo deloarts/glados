@@ -65,7 +65,7 @@ docker compose up -d
 docker compose --profile seaweedfs up -d
 ```
 
-Compose waits for the Postgres and Redis healthchecks, and the backend's entrypoint runs `alembic upgrade head` before gunicorn starts, so there is no separate migration step. When migrations are pending on an existing database, it dumps the database first ([OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump)). Verify:
+Compose waits for the Postgres and Redis healthchecks, and the backend's entrypoint runs `alembic upgrade head` before gunicorn starts, so there is no separate migration step. When migrations are pending on an existing database, it asks Ark for a dump of the database first ([OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump)). Verify:
 
 ```bash
 docker compose ps
@@ -105,9 +105,13 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 | Security | `SECURITY__SECRET_KEY_NON_PERSISTENT` | Signing key for short-lived tokens; never commit a real value |
 | Security | `SECURITY__ENCRYPTION_KEY` | Encrypts secrets stored in the database (SMTP, storage and PDM credentials, webhook secrets, TOTP secrets); must differ from both signing keys; back it up with the database |
 | Security | `SECURITY__ENCRYPTION_KEY_PREVIOUS` | Set only for one restart while rotating the encryption key; see [OPERATIONS.md, section 3](OPERATIONS.md#3-backup) |
-| Security | `SECURITY__BACKUP_ENCRYPTION_KEY` | Encrypts the backup archives and pre-migration dumps; must differ from every other key. Without it a production backend refuses to write a backup. Keep a copy apart from the backups; see [OPERATIONS.md, section 3](OPERATIONS.md#3-backup) |
-| Upgrades | `BACKUP__PRE_MIGRATION_DUMP_DIR`, `BACKUP__PRE_MIGRATION_DUMP_KEEP` | Where the dump taken before pending migrations goes (default `./pre-migration-dumps`, a volume) and how many are kept (default `3`); see [OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump) |
-| Upgrades | `GLADOS_SKIP_PRE_MIGRATION_DUMP` | `true` migrates without that dump; only for one start after a failed dump, once a dump was taken by other means |
+| Backups | `ARK_TOKEN`, `ARK_SECRET_KEY`, `ARK_DB_PASSWORD` | Required keys of Ark, the backup sidecar: the token the backend signs in with, the key Ark encrypts its stored secrets with, and the password of its read-only database role. At least 32 random characters each, all different; see [OPERATIONS.md, section 3](OPERATIONS.md#3-backup) |
+| Backups | `ARK_TOKEN_PREVIOUS`, `ARK_SECRET_KEY_PREVIOUS` | Set only for one restart while rotating the key of the same name |
+| Backups | `ARK_AGE_RECIPIENT` | An age public key. **Backups are encrypted only when it is set**; see [OPERATIONS.md, section 3.3](OPERATIONS.md#33-encryption) |
+| Backups | `ARK_CLOUD_*` | Optional copy of every backup in an S3 bucket with object lock; needs `ARK_AGE_RECIPIENT`. The keys are in `.env.example`; see [OPERATIONS.md, section 3.4](OPERATIONS.md#34-copies-off-the-server) |
+| Backups | `ARK_DB_HOST`, `ARK_DB_PORT` | Only for an external Postgres: its host and port; see [section 7](#7-externalising-postgres-redis-and-storage) |
+| Backups | `ARK_RESTORE_*`, `RESTORE_AGE_IDENTITY` | Set only while restoring a backup; see [OPERATIONS.md, section 4](OPERATIONS.md#4-restore) |
+| Upgrades | `GLADOS_SKIP_PRE_MIGRATION_DUMP` | `true` migrates without Ark's dump of the database; only for one start, once a backup was taken by other means. See [OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump) |
 | PDM | `PDM__ALLOW_MUTATING_OPERATIONS` | `true` lets the admin API console run mutating SOLIDWORKS PDM Web API operations (check-in, delete, state changes and the like) after its "Allow critical endpoints" switch; the default `false` refuses every one of them |
 | Storage | `STORAGE__PROVIDER` | `local` (default) or `s3`; decides the provider of a new database only, an existing one keeps its own |
 | Storage | `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY` | The S3 connection, all three or none; for the bundled SeaweedFS (`--profile seaweedfs`) `http://seaweedfs:8333`, and the container is started with the same key pair. With the bundled SeaweedFS the secret needs at least 24 characters and must not be the sample value: the `seaweedfs-check` service and the backend refuse to start otherwise, because nginx serves the storage's S3 API under `/objects/`. Admin Settings → Storage shows it read-only, never the secret; see [OPERATIONS.md, section 2.1](OPERATIONS.md#21-provider-configuration) |
@@ -122,7 +126,7 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 | Deploy control | `FRONTEND_BIND` | Interface the frontend's port binds to; defaults to `127.0.0.1` so only the host's reverse proxy reaches it. Read [6.2](#62-bind-the-container-port-to-localhost) before changing it |
 | Deploy control | `FRONTEND_PORT` | Host port of the frontend; defaults to `8080`, and the reverse proxy's `proxy_pass` uses the same port |
 | Deploy control | `ENV_FILE` | Env file `docker-compose.yml` loads; Portainer sets it to `stack.env` |
-| Deploy control | `COMPOSE_PROFILES` | Comma-separated profiles, e.g. `seaweedfs`, `cloudflare`, `maintenance`, `pgadmin`, or `seaweedfs,cloudflare`. For `maintenance` see [OPERATIONS.md, section 4.2.1](OPERATIONS.md#421-portainer-alternative-maintenance-container) |
+| Deploy control | `COMPOSE_PROFILES` | Comma-separated profiles, e.g. `seaweedfs`, `cloudflare`, `maintenance`, `pgadmin`, or `seaweedfs,cloudflare`. For `maintenance` see [OPERATIONS.md, section 6.1](OPERATIONS.md#61-maintenance-container), for `ark-restore` [section 4](OPERATIONS.md#4-restore) |
 | pgAdmin | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | Login of the pgAdmin console, only with the `pgadmin` profile and passed only to that container |
 | pgAdmin | `PGADMIN_PORT` | Host port of pgAdmin; defaults to `5050` |
 | pgAdmin | `PGADMIN_BIND` | Interface pgAdmin binds to; defaults to `127.0.0.1` (reach it through an SSH tunnel). Read [OPERATIONS.md, section 5.7](OPERATIONS.md#57-database-console-pgadmin) before setting `0.0.0.0` |
@@ -345,12 +349,12 @@ Background: [reference/installation-deployment.md](reference/installation-deploy
 Postgres and Redis are bundled by default. To use external instances:
 
 1. Remove the `postgres` and `redis` service blocks from your copy of `docker-compose.yml` (in Portainer, in the stack's Web editor).
-2. Remove the matching `depends_on` entries of the `backend` service.
+2. Remove the matching `depends_on` entries of the `backend`, `ark` and `ark-restore` services.
 3. Point `DATABASE__URL` and `REDIS__URL` ([section 5](#5-configuration)) at the external hosts.
 
 An override file can only add or merge configuration, not remove a service or a `depends_on` entry, so this needs the base file itself, not `docker-compose.override.yml`.
 
-The bundled Postgres is version 18, and the backend image ships the Postgres 18 client for its backups and the pre-migration dump. `pg_dump` refuses a server newer than itself, so an external Postgres must not be newer than 18.
+An external Postgres must be **version 18**, the only one Ark backs up. Ark reaches it on its own, so also set `ARK_DB_HOST` and `ARK_DB_PORT` to its host and port, and `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` to the values in `DATABASE__URL`. That user must own the database and be allowed to create roles and databases: the backend creates Ark's read-only role `ark_backup` on start and grants it `pg_read_all_data`, and a restore loads the backup into a new database.
 
 An external S3 service replaces the bundled SeaweedFS through the `STORAGE__*` keys of the env file; see [OPERATIONS.md, section 2](OPERATIONS.md#2-storage-providers).
 
@@ -368,7 +372,7 @@ The operator sets `GLADOS_VERSION` (and its per-image overrides) by hand on each
 
 ### 8.1 patch updates
 
-A patch release never changes the `pat` contract that the add-ins rely on ([RELEASING.md, section 1](RELEASING.md#1-versioning-policy)), but it can carry migrations, so it changes the database like any other upgrade. Before it applies them, the entrypoint dumps the database and refuses to migrate when the dump fails ([OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump)); that dump is the way back. Check that the last scheduled backup succeeded as well, since the dump sits on the same host. With `GLADOS_VERSION` pinned to a minor (e.g. `v0.1`) the floating tag moves to the newest patch by itself:
+A patch release never changes the `pat` contract that the add-ins rely on ([RELEASING.md, section 1](RELEASING.md#1-versioning-policy)), but it can carry migrations, so it changes the database like any other upgrade. Before it applies them, the entrypoint dumps the database and refuses to migrate when the dump fails ([OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump)); that dump is the way back. Check that the copy off the server is up to date as well ([OPERATIONS.md, section 3.4](OPERATIONS.md#34-copies-off-the-server)), since the dump sits on the same host. With `GLADOS_VERSION` pinned to a minor (e.g. `v0.1`) the floating tag moves to the newest patch by itself:
 
 ```bash
 docker compose pull
@@ -379,7 +383,7 @@ In Portainer, **Update the stack** with **Re-pull image and redeploy** ticked; n
 
 ### 8.2 minor and major upgrades
 
-1. Take a backup ([OPERATIONS.md, section 3](OPERATIONS.md#3-backup)).
+1. Take a backup with **Back Up Now** ([OPERATIONS.md, section 3](OPERATIONS.md#3-backup)).
 2. Set `GLADOS_VERSION` to the target release in `.env` (or the Portainer stack's environment variables), e.g. `GLADOS_VERSION=v0.2`.
 3. Pull and redeploy:
 
@@ -394,9 +398,9 @@ The entrypoint dumps the database ([OPERATIONS.md, section 3.1](OPERATIONS.md#31
 
 > [!WARNING]
 > **Rollback:** pulling an older image does not reverse a schema migration.
-> Set `GLADOS_VERSION` back to the previous release **and** restore the
-> database from the pre-upgrade backup or the pre-migration dump
-> ([OPERATIONS.md, section 4.2](OPERATIONS.md#42-restoring-the-database-out-of-process)).
+> Going back needs the dump Ark took before the migration **and** the previous
+> `GLADOS_VERSION`, in the order of
+> [OPERATIONS.md, section 4.3](OPERATIONS.md#43-undoing-an-update).
 
 [CHANGELOG.md](../CHANGELOG.md) lists what changed in each version and anything an upgrade to it needs.
 
@@ -408,16 +412,17 @@ Stop and remove the containers, keeping all data:
 docker compose down
 ```
 
-To also destroy every volume (database, Redis and any locally stored uploads):
+To also destroy every volume (database, Redis, any locally stored uploads **and the backups**):
 
 ```bash
 docker compose down -v
 ```
 
 > [!CAUTION]
-> `down -v` deletes every named volume, including `glados_postgres18` and any
-> local `glados_media`, without a confirmation prompt. It is irreversible, so
-> take a backup first if the data may ever be needed again.
+> `down -v` deletes every named volume, including `glados_postgres18`, any
+> local `glados_media` and `ark-backups-glados` with every backup, without a
+> confirmation prompt. It is irreversible, so copy the backups off the server
+> first if the data may ever be needed again.
 
 Then remove what is left on the host, if present:
 

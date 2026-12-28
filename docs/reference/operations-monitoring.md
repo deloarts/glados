@@ -69,7 +69,7 @@ A formatter failure never takes logging down: `JsonFormatter` falls back to a mi
 
 - `/health` always answers `{"status": "ok", "version": ...}` and touches nothing. Docker's own `HEALTHCHECK` (`docker/backend.Dockerfile`) watches it.
 - `/ready` pings the database (`SELECT 1`) and Redis (`PING`) with 1 second timeouts and answers `200` when both are `ok`, `503` otherwise.
-- Its body is `{"status", "checks", "warnings"}`. `warnings` lists the backup warnings of [operations-storage-and-backup.md section 3.4](operations-storage-and-backup.md#34-the-backup-list) (`disabled`, `stored_on_host`, `encryption_key_missing`), read from the storage settings within the same 1 second budget. They never change the status, since a deployment without backups still serves requests, so an alert on them has to read the body. When the settings cannot be read the list is empty; the failing database check reports that case.
+- Its body is `{"status", "checks", "warnings"}`. `warnings` holds `backup:disabled` on a server without `ARK_URL`, or else one `backup:<code>` for each error of the last hourly check, such as `backup:backup_too_old` or `backup:ark_unreachable`. The codes are Ark's problem codes, and the probe reads them from the database ([operations-storage-and-backup.md section 3.3](operations-storage-and-backup.md#33-the-backup_state-table)) within the same 1 second budget, without calling Ark. They never change the status, since a deployment without backups still serves requests, so an alert on them has to read the body. When the record cannot be read the list is empty; the failing database check reports that case.
 - `warnings` also holds one `background_task_stopped:<task>` entry for each background task that ended in any worker ([section 3.3](#33-background-tasks)), such as `background_task_stopped:outbox-relay`. It does not change the status either, and when the metric files cannot be read no such entry appears.
 - `/ready` is deliberately not Docker's `HEALTHCHECK`: restarting the backend does not fix a dead Redis and would drop every SSE client without fixing anything.
 - `/metrics` is deliberately not proxied by the frontend's nginx, because an unbounded-cardinality, denial-of-service surface has no business being public.
@@ -99,8 +99,8 @@ A formatter failure never takes logging down: `JsonFormatter` falls back to a mi
 | `glados_outbox_unpublished_messages` | Gauge | Rows in the transactional outbox not yet relayed to the events stream (`event_outbox_table.published_at IS NULL`) |
 | `glados_event_stream_length` | Gauge | `XLEN` of the `glados:events` Redis stream; trimmed each minute to what every consumer group has processed, hard cap 500,000 |
 | `glados_event_stream_pending_messages{group}` | Gauge | `XPENDING` count per consumer group (`notifications`, `webhooks`, `auto_print`, `pdm_sync`, `edp_pictures`, `schedule`) |
-| `glados_backup_last_success_timestamp_seconds` | Gauge | Unix timestamp of the newest successful backup run (`backup_runs` table) |
-| `glados_backup_last_failure_timestamp_seconds` | Gauge | Unix timestamp of the newest failed backup run |
+| `glados_backup_last_success_timestamp_seconds` | Gauge | Unix timestamp of the newest successful backup, as of the last hourly check |
+| `glados_backup_last_failure_timestamp_seconds` | Gauge | Unix timestamp of the newest failed backup, as of the last hourly check; failed restore tests and verifications do not count |
 | `glados_pdm_last_poll_success_timestamp_seconds` | Gauge | Unix timestamp of the newest scheduled PDM poll that finished without an error |
 | `glados_pdm_last_poll_failure_timestamp_seconds` | Gauge | Unix timestamp of the newest scheduled PDM poll that finished with an error |
 | `glados_pdm_last_trigger_timestamp_seconds` | Gauge | Unix timestamp of the newest add-in change-notification sync, the signal that the add-in is alive |

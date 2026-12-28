@@ -97,7 +97,7 @@ The exact behaviour of the two paths that discover a change in the PDM vault, th
 
 ### 3.1 scheduling and run triggers
 
-- `PdmPollScheduler` (`src/bootstrap/workers/pdm_schedule.py`) runs one interval task on each worker's event loop (`src/modules/platform/infrastructure/interval_task.py`), ticking every 60 seconds on every Gunicorn worker, the same shape as the backup scheduler.
+- `PdmPollScheduler` (`src/bootstrap/workers/pdm_schedule.py`) runs one interval task on each worker's event loop (`src/modules/platform/infrastructure/interval_task.py`), ticking every 60 seconds on every Gunicorn worker, the same shape as the maintenance scheduler.
 - Each tick calls `RunPdmPollIfDue` (`src/modules/external_data/application/use_cases/pdm/run_pdm_poll_if_due.py`), which first checks that the integration is enabled and configured and that `poll_interval_minutes` has elapsed since `last_poll_at`, so most ticks cost almost nothing.
 - Only once a poll is due does it take `SqlAlchemyPdmPollLock`'s Postgres advisory lock, so exactly one worker runs `PollPdmVault` for that tick.
 - `PollPdmVault` lives in `src/modules/external_data/application/use_cases/pdm/poll_pdm_vault.py`, which holds the order of a run's steps. The steps are its base classes in the sibling modules: the folder walk in `_poll_walk.py`, the diff in `_poll_diff.py`, the dispatch to ingest and document sync in `_poll_dispatch.py`, the missing sweep, conflict retries and cold-folder cadence in `_poll_reconcile.py`, and the run log and progress in `_poll_run.py`.

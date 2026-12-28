@@ -88,7 +88,7 @@ The rules for models, repositories, sessions and commits, for soft delete, and f
 
 - Repositories never commit, and their writes flush.
 - The use case that writes owns an `IUnitOfWork` (`get_unit_of_work` in Platform's `adapters/inbound/api/deps/database.py`) and commits it once its writes are done and its events are published (section 3).
-- Before a slow external call (storage upload, printer, webhook, mail, backup job) a use case commits its read transaction so no pooled connection idles, then records the outcome and commits again.
+- Before a slow external call (storage upload, printer, webhook, mail, a request to Ark) a use case commits its read transaction so no pooled connection idles, then records the outcome and commits again.
 - Anything external that a failed commit would orphan, such as a new storage object, is cleaned up, and anything the commit replaces is removed only after it.
 - A stored object is written once: every upload gets a new random key, and a replacement deletes the old object after the commit. A backup can therefore treat an object that changed as damaged. No key may end in `.partial`, the name a local write carries until it is renamed into place.
 - A file family whose blobs can still be orphaned, by a crash between the upload and the commit or by a failed delete after it, keeps them under a storage prefix of its own and runs a sweep over `IStoragePort.list_objects(prefix)`, which lists every key under the prefix with its last write. The sweep removes only blobs older than a day that no row names, so an upload about to commit is never taken for an orphan. Meeting files are swept this way nightly.

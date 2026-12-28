@@ -25,13 +25,6 @@ How to get a development machine running Glados, and the conventions every backe
 - Python 3.13 or newer and [Poetry](https://python-poetry.org/), in the version named in the header of `backend/poetry.lock`.
 - Node.js 22 (the major in `frontend/.nvmrc`) and npm.
 - Docker with the Compose and Buildx plugins (`docker-compose-plugin`, `docker-buildx-plugin`). Without Buildx, Compose falls back to the deprecated legacy builder.
-- The Postgres 18 client, needed only when you run the backend directly on the host and test the backup feature (`pg_dump`, `psql`). The dev Postgres is 18 and `pg_dump` refuses a newer server, so the distribution's older client does not do; install it from the PGDG repository. The Docker image already includes it.
-
-  ```bash
-  sudo apt install postgresql-common
-  sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-  sudo apt install postgresql-client-18
-  ```
 
 > [!NOTE]
 > Running the backend directly on the host via Poetry/uvicorn is a
@@ -115,6 +108,8 @@ Useful when running the backend directly via Poetry/uvicorn:
 ```bash
 docker compose -f docker-compose.dev.yml --env-file .env.dev up postgres redis pgadmin seaweedfs -d
 ```
+
+Backups are off in development. To work on them, start Ark with `--profile ark up -d ark` and set the `ARK_*` keys as `.env.dev.example` describes. Ark refuses an S3 endpoint on `localhost`, so test the backup of an S3 bucket with the backend in the full stack.
 
 ### 4.2 full stack
 

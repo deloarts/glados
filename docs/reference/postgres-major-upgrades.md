@@ -20,7 +20,7 @@ The rules for a release that moves the bundled Postgres to a new major version. 
 
 ## 2 the backend image
 
-- `pg_dump` refuses a server newer than itself, while a newer `pg_dump` reads every older server. The backend image ships `postgresql-client-NEW` from the PGDG apt repository in the same release that brings the new server, or earlier; otherwise the scheduled backup and the pre-migration dump fail, and a failed pre-migration dump stops the backend from starting.
+- `pg_dump` refuses a server newer than itself, while a newer `pg_dump` reads every older server. The backend image ships `postgresql-client-NEW` from the PGDG apt repository in the same release that brings the new server, or earlier, so the copy dumps and loads with the new server's own tools. Ark brings its own client and supports one major at a time, so the same release pins an Ark that supports the new one; otherwise the nightly backup and the pre-migration dump fail, and a failed pre-migration dump stops the backend from starting.
 - Install the versioned package (`postgresql-client-NEW`), not the `postgresql-client` metapackage, and check the version at build time.
 
 ## 3 compose in the upgrade release
@@ -34,7 +34,7 @@ The rules for a release that moves the bundled Postgres to a new major version. 
 
 ## 4 the copy command
 
-The command runs in the entrypoint's allowlisted dispatch like `restore` and `admin`. Its decisions rest on a marker table that a successful copy writes into the new database, holding the old cluster's system identifier, the copied revision, a fingerprint of the source (the table list and per-table row counts) and the time. `alembic_version` alone proves nothing, because anything that migrated the empty new database first would otherwise make the copy skip for good.
+The command runs in the entrypoint's allowlisted dispatch like `admin`. Its decisions rest on a marker table that a successful copy writes into the new database, holding the old cluster's system identifier, the copied revision, a fingerprint of the source (the table list and per-table row counts) and the time. `alembic_version` alone proves nothing, because anything that migrated the empty new database first would otherwise make the copy skip for good.
 
 1. No legacy host configured: exit `0`.
 2. Connect to both servers. A connection or authentication error exits `1` with a message naming the server, and never counts as an empty database. The new cluster is initialised from `POSTGRES_PASSWORD` while the old one keeps the role's current password, so a password changed only with `ALTER ROLE` shows up here.

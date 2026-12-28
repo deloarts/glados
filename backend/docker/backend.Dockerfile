@@ -56,7 +56,7 @@ EXPOSE 3000
 # Fresh base: no poetry, no pip toolchain, no gcc/libpq-dev -- just the
 # ready-made venv from the builder. curl serves the HEALTHCHECK and fetches
 # the PGDG signing key. postgresql-client-18 provides pg_dump and psql for
-# the built-in backup and a Postgres major upgrade, and pulls in libpq5.
+# a Postgres major upgrade, and pulls in libpq5. Backups are Ark's.
 # It comes from the PGDG repository because Debian ships only client 17,
 # and pg_dump refuses a server newer than itself; the bundled Postgres is
 # 18 (docker-compose.yml). The build fails if pg_dump is not 18. psycopg

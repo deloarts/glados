@@ -33,7 +33,7 @@ What `ci.yml`, `nightly.yml` and `release.yml` check and publish on each trigger
 
 | Job | What it does |
 | --- | ------------ |
-| `backend-tests` | Runs pytest in four parallel shards, without the wall-clock benchmarks, which run locally through `make test`. The first shard then runs the backup and restore drill (`tests/pg/test_backup_restore_drill.py`) against its Postgres service on every run. |
+| `backend-tests` | Runs pytest in four parallel shards, without the wall-clock benchmarks, which run locally through `make test`. The first shard then runs the migration lock test (`tests/pg/test_migration_lock.py`) against its Postgres service on every run. |
 | `backend-pg-races` | Runs the rest of `tests/pg`, the race tests and the Postgres-only queries, in four parallel shards, each against its own empty Postgres service, only for a `release/**` branch. pytest-split gives each shard the same number of tests, since `backend/.test_durations` records none for them. |
 | `backend-arm64` | Builds the backend's `dev` stage on a native `ubuntu-24.04-arm` runner and runs the suite in it, without the benchmarks and `tests/pg`, only for a `release/**` branch, so a dependency that behaves differently on arm64 fails before a release candidate exists. |
 | `backend-verify` | Requires all shards to have passed and runs pip-audit, ruff, the format check, mypy, import-linter, the complexipy ceiling of 25 per function, a report-only function length listing, the combined coverage gate, the [pat snapshot check](#2-the-pat-snapshot-check) with `--strict` and a check for a single Alembic head. |
@@ -65,7 +65,7 @@ The race tests run only on release branches because, at close to an hour in one 
 ### 1.4 the nightly workflow
 
 - `nightly.yml` runs every night at 02:17 UTC on `main`, and on demand on any branch through *Run workflow*.
-- It runs every test in `backend/tests/pg` against an empty `postgres:18` service, with client 18 installed on the runner from the PGDG repository: the backup and restore drill in one step, then the race tests and the tests of Postgres-only queries, such as the global search's trigram tier, in another.
+- It runs every test in `backend/tests/pg` against an empty `postgres:18` service: the race tests, the migration lock test and the tests of Postgres-only queries, such as the global search's trigram tier.
 - GitHub mails a failed scheduled run to whoever last changed the workflow's schedule.
 
 ### 1.5 the ghcr retention workflow

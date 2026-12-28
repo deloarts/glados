@@ -51,7 +51,7 @@ Agent access needs three confirmations, each by the person who answers for it.
 
 - A PAT or API key that carries `use:mcp` is an agent token (`is_agent_token`).
 - A new agent token needs an expiry within the agent settings' `token_max_lifetime_days` (default 30). That cap holds even while the security settings' general cap is 0, and the stricter of the two wins otherwise (`agent_token_lifetime_cap`, applied by `read_token_lifetime_cap_for` in `CreatePat` and `CreateApiKey`).
-- The `agent_token_sweep` job of `BackupScheduler` runs `SweepAgentTokens` hourly under `AdvisoryLockKey.AGENT_TOKEN_SWEEP`.
+- The `agent_token_sweep` job of `MaintenanceScheduler` runs `SweepAgentTokens` hourly under `AdvisoryLockKey.AGENT_TOKEN_SWEEP`.
 - An agent token counts as used by its latest agent call, or from its creation when it has none. One unused for `token_idle_revoke_days` (default 14) is revoked, recorded as `pat_revoked` or `api_key_revoked` with `reason: idle`, and its owner (the API key's creator) gets an `agent_token_revoked` notification. Revoking an API key deactivates its service account, as a manual revocation does.
 - The owner of an agent token that expires within three days gets one `agent_token_expiring` notification, deduplicated by its source event id.
 - The agent call log is purged with the audit retention. When that retention is shorter than the idle days, a token whose last call was purged counts as unused since its creation.
