@@ -57,6 +57,7 @@ from src.modules.platform.adapters.outbound.persistence.advisory_lock import Adv
 from src.modules.platform.domain.entities.ark import ArkError
 from src.modules.platform.domain.entities.ark import ArkStatus
 from src.modules.platform.infrastructure.config.boot_guard import assert_ark_env_ok
+from src.modules.platform.infrastructure.config.settings import ArkSettings
 from src.modules.platform.infrastructure.config.settings import Settings
 from src.modules.platform.ports.outbound.ark_client_port import IArkClient
 
@@ -267,34 +268,14 @@ def skip_requested() -> bool:
     return os.environ.get(SKIP_VARIABLE, "").strip().lower() == "true"
 
 
-def prepare(settings: Settings, *, dev: bool) -> int:
-    db_url = settings.database.url
-    if not is_postgres(db_url):
-        say("Ark: not a Postgres database, nothing to prepare.")
-        return 0
-    ark = settings.ark
-    skip = skip_requested()
-    try:
-        # Checked before the role gets its password, since the backend's own
-        # boot guard runs only after the migrations.
-        assert_ark_env_ok(ark, debug=dev)
-    except RuntimeError as exc:
-        complain(f"ERROR: {exc}")
-        return 1
-
-    status: ArkStatus | ArkError | None = None
-    if ark.enabled:
-        client = HttpArkClient(ark.url, ark.token or "")
-        status = asyncio.run(wait_for_status(client))
-        if isinstance(status, ArkError):
-            complain(f"Ark does not answer ({status.code}): {status.message}")
-
-    # 1. A database that a restore left closed.
+def open_after_restore(db_url: str, status: ArkStatus | ArkError | None) -> bool:
+    """Opens the database when a restore waits for the app. False when it cannot
+    be reached or stays closed."""
     try:
         is_open = database_open(db_url)
     except Exception as exc:
         complain(f"ERROR: cannot reach Postgres: {exc}")
-        return 1
+        return False
     if not is_open:
         if isinstance(status, ArkStatus):
             restore = status.last_restore
@@ -310,24 +291,101 @@ def prepare(settings: Settings, *, dev: bool) -> int:
                     "restore that waits for the app. A failed file restore keeps it closed "
                     "on purpose; see the log of Ark's restore service."
                 )
-                return 1
+                return False
         else:
             complain(
                 "ERROR: the database refuses connections. A restore may be waiting for the "
                 "app: start Ark first, then restart the backend."
             )
-            return 1
+            return False
+    return True
 
-    # 2. The role Ark dumps with.
-    if ark.enabled and ark.db_password:
-        try:
-            ensure_role(db_url, ark.db_password)
-        except Exception as exc:
-            complain(f"ERROR: cannot set up the database role {ROLE}: {exc}")
-            return 1
-        say(f"Ark: the database role {ROLE} is in place.")
 
-    # 3. The pre-migration dump.
+def set_up_role(db_url: str, ark: ArkSettings) -> bool:
+    """Ensures the role Ark dumps with. False when that failed."""
+    if not (ark.enabled and ark.db_password):
+        return True
+    try:
+        ensure_role(db_url, ark.db_password)
+    except Exception as exc:
+        complain(f"ERROR: cannot set up the database role {ROLE}: {exc}")
+        return False
+    say(f"Ark: the database role {ROLE} is in place.")
+    return True
+
+
+def dump_before_migrating(
+    ark: ArkSettings, state: SchemaState, status: ArkStatus | ArkError | None, *, dev: bool
+) -> bool:
+    """Has Ark dump a database that is about to be migrated. False when the
+    migration must not run."""
+    if skip_requested():
+        complain(f"{SKIP_VARIABLE}=true: migrating without a pre-migration dump.")
+        return True
+    if not ark.enabled:
+        if dev:
+            say("Ark: ARK_URL is not set (development), migrating without a dump.")
+            return True
+        complain(
+            "ERROR: migrations are pending but ARK_URL is not set, so no pre-migration dump "
+            f"can be taken and nothing was migrated. Run Ark, or set {SKIP_VARIABLE}=true "
+            "after taking a backup by other means."
+        )
+        return False
+    if isinstance(status, ArkError):
+        complain(
+            "ERROR: migrations are pending but Ark does not answer, so nothing was migrated. "
+            f"Start Ark, or set {SKIP_VARIABLE}=true after taking a backup by other means."
+        )
+        return False
+    if not _REVISION.fullmatch(state.revision):
+        complain(f"ERROR: the database revision {state.revision!r} is not one Ark accepts.")
+        return False
+
+    say(
+        f"Ark: the database is at {state.revision}, the image brings "
+        f"{', '.join(sorted(state.heads))}. Asking Ark for a pre-migration dump."
+    )
+    client = HttpArkClient(ark.url, ark.token or "")
+    try:
+        run = asyncio.run(client.pre_migration(state.revision))
+    except ArkError as exc:
+        complain(
+            f"ERROR: the pre-migration dump failed ({exc.code}): {exc.message}. Nothing was "
+            f"migrated. Fix the cause, or set {SKIP_VARIABLE}=true to migrate without it."
+        )
+        return False
+    if run.state != "succeeded":
+        complain(f"ERROR: the pre-migration dump ended as {run.state}. Nothing was migrated.")
+        return False
+    say(f"Ark: pre-migration dump {run.id} taken.")
+    return True
+
+
+def prepare(settings: Settings, *, dev: bool) -> int:
+    db_url = settings.database.url
+    if not is_postgres(db_url):
+        say("Ark: not a Postgres database, nothing to prepare.")
+        return 0
+    ark = settings.ark
+    try:
+        # Checked before the role gets its password, since the backend's own
+        # boot guard runs only after the migrations.
+        assert_ark_env_ok(ark, debug=dev)
+    except RuntimeError as exc:
+        complain(f"ERROR: {exc}")
+        return 1
+
+    status: ArkStatus | ArkError | None = None
+    if ark.enabled:
+        client = HttpArkClient(ark.url, ark.token or "")
+        status = asyncio.run(wait_for_status(client))
+        if isinstance(status, ArkError):
+            complain(f"Ark does not answer ({status.code}): {status.message}")
+
+    if not (open_after_restore(db_url, status) and set_up_role(db_url, ark)):
+        return 1
+
     try:
         state = schema_state(db_url)
     except Exception as exc:
@@ -346,47 +404,7 @@ def prepare(settings: Settings, *, dev: bool) -> int:
     if not state.needs_dump:
         say("Ark: empty database, nothing to dump before migrating.")
         return 0
-    if skip:
-        complain(f"{SKIP_VARIABLE}=true: migrating without a pre-migration dump.")
-        return 0
-    if not ark.enabled:
-        if dev:
-            say("Ark: ARK_URL is not set (development), migrating without a dump.")
-            return 0
-        complain(
-            "ERROR: migrations are pending but ARK_URL is not set, so no pre-migration dump "
-            f"can be taken and nothing was migrated. Run Ark, or set {SKIP_VARIABLE}=true "
-            "after taking a backup by other means."
-        )
-        return 1
-    if isinstance(status, ArkError):
-        complain(
-            "ERROR: migrations are pending but Ark does not answer, so nothing was migrated. "
-            f"Start Ark, or set {SKIP_VARIABLE}=true after taking a backup by other means."
-        )
-        return 1
-    if not _REVISION.fullmatch(state.revision):
-        complain(f"ERROR: the database revision {state.revision!r} is not one Ark accepts.")
-        return 1
-
-    say(
-        f"Ark: the database is at {state.revision}, the image brings "
-        f"{', '.join(sorted(state.heads))}. Asking Ark for a pre-migration dump."
-    )
-    client = HttpArkClient(ark.url, ark.token or "")
-    try:
-        run = asyncio.run(client.pre_migration(state.revision))
-    except ArkError as exc:
-        complain(
-            f"ERROR: the pre-migration dump failed ({exc.code}): {exc.message}. Nothing was "
-            f"migrated. Fix the cause, or set {SKIP_VARIABLE}=true to migrate without it."
-        )
-        return 1
-    if run.state != "succeeded":
-        complain(f"ERROR: the pre-migration dump ended as {run.state}. Nothing was migrated.")
-        return 1
-    say(f"Ark: pre-migration dump {run.id} taken.")
-    return 0
+    return 0 if dump_before_migrating(ark, state, status, dev=dev) else 1
 
 
 async def send_sources(settings: Settings) -> None:
