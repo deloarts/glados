@@ -2125,36 +2125,6 @@
       },
       "AdminStorageSettingsResponse": {
         "properties": {
-          "backup_cron": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Backup Cron"
-          },
-          "backup_enabled": {
-            "title": "Backup Enabled",
-            "type": "boolean"
-          },
-          "backup_path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Backup Path"
-          },
-          "backup_retention_count": {
-            "title": "Backup Retention Count",
-            "type": "integer"
-          },
           "connection": {
             "$ref": "#/components/schemas/StorageConnectionResponse"
           },
@@ -2185,10 +2155,6 @@
           "provider",
           "enabled",
           "connection",
-          "backup_enabled",
-          "backup_path",
-          "backup_cron",
-          "backup_retention_count",
           "disk_warning_percent"
         ],
         "title": "AdminStorageSettingsResponse",
@@ -5403,80 +5369,6 @@
         "title": "BackupConfigResult",
         "type": "object"
       },
-      "BackupEntryResponse": {
-        "properties": {
-          "encrypted": {
-            "title": "Encrypted",
-            "type": "boolean"
-          },
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "timestamp": {
-            "title": "Timestamp",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "timestamp",
-          "encrypted"
-        ],
-        "title": "BackupEntryResponse",
-        "type": "object"
-      },
-      "BackupListResponse": {
-        "properties": {
-          "db": {
-            "items": {
-              "$ref": "#/components/schemas/BackupEntryResponse"
-            },
-            "title": "Db",
-            "type": "array"
-          },
-          "files": {
-            "items": {
-              "$ref": "#/components/schemas/BackupEntryResponse"
-            },
-            "title": "Files",
-            "type": "array"
-          },
-          "last_run": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/BackupRunEntryResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "runs": {
-            "items": {
-              "$ref": "#/components/schemas/BackupRunEntryResponse"
-            },
-            "title": "Runs",
-            "type": "array"
-          },
-          "warnings": {
-            "items": {
-              "$ref": "#/components/schemas/BackupWarning"
-            },
-            "title": "Warnings",
-            "type": "array"
-          }
-        },
-        "required": [
-          "db",
-          "files",
-          "warnings",
-          "last_run",
-          "runs"
-        ],
-        "title": "BackupListResponse",
-        "type": "object"
-      },
       "BackupOverviewResult": {
         "description": "Everything the backup part of the settings shows; only `enabled` while\nArk is not set up.",
         "properties": {
@@ -5539,85 +5431,6 @@
         ],
         "title": "BackupOverviewResult",
         "type": "object"
-      },
-      "BackupRunEntryResponse": {
-        "properties": {
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "slot": {
-            "format": "date-time",
-            "title": "Slot",
-            "type": "string"
-          },
-          "started_at": {
-            "format": "date-time",
-            "title": "Started At",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/BackupRunStatus"
-          },
-          "trigger": {
-            "$ref": "#/components/schemas/BackupRunTrigger"
-          }
-        },
-        "required": [
-          "slot",
-          "trigger",
-          "status",
-          "started_at",
-          "finished_at",
-          "error"
-        ],
-        "title": "BackupRunEntryResponse",
-        "type": "object"
-      },
-      "BackupRunStatus": {
-        "enum": [
-          "running",
-          "success",
-          "failed"
-        ],
-        "title": "BackupRunStatus",
-        "type": "string"
-      },
-      "BackupRunTrigger": {
-        "enum": [
-          "scheduled",
-          "manual"
-        ],
-        "title": "BackupRunTrigger",
-        "type": "string"
-      },
-      "BackupWarning": {
-        "enum": [
-          "disabled",
-          "stored_on_host",
-          "encryption_key_missing"
-        ],
-        "title": "BackupWarning",
-        "type": "string"
       },
       "BatchBoughtItemDivergenceResponse": {
         "properties": {
@@ -51575,32 +51388,6 @@
         "title": "ResourceCommitmentResponse",
         "type": "object"
       },
-      "RestoreFilesRequest": {
-        "properties": {
-          "snapshot_key": {
-            "title": "Snapshot Key",
-            "type": "string"
-          }
-        },
-        "required": [
-          "snapshot_key"
-        ],
-        "title": "RestoreFilesRequest",
-        "type": "object"
-      },
-      "RestoreFilesResponse": {
-        "properties": {
-          "restored_count": {
-            "title": "Restored Count",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "restored_count"
-        ],
-        "title": "RestoreFilesResponse",
-        "type": "object"
-      },
       "ReverseCompletionRequest": {
         "description": "Why the completion is taken back, kept on the reversal and on the\norder's changelog.",
         "properties": {
@@ -63952,38 +63739,6 @@
       "UpdateStorageSettingsRequest": {
         "description": "The connection to the provider is not part of the request: it comes\nfrom the env and is shown read-only in `connection` of the response.",
         "properties": {
-          "backup_cron": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Backup Cron"
-          },
-          "backup_enabled": {
-            "default": false,
-            "title": "Backup Enabled",
-            "type": "boolean"
-          },
-          "backup_path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Backup Path"
-          },
-          "backup_retention_count": {
-            "default": 7,
-            "title": "Backup Retention Count",
-            "type": "integer"
-          },
           "disk_warning_percent": {
             "default": 90,
             "maximum": 100.0,
@@ -70828,7 +70583,7 @@
         ]
       },
       "put": {
-        "description": "Update the file storage and backup settings. A changed backup schedule\ntakes effect within a minute. Requires write:settings.",
+        "description": "Update the file storage settings. Requires write:settings.",
         "operationId": "update_storage_settings_api_v1_web_admin_settings_storage_put",
         "requestBody": {
           "content": {
@@ -70868,151 +70623,6 @@
           }
         ],
         "summary": "Update Storage Settings",
-        "tags": [
-          "web/admin/settings"
-        ]
-      }
-    },
-    "/api/v1/web/admin/settings/storage/backups": {
-      "get": {
-        "description": "List available DB archives and file snapshots, plus the run-history\nrecord (last_run, runs). Requires write:settings.",
-        "operationId": "list_backups_api_v1_web_admin_settings_storage_backups_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BackupListResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "List Backups",
-        "tags": [
-          "web/admin/settings"
-        ]
-      }
-    },
-    "/api/v1/web/admin/settings/storage/backups/download": {
-      "get": {
-        "description": "Stream a single DB archive or file-snapshot object's raw bytes.\nRequires write:settings: a full DB dump exposes every password hash\nand TOTP secret, more than a settings read implies.",
-        "operationId": "download_backup_api_v1_web_admin_settings_storage_backups_download_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "key",
-            "required": true,
-            "schema": {
-              "title": "Key",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Download Backup",
-        "tags": [
-          "web/admin/settings"
-        ]
-      }
-    },
-    "/api/v1/web/admin/settings/storage/backups/files/restore": {
-      "post": {
-        "description": "Restore all files from a snapshot back to active storage. Requires write:settings.",
-        "operationId": "restore_files_api_v1_web_admin_settings_storage_backups_files_restore_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RestoreFilesRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RestoreFilesResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Restore Files",
-        "tags": [
-          "web/admin/settings"
-        ]
-      }
-    },
-    "/api/v1/web/admin/settings/storage/backups/run-now": {
-      "post": {
-        "description": "Start a backup run in the background. 409 while another run is still\nrunning. Requires write:settings.",
-        "operationId": "run_backup_now_api_v1_web_admin_settings_storage_backups_run_now_post",
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Run Backup Now",
         "tags": [
           "web/admin/settings"
         ]

@@ -71,9 +71,6 @@ nh3 = "^0.3.6"
 # Object storage (S3)
 boto3 = "^1.43"
 
-# Scheduling
-apscheduler = "^3.10"
-
 # HTTP client for PDM, the time tracking service, the EPLAN Data Portal and webhooks. The caret
 # on 0.28 caps at 0.29, since httpx minors have removed arguments before.
 httpx = "^0.29"
@@ -193,11 +190,6 @@ strict = true
 # the same module twice.
 explicit_package_bases = true
 plugins = ["pydantic.mypy"]
-
-# APScheduler 3 ships neither inline types nor a stub package.
-[[tool.mypy.overrides]]
-module = ["apscheduler.*"]
-ignore_missing_imports = true
 
 # uvicorn-worker ships without a py.typed marker, so its UvicornWorker is Any
 # to mypy, and the one module that subclasses it has to allow that.

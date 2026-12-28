@@ -67,9 +67,6 @@ from src.modules.platform.adapters.outbound.persistence.repositories.api_key_rep
 from src.modules.platform.adapters.outbound.persistence.repositories.api_key_usage_log_repository import (
     SqlAlchemyApiKeyUsageLogRepository,
 )
-from src.modules.platform.adapters.outbound.persistence.repositories.backup_run_repository import (
-    SqlAlchemyBackupRunRepository,
-)
 from src.modules.platform.adapters.outbound.persistence.repositories.idempotency_key_repository import (
     SqlAlchemyIdempotencyKeyRepository,
 )
@@ -127,7 +124,6 @@ RELATIONSHIP_FREE_REPOSITORIES: set[type] = {
     SqlAlchemyPlatformSettingsRepository,
     SqlAlchemyApiKeyRepository,
     SqlAlchemyApiKeyUsageLogRepository,
-    SqlAlchemyBackupRunRepository,
     SqlAlchemyIdempotencyKeyRepository,
     SqlAlchemyLogRepository,
     SqlAlchemyPasskeyRepository,

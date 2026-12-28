@@ -5,6 +5,7 @@ the sidecar."""
 from collections.abc import AsyncIterator
 from collections.abc import Collection
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
@@ -22,6 +23,7 @@ from src.modules.platform.domain.services.backup_alerts import AlertBox
 from src.modules.platform.domain.services.backup_alerts import AlertRecord
 from src.modules.platform.domain.services.backup_alerts import claim_check
 from tests.ark_fake import FakeArk
+from tests.ark_fake import run
 
 KEY = b"test-key"
 DB = Source(id="db", kind="database", fields={})
@@ -167,3 +169,27 @@ async def test_only_one_process_takes_the_hourly_turn() -> None:
     assert first is not None
     assert claim_check(first, now + CHECK_GAP - timedelta(seconds=1)) is None
     assert claim_check(first, now + CHECK_GAP) is not None
+
+
+async def test_the_check_notes_the_newest_good_and_failed_backup() -> None:
+    ark = FakeArk()
+    alerts, _, log = alerts_of(ark, [datetime(2026, 12, 13, 8, tzinfo=UTC)])
+    ark.last_success = "2026-12-12T03:00:41Z"
+    ark.last_run = replace(
+        run(trigger="scheduled", state="failed"), finished="2026-12-13T03:00:10Z"
+    )
+    await alerts.check()
+    good = datetime(2026, 12, 12, 3, 0, 41, tzinfo=UTC)
+    failed = datetime(2026, 12, 13, 3, 0, 10, tzinfo=UTC)
+    assert (log.record.last_success, log.record.last_failure) == (good, failed)
+
+    # A failed restore test is no failed backup, and an Ark that lost its
+    # state or does not answer takes neither time away.
+    ark.last_success = None
+    ark.last_run = replace(
+        run(trigger="restore-test", state="failed"), finished="2026-12-13T05:00:00Z"
+    )
+    await alerts.check()
+    ark.fail("status", "unreachable")
+    await alerts.check()
+    assert (log.record.last_success, log.record.last_failure) == (good, failed)

@@ -35,6 +35,7 @@ from src.modules.platform.domain.entities.ark import Problem
 from src.modules.platform.domain.entities.backup_sources import Source
 from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 from src.modules.platform.infrastructure.config.settings import StorageSettings
+from src.read.adapters.outbound.persistence.metrics_source import SqlAlchemyRedisMetricsSource
 from tests.ark_fake import FakeArk
 
 BACKUPS = "/api/v1/web/admin/settings/backups"
@@ -342,3 +343,17 @@ async def test_a_restored_database_sends_its_configuration_once(ark: FakeArk) ->
     ark.configured = False
     await work.configure()
     assert ark.config == BackupConfig(keep_days=30)
+
+
+async def test_the_gauges_read_what_the_hourly_work_stored(
+    ark: FakeArk, mail_settings: None
+) -> None:
+    source = SqlAlchemyRedisMetricsSource()
+    assert await source.backup_last_success_ts() is None
+    assert await source.backup_last_failure_ts() is None
+
+    ark.last_success = "2026-12-13T03:00:41Z"
+    await create_hourly_backup_work(ark).run()
+
+    assert await source.backup_last_success_ts() == 1797130841.0
+    assert await source.backup_last_failure_ts() is None

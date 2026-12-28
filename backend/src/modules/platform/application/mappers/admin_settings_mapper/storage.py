@@ -29,9 +29,5 @@ class StorageSettingsMapper:
                 access_key=connection.access_key,
                 secret_configured=connection.secret_configured,
             ),
-            backup_enabled=e.backup_enabled,
-            backup_path=e.backup_path,
-            backup_cron=e.backup_cron,
-            backup_retention_count=e.backup_retention_count,
             disk_warning_percent=e.disk_warning_percent,
         )

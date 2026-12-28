@@ -14,13 +14,12 @@ there, call the module directly instead (see docs/OPERATIONS.md sections
 These exist for the cases where the UI cannot help because the thing that
 is broken is the way in. Access to the container (host shell or a
 console such as Portainer's) is the authority, there is no actor and no
-permission check, by design, exactly as with `src/bootstrap/cli/restore.py`.
+permission check, by design.
 `lifecycle-drift` is the one diagnostic among them: it compares the stored
 lifecycle fields with their derivation from the recorded facts and changes
 nothing. `lifecycle-repair` writes what that report lists, as the system
 user, and only with --apply. `republish-outbox` puts relayed events on the
-events stream again after Redis lost them. `pre-migration-dump` is the one the container
-entrypoint runs by itself, before it applies pending migrations.
+events stream again after Redis lost them.
 
 Subcommands live here together rather than as one module each, because
 they share the session bootstrap. reset-totp is the only way to reset the
@@ -332,25 +331,6 @@ def _aware_datetime(value: str) -> datetime:
             f"{value!r} has no UTC offset; add one, such as Z or +01:00"
         )
     return parsed
-
-
-async def pre_migration_dump(_: argparse.Namespace) -> int:
-    """Dump the database when migrations are pending.
-
-    The container entrypoint runs this before `alembic upgrade head` and
-    refuses to migrate when it fails, unless GLADOS_SKIP_PRE_MIGRATION_DUMP
-    is set. It dumps only when the database's revision differs from the
-    heads of the image's migrations and the database holds tables, writes
-    the dump to BACKUP__PRE_MIGRATION_DUMP_DIR (encrypted when
-    SECURITY__BACKUP_ENCRYPTION_KEY is set) and keeps the newest
-    BACKUP__PRE_MIGRATION_DUMP_KEEP dumps. `restore --file` reads them.
-    Exits with 0 when a dump was written or none was needed, 1 when the
-    dump failed. See docs/reference/operations-storage-and-backup.md
-    section 5.
-    """
-    from src.bootstrap.cli.pre_migration_dump import run
-
-    return await run()
 
 
 async def lifecycle_drift(args: argparse.Namespace) -> int:
@@ -743,7 +723,6 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace], Coroutine[Any, Any, int]]] =
     "unlock-users": unlock_users,
     "replay-dead-letters": replay_dead_letters,
     "republish-outbox": republish_outbox,
-    "pre-migration-dump": pre_migration_dump,
     "lifecycle-drift": lifecycle_drift,
     "lifecycle-repair": lifecycle_repair,
 }
@@ -935,13 +914,6 @@ def main() -> None:
         "--dry-run",
         action="store_true",
         help="Only count the events per type, publish nothing.",
-    )
-
-    subparsers.add_parser(
-        "pre-migration-dump",
-        help="Dump the database when migrations are pending (the entrypoint runs this).",
-        description=pre_migration_dump.__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
     _add_lifecycle_drift_parser(subparsers)

@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-28T08:42:58.760Z
+ * Generated: 2026-12-28T11:45:53.692Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -1673,95 +1673,10 @@ export interface paths {
         get: operations["get_storage_settings_api_v1_web_admin_settings_storage_get"];
         /**
          * Update Storage Settings
-         * @description Update the file storage and backup settings. A changed backup schedule
-         *     takes effect within a minute. Requires write:settings.
+         * @description Update the file storage settings. Requires write:settings.
          */
         put: operations["update_storage_settings_api_v1_web_admin_settings_storage_put"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/web/admin/settings/storage/backups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Backups
-         * @description List available DB archives and file snapshots, plus the run-history
-         *     record (last_run, runs). Requires write:settings.
-         */
-        get: operations["list_backups_api_v1_web_admin_settings_storage_backups_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/web/admin/settings/storage/backups/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Download Backup
-         * @description Stream a single DB archive or file-snapshot object's raw bytes.
-         *     Requires write:settings: a full DB dump exposes every password hash
-         *     and TOTP secret, more than a settings read implies.
-         */
-        get: operations["download_backup_api_v1_web_admin_settings_storage_backups_download_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/web/admin/settings/storage/backups/files/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Restore Files
-         * @description Restore all files from a snapshot back to active storage. Requires write:settings.
-         */
-        post: operations["restore_files_api_v1_web_admin_settings_storage_backups_files_restore_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/web/admin/settings/storage/backups/run-now": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Run Backup Now
-         * @description Start a backup run in the background. 409 while another run is still
-         *     running. Requires write:settings.
-         */
-        post: operations["run_backup_now_api_v1_web_admin_settings_storage_backups_run_now_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13471,14 +13386,6 @@ export interface components {
         };
         /** AdminStorageSettingsResponse */
         AdminStorageSettingsResponse: {
-            /** Backup Cron */
-            backup_cron: string | null;
-            /** Backup Enabled */
-            backup_enabled: boolean;
-            /** Backup Path */
-            backup_path: string | null;
-            /** Backup Retention Count */
-            backup_retention_count: number;
             connection: components["schemas"]["StorageConnectionResponse"];
             /** Disk Warning Percent */
             disk_warning_percent: number;
@@ -14512,27 +14419,6 @@ export interface components {
             /** Restore Weekday */
             restore_weekday: number;
         };
-        /** BackupEntryResponse */
-        BackupEntryResponse: {
-            /** Encrypted */
-            encrypted: boolean;
-            /** Key */
-            key: string;
-            /** Timestamp */
-            timestamp: string;
-        };
-        /** BackupListResponse */
-        BackupListResponse: {
-            /** Db */
-            db: components["schemas"]["BackupEntryResponse"][];
-            /** Files */
-            files: components["schemas"]["BackupEntryResponse"][];
-            last_run: components["schemas"]["BackupRunEntryResponse"] | null;
-            /** Runs */
-            runs: components["schemas"]["BackupRunEntryResponse"][];
-            /** Warnings */
-            warnings: components["schemas"]["BackupWarning"][];
-        };
         /**
          * BackupOverviewResult
          * @description Everything the backup part of the settings shows; only `enabled` while
@@ -14549,40 +14435,6 @@ export interface components {
             sources: components["schemas"]["ArkSourcesResult"] | null;
             status: components["schemas"]["ArkStatusResult"] | null;
         };
-        /** BackupRunEntryResponse */
-        BackupRunEntryResponse: {
-            /** Error */
-            error: string | null;
-            /** Finished At */
-            finished_at: string | null;
-            /**
-             * Slot
-             * Format: date-time
-             */
-            slot: string;
-            /**
-             * Started At
-             * Format: date-time
-             */
-            started_at: string;
-            status: components["schemas"]["BackupRunStatus"];
-            trigger: components["schemas"]["BackupRunTrigger"];
-        };
-        /**
-         * BackupRunStatus
-         * @enum {string}
-         */
-        BackupRunStatus: "running" | "success" | "failed";
-        /**
-         * BackupRunTrigger
-         * @enum {string}
-         */
-        BackupRunTrigger: "scheduled" | "manual";
-        /**
-         * BackupWarning
-         * @enum {string}
-         */
-        BackupWarning: "disabled" | "stored_on_host" | "encryption_key_missing";
         /** BatchBoughtItemDivergenceResponse */
         BatchBoughtItemDivergenceResponse: {
             /** Db Value */
@@ -28940,16 +28792,6 @@ export interface components {
             /** Stale */
             stale: boolean;
         };
-        /** RestoreFilesRequest */
-        RestoreFilesRequest: {
-            /** Snapshot Key */
-            snapshot_key: string;
-        };
-        /** RestoreFilesResponse */
-        RestoreFilesResponse: {
-            /** Restored Count */
-            restored_count: number;
-        };
         /**
          * ReverseCompletionRequest
          * @description Why the completion is taken back, kept on the reversal and on the
@@ -32723,20 +32565,6 @@ export interface components {
          *     from the env and is shown read-only in `connection` of the response.
          */
         UpdateStorageSettingsRequest: {
-            /** Backup Cron */
-            backup_cron?: string | null;
-            /**
-             * Backup Enabled
-             * @default false
-             */
-            backup_enabled: boolean;
-            /** Backup Path */
-            backup_path?: string | null;
-            /**
-             * Backup Retention Count
-             * @default 7
-             */
-            backup_retention_count: number;
             /**
              * Disk Warning Percent
              * @default 90
@@ -36346,110 +36174,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_backups_api_v1_web_admin_settings_storage_backups_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BackupListResponse"];
-                };
-            };
-        };
-    };
-    download_backup_api_v1_web_admin_settings_storage_backups_download_get: {
-        parameters: {
-            query: {
-                key: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    restore_files_api_v1_web_admin_settings_storage_backups_files_restore_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RestoreFilesRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RestoreFilesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_backup_now_api_v1_web_admin_settings_storage_backups_run_now_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
         };

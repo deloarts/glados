@@ -1,5 +1,5 @@
 """
-Domain entity for the file storage and backup settings singleton, and the
+Domain entity for the file storage settings singleton, and the
 storage connection the admin area shows read-only.
 """
 
@@ -11,17 +11,13 @@ from src.shared_kernel.domain.entities.base import Entity
 
 @dataclass
 class AdminStorageSettings(Entity):
-    """File storage and backup configuration. The connection to the
-    provider is not part of it: it comes from the env (StorageConnection)."""
+    """File storage configuration. The connection to the provider is not
+    part of it: it comes from the env (StorageConnection)."""
 
     provider: StorageProvider
     enabled: bool
-    backup_enabled: bool
-    backup_path: str | None
-    backup_cron: str | None  # cron expression, e.g. "0 2 * * *"
-    backup_retention_count: int  # how many backup archives to keep
-    # CheckDiskSpace warns (mail.alert_recipients) once "/" or backup_path
-    # reaches this percent full. 0 = disabled.
+    # CheckDiskSpace warns (mail.alert_recipients) once "/" reaches this
+    # percent full. 0 = disabled.
     # Carries a dataclass default (same reasoning as
     # AdminProductionSettings.require_source_item_approval's own default)
     # so the half-dozen existing test doubles that build AdminStorageSettings

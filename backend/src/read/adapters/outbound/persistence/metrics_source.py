@@ -1,6 +1,6 @@
 """
 SqlAlchemyRedisMetricsSource: IMetricsSource over event_outbox_table, the
-Redis events stream, backup_runs, and the PDM sync run log/snapshot/folder
+Redis events stream, the record of the hourly backup check, and the PDM sync run log/snapshot/folder
 poll state tables: the data GladosStateCollector
 (src/read/adapters/inbound/api/metrics.py) turns into gauges on every /metrics
 scrape. See backup_last_success_ts/backup_last_failure_ts methods for the
@@ -20,6 +20,7 @@ so a slow metrics scrape and a slow readiness probe can't starve each
 other's connection.
 """
 
+from datetime import datetime
 from functools import lru_cache
 
 import redis
@@ -40,15 +41,13 @@ from src.modules.external_data.adapters.outbound.persistence.models.pdm_sync_run
     PdmSyncRunOrmModel,
 )
 from src.modules.external_data.domain.value_objects.pdm_sync_trigger import PdmSyncTrigger
+from src.modules.platform.adapters.outbound.persistence.backup_state import read_alert_record
 from src.modules.platform.adapters.outbound.persistence.mapping_common import utc_aware
-from src.modules.platform.adapters.outbound.persistence.models.backup_run_model import (
-    BackupRunOrmModel,
-)
 from src.modules.platform.adapters.outbound.persistence.models.event_outbox_model import (
     EventOutboxOrmModel,
 )
 from src.modules.platform.adapters.outbound.persistence.session import SessionLocal
-from src.modules.platform.domain.value_objects.backup_run_status import BackupRunStatus
+from src.modules.platform.domain.services.backup_alerts import AlertRecord
 from src.modules.platform.infrastructure.events.registry import EVENTS_STREAM
 from src.modules.platform.infrastructure.redis_client import new_probe_redis_client
 from src.shared_kernel.domain.services.clock import now_utc
@@ -109,25 +108,20 @@ class SqlAlchemyRedisMetricsSource:
         return pending
 
     async def backup_last_success_ts(self) -> float | None:
-        return await self._backup_run_ts(BackupRunStatus.SUCCESS.value)
+        return self._timestamp((await self._backup_record()).last_success)
 
     async def backup_last_failure_ts(self) -> float | None:
-        return await self._backup_run_ts(BackupRunStatus.FAILED.value)
+        return self._timestamp((await self._backup_record()).last_failure)
 
     @staticmethod
-    async def _backup_run_ts(status: str) -> float | None:
-        """The finish time of the newest backup run with this status, newest
-        by id as the backup history reads it."""
+    async def _backup_record() -> AlertRecord:
+        """What the last hourly check stored; a scrape never calls Ark."""
         async with SessionLocal() as db:
-            finished_at = (
-                await db.execute(
-                    select(BackupRunOrmModel.finished_at)
-                    .where(BackupRunOrmModel.status == status)
-                    .order_by(BackupRunOrmModel.id.desc())
-                    .limit(1)
-                )
-            ).scalar_one_or_none()
-            return finished_at.timestamp() if finished_at is not None else None
+            return await read_alert_record(db)
+
+    @staticmethod
+    def _timestamp(moment: datetime | None) -> float | None:
+        return None if moment is None else moment.timestamp()
 
     async def pdm_last_poll_success_ts(self) -> float | None:
         return await self._pdm_scheduled_poll_ts(error=False)

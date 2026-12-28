@@ -70,12 +70,6 @@ const PLATFORM_TABS: AdminSettingsTab[] = [
     order: 70,
   },
   {
-    value: 'backups',
-    icon: 'mdi-database-arrow-down-outline',
-    component: asyncTab(() => import('../components/AdminSettingsTabBackups.vue')),
-    order: 80,
-  },
-  {
     value: 'security',
     icon: 'mdi-shield-lock-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabSecurity.vue')),

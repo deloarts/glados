@@ -16,6 +16,8 @@ from src.modules.operations.domain.entities.admin_settings.time_tracking import 
 )
 from src.modules.platform.domain.entities.admin_settings.agents import AdminAgentSettings
 from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
+from src.modules.platform.domain.entities.ark import BackupConfig
+from src.modules.platform.domain.entities.ark import MirroredConfig
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.domain.value_objects.permission import Permission
 from src.read.application.use_cases.admin_settings.get_integrations_overview import (
@@ -60,11 +62,29 @@ class _Repo(FakeAdminSettingsRepository):
         return self.agents
 
 
-async def _states(repo: _Repo, connection: StorageConnection | None = None) -> dict[str, str]:
+class _BackupConfig:
+    """The copy of Ark's settings, None before the hourly work reached Ark."""
+
+    def __init__(self, stored: MirroredConfig | None = None) -> None:
+        self._stored = stored
+
+    async def stored(self) -> MirroredConfig | None:
+        return self._stored
+
+
+async def _states(
+    repo: _Repo,
+    connection: StorageConnection | None = None,
+    *,
+    ark_enabled: bool = False,
+    backup_config: MirroredConfig | None = None,
+) -> dict[str, str]:
     actor = make_user(permissions=[Permission.READ_SETTINGS])
     use_case = GetIntegrationsOverview(
         repo,  # type: ignore[arg-type]
+        _BackupConfig(backup_config),  # type: ignore[arg-type]
         storage_connection=connection or make_storage_connection(),
+        ark_enabled=ark_enabled,
     )
     result = await use_case.execute(actor)
     return {entry.key: entry.state for entry in result.integrations}
@@ -74,7 +94,9 @@ async def test_requires_read_settings() -> None:
     with pytest.raises(InsufficientPermissionsError):
         await GetIntegrationsOverview(
             _Repo(),  # type: ignore[arg-type]
+            _BackupConfig(),  # type: ignore[arg-type]
             storage_connection=make_storage_connection(),
+            ark_enabled=False,
         ).execute(make_user(permissions=[]))
 
 
@@ -103,10 +125,11 @@ async def test_switched_on_without_its_details_is_incomplete() -> None:
     repo = _Repo()
     repo.mail = replace(repo.mail, enabled=True, host="")
     # The s3 provider, but the env has no S3 connection.
-    repo.storage = replace(repo.storage, provider="s3", backup_enabled=True)
+    repo.storage = replace(repo.storage, provider="s3")
     repo.stock = AdminStockSettings(id=1, enabled=True)
 
-    states = await _states(repo)
+    # ARK_URL is set, but Ark was not reached yet.
+    states = await _states(repo, ark_enabled=True)
 
     assert states["mail"] == "incomplete"
     assert states["storage"] == "incomplete"
@@ -122,9 +145,12 @@ async def test_switched_on_and_configured_is_active() -> None:
     )
     repo.edp = AdminEdpSettings(id=1, enabled=True, pat="secret")
 
-    states = await _states(repo)
+    states = await _states(
+        repo, ark_enabled=True, backup_config=MirroredConfig(BackupConfig(), None)
+    )
 
     assert states["mail"] == "active"
+    assert states["backups"] == "active"
     assert states["email_notifications"] == "active"
     assert states["stock_service"] == "active"
     assert states["eplan_data_portal"] == "active"

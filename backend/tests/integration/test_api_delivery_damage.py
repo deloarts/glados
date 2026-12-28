@@ -55,10 +55,6 @@ async def storage(db, tmp_path, monkeypatch):
             id=1,
             provider="local",
             enabled=True,
-            backup_enabled=False,
-            backup_path="backups",
-            backup_cron=None,
-            backup_retention_count=3,
         )
     )
     await db.commit()

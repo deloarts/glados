@@ -253,8 +253,6 @@ if (missingInDe.length > 0 || missingInEn.length > 0) {
 //         composable).
 //       - `printers.kinds.*` (PrinterKind), `printers.history.statuses.*` /
 //         `.triggers.*` (PrintJobResponse status/trigger).
-//       - `adminSettings.backups.status.*` / `.trigger.*` (BackupRunStatus /
-//         BackupTrigger).
 //       - `adminSettings.notifications.severities.*` (AnnouncementSeverity).
 //       - `adminSettings.numbering.patternResult.*` (PatternTestResult).
 //       - `adminSettings.pdmSyncLog.runs.trigger.*` / `.entries.action.*`

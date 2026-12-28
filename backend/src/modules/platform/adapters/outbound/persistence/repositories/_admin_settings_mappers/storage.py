@@ -1,9 +1,8 @@
 """
 Row mapping for the admin_storage_settings singleton. Converts the ORM row to
 the domain entity and the entity to the column dict
-SqlAlchemyAdminSettingsRepository upserts. The S3 connection columns are not
-mapped: the connection comes from the env, and the columns are read only by
-the startup check that compares the two.
+SqlAlchemyAdminSettingsRepository upserts. The connection to the provider
+is not stored, it comes from the env.
 """
 
 from typing import Any
@@ -21,10 +20,6 @@ def to_entity(o: AdminStorageSettingsOrmModel) -> AdminStorageSettings:
         public_id=o.public_id,
         provider=StorageProvider(o.provider),
         enabled=o.enabled,
-        backup_enabled=o.backup_enabled,
-        backup_path=o.backup_path,
-        backup_cron=o.backup_cron,
-        backup_retention_count=o.backup_retention_count,
         disk_warning_percent=o.disk_warning_percent,
     )
 
@@ -33,9 +28,5 @@ def to_dict(s: AdminStorageSettings) -> dict[str, Any]:
     return {
         "provider": s.provider,
         "enabled": s.enabled,
-        "backup_enabled": s.backup_enabled,
-        "backup_path": s.backup_path,
-        "backup_cron": s.backup_cron,
-        "backup_retention_count": s.backup_retention_count,
         "disk_warning_percent": s.disk_warning_percent,
     }

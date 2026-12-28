@@ -28,6 +28,7 @@ from src.modules.platform.domain.entities.ark import BackupConfig
 from src.modules.platform.domain.entities.ark import MirroredConfig
 from src.modules.platform.domain.services.backup_alerts import AlertBox
 from src.modules.platform.domain.services.backup_alerts import AlertRecord
+from src.modules.platform.domain.services.backup_alerts import moment_of
 from src.shared_kernel.domain.services.clock import now_utc
 
 BACKUP_SOURCES_SECTION = "backup_sources"
@@ -101,13 +102,6 @@ class SqlAlchemySourceGeneration:
         raise AssertionError("unreachable")
 
 
-def _moment(value: Any) -> datetime | None:
-    try:
-        return datetime.fromisoformat(value) if isinstance(value, str) else None
-    except ValueError:
-        return None
-
-
 def _isoformat(moment: datetime | None) -> str | None:
     return None if moment is None else moment.isoformat()
 
@@ -117,13 +111,22 @@ def _alert_record(stored: Mapping[str, Any]) -> AlertRecord:
     codes = {
         str(code): at
         for code, value in (raw_codes.items() if isinstance(raw_codes, Mapping) else [])
-        if (at := _moment(value)) is not None
+        if (at := moment_of(value)) is not None
     }
     return AlertRecord(
         codes=codes,
-        last_mail=_moment(stored.get("last_mail")),
-        last_check=_moment(stored.get("last_check")),
+        last_mail=moment_of(stored.get("last_mail")),
+        last_check=moment_of(stored.get("last_check")),
+        last_success=moment_of(stored.get("last_success")),
+        last_failure=moment_of(stored.get("last_failure")),
     )
+
+
+async def read_alert_record(db: AsyncSession) -> AlertRecord:
+    """The record of the last hourly check, without locking it; empty before
+    the first one."""
+    row = await db.get(BackupStateOrmModel, BACKUP_ALERTS_SECTION)
+    return _alert_record({} if row is None else dict(row.data))
 
 
 class SqlAlchemyAlertLog:
@@ -146,6 +149,8 @@ class SqlAlchemyAlertLog:
                     "codes": {code: at.isoformat() for code, at in box.record.codes.items()},
                     "last_mail": _isoformat(box.record.last_mail),
                     "last_check": _isoformat(box.record.last_check),
+                    "last_success": _isoformat(box.record.last_success),
+                    "last_failure": _isoformat(box.record.last_failure),
                 },
             )
             try:

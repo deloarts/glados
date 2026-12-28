@@ -13,6 +13,8 @@ from dataclasses import replace
 from datetime import datetime
 from datetime import timedelta
 
+from src.modules.platform.domain.entities.ark import ArkRunTrigger
+from src.modules.platform.domain.entities.ark import ArkStatus
 from src.modules.platform.domain.entities.ark import Problem
 
 REMIND_AFTER = timedelta(days=1)
@@ -27,11 +29,16 @@ UNREACHABLE = "ark_unreachable"
 @dataclass(frozen=True, slots=True)
 class AlertRecord:
     """The error codes already reported, each with when it was first seen, the last
-    mail and the last hourly check of any process."""
+    mail and the last hourly check of any process. The readiness probe and the
+    metrics read it too, so neither has to call Ark."""
 
     codes: Mapping[str, datetime] = field(default_factory=dict)
     last_mail: datetime | None = None
     last_check: datetime | None = None
+    # When the newest good backup and the newest failed backup run finished, as
+    # of the last check that reached Ark.
+    last_success: datetime | None = None
+    last_failure: datetime | None = None
 
 
 @dataclass(slots=True)
@@ -55,6 +62,30 @@ def claim_check(record: AlertRecord, now: datetime) -> AlertRecord | None:
     if record.last_check is not None and now - record.last_check < CHECK_GAP:
         return None
     return replace(record, last_check=now)
+
+
+def moment_of(value: object) -> datetime | None:
+    """The time in an ISO 8601 text, None for anything else."""
+    try:
+        return datetime.fromisoformat(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+
+
+def note_runs(record: AlertRecord, status: ArkStatus) -> AlertRecord:
+    """The record with the times of the newest good and the newest failed
+    backup. A time stays when Ark no longer names one, for example after its
+    state was lost. Restore tests and verifications are no backups."""
+    last_success = moment_of(status.last_success) or record.last_success
+    last_failure = record.last_failure
+    run = status.last_run
+    if (
+        run is not None
+        and run.state == "failed"
+        and run.trigger not in (ArkRunTrigger.RESTORE_TEST, ArkRunTrigger.VERIFY)
+    ):
+        last_failure = moment_of(run.finished) or last_failure
+    return replace(record, last_success=last_success, last_failure=last_failure)
 
 
 def decide(record: AlertRecord, problems: Sequence[Problem], now: datetime) -> AlertDecision:

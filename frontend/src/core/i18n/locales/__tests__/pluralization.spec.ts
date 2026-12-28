@@ -72,10 +72,6 @@ const cases: PluralCase[] = [
     en: ['No tokens revoked.', 'Revoked 1 token.', 'Revoked 5 tokens.'],
   },
   {
-    key: 'adminSettings.backups.files.restoreResult',
-    en: ['No files restored.', 'Restored 1 file.', 'Restored 5 files.'],
-  },
-  {
     key: 'account.sessions.othersRevoked',
     en: [
       'No other sessions signed out.',

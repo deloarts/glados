@@ -31,10 +31,6 @@ const STORAGE = {
   provider: 'local',
   enabled: true,
   connection: { local_dir: '/app/media', endpoint_url: null },
-  backup_enabled: false,
-  backup_path: null,
-  backup_cron: null,
-  backup_retention_count: 7,
   disk_warning_percent: 90,
 }
 

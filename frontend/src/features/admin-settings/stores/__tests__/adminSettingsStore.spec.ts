@@ -21,7 +21,6 @@ import type {
   AdminSecuritySettings,
   AdminStorageSettings,
   AllAdminSettings,
-  BackupList,
   InvokePdmOperationCommand,
   MailTemplateKindGroup,
   PdmConnectionTestResult,
@@ -30,7 +29,6 @@ import type {
   PdmOperation,
   PdmPollResult,
   PdmWorkflow,
-  RestoreFilesResult,
   UpdateAuthSettingsCommand,
   UpdateBannerSettingsCommand,
   UpdateBrandingSettingsCommand,
@@ -91,10 +89,6 @@ const invokePdmOperationMock =
 const getPdmWorkflowsMock = vi.fn<() => Promise<PdmWorkflow[]>>()
 const getPdmFoldersMock = vi.fn<(parentId: number) => Promise<PdmFolder[]>>()
 const requestPdmPollMock = vi.fn<() => Promise<PdmPollResult>>()
-const listBackupsMock = vi.fn<() => Promise<BackupList>>()
-const runBackupNowMock = vi.fn<() => Promise<void>>()
-const restoreFilesMock = vi.fn<(snapshotKey: string) => Promise<RestoreFilesResult>>()
-const downloadBackupMock = vi.fn<(key: string) => Promise<void>>()
 
 vi.mock('../../api/getAllAdminSettings', () => ({ getAllAdminSettings: () => getAllAdminSettingsMock() }))
 vi.mock('../../api/updateAuthSettings', () => ({
@@ -188,14 +182,6 @@ vi.mock('../../api/getPdmFolders', () => ({
   getPdmFolders: (parentId: number) => getPdmFoldersMock(parentId),
 }))
 vi.mock('../../api/requestPdmPoll', () => ({ requestPdmPoll: () => requestPdmPollMock() }))
-vi.mock('../../api/listBackups', () => ({ listBackups: () => listBackupsMock() }))
-vi.mock('../../api/runBackupNow', () => ({ runBackupNow: () => runBackupNowMock() }))
-vi.mock('../../api/restoreFiles', () => ({
-  restoreFiles: (snapshotKey: string) => restoreFilesMock(snapshotKey),
-}))
-vi.mock('../../api/downloadBackup', () => ({
-  downloadBackup: (key: string) => downloadBackupMock(key),
-}))
 
 import { useAdminSettingsStore } from '../adminSettingsStore'
 
@@ -267,10 +253,6 @@ function makeStorageSettings(overrides: Partial<AdminStorageSettings> = {}): Adm
       access_key: null,
       secret_configured: false,
     },
-    backup_enabled: false,
-    backup_path: null,
-    backup_cron: null,
-    backup_retention_count: 7,
     disk_warning_percent: 90,
     ...overrides,
   }
@@ -644,10 +626,6 @@ const allMocks = [
   getPdmWorkflowsMock,
   getPdmFoldersMock,
   requestPdmPollMock,
-  listBackupsMock,
-  runBackupNowMock,
-  restoreFilesMock,
-  downloadBackupMock,
 ]
 
 describe('useAdminSettingsStore', () => {
@@ -807,14 +785,12 @@ describe('useAdminSettingsStore', () => {
     const cmd: UpdateStorageSettingsCommand = {
       provider: 'local',
       enabled: true,
-      backup_enabled: false,
-      backup_retention_count: 7,
       disk_warning_percent: 90,
     }
 
     it('updates settings.storage and returns the result', async () => {
       const store = await seededStore()
-      const result = makeStorageSettings({ backup_enabled: true })
+      const result = makeStorageSettings({ disk_warning_percent: 80 })
       updateStorageSettingsMock.mockResolvedValue(result)
 
       const returned = await store.saveStorage(cmd)
@@ -1538,77 +1514,6 @@ describe('useAdminSettingsStore', () => {
       const store = useAdminSettingsStore()
 
       await expect(store.requestPdmPoll()).rejects.toThrow('409')
-    })
-  })
-
-  describe('backups', () => {
-    const backups: BackupList = { db: [], files: [], warnings: [], last_run: null, runs: [] }
-
-    it('fetchBackups returns the list', async () => {
-      listBackupsMock.mockResolvedValue(backups)
-      const store = useAdminSettingsStore()
-
-      const result = await store.fetchBackups()
-
-      expect(listBackupsMock).toHaveBeenCalled()
-      expect(result).toEqual(backups)
-    })
-
-    it('fetchBackups rethrows when the request fails', async () => {
-      listBackupsMock.mockRejectedValueOnce(new Error('500'))
-      const store = useAdminSettingsStore()
-
-      await expect(store.fetchBackups()).rejects.toThrow('500')
-    })
-
-    it('triggerBackupNow calls runBackupNow', async () => {
-      runBackupNowMock.mockResolvedValue(undefined)
-      const store = useAdminSettingsStore()
-
-      await store.triggerBackupNow()
-
-      expect(runBackupNowMock).toHaveBeenCalled()
-    })
-
-    it('triggerBackupNow rethrows when the request fails', async () => {
-      runBackupNowMock.mockRejectedValueOnce(new Error('500'))
-      const store = useAdminSettingsStore()
-
-      await expect(store.triggerBackupNow()).rejects.toThrow('500')
-    })
-
-    it('restoreFileSnapshot returns the restored count', async () => {
-      const result: RestoreFilesResult = { restored_count: 12 }
-      restoreFilesMock.mockResolvedValue(result)
-      const store = useAdminSettingsStore()
-
-      const returned = await store.restoreFileSnapshot('snap-1')
-
-      expect(restoreFilesMock).toHaveBeenCalledWith('snap-1')
-      expect(returned).toEqual(result)
-    })
-
-    it('restoreFileSnapshot rethrows when the request fails', async () => {
-      restoreFilesMock.mockRejectedValueOnce(new Error('500'))
-      const store = useAdminSettingsStore()
-
-      await expect(store.restoreFileSnapshot('snap-1')).rejects.toThrow('500')
-    })
-
-    it('downloadBackup calls the API with the given key', async () => {
-      downloadBackupMock.mockResolvedValue(undefined)
-      const store = useAdminSettingsStore()
-
-      await store.downloadBackup('db/2026-01-01.sql.gz')
-
-      expect(downloadBackupMock).toHaveBeenCalledWith('db/2026-01-01.sql.gz')
-    })
-
-    it('downloadBackup rethrows when the request fails', async () => {
-      downloadBackupMock.mockRejectedValueOnce(new Error('404'))
-      const store = useAdminSettingsStore()
-
-      await expect(store.downloadBackup('missing')).rejects.toThrow('404')
     })
   })
 

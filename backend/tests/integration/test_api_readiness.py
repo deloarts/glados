@@ -7,12 +7,19 @@ on its own module's globals at call time (see readiness.py's docstring), so
 patching them there is what the production code path actually consults.
 """
 
+from datetime import UTC
+from datetime import datetime
+
 import pytest
 from sqlalchemy import select
 
 from src.modules.platform.adapters.inbound.api import readiness
+from src.modules.platform.adapters.outbound.persistence.backup_state import SqlAlchemyAlertLog
 from src.modules.platform.adapters.outbound.persistence.models.log_model import LogOrmModel
+from src.modules.platform.adapters.outbound.persistence.session import SessionLocal
 from src.modules.platform.adapters.outbound.persistence.statements import count_rows
+from src.modules.platform.domain.services.backup_alerts import AlertRecord
+from src.modules.platform.infrastructure.config.settings import cfg
 
 # Kept before the autouse fixture below replaces it, for the one test that
 # reads the real settings.
@@ -33,8 +40,7 @@ async def _no_backup_warnings() -> list[str]:
 
 @pytest.fixture(autouse=True)
 def _backups_fully_configured(monkeypatch):
-    """The test database leaves backups at their defaults, which earn
-    warnings; the tests below are about the dependency checks."""
+    """The tests run without Ark, which earns a warning; the tests below are about the dependency checks."""
     monkeypatch.setattr(readiness, "check_backups", _no_backup_warnings)
 
 
@@ -100,21 +106,33 @@ class TestReadyFailure:
 
 
 class TestReadyBackupWarnings:
-    async def test_backup_warnings_ride_along_without_failing_the_probe(self, client, monkeypatch):
-        """Read for real from the test database, whose storage settings are
-        the defaults: backups off, local provider, and no backup key."""
+    async def test_a_server_without_ark_warns_without_failing_the_probe(self, client, monkeypatch):
         monkeypatch.setattr(readiness, "check_database", _ok)
         monkeypatch.setattr(readiness, "check_redis", _ok)
         monkeypatch.setattr(readiness, "check_backups", _real_check_backups)
+        monkeypatch.setattr(cfg, "ark_url", "")
 
         response = await client.get("/ready")
 
         assert response.status_code == 200
-        assert response.json()["warnings"] == [
-            "disabled",
-            "stored_on_host",
-            "encryption_key_missing",
-        ]
+        assert response.json()["warnings"] == ["backup:disabled"]
+
+    async def test_the_errors_of_the_last_hourly_check_are_warnings(self, client, db, monkeypatch):
+        """Read from the stored record: no Ark listens at the address."""
+        monkeypatch.setattr(readiness, "check_database", _ok)
+        monkeypatch.setattr(readiness, "check_redis", _ok)
+        monkeypatch.setattr(readiness, "check_backups", _real_check_backups)
+        monkeypatch.setattr(cfg, "ark_url", "http://ark.invalid:8080")
+
+        assert (await client.get("/ready")).json()["warnings"] == []
+
+        seen = datetime(2026, 12, 28, 4, tzinfo=UTC)
+        async with SqlAlchemyAlertLog(SessionLocal).locked() as box:
+            box.record = AlertRecord(codes={"last_run_failed": seen, "backup_too_old": seen})
+        response = await client.get("/ready")
+
+        assert response.status_code == 200
+        assert response.json()["warnings"] == ["backup:backup_too_old", "backup:last_run_failed"]
 
     async def test_unreadable_settings_give_no_warnings(self, client, monkeypatch):
         monkeypatch.setattr(readiness, "check_database", _ok)

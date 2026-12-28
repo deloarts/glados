@@ -59,7 +59,6 @@ from src.bootstrap.adapters.outbound.persistence.repositories.admin_settings_rep
 )
 from src.bootstrap.main import app
 from src.modules.platform.adapters.inbound.api.deps.database import get_transactional_event_bus
-from src.modules.platform.adapters.inbound.api.deps.services import get_backup_jobs_factory
 from src.modules.platform.adapters.inbound.api.deps.services import get_login_attempt_tracker
 from src.modules.platform.adapters.inbound.api.deps.services import get_replay_guard
 from src.modules.platform.adapters.outbound.persistence.alembic_imports import model_module_names
@@ -82,7 +81,6 @@ from tests.factories import make_user
 from tests.integration._lifecycle_drift import assert_no_lifecycle_drift
 from tests.integration._lifecycle_drift import checked_aggregates
 from tests.integration._sqlite_similarity import similarity as _sqlite_similarity
-from tests.integration.fakes import FakeBackupJobs
 from tests.integration.fakes import FakeLoginAttemptTracker
 from tests.integration.fakes import FakeReplayGuard
 
@@ -138,23 +136,6 @@ class RecordingEventBus:
 
 
 _event_bus = RecordingEventBus()
-
-
-_backup_jobs = FakeBackupJobs()
-
-
-@pytest.fixture(scope="session", autouse=True)
-def _no_real_backup_jobs() -> Iterator[None]:
-    """No test may run a real backup. The run-now endpoint's background task
-    otherwise shells out to pg_dump, which, handed this suite's SQLite URL,
-    aims at localhost:5432 with no password and blocks forever on the
-    terminal password prompt, hanging the whole run. The file job would copy
-    real storage objects around for just as little reason."""
-    app.dependency_overrides[get_backup_jobs_factory] = lambda: (
-        lambda settings, db_url: _backup_jobs
-    )
-    yield
-    app.dependency_overrides.pop(get_backup_jobs_factory, None)
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -37,7 +37,7 @@ class AdvisoryLockKey(IntEnum):
     apart from the single-key locks."""
 
     OUTBOX_RELAY = 0x0107B0
-    BACKUP_RUN = 0x0107B1
+    # 0x0107B1 belonged to a removed lock; do not use it again.
     NOTIFICATION_TICK = 0x0107B2
     SCHEDULE_RECOMPUTE = 0x0107B3
     PDM_POLL = 0x0107B4

@@ -88,9 +88,3 @@ class TestPsutilSystemStatsReader:
         assert stats.disk_total_bytes > 0
         assert 0 <= stats.disk_used_bytes <= stats.disk_total_bytes
         assert stats.boot_time <= stats.process_start_time
-
-    def test_filesystem_id_is_none_for_a_missing_path(self, tmp_path):
-        reader = PsutilSystemStatsReader()
-
-        assert isinstance(reader.filesystem_id(str(tmp_path)), int)
-        assert reader.filesystem_id(str(tmp_path / "missing")) is None

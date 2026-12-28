@@ -32,13 +32,6 @@ class SecuritySettings(BaseModel):
     # The key being rotated out. Still accepted for decryption, so stored
     # secrets stay readable until the next boot re-encrypts them.
     encryption_key_previous: str | None = None
-    # Encrypts the database backup archives (see
-    # src/modules/platform/infrastructure/security/backup_cipher.py). Separate
-    # from encryption_key, so an archive never travels with the key to the
-    # secrets inside it and losing one key never loses the other's data.
-    # Optional so dev setups and CLI scripts still load; without it a
-    # production process refuses to write a backup.
-    backup_encryption_key: str | None = None
 
     algorithm: str = "HS256"
     min_pw_len: int = 8
@@ -142,15 +135,6 @@ class RetiredLocalStorageSettings(BaseModel):
     base_dir: str | None = None
 
 
-class BackupSettings(BaseModel):
-    # Where `admin pre-migration-dump` writes the dump the container
-    # entrypoint takes before it applies pending migrations, and how many of
-    # those dumps it keeps. A relative path resolves against the working
-    # directory, /app in the image, where docker-compose.yml mounts a volume.
-    pre_migration_dump_dir: str = "./pre-migration-dumps"
-    pre_migration_dump_keep: int = 3
-
-
 class ArkSettings(BaseModel):
     """The connection to Ark, the backup sidecar. An empty `url` turns every
     backup feature off, which only development may do."""
@@ -221,7 +205,6 @@ class Settings(BaseSettings):
     init: InitSettings
     storage: StorageSettings = StorageSettings()
     local_storage: RetiredLocalStorageSettings = RetiredLocalStorageSettings()
-    backup: BackupSettings = BackupSettings()
     scheduling: SchedulingSettings = SchedulingSettings()
     pdm: PdmSettings = PdmSettings()
     network: NetworkSettings = NetworkSettings()

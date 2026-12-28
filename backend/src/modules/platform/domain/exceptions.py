@@ -479,19 +479,6 @@ class WebhookDeliveryFailedError(DomainError):
 # ── Backups ───────────────────────────────────────────────────────────
 
 
-class BackupError(DomainError):
-    pass
-
-
-class BackupNotConfiguredError(BackupError):
-    pass
-
-
-class BackupAlreadyRunningError(BackupError):
-    """A backup is already running. This is a UX gate only; the advisory
-    lock taken before the jobs run protects the data."""
-
-
 class BackupsDisabledError(ConflictError):
     """ARK_URL is not set, so this server has no backup service."""
 

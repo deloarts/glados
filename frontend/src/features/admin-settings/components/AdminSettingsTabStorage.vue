@@ -36,19 +36,11 @@ const showS3 = computed(() => provider.value === 's3' || !!connection.value?.end
 
 interface Form {
   enabled: boolean
-  backup_enabled: boolean
-  backup_path: string
-  backup_cron: string
-  backup_retention_count: number
   disk_warning_percent: number
 }
 
 const form = reactive<Form>({
   enabled: false,
-  backup_enabled: false,
-  backup_path: '',
-  backup_cron: '',
-  backup_retention_count: 7,
   // Mirrors the backend's server_default; this form briefly renders it
   // before store.settings hydrates it via the watch below.
   disk_warning_percent: 90,
@@ -59,10 +51,6 @@ watch(
   (s) => {
     if (!s) return
     form.enabled = s.enabled
-    form.backup_enabled = s.backup_enabled
-    form.backup_path = s.backup_path ?? ''
-    form.backup_cron = s.backup_cron ?? ''
-    form.backup_retention_count = s.backup_retention_count
     form.disk_warning_percent = s.disk_warning_percent
   },
   { immediate: true },
@@ -72,10 +60,6 @@ function buildCommand() {
   return {
     provider: provider.value,
     enabled: form.enabled,
-    backup_enabled: form.backup_enabled,
-    backup_path: form.backup_path.trim() || null,
-    backup_cron: form.backup_cron.trim() || null,
-    backup_retention_count: form.backup_retention_count,
     disk_warning_percent: form.disk_warning_percent,
   }
 }
@@ -232,53 +216,6 @@ async function onTest() {
         </div>
       </template>
 
-      <Divider />
-
-      <p class="section-label">{{ t('adminSettings.storage.backupSection') }}</p>
-      <div class="field-row field-row--toggle">
-        <label :for="`${uid}-backup-enabled`">{{ t('adminSettings.storage.backupEnabled') }}</label>
-        <ToggleSwitch v-model="form.backup_enabled" :input-id="`${uid}-backup-enabled`" :disabled="!canWrite" />
-      </div>
-
-      <div class="field-row">
-        <label :for="`${uid}-backup-path`">
-          {{ t('adminSettings.storage.backupPath') }}
-          <span class="hint">{{ t(`adminSettings.storage.hints.backupPath.${provider}`) }}</span>
-        </label>
-        <InputText
-          v-model="form.backup_path"
-          :id="`${uid}-backup-path`"
-          :disabled="!canWrite || !form.backup_enabled"
-        />
-      </div>
-
-      <div class="field-row">
-        <label :for="`${uid}-backup-cron`">
-          {{ t('adminSettings.storage.backupCron') }}
-          <span class="hint">{{ t('adminSettings.storage.hints.backupCron') }}</span>
-        </label>
-        <InputText
-          v-model="form.backup_cron"
-          :id="`${uid}-backup-cron`"
-          :disabled="!canWrite || !form.backup_enabled"
-          placeholder="0 2 * * *"
-        />
-      </div>
-
-      <div class="field-row">
-        <label :for="`${uid}-backup-retention-count`">
-          {{ t('adminSettings.storage.backupRetentionCount') }}
-          <span class="hint">{{ t('adminSettings.storage.hints.backupRetentionCount') }}</span>
-        </label>
-        <InputNumber
-          v-model="form.backup_retention_count"
-          :input-id="`${uid}-backup-retention-count`"
-          :disabled="!canWrite || !form.backup_enabled"
-          :min="1"
-          :use-grouping="false"
-        />
-      </div>
-
       <div class="field-row">
         <label :for="`${uid}-disk-warning-percent`">
           {{ t('adminSettings.storage.diskWarningPercent') }}
@@ -300,7 +237,6 @@ async function onTest() {
       <BackupSection />
     </div>
   </AdminSettingsTabShell>
-
 </template>
 
 <style scoped lang="scss">

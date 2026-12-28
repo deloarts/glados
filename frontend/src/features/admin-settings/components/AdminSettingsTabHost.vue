@@ -65,7 +65,7 @@ const INTEGRATIONS: Record<string, { tab: string; icon: string }> = {
   api_keys: { tab: 'apiKeys', icon: 'mdi-key-outline' },
   terminals: { tab: 'security', icon: 'mdi-monitor-dashboard' },
   storage: { tab: 'storage', icon: 'mdi-harddisk' },
-  backups: { tab: 'backups', icon: 'mdi-database-arrow-down-outline' },
+  backups: { tab: 'storage', icon: 'mdi-database-arrow-down-outline' },
   pdm: { tab: 'solidworks-pdm', icon: 'mdi-cube-outline' },
   time_tracking: { tab: 'time-tracking', icon: 'mdi-clock-outline' },
   stock_service: { tab: 'stock-service', icon: 'mdi-package-variant-closed' },

@@ -80,55 +80,18 @@ def test_encryption_key_reusing_a_signing_key_is_rejected_in_prod() -> None:
         assert_production_secrets_ok(security, debug=False)
 
 
-def _with_backup_key(backup_key: str | None) -> SecuritySettings:
-    security = _security(
-        "first-strong-key-of-enough-length-here", "second-strong-key-of-enough-length-here"
-    )
-    security.backup_encryption_key = backup_key
-    return security
-
-
-def test_an_unset_backup_key_passes() -> None:
-    """Optional at boot: without it the backup job refuses to run instead."""
-    assert_production_secrets_ok(_with_backup_key(None), debug=False)
-
-
-def test_a_distinct_backup_key_passes() -> None:
-    assert_production_secrets_ok(
-        _with_backup_key("a-strong-backup-key-of-enough-length-here"), debug=False
-    )
-
-
-@pytest.mark.parametrize("backup_key", ["", "change_me"])
-def test_an_empty_or_placeholder_backup_key_is_rejected_in_prod(backup_key) -> None:
-    with pytest.raises(RuntimeError, match="SECURITY__BACKUP_ENCRYPTION_KEY"):
-        assert_production_secrets_ok(_with_backup_key(backup_key), debug=False)
-
-
-@pytest.mark.parametrize(
-    "backup_key",
-    [
-        "first-strong-key-of-enough-length-here",
-        "second-strong-key-of-enough-length-here",
-        "a-strong-encryption-key-of-enough-length",
-    ],
-)
-def test_a_backup_key_reusing_another_key_is_rejected_in_prod(backup_key) -> None:
-    with pytest.raises(RuntimeError, match="must differ"):
-        assert_production_secrets_ok(_with_backup_key(backup_key), debug=False)
-
-
 @pytest.mark.parametrize(
     ("field", "env_name"),
     [
         ("secret_key_persistent", "SECURITY__SECRET_KEY_PERSISTENT"),
         ("secret_key_non_persistent", "SECURITY__SECRET_KEY_NON_PERSISTENT"),
         ("encryption_key", "SECURITY__ENCRYPTION_KEY"),
-        ("backup_encryption_key", "SECURITY__BACKUP_ENCRYPTION_KEY"),
     ],
 )
 def test_a_key_shorter_than_the_minimum_is_rejected_in_prod(field: str, env_name: str) -> None:
-    security = _with_backup_key("a-strong-backup-key-of-enough-length-here")
+    security = _security(
+        "first-strong-key-of-enough-length-here", "second-strong-key-of-enough-length-here"
+    )
     setattr(security, field, "x" * (MIN_KEY_LENGTH - 1))
     with pytest.raises(RuntimeError, match=f"{env_name} is {MIN_KEY_LENGTH - 1} characters long"):
         assert_production_secrets_ok(security, debug=False)
@@ -136,7 +99,6 @@ def test_a_key_shorter_than_the_minimum_is_rejected_in_prod(field: str, env_name
 
 def test_a_key_of_exactly_the_minimum_length_passes() -> None:
     security = _security("p" * MIN_KEY_LENGTH, "n" * MIN_KEY_LENGTH, "e" * MIN_KEY_LENGTH)
-    security.backup_encryption_key = "b" * MIN_KEY_LENGTH
     assert_production_secrets_ok(security, debug=False)
 
 

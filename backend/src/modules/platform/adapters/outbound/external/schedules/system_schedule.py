@@ -1,14 +1,12 @@
 """
-BackupScheduler: runs four interval jobs as background tasks in each
-worker (src/modules/platform/infrastructure/interval_task.py). backup_tick
-(60s) checks if a backup is due by calling
-RunDueBackup. disk_space_check (15min) calls CheckDiskSpace to warn alert
-recipients when "/" or the configured backup_path crosses
-storage.disk_warning_percent. retention_purge (hourly) calls
+MaintenanceScheduler: runs three interval jobs as background tasks in each
+worker (src/modules/platform/infrastructure/interval_task.py).
+disk_space_check (15min) calls CheckDiskSpace to warn alert recipients when
+"/" crosses storage.disk_warning_percent. retention_purge (hourly) calls
 PurgeExpiredRecords under an advisory lock, so only one worker purges per
 hour. agent_token_sweep (hourly) revokes idle agent tokens and warns about
-expiring ones under a lock of its own. Settings re-read from DB on every
-tick.
+expiring ones under a lock of its own. Settings are re-read from the
+database on every tick.
 """
 
 from __future__ import annotations
@@ -23,12 +21,6 @@ from src.modules.platform.adapters.outbound.external.login_attempts.redis_replay
     RedisReplayGuard,
 )
 from src.modules.platform.adapters.outbound.external.mail.smtp_mail_service import SmtpMailService
-from src.modules.platform.adapters.outbound.external.schedules.backup_jobs import (
-    ScheduledBackupJobs,
-)
-from src.modules.platform.adapters.outbound.external.schedules.cron_schedule import (
-    APSchedulerCronSchedule,
-)
 from src.modules.platform.adapters.outbound.external.system.psutil_stats_reader import (
     PsutilSystemStatsReader,
 )
@@ -39,9 +31,6 @@ from src.modules.platform.adapters.outbound.persistence.repositories.agent_call_
 )
 from src.modules.platform.adapters.outbound.persistence.repositories.api_key_repository import (
     SqlAlchemyApiKeyRepository,
-)
-from src.modules.platform.adapters.outbound.persistence.repositories.backup_run_repository import (
-    SqlAlchemyBackupRunRepository,
 )
 from src.modules.platform.adapters.outbound.persistence.repositories.notification_repository import (
     SqlAlchemyNotificationRepository,
@@ -66,23 +55,14 @@ from src.modules.platform.adapters.outbound.persistence.session import engine
 from src.modules.platform.adapters.outbound.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.application.use_cases.agent.sweep_agent_tokens import SweepAgentTokens
-from src.modules.platform.application.use_cases.backup.run_due_backup import RunDueBackup
 from src.modules.platform.application.use_cases.system.check_disk_space import CheckDiskSpace
-from src.modules.platform.application.use_cases.system.notify_schedule_error import (
-    NotifyScheduleError,
-)
 from src.modules.platform.application.use_cases.system.purge_expired_records import (
     PurgeExpiredRecords,
 )
-from src.modules.platform.domain.entities.admin_settings.storage import AdminStorageSettings
-from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.infrastructure.interval_task import run_every
 from src.modules.platform.infrastructure.logging.logger import log
-from src.modules.platform.infrastructure.process_identity import worker_identity
 from src.modules.platform.infrastructure.redis_client import get_async_redis_client
-from src.modules.platform.ports.outbound.backup_jobs_port import IBackupJobs
 
-_TICK_INTERVAL_SECONDS = 60
 _DISK_CHECK_INTERVAL_SECONDS = 15 * 60
 _RETENTION_PURGE_INTERVAL_SECONDS = 60 * 60
 _AGENT_TOKEN_SWEEP_INTERVAL_SECONDS = 60 * 60
@@ -99,12 +79,11 @@ class IntervalJob:
     run: Callable[[], Awaitable[None]]
 
 
-class BackupScheduler:
+class MaintenanceScheduler:
     def __init__(self, jobs: Sequence[IntervalJob] | None = None) -> None:
-        """Runs the backup, disk space and retention purge jobs, or the
-        given jobs instead, which lets a test run a job body of its own on
+        """Runs the disk space, retention purge and token sweep jobs, or
+        the given jobs instead, which lets a test run a job body of its own on
         an interval of its own through the same loop."""
-        self._worker = worker_identity()
         self._jobs = tuple(jobs) if jobs is not None else self._default_jobs()
 
     @property
@@ -114,7 +93,6 @@ class BackupScheduler:
 
     def _default_jobs(self) -> tuple[IntervalJob, ...]:
         return (
-            IntervalJob("backup_tick", "backup-tick", _TICK_INTERVAL_SECONDS, self._tick),
             IntervalJob(
                 "disk_space_check",
                 "disk-space-check",
@@ -138,9 +116,7 @@ class BackupScheduler:
     def start(self) -> list[asyncio.Task[None]]:
         """Starts the jobs as background tasks and returns them, for the
         lifespan to supervise and cancel on shutdown. Each runs once
-        immediately (catch-up: a due time missed while the process was down
-        is caught up within RunDueBackup's grace window) and then on its own
-        interval, never overlapping itself
+        immediately and then on its own interval, never overlapping itself
         (src/modules/platform/infrastructure/interval_task.py)."""
         return [
             asyncio.create_task(
@@ -148,65 +124,6 @@ class BackupScheduler:
             )
             for job in self._jobs
         ]
-
-    async def _tick(self) -> None:
-        try:
-            async with SessionLocal() as db:
-                settings_repo = SqlAlchemyPlatformSettingsRepository(db)
-                await RunDueBackup(
-                    settings_repo=settings_repo,
-                    run_repo=SqlAlchemyBackupRunRepository(db),
-                    jobs_factory=self._jobs_factory,
-                    cron_schedule=APSchedulerCronSchedule(),
-                    worker=self._worker,
-                    notifier=await self._build_notifier(settings_repo),
-                    uow=SqlAlchemyUnitOfWork(db),
-                ).execute()
-        except Exception as exc:
-            # A tick must never kill the recurring job: log and let the next
-            # one (60s away) retry, same fail-open shape as the outbox relay
-            # and the notification task. Distinct from a *backup job*
-            # failure (already alerted with task_name="backup" inside
-            # RunClaimedBackup above); this is the tick itself breaking,
-            # e.g. before RunDueBackup ever got to read settings.
-            log.exception("BackupScheduler: tick failed.")
-            await self._notify_tick_failure(str(exc))
-
-    @staticmethod
-    async def _build_notifier(
-        settings_repo: SqlAlchemyPlatformSettingsRepository,
-    ) -> NotifyScheduleError | None:
-        """Best-effort: a failure to build the ops-alert notifier (e.g.
-        mail settings not yet seeded on a brand new install) must never
-        block the actual backup-due check RunDueBackup does: that is the
-        primary job this tick exists for, alerting is secondary."""
-        try:
-            return NotifyScheduleError(
-                mail_service=SmtpMailService(
-                    await settings_repo.get_mail(), settings_repo=settings_repo
-                ),
-                replay_guard=RedisReplayGuard(get_async_redis_client()),
-            )
-        except Exception:
-            log.warning(
-                "BackupScheduler: failed to build the schedule-error notifier; "
-                "alerts disabled for this tick.",
-                exc_info=True,
-            )
-            return None
-
-    async def _notify_tick_failure(self, message: str) -> None:
-        """Best-effort alert for a BackupScheduler tick crash. Built fresh,
-        on its own session/connection (the tick's own may be the broken
-        thing), and must never itself raise back into the scheduler."""
-        try:
-            async with SessionLocal() as db:
-                settings_repo = SqlAlchemyPlatformSettingsRepository(db)
-                notifier = await self._build_notifier(settings_repo)
-                if notifier is not None:
-                    await notifier.execute("backup-scheduler", message)
-        except Exception:
-            log.exception("BackupScheduler: failed to send tick-failure alert.")
 
     async def _disk_check_tick(self) -> None:
         try:
@@ -221,9 +138,9 @@ class BackupScheduler:
                     replay_guard=RedisReplayGuard(get_async_redis_client()),
                 ).execute()
         except Exception:
-            # Same fail-open shape as _tick above: a bad reading must never
-            # kill the recurring job.
-            log.exception("BackupScheduler: disk space check failed.")
+            # A bad reading must never kill the recurring job: log and let
+            # the next one retry.
+            log.exception("MaintenanceScheduler: disk space check failed.")
 
     async def _retention_purge_tick(self) -> None:
         try:
@@ -238,7 +155,7 @@ class BackupScheduler:
         except Exception:
             # Same fail-open shape as the other jobs: the next hourly run
             # picks up where this one stopped, since each batch commits.
-            log.exception("BackupScheduler: retention purge failed.")
+            log.exception("MaintenanceScheduler: retention purge failed.")
 
     async def _agent_token_sweep_tick(self) -> None:
         try:
@@ -259,8 +176,4 @@ class BackupScheduler:
         except Exception:
             # Same fail-open shape as the other jobs: the next hourly run
             # sweeps again, since nothing is committed until it succeeds.
-            log.exception("BackupScheduler: agent token sweep failed.")
-
-    @staticmethod
-    def _jobs_factory(settings: AdminStorageSettings) -> IBackupJobs:
-        return ScheduledBackupJobs(settings=settings, db_url=cfg.database.url)
+            log.exception("MaintenanceScheduler: agent token sweep failed.")

@@ -51,10 +51,6 @@ class _StorageRepo:
             id=1,
             provider=provider,
             enabled=True,
-            backup_enabled=False,
-            backup_path=None,
-            backup_cron=None,
-            backup_retention_count=7,
         )
         self.audit: list[AdminSettingsAuditEntry] = []
 
@@ -94,13 +90,10 @@ class TestUpdateStorageSettings:
         uow = FakeUnitOfWork()
         use_case = UpdateStorageSettings(repo, _CONNECTION, uow=uow)  # type: ignore[arg-type]
 
-        result = await use_case.execute(
-            writer(), command(enabled=False, backup_retention_count=3, disk_warning_percent=80)
-        )
+        result = await use_case.execute(writer(), command(enabled=False, disk_warning_percent=80))
 
         assert repo.storage.provider == "s3"
         assert repo.storage.enabled is False
-        assert repo.storage.backup_retention_count == 3
         assert repo.storage.disk_warning_percent == 80
         assert uow.committed
         assert len(repo.audit) == 1

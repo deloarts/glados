@@ -4,10 +4,12 @@ from collections.abc import Callable
 from datetime import datetime
 
 from src.modules.platform.domain.entities.ark import ArkError
+from src.modules.platform.domain.entities.ark import ArkStatus
 from src.modules.platform.domain.entities.ark import Problem
 from src.modules.platform.domain.services.backup_alerts import UNREACHABLE
 from src.modules.platform.domain.services.backup_alerts import claim_check
 from src.modules.platform.domain.services.backup_alerts import decide
+from src.modules.platform.domain.services.backup_alerts import note_runs
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.ark_client_port import IArkClient
 from src.modules.platform.ports.outbound.backup_sources_port import IAlertLog
@@ -41,8 +43,10 @@ class BackupAlerts:
 
         The locked record lets only one process mail, even when several check.
         """
+        status: ArkStatus | None = None
         try:
-            problems = (await self._ark.status()).problems
+            status = await self._ark.status()
+            problems = status.problems
         except ArkError as exc:
             log.warning("Ark does not answer the alert check: %s", exc.code)
             problems = [
@@ -53,7 +57,8 @@ class BackupAlerts:
                 )
             ]
         async with self._log.locked() as box:
-            decision = decide(box.record, problems, self._clock())
+            record = box.record if status is None else note_runs(box.record, status)
+            decision = decide(record, problems, self._clock())
             box.record = decision.record
         if not decision.report:
             return False

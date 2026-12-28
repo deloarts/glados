@@ -10,12 +10,14 @@ from collections.abc import Callable
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.platform.adapters.inbound.api.deps.ark import get_backup_config_mirror
 from src.modules.platform.adapters.inbound.api.deps.binding import Binding
 from src.modules.platform.adapters.inbound.api.deps.database import get_db
 from src.modules.platform.adapters.inbound.api.deps.database import repo_factory
 from src.modules.platform.adapters.inbound.api.deps.services import get_storage_connection
 from src.modules.platform.domain.entities.admin_settings.storage import StorageConnection
 from src.modules.platform.infrastructure.config.settings import cfg
+from src.modules.platform.ports.outbound.backup_sources_port import IBackupConfigMirror
 from src.read.adapters.outbound.persistence.repositories.global_search_repository import (
     SqlAlchemyGlobalSearchRepository,
 )
@@ -60,9 +62,15 @@ def get_all_admin_settings_use_case(
 
 def get_integrations_overview_use_case(
     repo: IAdminSettingsRepository = Depends(get_admin_settings_repo),
+    backup_config: IBackupConfigMirror = Depends(get_backup_config_mirror),
     storage_connection: StorageConnection = Depends(get_storage_connection),
 ) -> GetIntegrationsOverview:
-    return GetIntegrationsOverview(repo, storage_connection=storage_connection)
+    return GetIntegrationsOverview(
+        repo,
+        backup_config,
+        storage_connection=storage_connection,
+        ark_enabled=cfg.ark.enabled,
+    )
 
 
 def get_state_machine_catalog_use_case() -> GetStateMachineCatalog:

@@ -1,13 +1,11 @@
 """
 The storage connection in the env: StorageSettings, the boot guard that
 refuses a broken env, and the startup check that the env reaches the
-provider the database names, including the comparison with the connection an
-earlier version saved in the database.
+provider the database names.
 """
 
 import pytest
 
-from src.modules.platform.infrastructure.config.boot_guard import StoredStorageConnection
 from src.modules.platform.infrastructure.config.boot_guard import assert_storage_env_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_storage_matches_database
 from src.modules.platform.infrastructure.config.settings import RetiredLocalStorageSettings
@@ -25,17 +23,6 @@ def s3_env(**overrides: object) -> StorageSettings:
     }
     values.update(overrides)
     return StorageSettings.model_validate(values)
-
-
-def saved(**overrides: str | None) -> StoredStorageConnection:
-    values: dict[str, str | None] = {
-        "endpoint_url": "http://seaweedfs:8333",
-        "bucket_name": "objects",
-        "access_key": "glados",
-        "secret_key": _SECRET,
-    }
-    values.update(overrides)
-    return StoredStorageConnection(**values)
 
 
 class TestStorageSettings:
@@ -90,44 +77,15 @@ class TestAssertStorageEnvOk:
 
 class TestAssertStorageMatchesDatabase:
     def test_local_needs_no_s3_connection(self) -> None:
-        assert_storage_matches_database(StorageSettings(), "local", saved())
+        assert_storage_matches_database(StorageSettings(), "local")
 
     def test_s3_without_an_env_connection_is_refused(self) -> None:
         with pytest.raises(RuntimeError, match="no S3 connection"):
-            assert_storage_matches_database(StorageSettings(), "s3", None)
+            assert_storage_matches_database(StorageSettings(), "s3")
 
     def test_an_unknown_provider_such_as_azure_is_refused(self) -> None:
         with pytest.raises(RuntimeError, match="'azure' is no longer supported"):
-            assert_storage_matches_database(s3_env(), "azure", None)
+            assert_storage_matches_database(s3_env(), "azure")
 
-    def test_s3_with_a_matching_saved_connection_starts(self) -> None:
-        assert_storage_matches_database(s3_env(), "s3", saved())
-
-    def test_a_trailing_slash_on_the_endpoint_is_no_difference(self) -> None:
-        assert_storage_matches_database(
-            s3_env(endpoint_url="http://seaweedfs:8333/"), "s3", saved()
-        )
-
-    def test_s3_without_a_saved_connection_starts(self) -> None:
-        assert_storage_matches_database(
-            s3_env(),
-            "s3",
-            saved(endpoint_url=None, bucket_name=None, access_key=None, secret_key=None),
-        )
-
-    @pytest.mark.parametrize(
-        ("field", "value", "key"),
-        [
-            ("endpoint_url", "http://other:8333", "STORAGE__ENDPOINT_URL"),
-            ("bucket_name", "another-bucket", "STORAGE__BUCKET_NAME"),
-            ("access_key", "someone-else", "STORAGE__ACCESS_KEY"),
-            ("secret_key", "another-secret-of-some-length", "STORAGE__SECRET_KEY"),
-        ],
-    )
-    def test_a_differing_part_is_refused_by_its_key_never_its_value(
-        self, field: str, value: str, key: str
-    ) -> None:
-        with pytest.raises(RuntimeError, match=key) as excinfo:
-            assert_storage_matches_database(s3_env(), "s3", saved(**{field: value}))
-        assert value not in str(excinfo.value)
-        assert _SECRET not in str(excinfo.value)
+    def test_s3_with_an_env_connection_starts(self) -> None:
+        assert_storage_matches_database(s3_env(), "s3")

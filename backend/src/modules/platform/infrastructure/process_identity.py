@@ -1,6 +1,6 @@
 """
-Stable "which OS process is this" identity, used to tag rows so a hung or
-crashed worker's aftermath is diagnosable (see backup_runs.worker). Prod
+Stable "which OS process is this" identity, used to name database connections
+so a hung or crashed worker's aftermath is diagnosable (see session.py). Prod
 runs gunicorn with `-w 4` (docker-compose.yml), so a fixed name would tag
 every worker the same; hostname+pid keeps them distinct and stays readable.
 

@@ -196,12 +196,11 @@ def build_env(answers: Answers) -> list[tuple[str, list[tuple[str, str]]]]:
     )
     sections.append(
         (
-            "Security (keep SECURITY__ENCRYPTION_KEY and SECURITY__BACKUP_ENCRYPTION_KEY apart from the backups)",
+            "Security (keep SECURITY__ENCRYPTION_KEY apart from the backups)",
             [
                 generated("SECURITY__SECRET_KEY_PERSISTENT", hex_key()),
                 generated("SECURITY__SECRET_KEY_NON_PERSISTENT", hex_key()),
                 generated("SECURITY__ENCRYPTION_KEY", hex_key()),
-                generated("SECURITY__BACKUP_ENCRYPTION_KEY", hex_key()),
             ],
         )
     )
@@ -436,9 +435,8 @@ def main() -> int:
     write(args.output, render(build_env(answers)))
     print(f"\nWrote {args.output} (readable by you only).")
     print("Generated: " + ", ".join(answers.generated) + ".")
-    print("Keep the file in a password manager. Without SECURITY__ENCRYPTION_KEY")
-    print("and SECURITY__BACKUP_ENCRYPTION_KEY, the stored secrets and the backups")
-    print("cannot be read. Ark's backups are not encrypted unless you add")
+    print("Keep the file in a password manager. Without SECURITY__ENCRYPTION_KEY,")
+    print("the stored secrets cannot be read. Ark's backups are not encrypted unless you add")
     print("ARK_AGE_RECIPIENT, an age public key (.env.example).")
     if answers.portainer:
         print("Portainer: Stacks > Add stack, paste docker-compose.yml, then")

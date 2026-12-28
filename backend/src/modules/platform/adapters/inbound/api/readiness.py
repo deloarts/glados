@@ -20,10 +20,11 @@ database check gets the same budget for connecting plus one round trip,
 enforced with asyncio.wait_for, so a saturated pool or a stalled server
 fails the probe quickly instead of holding it for the pool timeout.
 
-`backup_warnings_report` adds what the backup configuration lacks (see
-domain/services/backup_rules.py) without touching the status: a deployment
-without backups still serves requests, so the warnings inform an alert but
-never turn the probe into a 503. `check_backups` is looked up the same way
+`backup_warnings_report` adds `backup:disabled` on a server without Ark, or
+one `backup:<code>` for each error Ark reported at the last hourly check. The
+probe reads the stored record and never calls Ark. The warnings do not touch
+the status: a deployment without backups still serves requests, so they
+inform an alert but never turn the probe into a 503. `check_backups` is looked up the same way
 as the dependency checks, so tests can replace it.
 
 `background_task_warnings_report` adds one `background_task_stopped:<task>`
@@ -39,11 +40,8 @@ from functools import lru_cache
 import redis.asyncio
 from sqlalchemy import text
 
-from src.modules.platform.adapters.outbound.persistence.repositories.platform_settings_repository import (
-    SqlAlchemyPlatformSettingsRepository,
-)
+from src.modules.platform.adapters.outbound.persistence.backup_state import read_alert_record
 from src.modules.platform.adapters.outbound.persistence.session import SessionLocal
-from src.modules.platform.domain.services.backup_rules import backup_warnings
 from src.modules.platform.infrastructure.background_tasks import stopped_tasks
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.infrastructure.logging.logger import log
@@ -101,14 +99,11 @@ async def readiness_report() -> tuple[bool, dict[str, str]]:
 
 
 async def _read_backup_warnings() -> list[str]:
+    if not cfg.ark.enabled:
+        return ["backup:disabled"]
     async with SessionLocal() as db:
-        settings = await SqlAlchemyPlatformSettingsRepository(db).get_storage()
-    warnings = backup_warnings(
-        settings,
-        encryption_key_configured=bool(cfg.security.backup_encryption_key),
-        endpoint_url=cfg.storage.endpoint_url,
-    )
-    return [warning.value for warning in warnings]
+        record = await read_alert_record(db)
+    return [f"backup:{code}" for code in sorted(record.codes)]
 
 
 async def check_backups() -> list[str]:
@@ -117,13 +112,13 @@ async def check_backups() -> list[str]:
 
 
 async def backup_warnings_report() -> list[str]:
-    """The backup warnings, or none when the settings cannot be read. That
+    """The backup warnings, or none when the record cannot be read. That
     case needs no warning of its own, because the database check already
     fails the probe."""
     try:
         return await check_backups()
     except Exception:
-        log.debug("Readiness: the backup settings could not be read.", exc_info=True)
+        log.debug("Readiness: the backup record could not be read.", exc_info=True)
         return []
 
 

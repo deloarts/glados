@@ -34,7 +34,6 @@ export default {
     groups: 'Groups',
     apiKeys: 'API Keys',
     logs: 'Logs',
-    backups: 'Backups',
     production: 'Production',
     planning: 'Planning',
   },
@@ -307,99 +306,14 @@ export default {
     secretConfigured: 'Set',
     secretMissing: 'Missing',
     notSet: 'Not set',
-    backupSection: 'Backup',
-    backupEnabled: 'Backup Enabled',
-    backupPath: 'Backup Path',
-    backupCron: 'Backup Schedule (cron)',
-    backupRetentionCount: 'Backup Retention Count',
     diskWarningPercent: 'Disk Space Warning Threshold',
     diskWarningPercentHint:
       '0 disables disk-space monitoring. Warnings go to the alert recipients on the Mail tab.',
-    hints: {
-      backupPath: {
-        local: 'Subdirectory within the local directory for backup archives (e.g. backups).',
-        s3: 'Key prefix within the bucket for backup archives (e.g. backups).',
-      },
-      backupCron:
-        'Cron expression defining the backup schedule (e.g. 0 2 * * * = daily at 02:00 UTC).',
-      backupRetentionCount:
-        'Number of backup archives to keep. Older archives are deleted automatically.',
-    },
     testConnection: 'Test Connection',
     testSuccess: 'Connection successful',
     testFailed: 'Connection failed',
   },
   backup: backupEnGB,
-  backups: {
-    runNow: 'Run Backup Now',
-    runNowSuccess: 'Backup started in the background.',
-    runNowFailed: 'Failed to start backup.',
-    refresh: 'Refresh',
-    notEnabled: 'No backups found. Enable backup in the Storage tab and configure a backup path.',
-    warnings: {
-      disabled:
-        'Scheduled backups are switched off. Enable them in the Storage tab and set a backup path.',
-      stored_on_host:
-        'Backups are stored on the same host as the database, so one disk or host failure loses both. Store them off this host.',
-      encryption_key_missing:
-        'SECURITY__BACKUP_ENCRYPTION_KEY is not set, so backups fail outside debug mode. Set the key in the env file and restart the backend.',
-    },
-    lastRun: {
-      label: 'Last backup',
-      never: 'Never run',
-    },
-    status: {
-      running: 'Running',
-      success: 'Success',
-      failed: 'Failed',
-    },
-    trigger: {
-      scheduled: 'scheduled',
-      manual: 'manual',
-    },
-    history: {
-      title: 'Run History',
-      empty: 'No backup runs recorded yet.',
-      slot: 'Slot',
-      trigger: 'Trigger',
-      status: 'Status',
-      started: 'Started',
-      finished: 'Finished',
-      error: 'Error',
-    },
-    db: {
-      title: 'Database Backups',
-      empty: 'No database backups found.',
-      download: 'Download',
-      downloadFailed: 'Failed to download backup.',
-      copyRestoreCommand: 'Copy restore command',
-      copyRestoreCommandSuccess: 'Restore command copied to clipboard.',
-      timestamp: 'Timestamp',
-      key: 'Storage Key',
-      encryption: 'Encryption',
-      encrypted: 'Encrypted',
-      unencrypted: 'Unencrypted',
-      restoreTitle: 'Restore Database',
-      restoreInfo:
-        'Database restore runs outside the app while it is stopped. It loads the backup into a fresh database and keeps the current one under a new name. Use the command below with the storage key of the backup you want to restore:',
-    },
-    files: {
-      title: 'File Snapshots',
-      empty: 'No file snapshots found.',
-      restore: 'Restore',
-      timestamp: 'Timestamp',
-      key: 'Snapshot Key',
-      restoreSuccess: 'Files restored successfully.',
-      restoreFailed: 'Restore failed.',
-      restoreResult: 'No files restored. | Restored 1 file. | Restored {count} files.',
-      restoreDialog: {
-        header: 'Restore File Snapshot',
-        confirmText:
-          'This will overwrite all current active files with the selected snapshot. This cannot be undone.',
-        confirm: 'Restore',
-      },
-    },
-  },
   security: {
     authenticationSection: 'Authentication',
     enforceTopt: 'Enforce TOTP (2FA)',

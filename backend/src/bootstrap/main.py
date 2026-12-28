@@ -146,7 +146,7 @@ from src.modules.platform.adapters.outbound.external.login_attempts.redis_replay
 from src.modules.platform.adapters.outbound.external.mail.smtp_mail_service import SmtpMailService
 from src.modules.platform.adapters.outbound.external.schedules.ark_schedule import ArkScheduler
 from src.modules.platform.adapters.outbound.external.schedules.system_schedule import (
-    BackupScheduler,
+    MaintenanceScheduler,
 )
 from src.modules.platform.adapters.outbound.external.storage.factory import create_storage_adapter
 from src.modules.platform.adapters.outbound.external.webhook.factory import (
@@ -666,10 +666,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     redis_client = get_async_redis_client()
     background_tasks = [
         notification_task,
-        # Interval jobs (backup, disk space, retention, PDM poll): each
+        # Interval jobs (disk space, retention, token sweep, PDM poll): each
         # re-reads its settings from the DB on every run, see
         # system_schedule.py and pdm_schedule.py.
-        *BackupScheduler().start(),
+        *MaintenanceScheduler().start(),
         *PdmPollScheduler().start(),
         # Tells Ark hourly where the files are and mails its problems.
         *ArkScheduler().start(),

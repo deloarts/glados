@@ -26,10 +26,6 @@ def _settings(provider: str) -> AdminStorageSettings:
         id=1,
         provider=provider,
         enabled=True,
-        backup_enabled=False,
-        backup_path=None,
-        backup_cron=None,
-        backup_retention_count=7,
     )
 
 

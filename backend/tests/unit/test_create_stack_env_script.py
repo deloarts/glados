@@ -40,7 +40,6 @@ def test_every_glados_key_is_long_enough_and_distinct(script: ModuleType) -> Non
         env["SECURITY__SECRET_KEY_PERSISTENT"],
         env["SECURITY__SECRET_KEY_NON_PERSISTENT"],
         env["SECURITY__ENCRYPTION_KEY"],
-        env["SECURITY__BACKUP_ENCRYPTION_KEY"],
     ]
     assert all(len(key) >= 32 for key in keys)
     assert len(set(keys)) == len(keys)

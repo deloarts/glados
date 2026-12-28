@@ -79,10 +79,6 @@ async def test_avatar_upload_is_persisted(db, auth_client, tmp_path, monkeypatch
             id=1,
             provider="local",
             enabled=True,
-            backup_enabled=False,
-            backup_path="backups",
-            backup_cron=None,
-            backup_retention_count=3,
         )
     )
     await db.commit()

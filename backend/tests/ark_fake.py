@@ -60,6 +60,8 @@ class FakeArk:
         self.revisions: list[str] = []
         self.last_restore: LastRestore | None = None
         self.configured = True
+        self.last_run: Run | None = None
+        self.last_success: str | None = None
 
     def fail(self, method: str, code: str, times: int = 1, status: int = 500) -> None:
         self.errors.setdefault(method, []).extend(
@@ -80,8 +82,8 @@ class FakeArk:
             healthy=not self.problems,
             problems=list(self.problems),
             running=None,
-            last_run=None,
-            last_success=None,
+            last_run=self.last_run,
+            last_success=self.last_success,
             last_restore_test_finished=None,
             last_restore_test_ok=None,
             last_restore=self.last_restore,

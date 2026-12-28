@@ -26,7 +26,7 @@ from src.modules.platform.infrastructure.config.settings import cfg
 BASE = "/api/v1/web/admin/settings/storage"
 
 _ENDPOINT = "http://seaweedfs:8333"
-_SECRET = "a-saved-secret-of-enough-length"
+_SECRET = "a-storage-secret-of-enough-length"
 
 
 def _env(**overrides: object) -> StorageSettings:
@@ -41,22 +41,11 @@ def _env(**overrides: object) -> StorageSettings:
     return StorageSettings(**values)  # type: ignore[arg-type]
 
 
-async def _storage_row(db: AsyncSession, provider: str, **columns: object) -> None:
-    """Replace the storage row with one as an earlier version wrote it."""
+async def _storage_row(db: AsyncSession, provider: str) -> None:
+    """Replace the storage row."""
     await db.execute(delete(AdminStorageSettingsOrmModel))
-    db.add(AdminStorageSettingsOrmModel(id=1, provider=provider, enabled=True, **columns))
+    db.add(AdminStorageSettingsOrmModel(id=1, provider=provider, enabled=True))
     await db.commit()
-
-
-async def _saved_s3_row(db: AsyncSession) -> None:
-    await _storage_row(
-        db,
-        "s3",
-        endpoint_url=f"{_ENDPOINT}/",
-        bucket_name="objects",
-        access_key="glados",
-        secret_key=_SECRET,
-    )
 
 
 class TestProviderSeed:
@@ -101,42 +90,19 @@ class TestStartupCheck:
 
         await check_storage_connection(db, StorageSettings())
 
-    async def test_the_env_matching_the_saved_connection_passes(self, db):
-        """The trailing slash of the saved endpoint does not count as a
-        difference, and the secret is compared after decryption."""
-        await _saved_s3_row(db)
+    async def test_s3_with_an_env_connection_passes(self, db):
+        await _storage_row(db, "s3")
 
         await check_storage_connection(db, _env())
 
-    @pytest.mark.parametrize(
-        ("override", "key"),
-        [
-            ({"endpoint_url": "http://other:8333"}, "STORAGE__ENDPOINT_URL"),
-            ({"bucket_name": "media"}, "STORAGE__BUCKET_NAME"),
-            ({"access_key": "someone-else"}, "STORAGE__ACCESS_KEY"),
-            ({"secret_key": "another-secret-of-enough-length"}, "STORAGE__SECRET_KEY"),
-        ],
-    )
-    async def test_a_differing_part_is_refused_by_its_key_without_the_value(
-        self, db, override, key
-    ):
-        await _saved_s3_row(db)
-
-        with pytest.raises(RuntimeError, match=key) as refused:
-            await check_storage_connection(db, _env(**override))
-
-        assert _SECRET not in str(refused.value)
-        for value in override.values():
-            assert str(value) not in str(refused.value)
-
     async def test_s3_without_an_env_connection_is_refused(self, db):
-        await _saved_s3_row(db)
+        await _storage_row(db, "s3")
 
         with pytest.raises(RuntimeError, match="no S3 connection"):
             await check_storage_connection(db, StorageSettings())
 
     async def test_a_retired_provider_is_refused(self, db):
-        await _storage_row(db, "azure", bucket_name="objects")
+        await _storage_row(db, "azure")
 
         with pytest.raises(RuntimeError, match="no longer supported"):
             await check_storage_connection(db, _env())
@@ -154,7 +120,7 @@ class TestStorageRoutes:
         return await auth_client(permissions=[Permission.READ_SETTINGS, Permission.WRITE_SETTINGS])
 
     async def test_get_shows_the_env_connection_without_the_secret(self, admin, db, monkeypatch):
-        await _saved_s3_row(db)
+        await _storage_row(db, "s3")
         monkeypatch.setattr(cfg, "storage", _env(bucket_name="objects"))
 
         response = await admin.get(BASE)
@@ -189,22 +155,3 @@ class TestStorageRoutes:
         response = await admin.put(BASE, json={"provider": provider, "enabled": True})
 
         assert response.status_code == 422, response.text
-
-    async def test_put_keeps_the_saved_connection_columns(self, admin, db):
-        """The startup check compares against these columns until a later
-        version drops them, so saving the tab must not clear them."""
-        await _saved_s3_row(db)
-
-        response = await admin.put(
-            BASE, json={"provider": "s3", "enabled": True, "backup_enabled": True}
-        )
-
-        assert response.status_code == 200, response.text
-        row = await db.scalar(
-            select(AdminStorageSettingsOrmModel)
-            .filter_by(id=1)
-            .execution_options(populate_existing=True)
-        )
-        assert row is not None
-        assert (row.bucket_name, row.access_key, row.secret_key) == ("objects", "glados", _SECRET)
-        assert row.backup_enabled is True

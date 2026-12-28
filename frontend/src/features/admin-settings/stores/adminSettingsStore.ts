@@ -37,10 +37,6 @@ import { invokePdmOperation as invokePdmOperationApi } from '../api/invokePdmOpe
 import { getPdmWorkflows as getPdmWorkflowsApi } from '../api/getPdmWorkflows'
 import { getPdmFolders as getPdmFoldersApi } from '../api/getPdmFolders'
 import { requestPdmPoll as requestPdmPollApi } from '../api/requestPdmPoll'
-import { listBackups as listBackupsApi } from '../api/listBackups'
-import { runBackupNow as runBackupNowApi } from '../api/runBackupNow'
-import { restoreFiles as restoreFilesApi } from '../api/restoreFiles'
-import { downloadBackup as downloadBackupApi } from '../api/downloadBackup'
 import { getDataImportSettings } from '../api/getDataImportSettings'
 import { updateDataImportSettings } from '../api/updateDataImportSettings'
 import {
@@ -91,8 +87,6 @@ import type {
   PdmWorkflow,
   PdmFolder,
   PdmPollResult,
-  BackupList,
-  RestoreFilesResult,
   AdminTimeTrackingSettings,
   UpdateTimeTrackingSettingsCommand,
   ConfirmTimeTrackingKeyCommand,
@@ -458,22 +452,6 @@ export const useAdminSettingsStore = defineStore('adminSettings', () => {
     return testStockServiceApi(cmd)
   }
 
-  async function fetchBackups(): Promise<BackupList> {
-    return listBackupsApi()
-  }
-
-  async function triggerBackupNow(): Promise<void> {
-    await runBackupNowApi()
-  }
-
-  async function restoreFileSnapshot(snapshotKey: string): Promise<RestoreFilesResult> {
-    return restoreFilesApi(snapshotKey)
-  }
-
-  async function downloadBackup(key: string): Promise<void> {
-    await downloadBackupApi(key)
-  }
-
   return {
     loading,
     settings,
@@ -536,9 +514,5 @@ export const useAdminSettingsStore = defineStore('adminSettings', () => {
     testTimeTrackingService,
     confirmTimeTrackingKey,
     purgeTimeTrackingCredentials,
-    fetchBackups,
-    triggerBackupNow,
-    restoreFileSnapshot,
-    downloadBackup,
   }
 })

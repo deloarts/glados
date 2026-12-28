@@ -84,21 +84,3 @@ class FakeReplayGuard:
 
     def expire(self, key: str) -> None:
         self.claimed.discard(key)
-
-
-class FakeBackupJobs:
-    """In-memory IBackupJobs. Returns plausible storage keys and records how
-    often each job ran, so a test can assert a run happened without a real
-    pg_dump subprocess or a real storage snapshot ever being attempted."""
-
-    def __init__(self) -> None:
-        self.db_runs = 0
-        self.file_runs = 0
-
-    async def run_db(self) -> str:
-        self.db_runs += 1
-        return "backups/db/fake.sql.gz"
-
-    async def run_files(self) -> str:
-        self.file_runs += 1
-        return "backups/files/fake/"

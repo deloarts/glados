@@ -280,7 +280,6 @@ protected_modules =
     src.modules.platform.adapters.outbound.persistence.repositories.agent_consent_repository
     src.modules.platform.adapters.outbound.persistence.repositories.api_key_repository
     src.modules.platform.adapters.outbound.persistence.repositories.api_key_usage_log_repository
-    src.modules.platform.adapters.outbound.persistence.repositories.backup_run_repository
     src.modules.platform.adapters.outbound.persistence.repositories.email_notification_repository
     src.modules.platform.adapters.outbound.persistence.repositories.idempotency_key_repository
     src.modules.platform.adapters.outbound.persistence.repositories.log_repository

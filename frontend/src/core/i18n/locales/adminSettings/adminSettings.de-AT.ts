@@ -34,7 +34,6 @@ export default {
     groups: 'Gruppen',
     apiKeys: 'API-Schlüssel',
     logs: 'Protokolle',
-    backups: 'Sicherungen',
     production: 'Produktion',
     planning: 'Planung',
   },
@@ -312,101 +311,14 @@ export default {
     secretConfigured: 'Gesetzt',
     secretMissing: 'Fehlt',
     notSet: 'Nicht gesetzt',
-    backupSection: 'Backup',
-    backupEnabled: 'Backup aktiviert',
-    backupPath: 'Backup-Pfad',
-    backupCron: 'Backup-Zeitplan (cron)',
-    backupRetentionCount: 'Anzahl gehaltener Backups',
     diskWarningPercent: 'Warnschwelle für Speicherplatz',
     diskWarningPercentHint:
       '0 deaktiviert die Speicherplatzüberwachung. Warnungen gehen an die Alarm-Empfänger im Mail-Tab.',
-    hints: {
-      backupPath: {
-        local: 'Unterverzeichnis im lokalen Verzeichnis für Backup-Archive (z. B. backups).',
-        s3: 'Schlüsselpräfix im Bucket für Backup-Archive (z. B. backups).',
-      },
-      backupCron:
-        'Cron-Ausdruck für den Backup-Zeitplan (z. B. 0 2 * * * = täglich um 02:00 UTC).',
-      backupRetentionCount:
-        'Anzahl der aufzubewahrenden Backup-Archive. Ältere Archive werden automatisch gelöscht.',
-    },
     testConnection: 'Verbindung testen',
     testSuccess: 'Verbindung erfolgreich',
     testFailed: 'Verbindung fehlgeschlagen',
   },
   backup: backupDeAT,
-  backups: {
-    runNow: 'Backup jetzt ausführen',
-    runNowSuccess: 'Backup im Hintergrund gestartet.',
-    runNowFailed: 'Backup konnte nicht gestartet werden.',
-    refresh: 'Aktualisieren',
-    notEnabled:
-      'Keine Backups gefunden. Aktiviere Backups im Tab Speicher und konfiguriere einen Backup-Pfad.',
-    warnings: {
-      disabled:
-        'Geplante Backups sind ausgeschaltet. Aktiviere sie im Tab Speicher und lege einen Backup-Pfad fest.',
-      stored_on_host:
-        'Die Backups liegen auf demselben Host wie die Datenbank, ein Platten- oder Hostausfall trifft also beide. Speichere sie außerhalb dieses Hosts.',
-      encryption_key_missing:
-        'SECURITY__BACKUP_ENCRYPTION_KEY ist nicht gesetzt, daher schlagen Backups außerhalb des Debug-Modus fehl. Setze den Schlüssel in der Env-Datei und starte das Backend neu.',
-    },
-    lastRun: {
-      label: 'Letztes Backup',
-      never: 'Noch nie ausgeführt',
-    },
-    status: {
-      running: 'Läuft',
-      success: 'Erfolgreich',
-      failed: 'Fehlgeschlagen',
-    },
-    trigger: {
-      scheduled: 'geplant',
-      manual: 'manuell',
-    },
-    history: {
-      title: 'Verlauf',
-      empty: 'Es wurden noch keine Backup-Läufe aufgezeichnet.',
-      slot: 'Zeitfenster',
-      trigger: 'Auslöser',
-      status: 'Status',
-      started: 'Gestartet',
-      finished: 'Beendet',
-      error: 'Fehler',
-    },
-    db: {
-      title: 'Datenbank-Backups',
-      empty: 'Keine Datenbank-Backups gefunden.',
-      download: 'Herunterladen',
-      downloadFailed: 'Backup konnte nicht heruntergeladen werden.',
-      copyRestoreCommand: 'Wiederherstellungsbefehl kopieren',
-      copyRestoreCommandSuccess: 'Wiederherstellungsbefehl in die Zwischenablage kopiert.',
-      timestamp: 'Zeitstempel',
-      key: 'Speicherschlüssel',
-      encryption: 'Verschlüsselung',
-      encrypted: 'Verschlüsselt',
-      unencrypted: 'Unverschlüsselt',
-      restoreTitle: 'Datenbank wiederherstellen',
-      restoreInfo:
-        'Die Datenbankwiederherstellung läuft außerhalb der Anwendung, während diese gestoppt ist. Dabei wird das Backup in eine neue Datenbank geladen und die bisherige unter neuem Namen behalten. Verwende den folgenden Befehl mit dem Speicherschlüssel des wiederherzustellenden Backups:',
-    },
-    files: {
-      title: 'Datei-Schnappschüsse',
-      empty: 'Keine Datei-Schnappschüsse gefunden.',
-      restore: 'Wiederherstellen',
-      timestamp: 'Zeitstempel',
-      key: 'Schnappschuss-Schlüssel',
-      restoreSuccess: 'Dateien erfolgreich wiederhergestellt.',
-      restoreFailed: 'Wiederherstellung fehlgeschlagen.',
-      restoreResult:
-        'Keine Dateien wiederhergestellt. | 1 Datei wiederhergestellt. | {count} Dateien wiederhergestellt.',
-      restoreDialog: {
-        header: 'Datei-Schnappschuss wiederherstellen',
-        confirmText:
-          'Dadurch werden alle aktuell aktiven Dateien durch den ausgewählten Schnappschuss überschrieben. Dies kann nicht rückgängig gemacht werden.',
-        confirm: 'Wiederherstellen',
-      },
-    },
-  },
   security: {
     authenticationSection: 'Authentifizierung',
     enforceTopt: 'TOTP (2FA) erzwingen',

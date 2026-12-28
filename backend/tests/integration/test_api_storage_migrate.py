@@ -27,10 +27,6 @@ def _local_body(**overrides: object) -> dict[str, object]:
     body: dict[str, object] = {
         "provider": "local",
         "enabled": True,
-        "backup_enabled": False,
-        "backup_path": None,
-        "backup_cron": None,
-        "backup_retention_count": 7,
     }
     body.update(overrides)
     return body
@@ -50,10 +46,6 @@ async def _enable_local_storage(db, tmp_path, monkeypatch, provider: str = "loca
             id=1,
             provider=provider,
             enabled=True,
-            backup_enabled=False,
-            backup_path=None,
-            backup_cron=None,
-            backup_retention_count=7,
         )
     )
     await db.commit()
@@ -113,14 +105,14 @@ class TestMigrateIsFrozen:
         (tmp_path / "media" / "docket.pdf").write_bytes(b"fake-pdf-bytes")
         client = await auth_client(permissions=[Permission.WRITE_SETTINGS])
 
-        response = await client.post(MIGRATE_URL, json=_local_body(backup_enabled=True))
+        response = await client.post(MIGRATE_URL, json=_local_body(disk_warning_percent=50))
 
         assert response.status_code == 409
         assert response.json()["code"] == "StorageSwitchFrozenError"
         assert (tmp_path / "media" / "docket.pdf").read_bytes() == b"fake-pdf-bytes"
         db.expire_all()
         stored = await SqlAlchemyAdminSettingsRepository(db).get_storage()
-        assert (stored.provider, stored.backup_enabled) == ("local", False)
+        assert (stored.provider, stored.disk_warning_percent) == ("local", 90)
 
     async def test_a_migration_to_another_provider_is_refused(
         self, auth_client, db, tmp_path, monkeypatch
