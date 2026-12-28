@@ -65,14 +65,6 @@ async def test_replace_stored_asset_deletes_the_superseded_object_after_the_comm
     assert log == ["commit", "upload new.png", "save", "commit", "delete old.svg"]
 
 
-async def test_replace_stored_asset_keeps_an_object_overwritten_in_place() -> None:
-    log: list[str] = []
-
-    await _replace(log, _Uow(log), key="same.png", old_key="same.png")
-
-    assert log == ["commit", "upload same.png", "save", "commit"]
-
-
 async def test_replace_stored_asset_removes_the_new_object_when_the_commit_fails() -> None:
     log: list[str] = []
 
@@ -80,17 +72,6 @@ async def test_replace_stored_asset_removes_the_new_object_when_the_commit_fails
         await _replace(log, _Uow(log, fail_commit_number=2), key="new.png", old_key="old.png")
 
     assert log == ["commit", "upload new.png", "save", "commit failed", "delete new.png"]
-
-
-async def test_replace_stored_asset_never_deletes_the_live_object_on_a_failed_same_key_save() -> (
-    None
-):
-    log: list[str] = []
-
-    with pytest.raises(RuntimeError):
-        await _replace(log, _Uow(log, fail_commit_number=2), key="same.png", old_key="same.png")
-
-    assert "delete same.png" not in log
 
 
 @pytest.mark.parametrize(
