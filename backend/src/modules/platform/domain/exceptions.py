@@ -492,6 +492,26 @@ class BackupAlreadyRunningError(BackupError):
     lock taken before the jobs run protects the data."""
 
 
+class BackupsDisabledError(ConflictError):
+    """ARK_URL is not set, so this server has no backup service."""
+
+
+class BackupServiceUnavailableError(ServiceUnavailableError):
+    """Ark did not answer or failed; its own words go to the log."""
+
+
+class BackupRunInProgressError(ConflictError):
+    """Ark runs another backup, restore test or verification."""
+
+
+class BackupPausedError(ConflictError):
+    """Ark's backups are paused."""
+
+
+class BackupNotFoundError(NotFoundError):
+    """Ark knows no run or source with this id."""
+
+
 # ── Terminal permission ───────────────────────────────────────────────
 
 

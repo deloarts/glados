@@ -144,6 +144,7 @@ from src.modules.platform.adapters.outbound.external.login_attempts.redis_replay
     RedisReplayGuard,
 )
 from src.modules.platform.adapters.outbound.external.mail.smtp_mail_service import SmtpMailService
+from src.modules.platform.adapters.outbound.external.schedules.ark_schedule import ArkScheduler
 from src.modules.platform.adapters.outbound.external.schedules.system_schedule import (
     BackupScheduler,
 )
@@ -205,6 +206,7 @@ from src.modules.platform.domain.exceptions import StorageMigrationError
 from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 from src.modules.platform.infrastructure.background_tasks import mark_running as mark_task_running
 from src.modules.platform.infrastructure.background_tasks import mark_stopped as mark_task_stopped
+from src.modules.platform.infrastructure.config.boot_guard import assert_ark_env_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_bundled_storage_secret_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_credentials_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_secrets_ok
@@ -612,6 +614,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     assert_production_credentials_ok(cfg.init, cfg.database.url, debug=cfg.debug)
     assert_bundled_storage_secret_ok(cfg.storage, cfg.compose_profiles, debug=cfg.debug)
     assert_storage_env_ok(cfg.storage, cfg.local_storage, debug=cfg.debug)
+    assert_ark_env_ok(cfg.ark, debug=cfg.debug)
 
     # 1. Migrate DB schema (dev only, prod runs migrations via the entrypoint before workers fork)
     if cfg.debug:
@@ -668,6 +671,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # system_schedule.py and pdm_schedule.py.
         *BackupScheduler().start(),
         *PdmPollScheduler().start(),
+        # Tells Ark hourly where the files are and mails its problems.
+        *ArkScheduler().start(),
         # The bundled meeting notifications, the retention purge of meetings
         # and the nightly sweep of unreferenced meeting files.
         *MeetingScheduler().start(),

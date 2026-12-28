@@ -1,6 +1,7 @@
 """Startup guard for production signing, encryption and backup keys, for
 the initial admin and database passwords, for the S3 secret of the bundled
-SeaweedFS, and for the storage connection in the env.
+SeaweedFS, for the storage connection in the env, and for the keys of Ark, the
+backup sidecar.
 
 Pure helper so the check is unit-testable without running the lifespan
 (the integration suite deliberately skips the lifespan entirely).
@@ -10,6 +11,7 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
+from src.modules.platform.infrastructure.config.settings import ArkSettings
 from src.modules.platform.infrastructure.config.settings import InitSettings
 from src.modules.platform.infrastructure.config.settings import RetiredLocalStorageSettings
 from src.modules.platform.infrastructure.config.settings import SecuritySettings
@@ -193,6 +195,23 @@ def assert_storage_env_ok(
         )
     if not debug and storage.secret_key in _INSECURE_PLACEHOLDERS:
         raise RuntimeError("STORAGE__SECRET_KEY must not be the sample value in production.")
+
+
+def assert_ark_env_ok(ark: ArkSettings, *, debug: bool) -> None:
+    """Refuse an ARK_URL without the token Ark asks for, and outside debug
+    also without the password of its database role or with a sample value.
+    A server without ARK_URL makes no backups; the startup warns about it."""
+    if not ark.enabled:
+        return
+    if not ark.token:
+        raise RuntimeError("ARK_URL is set, but ARK_TOKEN is not.")
+    if debug:
+        return
+    if not ark.db_password:
+        raise RuntimeError("ARK_URL is set, but ARK_DB_PASSWORD is not.")
+    for name, value in (("ARK_TOKEN", ark.token), ("ARK_DB_PASSWORD", ark.db_password)):
+        if value in _INSECURE_PLACEHOLDERS:
+            raise RuntimeError(f"{name} must not be the sample value in production.")
 
 
 @dataclass(frozen=True)

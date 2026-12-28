@@ -3123,6 +3123,885 @@
         "title": "ApproveLotSourceRequest",
         "type": "object"
       },
+      "ArkBackupResult": {
+        "properties": {
+          "created": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created"
+          },
+          "dump_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dump Bytes"
+          },
+          "encrypted": {
+            "title": "Encrypted",
+            "type": "boolean"
+          },
+          "files": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "in_cloud": {
+            "title": "In Cloud",
+            "type": "boolean"
+          },
+          "restore_tested": {
+            "title": "Restore Tested",
+            "type": "boolean"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "trigger",
+          "created",
+          "revision",
+          "dump_bytes",
+          "encrypted",
+          "files",
+          "restore_tested",
+          "verified",
+          "in_cloud"
+        ],
+        "title": "ArkBackupResult",
+        "type": "object"
+      },
+      "ArkCloudResult": {
+        "properties": {
+          "bucket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bucket"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoint"
+          },
+          "lock_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock Days"
+          },
+          "prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefix"
+          }
+        },
+        "required": [
+          "enabled",
+          "endpoint",
+          "bucket",
+          "prefix",
+          "lock_days"
+        ],
+        "title": "ArkCloudResult",
+        "type": "object"
+      },
+      "ArkCloudTestResult": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "message"
+        ],
+        "title": "ArkCloudTestResult",
+        "type": "object"
+      },
+      "ArkEncryptionResult": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "recipient": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient"
+          }
+        },
+        "required": [
+          "enabled",
+          "recipient"
+        ],
+        "title": "ArkEncryptionResult",
+        "type": "object"
+      },
+      "ArkLastRestoreResult": {
+        "properties": {
+          "backup": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
+          },
+          "started": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "required": [
+          "backup",
+          "state",
+          "started",
+          "finished",
+          "error_message"
+        ],
+        "title": "ArkLastRestoreResult",
+        "type": "object"
+      },
+      "ArkPauseResult": {
+        "properties": {
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "run_in_progress": {
+            "title": "Run In Progress",
+            "type": "boolean"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "paused",
+          "since",
+          "until",
+          "reason",
+          "run_in_progress"
+        ],
+        "title": "ArkPauseResult",
+        "type": "object"
+      },
+      "ArkProblemResult": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "title": "ArkProblemResult",
+        "type": "object"
+      },
+      "ArkRunIssueResult": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "source"
+        ],
+        "title": "ArkRunIssueResult",
+        "type": "object"
+      },
+      "ArkRunProgressResult": {
+        "properties": {
+          "bytes_done": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Done"
+          },
+          "bytes_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Total"
+          },
+          "estimate": {
+            "title": "Estimate",
+            "type": "boolean"
+          },
+          "files_done": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files Done"
+          },
+          "files_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files Total"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "source",
+          "files_done",
+          "files_total",
+          "bytes_done",
+          "bytes_total",
+          "estimate"
+        ],
+        "title": "ArkRunProgressResult",
+        "type": "object"
+      },
+      "ArkRunResult": {
+        "properties": {
+          "cloud": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud"
+          },
+          "dump_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dump Bytes"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "files_new": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files New"
+          },
+          "files_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files Total"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ArkRunIssueResult"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArkRunProgressResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restore_test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restore Test"
+          },
+          "started": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "trigger",
+          "state",
+          "phase",
+          "started",
+          "finished",
+          "error_code",
+          "error_message",
+          "files_total",
+          "files_new",
+          "dump_bytes",
+          "restore_test",
+          "cloud",
+          "issues",
+          "progress"
+        ],
+        "title": "ArkRunResult",
+        "type": "object"
+      },
+      "ArkRunTrigger": {
+        "description": "The runs an admin may start from the admin area.",
+        "enum": [
+          "manual",
+          "restore-test",
+          "verify"
+        ],
+        "title": "ArkRunTrigger",
+        "type": "string"
+      },
+      "ArkSourceResult": {
+        "properties": {
+          "checked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "reachable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reachable"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "reachable",
+          "error",
+          "checked"
+        ],
+        "title": "ArkSourceResult",
+        "type": "object"
+      },
+      "ArkSourcesResult": {
+        "properties": {
+          "accept_shrink": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Accept Shrink",
+            "type": "array"
+          },
+          "confirmed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "received": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ArkSourceResult"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generation",
+          "received",
+          "confirmed",
+          "accept_shrink",
+          "sources"
+        ],
+        "title": "ArkSourcesResult",
+        "type": "object"
+      },
+      "ArkStatusResult": {
+        "properties": {
+          "ark_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ark Version"
+          },
+          "cloud": {
+            "$ref": "#/components/schemas/ArkCloudResult"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "encryption": {
+            "$ref": "#/components/schemas/ArkEncryptionResult"
+          },
+          "healthy": {
+            "title": "Healthy",
+            "type": "boolean"
+          },
+          "last_restore": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArkLastRestoreResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_restore_test_finished": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Restore Test Finished"
+          },
+          "last_restore_test_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Restore Test Ok"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArkRunResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_success": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success"
+          },
+          "next_run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run"
+          },
+          "paused": {
+            "$ref": "#/components/schemas/ArkPauseResult"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ArkProblemResult"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "running": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArkRunResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sources_confirmed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sources Confirmed"
+          }
+        },
+        "required": [
+          "ark_version",
+          "configured",
+          "healthy",
+          "problems",
+          "running",
+          "last_run",
+          "last_success",
+          "last_restore_test_finished",
+          "last_restore_test_ok",
+          "last_restore",
+          "paused",
+          "sources_confirmed",
+          "next_run",
+          "encryption",
+          "cloud"
+        ],
+        "title": "ArkStatusResult",
+        "type": "object"
+      },
       "ArticleGroupCreateRequest": {
         "properties": {
           "description": {
@@ -4491,6 +5370,39 @@
         "title": "AwardedOrderResponse",
         "type": "object"
       },
+      "BackupConfigResult": {
+        "properties": {
+          "hour_utc": {
+            "title": "Hour Utc",
+            "type": "integer"
+          },
+          "keep_days": {
+            "title": "Keep Days",
+            "type": "integer"
+          },
+          "keep_min": {
+            "title": "Keep Min",
+            "type": "integer"
+          },
+          "pre_migration_revisions": {
+            "title": "Pre Migration Revisions",
+            "type": "integer"
+          },
+          "restore_weekday": {
+            "title": "Restore Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hour_utc",
+          "keep_days",
+          "keep_min",
+          "pre_migration_revisions",
+          "restore_weekday"
+        ],
+        "title": "BackupConfigResult",
+        "type": "object"
+      },
       "BackupEntryResponse": {
         "properties": {
           "encrypted": {
@@ -4563,6 +5475,69 @@
           "runs"
         ],
         "title": "BackupListResponse",
+        "type": "object"
+      },
+      "BackupOverviewResult": {
+        "description": "Everything the backup part of the settings shows; only `enabled` while\nArk is not set up.",
+        "properties": {
+          "backups": {
+            "items": {
+              "$ref": "#/components/schemas/ArkBackupResult"
+            },
+            "title": "Backups",
+            "type": "array"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackupConfigResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ArkRunResult"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArkSourcesResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArkStatusResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "status",
+          "config",
+          "sources",
+          "runs",
+          "backups"
+        ],
+        "title": "BackupOverviewResult",
         "type": "object"
       },
       "BackupRunEntryResponse": {
@@ -55975,6 +56950,18 @@
         "title": "SplitProductionOrderRequest",
         "type": "object"
       },
+      "StartBackupRunRequest": {
+        "properties": {
+          "trigger": {
+            "$ref": "#/components/schemas/ArkRunTrigger"
+          }
+        },
+        "required": [
+          "trigger"
+        ],
+        "title": "StartBackupRunRequest",
+        "type": "object"
+      },
       "StartPage": {
         "enum": [
           "dashboard",
@@ -60853,6 +61840,49 @@
           }
         },
         "title": "UpdateAuthSettingsRequest",
+        "type": "object"
+      },
+      "UpdateBackupConfigRequest": {
+        "properties": {
+          "hour_utc": {
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Hour Utc",
+            "type": "integer"
+          },
+          "keep_days": {
+            "maximum": 3650.0,
+            "minimum": 3.0,
+            "title": "Keep Days",
+            "type": "integer"
+          },
+          "keep_min": {
+            "maximum": 365.0,
+            "minimum": 3.0,
+            "title": "Keep Min",
+            "type": "integer"
+          },
+          "pre_migration_revisions": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Pre Migration Revisions",
+            "type": "integer"
+          },
+          "restore_weekday": {
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Restore Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hour_utc",
+          "keep_days",
+          "keep_min",
+          "pre_migration_revisions",
+          "restore_weekday"
+        ],
+        "title": "UpdateBackupConfigRequest",
         "type": "object"
       },
       "UpdateBannerSettingsRequest": {
@@ -66380,6 +67410,245 @@
           }
         ],
         "summary": "Verify Ldap Connection",
+        "tags": [
+          "web/admin/settings"
+        ]
+      }
+    },
+    "/api/v1/web/admin/settings/backups": {
+      "get": {
+        "description": "Ark's state, settings, sources, recent runs and backups. Only\n`enabled: false` on a server without Ark.",
+        "operationId": "get_backup_overview_api_v1_web_admin_settings_backups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupOverviewResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Backup Overview",
+        "tags": [
+          "web/admin/settings"
+        ]
+      }
+    },
+    "/api/v1/web/admin/settings/backups/cloud/test": {
+      "post": {
+        "description": "Check that Ark can write to its cloud bucket.",
+        "operationId": "test_backup_cloud_api_v1_web_admin_settings_backups_cloud_test_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkCloudTestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Test Backup Cloud",
+        "tags": [
+          "web/admin/settings"
+        ]
+      }
+    },
+    "/api/v1/web/admin/settings/backups/config": {
+      "put": {
+        "description": "Change the backup hour, the retention and the day of the restore test.",
+        "operationId": "update_backup_config_api_v1_web_admin_settings_backups_config_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBackupConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupConfigResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Backup Config",
+        "tags": [
+          "web/admin/settings"
+        ]
+      }
+    },
+    "/api/v1/web/admin/settings/backups/runs": {
+      "post": {
+        "description": "Start a backup, a restore test or a verification. 409 while another\nrun works or the backups are paused.",
+        "operationId": "start_backup_run_api_v1_web_admin_settings_backups_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBackupRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkRunResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Start Backup Run",
+        "tags": [
+          "web/admin/settings"
+        ]
+      }
+    },
+    "/api/v1/web/admin/settings/backups/runs/{run_id}": {
+      "get": {
+        "description": "One run with its progress.",
+        "operationId": "get_backup_run_api_v1_web_admin_settings_backups_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9TZ:-]{1,40}$",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArkRunResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Backup Run",
+        "tags": [
+          "web/admin/settings"
+        ]
+      }
+    },
+    "/api/v1/web/admin/settings/backups/sources/{source_id}/accept-shrink": {
+      "post": {
+        "description": "Confirm that a source holds far fewer files on purpose.",
+        "operationId": "accept_source_shrink_api_v1_web_admin_settings_backups_sources__source_id__accept_shrink_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9-]{1,32}$",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Accept Source Shrink",
         "tags": [
           "web/admin/settings"
         ]

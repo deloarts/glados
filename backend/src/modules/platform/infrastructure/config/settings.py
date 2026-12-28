@@ -151,6 +151,19 @@ class BackupSettings(BaseModel):
     pre_migration_dump_keep: int = 3
 
 
+class ArkSettings(BaseModel):
+    """The connection to Ark, the backup sidecar. An empty `url` turns every
+    backup feature off, which only development may do."""
+
+    url: str = ""
+    token: str | None = None
+    db_password: str | None = None
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.url)
+
+
 class NetworkSettings(BaseModel):
     # The subnets of the stack's own networks (env NETWORK__INTERNAL_SUBNETS,
     # comma separated), which docker-compose.yml pins and passes in. Only
@@ -216,6 +229,15 @@ class Settings(BaseSettings):
     # boot guard can tell that the bundled SeaweedFS runs and refuse a weak
     # STORAGE__SECRET_KEY, the secret that SeaweedFS is started with.
     compose_profiles: str = ""
+    # Ark's keys are flat (ARK_URL, not ARK__URL), as Ark's own documentation
+    # names them, because the env file shares them with the `ark` service.
+    ark_url: str = ""
+    ark_token: str | None = None
+    ark_db_password: str | None = None
+
+    @property
+    def ark(self) -> ArkSettings:
+        return ArkSettings(url=self.ark_url, token=self.ark_token, db_password=self.ark_db_password)
 
 
 cfg = Settings()
