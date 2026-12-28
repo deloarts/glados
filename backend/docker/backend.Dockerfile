@@ -56,7 +56,7 @@ EXPOSE 3000
 # Fresh base: no poetry, no pip toolchain, no gcc/libpq-dev -- just the
 # ready-made venv from the builder. curl serves the HEALTHCHECK and fetches
 # the PGDG signing key. postgresql-client-18 provides pg_dump and psql for
-# the backup, the pre-migration dump and the restore, and pulls in libpq5.
+# the built-in backup and a Postgres major upgrade, and pulls in libpq5.
 # It comes from the PGDG repository because Debian ships only client 17,
 # and pg_dump refuses a server newer than itself; the bundled Postgres is
 # 18 (docker-compose.yml). The build fails if pg_dump is not 18. psycopg
@@ -96,12 +96,12 @@ COPY alembic.ini ./
 # with FileNotFoundError if it is missing.
 COPY pyproject.toml ./
 RUN useradd --uid 1000 --create-home glados \
-    && mkdir -p /app/media /app/logs /app/pre-migration-dumps \
+    && mkdir -p /app/media /app/logs \
     && chown -R glados:glados /app
 USER glados
 EXPOSE 3000
 
-# A start runs the pre-migration dump and the migrations before gunicorn
+# A start waits for Ark's pre-migration dump and migrates before gunicorn
 # boots its workers, which can take minutes. Failed checks within the start
 # period do not count and the first good one ends it, so a quick start is
 # healthy within seconds while a slow one is not marked unhealthy, which

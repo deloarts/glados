@@ -206,6 +206,17 @@ def build_env(answers: Answers) -> list[tuple[str, list[tuple[str, str]]]]:
         )
     )
 
+    sections.append(
+        (
+            "Backups through Ark, the backup sidecar",
+            [
+                generated("ARK_TOKEN", hex_key()),
+                generated("ARK_SECRET_KEY", hex_key()),
+                generated("ARK_DB_PASSWORD", hex_key()),
+            ],
+        )
+    )
+
     admin_password = answers.admin_password
     admin = [
         ("INIT__FULL_NAME", answers.admin_name),
@@ -221,7 +232,7 @@ def build_env(answers: Answers) -> list[tuple[str, list[tuple[str, str]]]]:
         # connects with.
         sections.append(
             (
-                "Storage, shown read-only in Admin Settings > Storage",
+                "Storage, shown read-only in Admin Settings > Storage and Backup",
                 [
                     ("STORAGE__PROVIDER", "s3"),
                     ("STORAGE__ENDPOINT_URL", "http://seaweedfs:8333"),
@@ -234,7 +245,7 @@ def build_env(answers: Answers) -> list[tuple[str, list[tuple[str, str]]]]:
     else:
         sections.append(
             (
-                "Storage, shown read-only in Admin Settings > Storage",
+                "Storage, shown read-only in Admin Settings > Storage and Backup",
                 [("STORAGE__PROVIDER", "local")],
             )
         )
@@ -427,7 +438,8 @@ def main() -> int:
     print("Generated: " + ", ".join(answers.generated) + ".")
     print("Keep the file in a password manager. Without SECURITY__ENCRYPTION_KEY")
     print("and SECURITY__BACKUP_ENCRYPTION_KEY, the stored secrets and the backups")
-    print("cannot be read.")
+    print("cannot be read. Ark's backups are not encrypted unless you add")
+    print("ARK_AGE_RECIPIENT, an age public key (.env.example).")
     if answers.portainer:
         print("Portainer: Stacks > Add stack, paste docker-compose.yml, then")
         print(f"'Load variables from .env file' with {args.output}.")

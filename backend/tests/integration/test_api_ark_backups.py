@@ -10,6 +10,7 @@ from collections.abc import Iterator
 
 import httpx
 import pytest
+from sqlalchemy import delete
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,6 +33,7 @@ from src.modules.platform.domain.entities.ark import BackupConfig
 from src.modules.platform.domain.entities.ark import LastRestore
 from src.modules.platform.domain.entities.ark import Problem
 from src.modules.platform.domain.entities.backup_sources import Source
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 from src.modules.platform.infrastructure.config.settings import StorageSettings
 from tests.ark_fake import FakeArk
 
@@ -232,6 +234,16 @@ async def test_an_unreachable_s3_store_leaves_only_the_database(db: AsyncSession
     sources = await ArkSourceProvider(SessionLocal, StorageSettings()).sources()
 
     assert [source.id for source in sources] == ["db"]
+
+
+async def test_the_env_names_the_store_of_a_database_without_settings(db: AsyncSession) -> None:
+    await db.execute(delete(AdminStorageSettingsOrmModel))
+    await db.commit()
+
+    storage = S3.model_copy(update={"provider": StorageProvider.S3})
+    sources = await ArkSourceProvider(SessionLocal, storage).sources()
+
+    assert [source.id for source in sources] == ["db", "s3"]
 
 
 # ── The hourly work ───────────────────────────────────────────────────

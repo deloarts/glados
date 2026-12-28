@@ -4,11 +4,12 @@ name, with its connection from the env. Ark reads the bucket with the app's
 own key pair.
 """
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from src.modules.platform.adapters.outbound.persistence.repositories.platform_settings_repository import (
-    SqlAlchemyPlatformSettingsRepository,
+from src.modules.platform.adapters.outbound.persistence.models.admin_settings_model.storage import (
+    AdminStorageSettingsOrmModel,
 )
 from src.modules.platform.domain.entities.backup_sources import Source
 from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
@@ -21,7 +22,9 @@ ARK_LOCAL_PATH = "/sources/local"
 
 class ArkSourceProvider:
     """Storage that is switched off is still listed, because the database
-    keeps naming the files in it."""
+    keeps naming the files in it. The container entrypoint sends the list of a
+    new database before the backend has seeded its settings, so without a
+    stored provider the env names it, as it does for the seed."""
 
     def __init__(
         self, sessions: async_sessionmaker[AsyncSession], storage: StorageSettings
@@ -31,7 +34,8 @@ class ArkSourceProvider:
 
     async def sources(self) -> list[Source]:
         async with self._sessions() as db:
-            provider = (await SqlAlchemyPlatformSettingsRepository(db).get_storage()).provider
+            stored = await db.scalar(select(AdminStorageSettingsOrmModel.provider).limit(1))
+        provider = stored or self._storage.provider
         sources = [Source("db", "database")]
         if provider == StorageProvider.LOCAL:
             sources.append(Source("local", "dir", {"path": ARK_LOCAL_PATH, "immutable": True}))

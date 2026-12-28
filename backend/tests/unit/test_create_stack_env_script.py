@@ -46,6 +46,13 @@ def test_every_glados_key_is_long_enough_and_distinct(script: ModuleType) -> Non
     assert len(set(keys)) == len(keys)
 
 
+def test_ark_gets_its_own_distinct_keys(script: ModuleType) -> None:
+    env = _env(script)
+    keys = [env["ARK_TOKEN"], env["ARK_SECRET_KEY"], env["ARK_DB_PASSWORD"]]
+    assert all(len(key) >= 32 for key in keys)
+    assert len({*keys, env["SECURITY__ENCRYPTION_KEY"]}) == 4
+
+
 def test_the_database_url_carries_the_generated_postgres_password(script: ModuleType) -> None:
     env = _env(script)
     assert f":{env['POSTGRES_PASSWORD']}@postgres:5432/" in env["DATABASE__URL"]

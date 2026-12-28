@@ -15,7 +15,6 @@ services:
       - ./backend/alembic:/app/alembic # migration changes reflected live
       - ./.volumes/media:/app/media
       - ./.volumes/logs:/app/logs
-      - ./.volumes/pre-migration-dumps:/app/pre-migration-dumps
     ports:
       - "3000:3000" # direct access for debugging
     depends_on:
@@ -33,7 +32,7 @@ services:
   # ─── Maintenance sidecar (optional, --profile maintenance) ──
   # Dev counterpart of the prod compose's maintenance service, for parity
   # when testing the recovery procedures locally -- see
-  # docs/OPERATIONS.md sections 4.2, 5 and 6. Same build/volumes as dev's
+  # docs/OPERATIONS.md sections 5 and 6. Same build/volumes as dev's
   # backend, just never runs the app: docker/entrypoint.sh's "maintenance"
   # case is `exec sleep infinity`, dispatched before migrations.
   maintenance:
@@ -49,7 +48,6 @@ services:
       - ./backend/alembic:/app/alembic
       - ./.volumes/media:/app/media
       - ./.volumes/logs:/app/logs
-      - ./.volumes/pre-migration-dumps:/app/pre-migration-dumps
     command: maintenance
     depends_on:
       postgres:
@@ -79,6 +77,42 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+    networks:
+      - internal
+
+  # ─── Backups (Ark, optional, --profile ark) ─────────────────
+  # Ark, the backup sidecar, for a backend on the host, which reaches it on
+  # port 8088 once the ARK_ lines of .env.dev.example are set. Without
+  # ARK_URL the backend runs without backups. Ark sees the media folder of
+  # the backend container, not the one of a backend on the host, and refuses
+  # an S3 endpoint on localhost.
+  ark:
+    image: ghcr.io/deloarts/ark:v0.1.1@sha256:900b822a25a61e26fff2ae65124c56556d3de3feab917ecb82524ebea25b6d81
+    profiles: [ ark ]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [ /tmp ]
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    environment:
+      ARK_APP: glados
+      ARK_TOKEN: ${ARK_TOKEN:-glados-dev-ark-token-0123456789abcdef}
+      ARK_SECRET_KEY: ${ARK_SECRET_KEY:-glados-dev-ark-secret-0123456789abcdef}
+      ARK_LOG_LEVEL: ${ARK_LOG_LEVEL:-INFO}
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-glados_dev}
+      PGUSER: ark_backup
+      PGPASSWORD: ${ARK_DB_PASSWORD:-glados-dev-ark-db}
+    ports:
+      - "127.0.0.1:8088:8080"
+    volumes:
+      - ark_backups:/backups
+      - ark_state:/state
+      - ./.volumes/media:/sources/local:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - internal
 
@@ -161,3 +195,8 @@ networks:
     # backend ↔ frontend (no direct DB access)
     driver: bridge
 
+volumes:
+  # Named volumes, since Docker gives them the owner Ark's image sets, while
+  # a bind mount would belong to root.
+  ark_backups:
+  ark_state:
