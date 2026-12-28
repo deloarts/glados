@@ -1,4 +1,6 @@
 // Messages for adminSettings, merged into the de-AT locale.
+import backupDeAT from './backup.de-AT'
+
 export default {
   title: 'Systemeinstellungen',
   saved: 'Einstellungen gespeichert.',
@@ -18,7 +20,7 @@ export default {
     host: 'Host',
     auth: 'Authentifizierung',
     mail: 'E-Mail',
-    storage: 'Speicher',
+    storage: 'Speicher und Backup',
     security: 'Sicherheit',
     features: 'Funktionen',
     numbering: 'Nummerierung',
@@ -332,6 +334,7 @@ export default {
     testSuccess: 'Verbindung erfolgreich',
     testFailed: 'Verbindung fehlgeschlagen',
   },
+  backup: backupDeAT,
   backups: {
     runNow: 'Backup jetzt ausführen',
     runNowSuccess: 'Backup im Hintergrund gestartet.',

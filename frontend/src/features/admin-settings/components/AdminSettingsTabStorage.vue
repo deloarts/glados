@@ -4,19 +4,25 @@ import { useI18n } from 'vue-i18n'
 import { useAppToast } from '@/core/composables/useAppToast'
 
 import { useAdminSettingsStore } from '../stores/adminSettingsStore'
+import { useBackupStore } from '../stores/backupStore'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useSettingsSave } from '../composables/useSettingsSave'
 import { extractApiError } from '@/core/utils/errors'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import type { StorageProvider } from '../types/adminSettingsTypes'
+import type { ArkRunTrigger } from '../types/backupTypes'
 import AdminSettingsTabShell from './AdminSettingsTabShell.vue'
+import BackupSection from './BackupSection.vue'
 
 const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const appToast = useAppToast()
 const store = useAdminSettingsStore()
+const backupStore = useBackupStore()
 const { hasPermission } = usePermissions()
+const { missing } = useMissingPermission()
 
 const canWrite = hasPermission(Permission.WRITE_SETTINGS)
 
@@ -74,7 +80,36 @@ function buildCommand() {
   }
 }
 
-const { saving, onSave } = useSettingsSave(() => store.saveStorage(buildCommand()))
+const { saving, onSave } = useSettingsSave(async () => {
+  await store.saveStorage(buildCommand())
+  await backupStore.saveDraft()
+})
+
+const RUN_BUTTONS = [
+  { trigger: 'manual', icon: 'mdi mdi-database-arrow-down-outline' },
+  { trigger: 'restore-test', icon: 'mdi mdi-backup-restore' },
+  { trigger: 'verify', icon: 'mdi mdi-shield-check-outline' },
+] as const satisfies readonly { trigger: ArkRunTrigger; icon: string }[]
+
+const arkStatus = computed(() => backupStore.overview?.status ?? null)
+const starting = ref<ArkRunTrigger | null>(null)
+
+function runBlocked(trigger: ArkRunTrigger): boolean {
+  if (!canWrite || backupStore.running || starting.value !== null) return true
+  return trigger === 'manual' && !!arkStatus.value?.paused.paused
+}
+
+async function onStartRun(trigger: ArkRunTrigger) {
+  starting.value = trigger
+  try {
+    await backupStore.start(trigger)
+    appToast.success(t('adminSettings.backup.runStarted'))
+  } catch (err) {
+    appToast.error(t('adminSettings.backup.runFailed'), extractApiError(err) ?? undefined)
+  } finally {
+    starting.value = null
+  }
+}
 
 const testing = ref(false)
 
@@ -115,6 +150,24 @@ async function onTest() {
             :disabled="!canWrite"
             @click="onTest"
           />
+          <template v-if="arkStatus">
+            <Divider layout="vertical" />
+            <span
+              v-for="button in RUN_BUTTONS"
+              :key="button.trigger"
+              v-tooltip.bottom="missing(Permission.WRITE_SETTINGS)"
+            >
+              <Button
+                :label="t(`adminSettings.backup.start.${button.trigger}`)"
+                :icon="button.icon"
+                severity="contrast"
+                text
+                :loading="starting === button.trigger"
+                :disabled="runBlocked(button.trigger)"
+                @click="onStartRun(button.trigger)"
+              />
+            </span>
+          </template>
         </template>
       </Toolbar>
     </template>
@@ -241,6 +294,10 @@ async function onTest() {
           :use-grouping="false"
         />
       </div>
+
+      <Divider />
+
+      <BackupSection />
     </div>
   </AdminSettingsTabShell>
 

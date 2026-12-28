@@ -1,4 +1,6 @@
 // Messages for adminSettings, merged into the en-GB locale.
+import backupEnGB from './backup.en-GB'
+
 export default {
   title: 'System Settings',
   saved: 'Settings saved.',
@@ -18,7 +20,7 @@ export default {
     host: 'Host',
     auth: 'Authentication',
     mail: 'Mail',
-    storage: 'Storage',
+    storage: 'Storage and Backup',
     security: 'Security',
     features: 'Features',
     numbering: 'Numbering',
@@ -327,6 +329,7 @@ export default {
     testSuccess: 'Connection successful',
     testFailed: 'Connection failed',
   },
+  backup: backupEnGB,
   backups: {
     runNow: 'Run Backup Now',
     runNowSuccess: 'Backup started in the background.',
