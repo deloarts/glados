@@ -16,7 +16,9 @@ migrations and `python -m src.bootstrap.cli.ark sources` after them.
    Roles are not part of a dump, so a restore into a new cluster needs this on
    every start.
 3. Asks Ark for a pre-migration dump when migrations are pending and the
-   database holds tables, and waits for it.
+   database holds tables, and waits for it. A database that a newer image has
+   migrated gets no dump and stops the start, since this image cannot run on it
+   and a dump of it could push out the one needed to go back.
 
 Without ARK_URL only development may migrate a database that holds data.
 Elsewhere `prepare` refuses, because there would be no dump to go back to.
@@ -72,12 +74,14 @@ _VERIFIER = re.compile(r"SCRAM-SHA-256\$[0-9]+:[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+:
 
 @dataclass(frozen=True, slots=True)
 class SchemaState:
-    """The revisions the database is at, the heads the image brings, and
-    whether the database holds any table at all."""
+    """The revisions the database is at, the heads the image brings, whether
+    the database holds any table at all, and which of its revisions the image
+    has no migration for."""
 
     current: frozenset[str]
     heads: frozenset[str]
     has_tables: bool
+    unknown: frozenset[str] = frozenset()
 
     @property
     def pending(self) -> bool:
@@ -223,7 +227,9 @@ def schema_state(db_url: str) -> SchemaState:
 
     config = Config(str(_BACKEND_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(_BACKEND_ROOT / "alembic"))
-    heads = frozenset(ScriptDirectory.from_config(config).get_heads())
+    scripts = ScriptDirectory.from_config(config)
+    heads = frozenset(scripts.get_heads())
+    known = {script.revision for script in scripts.walk_revisions()}
 
     engine = create_engine(sync_url(db_url), poolclass=NullPool)
     try:
@@ -232,7 +238,7 @@ def schema_state(db_url: str) -> SchemaState:
             has_tables = bool(inspect(connection).get_table_names())
     finally:
         engine.dispose()
-    return SchemaState(current=current, heads=heads, has_tables=has_tables)
+    return SchemaState(current=current, heads=heads, has_tables=has_tables, unknown=current - known)
 
 
 async def wait_for_status(
@@ -326,6 +332,13 @@ def prepare(settings: Settings, *, dev: bool) -> int:
         state = schema_state(db_url)
     except Exception as exc:
         complain(f"ERROR: cannot read the schema revision: {exc}")
+        return 1
+    if state.unknown:
+        complain(
+            f"ERROR: the database is at {state.revision}, which this image does not know. A "
+            "newer version has migrated it. Run that version, or restore the pre-migration "
+            "dump to go back."
+        )
         return 1
     if not state.pending:
         say("Ark: no pending migration, no pre-migration dump needed.")

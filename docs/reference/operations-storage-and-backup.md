@@ -55,7 +55,7 @@ Ark runs as the `ark` service and does the backups, the retention, the restore t
 - It sends the source list again, which confirms it. Ark warns when it was not confirmed for two hours.
 - It configures an Ark that has no settings yet: with the copy in the database, or with Ark's defaults when there is none. After a restore it sends the copy the restored database brought back, once per restore, so a rebuilt server gets the schedule and retention its administrator had chosen.
 - It copies Ark's settings into the database, so a backup carries them.
-- It reads Ark's status and mails the alert recipients of the mail settings when a problem of severity `error` appears, and again once a day while any lasts. An Ark that does not answer counts as the problem `ark_unreachable`. Warnings are shown in the tab and never mailed.
+- It reads Ark's status and mails the alert recipients of the mail settings when a problem of severity `error` appears, and again once a day while any lasts. When the mail reaches none of them, the next hourly check sends it again. An Ark that does not answer counts as the problem `ark_unreachable`. Warnings are shown in the tab and never mailed.
 
 ### 3.3 the backup_state table
 
@@ -84,7 +84,7 @@ No route downloads or restores a backup.
 
 ### 3.5 keys and startup checks
 
-- With `ARK_URL` set, the boot guard (`assert_ark_env_ok`) requires `ARK_TOKEN` and `ARK_DB_PASSWORD` and refuses sample values outside debug mode. The compose file refuses to start without `ARK_TOKEN`, `ARK_SECRET_KEY` and `ARK_DB_PASSWORD`.
+- With `ARK_URL` set, the boot guard (`assert_ark_env_ok`) requires `ARK_TOKEN` and `ARK_DB_PASSWORD` and refuses sample values and an `ARK_TOKEN` under 32 characters, which Ark itself refuses, outside debug mode. The compose file refuses to start without `ARK_TOKEN`, `ARK_SECRET_KEY` and `ARK_DB_PASSWORD`.
 - `ARK_SECRET_KEY` encrypts the S3 key pair Ark stores in its state. Only Ark reads it.
 - `backend`, `maintenance` and `postgres` load the whole env file, so `docker-compose.yml` blanks the keys only Ark needs for them (`x-ark-only-keys`): `ARK_SECRET_KEY`, the two `_PREVIOUS` values, the key pair of the cloud bucket and `RESTORE_AGE_IDENTITY`. A new secret of Ark belongs in that list too.
 - Ark dumps as the role `ark_backup`, which may only read. The entrypoint creates it when it is missing, sets its password to `ARK_DB_PASSWORD` as a SCRAM verifier, so the plaintext never reaches the Postgres log, and grants it `pg_read_all_data`. The user of `DATABASE__URL` must therefore be allowed to create roles. The advisory lock `AdvisoryLockKey.ARK_ROLE` lets containers that start together do this one after the other.
@@ -104,6 +104,7 @@ The operator steps are in [OPERATIONS.md section 4](../OPERATIONS.md#4-restore).
 
 - `docker/entrypoint.sh` runs `python -m src.bootstrap.cli.ark prepare` after the out-of-process commands are dispatched and before `alembic upgrade head`. It opens a restored database ([section 4](#4-restore)), sets up the `ark_backup` role ([section 3.5](#35-keys-and-startup-checks)) and takes the dump.
 - It compares the revisions in `alembic_version` with the heads of the migration scripts in the image. It asks for a dump only when they differ and the database already holds a table, so neither an up to date database nor the first start on an empty one gets a dump. It does nothing on SQLite.
+- When the image has no migration for the database's revision, a newer version has migrated the database. The command then exits `1` without asking for a dump, since such a dump would count as the newest revision and could push out the one needed to go back.
 - It waits up to a minute for Ark to answer. Ark then waits for a running backup to end before it dumps, so a nightly run that copies many files delays the start.
 - The command exits `1` when Ark does not answer, the dump fails or the database cannot be reached. The entrypoint then stops without migrating, and the container's restart policy retries the start.
 - Without `ARK_URL` it refuses to migrate a database that holds data, except in debug mode.

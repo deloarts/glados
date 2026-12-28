@@ -26,6 +26,10 @@ CHECK_GAP = timedelta(minutes=50)
 UNREACHABLE = "ark_unreachable"
 
 
+class AlertNotSentError(Exception):
+    """A due mail reached none of the alert recipients."""
+
+
 @dataclass(frozen=True, slots=True)
 class AlertRecord:
     """The error codes already reported, each with when it was first seen, the last
@@ -55,6 +59,12 @@ class AlertDecision:
     report: list[Problem]
     # The codes that appeared since the last check.
     new: frozenset[str]
+
+
+def mail_failed(record: AlertRecord) -> AlertRecord:
+    """The record after a due mail reached nobody, so the next check mails
+    again. The codes stay, since the readiness probe reports them."""
+    return replace(record, last_mail=None)
 
 
 def claim_check(record: AlertRecord, now: datetime) -> AlertRecord | None:

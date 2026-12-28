@@ -33,6 +33,7 @@ from src.modules.platform.domain.entities.ark import BackupConfig
 from src.modules.platform.domain.entities.ark import LastRestore
 from src.modules.platform.domain.entities.ark import Problem
 from src.modules.platform.domain.entities.backup_sources import Source
+from src.modules.platform.domain.exceptions import SmtpDeliveryError
 from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
 from src.modules.platform.infrastructure.config.settings import StorageSettings
 from src.read.adapters.outbound.persistence.metrics_source import SqlAlchemyRedisMetricsSource
@@ -294,6 +295,35 @@ async def test_a_failing_mail_does_not_break_the_hourly_work(
     await create_hourly_backup_work(ark).run()
 
     assert attempts == ["backup"]
+
+
+@pytest.mark.usefixtures("mail_settings")
+async def test_an_unreachable_mail_server_leaves_the_alert_due(
+    ark: FakeArk, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await db.execute(
+        update(AdminMailSettingsOrmModel).values(
+            enabled=True, alert_recipients=["ops@example.com"], from_address="glados@example.com"
+        )
+    )
+    await db.commit()
+    sent: list[str] = []
+    reachable = False
+
+    async def deliver(_self: SmtpMailService, to: str, subject: str, body: str) -> None:
+        if not reachable:
+            raise SmtpDeliveryError("mail server down")
+        sent.append(to)
+
+    monkeypatch.setattr(SmtpMailService, "_send", deliver)
+    ark.problems = [Problem(code="backup_too_old", severity="error", message="No backup")]
+    alerts = create_hourly_backup_work(ark)._alerts
+
+    assert not await alerts.check()
+    reachable = True
+    assert await alerts.check()
+    assert not await alerts.check()
+    assert sent == ["ops@example.com"]
 
 
 async def test_a_new_ark_gets_its_configuration(ark: FakeArk) -> None:

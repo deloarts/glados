@@ -7,8 +7,10 @@ from src.modules.platform.domain.entities.ark import ArkError
 from src.modules.platform.domain.entities.ark import ArkStatus
 from src.modules.platform.domain.entities.ark import Problem
 from src.modules.platform.domain.services.backup_alerts import UNREACHABLE
+from src.modules.platform.domain.services.backup_alerts import AlertNotSentError
 from src.modules.platform.domain.services.backup_alerts import claim_check
 from src.modules.platform.domain.services.backup_alerts import decide
+from src.modules.platform.domain.services.backup_alerts import mail_failed
 from src.modules.platform.domain.services.backup_alerts import note_runs
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.ark_client_port import IArkClient
@@ -42,6 +44,7 @@ class BackupAlerts:
         """Reads Ark's problems and mails when one appeared or a day passed; returns whether it did.
 
         The locked record lets only one process mail, even when several check.
+        A mail that reached nobody is due again at the next check.
         """
         status: ArkStatus | None = None
         try:
@@ -62,5 +65,11 @@ class BackupAlerts:
             box.record = decision.record
         if not decision.report:
             return False
-        await self._notifier.notify(decision.report, decision.new)
+        try:
+            await self._notifier.notify(decision.report, decision.new)
+        except AlertNotSentError:
+            log.warning("The mail about the backup problems reached nobody; the next check retries")
+            async with self._log.locked() as box:
+                box.record = mail_failed(box.record)
+            return False
         return True

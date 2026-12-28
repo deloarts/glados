@@ -13,6 +13,7 @@ from src.modules.platform.adapters.outbound.persistence.repositories.platform_se
     SqlAlchemyPlatformSettingsRepository,
 )
 from src.modules.platform.domain.entities.ark import Problem
+from src.modules.platform.domain.services.backup_alerts import AlertNotSentError
 from src.modules.platform.infrastructure.logging.logger import log
 
 TASK_NAME = "backup"
@@ -36,6 +37,9 @@ class MailAlertNotifier:
             async with self._sessions() as db:
                 settings = SqlAlchemyPlatformSettingsRepository(db)
                 mail = SmtpMailService(await settings.get_mail(), settings_repo=settings)
-                await mail.send_schedule_error(TASK_NAME, alert_details(problems, new))
-        except Exception:
+                sent = await mail.send_schedule_error(TASK_NAME, alert_details(problems, new))
+        except Exception as exc:
             log.exception("Could not mail the backup problems.")
+            raise AlertNotSentError from exc
+        if not sent:
+            raise AlertNotSentError

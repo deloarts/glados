@@ -31,9 +31,11 @@ from src.modules.platform.domain.entities.backup_sources import SourceCheck
 from src.modules.platform.infrastructure.logging.logger import log
 
 # Ark answers ordinary requests at once; a pre-migration dump waits up to ten
-# minutes for a running backup and then dumps, so it gets far longer.
+# minutes for a running backup and then dumps, so it gets far longer. Ark ends
+# a dump that is stuck by itself, and giving up on one that still runs would
+# only make the restarted container ask for another.
 TIMEOUT = httpx.Timeout(10.0, connect=5.0)
-PRE_MIGRATION_TIMEOUT = httpx.Timeout(30 * 60.0, connect=5.0)
+PRE_MIGRATION_TIMEOUT = httpx.Timeout(4 * 60 * 60.0, connect=5.0)
 
 
 def _str(value: Any) -> str | None:

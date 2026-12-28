@@ -151,7 +151,7 @@ Background: [reference/operations-storage-and-backup.md section 3](reference/ope
 
 Before the backend applies pending migrations on start, it asks Ark for a dump of the database and waits for it. The dump appears in the tab's list like every other backup, and Ark keeps the newest one of each of the last five database versions. A start without pending migrations, and the first start on an empty database, take no dump.
 
-When Ark does not answer or the dump fails, for example on a full disk, the backend refuses to migrate and does not start; its log names the cause. Fix the cause and start it again. To migrate without the dump after taking a backup by other means, set `GLADOS_SKIP_PRE_MIGRATION_DUMP=true` for that start and remove it again afterwards, since it applies to every start while it is set.
+When Ark does not answer or the dump fails, for example on a full disk, the backend refuses to migrate and does not start; its log names the cause. Fix the cause and start it again. When the backend's log stops at "Asking Ark for a pre-migration dump" for much longer than a backup takes, restart the `ark` container; the backend then stops and tries again. To migrate without the dump after taking a backup by other means, set `GLADOS_SKIP_PRE_MIGRATION_DUMP=true` for that start and remove it again afterwards, since it applies to every start while it is set.
 
 Two backends that start at the same time never migrate together: the second waits for the first and then finds nothing left to do.
 
@@ -229,7 +229,7 @@ A restore runs on the server and is started through the stack's variables, so it
    | `ARK_RESTORE_CONFIRM` | The same id again |
    | `ARK_RESTORE_REQUEST` | The current UTC time, such as `2026-12-12T09:30Z`. It is valid for an hour, and each time runs only once |
    | `COMPOSE_PROFILES` | Add `ark-restore` to what is already there, e.g. `seaweedfs,ark-restore` |
-   | `RESTORE_AGE_IDENTITY` | Only for an encrypted backup: the content of `ark-identity.txt` ([3.3](#33-encryption)) |
+   | `RESTORE_AGE_IDENTITY` | Only for an encrypted backup: the line of `ark-identity.txt` that starts with `AGE-SECRET-KEY-` ([3.3](#33-encryption)). Leave out the comment lines above it, since a variable holds one line only |
 
 3. **Update the stack**, or run `docker compose up -d`. The update also restarts the backend and Postgres, because their env file changed. Glados then keeps running and fails its requests from the moment the databases are swapped, so tell the users beforehand.
 
@@ -279,9 +279,11 @@ The backend sends the new Ark the schedule and the retention that were in the ba
 
 An older image cannot run on a database a newer one has migrated, so going back needs the dump Ark took before the migration. Everything written since the update is lost from the live database.
 
-1. Restore the pre-migration dump of the update as in [4.1](#41-restoring-a-backup), steps 1 to 4, with the new version still set. It holds the database only; the files stay as they are.
-2. Instead of restarting the backend, set `GLADOS_VERSION` back to the previous release, remove the restore variables and the profile, and update the stack. The backend starts with the old image and opens the restored database.
-3. Only when the previous version does not use Ark yet, such as an older staging image: it cannot open the database, so its backend keeps restarting. Once the stack runs the old version, open the database by hand with the `ALTER DATABASE` command of [4.1](#41-restoring-a-backup). Not earlier, because the new version would migrate the database again.
+1. Set the restore variables for the pre-migration dump of the update as in [4.1](#41-restoring-a-backup), steps 1 and 2. **In the same edit, set `GLADOS_VERSION` back to the previous release.** With the new version still set, its backend could open the restored database first and migrate it again.
+2. Update the stack and follow the log of `glados-ark-restore-1` as in 4.1. Until the restore is finished, the old backend cannot use the database and restarts again and again, with an error in its log that a newer version has migrated the database. That is expected, and so is a stack update that is reported as failed because the backend is unhealthy. Afterwards it opens the restored database on its next try, which can take a minute, so it needs no restart by hand. The dump holds the database only; the files stay as they are.
+3. Once the restore is finished and `glados-backend-1` is healthy, remove the restore variables and the profile, and update the stack. This also starts the frontend if the first update left it stopped.
+
+When the previous version does not use Ark yet, such as an older staging image, it cannot open the database itself. After the restore is finished, open it by hand with the `ALTER DATABASE` command of [4.1](#41-restoring-a-backup).
 
 When a migration failed, the database is unchanged and no restore is needed: set `GLADOS_VERSION` back and update the stack.
 

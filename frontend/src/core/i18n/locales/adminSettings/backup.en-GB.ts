@@ -109,7 +109,7 @@ export default {
     variablesHint:
       'The request time is valid for one hour. If COMPOSE_PROFILES is already set, add ark-restore to it, separated by a comma.',
     encryptedHint:
-      'This backup is encrypted. Also set RESTORE_AGE_IDENTITY to the private key that belongs to the encryption recipient.',
+      'This backup is encrypted. Also set RESTORE_AGE_IDENTITY to the private key that belongs to the encryption recipient: only the line that starts with AGE-SECRET-KEY-, not the whole file.',
     updateStack:
       'Update the stack and follow the log of the ark-restore service until it reports that the restore is finished.',
     restartBackend: 'Restart the backend.',

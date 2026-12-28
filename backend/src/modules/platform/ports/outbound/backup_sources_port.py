@@ -46,8 +46,9 @@ class IAlertLog(Protocol):
 
 class IAlertNotifier(Protocol):
     async def notify(self, problems: list[Problem], new: Collection[str]) -> None:
-        """Mails the problems to the alert recipients. Must not raise for
-        delivery problems."""
+        """Mails the problems to the alert recipients. Raises only
+        AlertNotSentError, when the mail reached none of them. Mail that is
+        switched off or has no recipient counts as sent."""
         ...
 
 

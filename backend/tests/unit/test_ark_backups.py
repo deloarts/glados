@@ -20,6 +20,7 @@ from src.modules.platform.domain.entities.backup_sources import fingerprint
 from src.modules.platform.domain.services.backup_alerts import CHECK_GAP
 from src.modules.platform.domain.services.backup_alerts import UNREACHABLE
 from src.modules.platform.domain.services.backup_alerts import AlertBox
+from src.modules.platform.domain.services.backup_alerts import AlertNotSentError
 from src.modules.platform.domain.services.backup_alerts import AlertRecord
 from src.modules.platform.domain.services.backup_alerts import claim_check
 from tests.ark_fake import FakeArk
@@ -153,6 +154,27 @@ async def test_an_error_is_mailed_once_and_then_daily() -> None:
     assert await alerts.check()
     assert notifier.mails[-1][1] == set()
     assert len(notifier.mails) == 3
+
+
+async def test_a_mail_that_reached_nobody_is_sent_again_at_the_next_check() -> None:
+    ark = FakeArk()
+    ark.problems = [Problem(code="dump_failed", severity="error", message="x")]
+    now = [datetime(2026, 12, 13, 8, tzinfo=UTC)]
+    log, working = Log(), Notifier()
+
+    class Broken:
+        async def notify(self, problems: list[Problem], new: Collection[str]) -> None:
+            raise AlertNotSentError
+
+    assert not await BackupAlerts(ark, log, Broken(), lambda: now[0]).check()
+    # The readiness probe still reports the problem.
+    assert set(log.record.codes) == {"dump_failed"}
+    now[0] += timedelta(hours=1)
+    alerts = BackupAlerts(ark, log, working, lambda: now[0])
+    assert await alerts.check()
+    now[0] += timedelta(hours=1)
+    assert not await alerts.check()
+    assert [codes for codes, _ in working.mails] == [["dump_failed"]]
 
 
 async def test_an_unreachable_ark_is_an_error() -> None:

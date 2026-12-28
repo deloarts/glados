@@ -111,7 +111,7 @@ export default {
     variablesHint:
       'Die Anfragezeit gilt eine Stunde. Wenn COMPOSE_PROFILES schon gesetzt ist, ergänze ark-restore mit einem Beistrich getrennt.',
     encryptedHint:
-      'Dieses Backup ist verschlüsselt. Setze zusätzlich RESTORE_AGE_IDENTITY auf den privaten Schlüssel, der zum Empfänger der Verschlüsselung gehört.',
+      'Dieses Backup ist verschlüsselt. Setze zusätzlich RESTORE_AGE_IDENTITY auf den privaten Schlüssel, der zum Empfänger der Verschlüsselung gehört: nur die Zeile, die mit AGE-SECRET-KEY- beginnt, nicht die ganze Datei.',
     updateStack:
       'Aktualisiere den Stack und verfolge das Log des Dienstes ark-restore, bis es meldet, dass die Wiederherstellung fertig ist.',
     restartBackend: 'Starte das Backend neu.',

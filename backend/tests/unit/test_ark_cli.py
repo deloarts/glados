@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy import text
 
 from src.bootstrap.cli import ark as cli
 from src.modules.platform.adapters.outbound.external.ark import factory
@@ -131,6 +133,40 @@ def test_pending_migrations_get_a_dump_after_the_role(steps: Steps, ark: FakeArk
     assert cli.prepare(settings(), dev=False) == 0
     assert steps.ran == ["role:pw"]
     assert ark.revisions == ["0007"]
+
+
+def test_an_image_older_than_the_database_stops_without_a_dump(
+    steps: Steps, ark: FakeArk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dump of the newer database could push out the one needed to go back."""
+    steps.schema = cli.SchemaState(
+        current=frozenset({"0009"}),
+        heads=frozenset({"0008"}),
+        has_tables=True,
+        unknown=frozenset({"0009"}),
+    )
+    assert cli.prepare(settings(), dev=False) == 1
+    monkeypatch.setenv(cli.SKIP_VARIABLE, "true")
+    assert cli.prepare(settings(), dev=False) == 1
+    assert ark.revisions == []
+
+
+def test_the_schema_state_names_revisions_the_image_does_not_have(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "sync_url", lambda url: url)
+    url = f"sqlite:///{tmp_path / 'schema.db'}"
+    engine = create_engine(url)
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE alembic_version (version_num VARCHAR(32))"))
+        connection.execute(text("INSERT INTO alembic_version VALUES ('from_the_future')"))
+    assert cli.schema_state(url).unknown == {"from_the_future"}
+    head = next(iter(cli.schema_state(url).heads))
+    with engine.begin() as connection:
+        connection.execute(text("UPDATE alembic_version SET version_num = :head"), {"head": head})
+    engine.dispose()
+    assert cli.schema_state(url).unknown == frozenset()
+    assert not cli.schema_state(url).pending
 
 
 def test_nothing_pending_needs_no_dump(steps: Steps, ark: FakeArk) -> None:

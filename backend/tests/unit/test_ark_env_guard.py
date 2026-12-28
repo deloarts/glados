@@ -41,6 +41,13 @@ def test_sample_values_are_refused_outside_debug(token: str, password: str, name
         assert_ark_env_ok(ark, debug=False)
 
 
+def test_a_token_ark_would_refuse_stops_the_start() -> None:
+    ark = ArkSettings(url=URL, token="t" * 31, db_password="p" * 32)
+    assert_ark_env_ok(ark, debug=True)
+    with pytest.raises(RuntimeError, match="ARK_TOKEN is 31 characters"):
+        assert_ark_env_ok(ark, debug=False)
+
+
 def test_the_flat_env_keys_are_read(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ARK_URL", URL)
     monkeypatch.setenv("ARK_TOKEN", "token")

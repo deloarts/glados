@@ -173,7 +173,8 @@ def assert_storage_env_ok(
 
 def assert_ark_env_ok(ark: ArkSettings, *, debug: bool) -> None:
     """Refuse an ARK_URL without the token Ark asks for, and outside debug
-    also without the password of its database role or with a sample value.
+    also without the password of its database role, with a sample value or with
+    a token shorter than Ark accepts, which would keep Ark from starting.
     A server without ARK_URL makes no backups; the startup warns about it."""
     if not ark.enabled:
         return
@@ -186,6 +187,7 @@ def assert_ark_env_ok(ark: ArkSettings, *, debug: bool) -> None:
     for name, value in (("ARK_TOKEN", ark.token), ("ARK_DB_PASSWORD", ark.db_password)):
         if value in _INSECURE_PLACEHOLDERS:
             raise RuntimeError(f"{name} must not be the sample value in production.")
+    _assert_long_enough("ARK_TOKEN", ark.token)
 
 
 def assert_storage_matches_database(storage: StorageSettings, provider: str) -> None:
