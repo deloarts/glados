@@ -33,7 +33,8 @@ class StoredObjectInfo:
 @runtime_checkable
 class IStoragePort(Protocol):
     async def upload(self, key: str, data: bytes, content_type: str) -> None:
-        """Write bytes to the store under the given key."""
+        """Write bytes to the store under the given key. A key is written
+        once: a replacement gets a new key and the old object is deleted."""
         ...
 
     async def download(self, key: str) -> tuple[bytes, str]:

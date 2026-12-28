@@ -2,6 +2,7 @@
 Upload (or replace) the login screen's background video via the active storage provider.
 """
 
+import uuid
 from dataclasses import replace
 
 from src.modules.platform.application.dto.admin_settings_dto.branding import (
@@ -64,7 +65,8 @@ class UploadLoginBackgroundVideo:
         )
 
         current = await self._repo.get_branding()
-        key = f"public/login-background{resolve_extension(content_type)}"
+        extension = resolve_extension(content_type)
+        key = f"public/login-background-{uuid.uuid4().hex}{extension}"
 
         async def save() -> AdminBrandingSettings:
             saved = await self._repo.save_branding(replace(current, login_background_video_key=key))

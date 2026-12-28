@@ -12,6 +12,7 @@ what its content type claims must be rejected with the same
 *InvalidTypeError the header check uses, not a new exception type.
 """
 
+import re
 from datetime import UTC
 from datetime import datetime
 
@@ -596,3 +597,38 @@ class TestSameKeyReplacement:
             )
 
         assert log == ["upload:public/logo.png", "save:failed"]
+
+
+# ── A key of its own per upload (all four) ───────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("uc_cls", "data", "content_type", "pattern"),
+    [
+        (UploadBrandingLogo, PNG_BYTES, "image/png", r"public/logo-[0-9a-f]{32}\.png"),
+        (UploadCompanyLogo, PNG_BYTES, "image/png", r"public/company-logo-[0-9a-f]{32}\.png"),
+        (UploadBrandingFavicon, PNG_BYTES, "image/png", r"public/favicon-[0-9a-f]{32}\.png"),
+        (
+            UploadLoginBackgroundVideo,
+            MP4_BYTES,
+            "video/mp4",
+            r"public/login-background-[0-9a-f]{32}\.mp4",
+        ),
+    ],
+)
+async def test_a_second_upload_of_the_same_type_never_overwrites_the_first(
+    uc_cls: type, data: bytes, content_type: str, pattern: str
+) -> None:
+    repo = FakeAdminSettingsRepository()
+    storage = FakeStorage()
+    uc = uc_cls(repo=repo, storage=storage, uow=FakeUnitOfWork())
+    actor = make_actor([Permission.WRITE_SETTINGS])
+
+    await uc.execute(actor=actor, data=data, content_type=content_type)
+    await uc.execute(actor=actor, data=data, content_type=content_type)
+
+    first, second = (key for key, _, _ in storage.uploaded)
+    assert re.fullmatch(pattern, first)
+    assert re.fullmatch(pattern, second)
+    assert first != second
+    assert storage.deleted == [first]

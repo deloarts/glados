@@ -5,6 +5,7 @@ branded "Glados" while the company behind it is "Example Ltd", and the two
 images are not interchangeable.
 """
 
+import uuid
 from dataclasses import replace
 
 from src.modules.platform.application.dto.admin_settings_dto.general import (
@@ -70,7 +71,8 @@ class UploadCompanyLogo:
         )
 
         current = await self._repo.get_general()
-        key = f"public/company-logo{resolve_extension(content_type, _EXT_OVERRIDES)}"
+        extension = resolve_extension(content_type, _EXT_OVERRIDES)
+        key = f"public/company-logo-{uuid.uuid4().hex}{extension}"
 
         async def save() -> AdminGeneralSettings:
             saved = await self._repo.save_general(replace(current, company_logo_key=key))
