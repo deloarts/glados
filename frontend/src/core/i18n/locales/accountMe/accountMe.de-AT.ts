@@ -51,6 +51,7 @@ export default {
     newPassword: 'Neues Passwort',
     confirmPassword: 'Passwort bestätigen',
     change: 'Passwort ändern',
+    removePasskeys: 'Auch meine Passkeys entfernen. Mach das, wenn ein Gerät verloren ging oder jemand dein Passwort kannte.',
   },
   timeTracking: {
     title: '{provider}-Zeiterfassung',
@@ -106,6 +107,7 @@ export default {
     currentPasswordEmpty: 'Gib dein aktuelles Passwort ein.',
     currentPasswordWrong: 'Dein aktuelles Passwort stimmt nicht.',
     tooManyAttempts: 'Zu viele falsche Passwörter. Warte kurz und versuch es dann erneut.',
+    passwordTooShort: 'Dieses Passwort ist zu kurz. Die Mindestlänge legt ein Administrator fest.',
     avatarUploadFailed: 'Avatar-Upload fehlgeschlagen. Bitte versuche es erneut.',
   },
   permissions: {

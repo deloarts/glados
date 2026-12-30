@@ -1,6 +1,7 @@
 """Reading the sign-in settings where a missing row must not stop a request."""
 
 from src.modules.platform.domain.entities.admin_settings.auth import AdminAuthSettings
+from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.ports.outbound.platform_settings_repository import (
     IPlatformSettingsRepository,
 )
@@ -30,3 +31,12 @@ async def auth_settings_or_directory_off(
             ldap_domain="",
             ldap_timeout_seconds=5,
         )
+
+
+async def minimum_password_length(settings: IPlatformSettingsRepository) -> int:
+    """The configured minimum, or the shipped one that the seed also writes if
+    the row was never seeded."""
+    try:
+        return (await settings.get_security()).min_password_length
+    except RuntimeError:
+        return cfg.security.min_pw_len

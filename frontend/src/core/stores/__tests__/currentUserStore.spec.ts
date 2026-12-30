@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia, defineStore } from 'pinia'
 import { nextTick, createApp, ref, watch } from 'vue'
 
 const pushMock = vi.fn<(...args: unknown[]) => void>()
+const routerReplaceMock = vi.fn<(...args: unknown[]) => void>()
 
 vi.mock('@/router', () => ({
   default: {
     push: (...args: unknown[]) => pushMock(...args),
+    replace: (...args: unknown[]) => routerReplaceMock(...args),
     currentRoute: { value: { name: 'Dashboard', fullPath: '/dashboard' } },
   },
 }))
@@ -141,6 +144,35 @@ describe('currentUserStore, session cookie cleared on session end', () => {
     await Promise.resolve() // let the fire-and-forget rejection settle
 
     expect(store.user).toBeNull()
+  })
+
+  // Without the server's answer the cookie is still valid, and a reload on a
+  // shared terminal would sign the user back in.
+  it('says on the login page that the sign-out was not confirmed', async () => {
+    postLogoutMock.mockRejectedValueOnce(new Error('network error'))
+    const store = useCurrentUserStore()
+    store.user = makeUserResponse()
+
+    store.logout()
+    await flushPromises()
+
+    expect(routerReplaceMock).toHaveBeenCalledWith({
+      name: 'Login',
+      query: { reason: 'unconfirmed' },
+    })
+  })
+
+  it('says nothing after a confirmed sign-out or once somebody signed in again', async () => {
+    const store = useCurrentUserStore()
+    store.logout()
+    await flushPromises()
+
+    postLogoutMock.mockRejectedValueOnce(new Error('network error'))
+    store.logout()
+    store.user = makeUserResponse()
+    await flushPromises()
+
+    expect(routerReplaceMock).not.toHaveBeenCalled()
   })
 })
 

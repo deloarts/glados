@@ -12,7 +12,10 @@ fakes module against their ports.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
+
+from src.modules.platform.domain.entities.user import User
 
 
 class FakeUnitOfWork:
@@ -43,6 +46,72 @@ class FakeEventBus:
 
     async def publish(self, event: Any) -> None:
         self.published.append(event)
+
+
+class UserRowWrites:
+    """The IUserRepository methods that lock, re-read or write single columns,
+    for an in-memory user repository. It works on the `_users` or `users` dict
+    the repository keeps by id; with one copy of each user, a fresh or locked
+    read is a plain one."""
+
+    def _rows(self) -> dict[int, User]:
+        rows: dict[int, User] = getattr(self, "_users", None) or getattr(self, "users", {})
+        return rows
+
+    async def get_by_id_fresh(self, id: int) -> User | None:
+        return self._rows().get(id)
+
+    async def get_for_update(self, id: int) -> User | None:
+        return self._rows().get(id)
+
+    async def stamp_login(
+        self,
+        user_id: int,
+        *,
+        expected_hash: str,
+        expected_token_version: int,
+        last_logged_in: datetime,
+        password_verified_at: datetime | None,
+    ) -> bool:
+        user = self._rows().get(user_id)
+        if (
+            user is None
+            or not user.is_active
+            or user.hashed_password != expected_hash
+            or user.token_version != expected_token_version
+        ):
+            return False
+        user.last_logged_in = last_logged_in
+        if password_verified_at is not None:
+            user.password_verified_at = password_verified_at
+        return True
+
+    async def bump_token_version_of_active(self, exclude_ids: set[int]) -> list[int]:
+        bumped = [
+            user
+            for user in self._rows().values()
+            if user.is_active and not user.is_systemuser and user.id not in exclude_ids
+        ]
+        for user in bumped:
+            user.token_version += 1
+        return sorted(user.id for user in bumped)
+
+    async def remove_member_everywhere(self, member_id: int) -> list[int]:
+        accounts = [u for u in self._rows().values() if member_id in u.member_ids]
+        for account in accounts:
+            account.member_ids = [m for m in account.member_ids if m != member_id]
+        return sorted(account.id for account in accounts)
+
+
+class FakePasskeyRemovals:
+    """The part of IPasskeyRepository that ending an account's access uses.
+    `held` is how many passkeys each user has."""
+
+    def __init__(self, held: dict[int, int] | None = None) -> None:
+        self.held = dict(held or {})
+
+    async def delete_all_for_user(self, user_id: int) -> int:
+        return self.held.pop(user_id, 0)
 
 
 class FakeBoughtItemUsages:

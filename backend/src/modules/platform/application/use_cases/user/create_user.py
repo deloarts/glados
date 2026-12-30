@@ -15,6 +15,7 @@ from collections.abc import Callable
 from src.modules.platform.application.dto.user_dto import CreateUserCommand
 from src.modules.platform.application.dto.user_dto import UserResult
 from src.modules.platform.application.mappers.user_mapper import UserMapper
+from src.modules.platform.application.services.auth_settings import minimum_password_length
 from src.modules.platform.application.services.login_identity import assert_email_free
 from src.modules.platform.application.services.login_identity import assert_username_free
 from src.modules.platform.application.services.security_audit import SecurityAudit
@@ -89,7 +90,11 @@ class CreateUser:
         if cmd.auth_provider == AuthProvider.LDAP:
             hashed_password = unusable_password_hash()
         else:
-            hashed_password = await self._hash(UserRules.require_password(cmd.password))
+            password = UserRules.require_password(cmd.password)
+            UserRules.assert_password_strength(
+                password, await minimum_password_length(self._settings)
+            )
+            hashed_password = await self._hash(password)
         rfid_lookup_value = rfid_lookup(cmd.rfid) if cmd.rfid else None
 
         # Locale fallbacks come from the admin-configured tenant defaults

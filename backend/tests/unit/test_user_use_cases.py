@@ -17,12 +17,14 @@ from src.modules.platform.application.use_cases.user.get_user import GetUsers
 from src.modules.platform.application.use_cases.user.update_user import UpdateUser
 from src.modules.platform.domain.entities.admin_settings.general import AdminGeneralSettings
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.events.user_events import UserDeactivated
 from src.modules.platform.domain.exceptions import CredentialsUnverifiableError
 from src.modules.platform.domain.exceptions import CurrentPasswordRequiredError
 from src.modules.platform.domain.exceptions import EmailAlreadyExistsError
 from src.modules.platform.domain.exceptions import InactiveUserError
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.domain.exceptions import InvalidSharedAccountMemberError
+from src.modules.platform.domain.exceptions import InvalidTokenError
 from src.modules.platform.domain.exceptions import LdapUnavailableError
 from src.modules.platform.domain.exceptions import PasswordConfirmationFailedError
 from src.modules.platform.domain.exceptions import PasswordCriteriaError
@@ -32,11 +34,13 @@ from src.modules.platform.domain.exceptions import SystemUserProtectedError
 from src.modules.platform.domain.exceptions import TerminalPermissionNotAssignableError
 from src.modules.platform.domain.exceptions import UsernameAlreadyExistsError
 from src.modules.platform.domain.exceptions import UserNotFoundError
+from src.modules.platform.domain.services.user_rules import ADMIN_ONLY_USER_FIELDS
 from src.modules.platform.domain.services.user_rules import UserRules
 from src.modules.platform.domain.value_objects.auth_provider import AuthProvider
 from src.modules.platform.domain.value_objects.date_format import DateFormat
 from src.modules.platform.domain.value_objects.language import Language
 from src.modules.platform.domain.value_objects.permission import Permission
+from src.modules.platform.infrastructure.security.hashing import DECOY_PASSWORD_HASH
 from src.modules.platform.infrastructure.security.hashing import aget_hash
 from src.modules.platform.infrastructure.security.hashing import averify_hash
 from src.modules.platform.infrastructure.security.hashing import is_unusable_hash
@@ -44,12 +48,14 @@ from src.modules.platform.infrastructure.security.hashing import unusable_passwo
 from src.modules.platform.infrastructure.security.hashing import verify_hash
 from src.modules.platform.ports.outbound.repositories.user_repository import UserFilterDto
 from tests.factories import make_user
+from tests.unit.fakes import FakePasskeyRemovals
 from tests.unit.fakes import FakeUnitOfWork
+from tests.unit.fakes import UserRowWrites
 
 # ── Helpers ───────────────────────────────────────────────────────────
 
 
-class FakeUserRepository:
+class FakeUserRepository(UserRowWrites):
     """In-memory repository, no DB required."""
 
     def __init__(self, users: list[User] | None = None):
@@ -117,11 +123,15 @@ class FakeUserRepository:
 
 
 class _AuthSettingsRepository:
-    def __init__(self, *, ldap_enabled: bool):
+    def __init__(self, *, ldap_enabled: bool = False, min_password_length: int = 8):
         self._ldap_enabled = ldap_enabled
+        self.min_password_length = min_password_length
 
     async def get_auth(self):
         return SimpleNamespace(ldap_enabled=self._ldap_enabled)
+
+    async def get_security(self):
+        return SimpleNamespace(min_password_length=self.min_password_length)
 
 
 class FakeMailService:
@@ -203,9 +213,15 @@ class FakeUserPdmLinkRepository:
 
 
 class FakeAdminSettingsRepoForCreateUser:
-    """Minimal stand-in: CreateUser only ever calls get_general(), for the
-    language and date_format fallback of a user created without an
-    explicit one, see AdminGeneralSettings.default_language."""
+    """Minimal stand-in: CreateUser calls get_general(), for the language and
+    date_format fallback of a user created without an explicit one, see
+    AdminGeneralSettings.default_language, and get_security() for the minimum
+    password length."""
+
+    min_password_length = 8
+
+    async def get_security(self):
+        return SimpleNamespace(min_password_length=self.min_password_length)
 
     def __init__(
         self,
@@ -302,6 +318,23 @@ class TestCreateUser:
         first = await self.repo.get_by_username("newuser")
         second = await self.repo.get_by_username("other")
         assert first.hashed_password != second.hashed_password
+
+    async def test_the_configured_minimum_length_is_enforced(self):
+        """Enforced here and not in the request schema, which only knows the
+        value from the env file."""
+        self.settings.min_password_length = 12
+        with pytest.raises(PasswordCriteriaError, match="12"):
+            await self.use_case.execute(actor=self.admin, cmd=self._cmd(password="ten-chars-"))
+
+        self.settings.min_password_length = 6
+        await self.use_case.execute(actor=self.admin, cmd=self._cmd(password="sixsix"))
+
+    async def test_a_directory_member_needs_no_password_whatever_the_minimum(self):
+        self.settings.min_password_length = 64
+        result = await self.use_case.execute(
+            actor=self.admin, cmd=self._cmd(auth_provider=AuthProvider.LDAP, password=None)
+        )
+        assert result.auth_provider == AuthProvider.LDAP
 
     async def test_a_local_user_still_needs_a_password(self):
         with pytest.raises(PasswordCriteriaError):
@@ -547,6 +580,15 @@ class FakePasswordConfirmation:
 CURRENT_PASSWORD = "the-current-password"
 
 
+class TestDecoyPasswordHash:
+    async def test_it_costs_what_a_real_hash_costs_and_matches_nothing(self):
+        """An answer for an unknown name takes as long as one for a wrong
+        password only while both use the same bcrypt cost."""
+        real = await aget_hash("whatever")
+        assert DECOY_PASSWORD_HASH.split("$")[1:3] == real.split("$")[1:3]
+        assert not verify_hash("whatever", DECOY_PASSWORD_HASH)
+
+
 class TestUpdateUser:
     def setup_method(self):
         self.admin = make_user(id=1, username="admin", permissions=Permission.ALL)
@@ -556,15 +598,18 @@ class TestUpdateUser:
         self.sessions = FakeUserSessionRepository()
         self.trusted_devices = FakeTrustedDeviceRepository()
         self.confirmation = FakePasswordConfirmation()
+        self.settings = _AuthSettingsRepository()
+        self.passkeys = FakePasskeyRemovals({self.normal.id: 2, self.admin.id: 1})
         self.use_case = UpdateUser(
             user_repo=self.repo,
-            min_password_length=8,
             hash_fn=aget_hash,
             session_repo=self.sessions,
             trusted_device_repo=self.trusted_devices,
             link_repo=FakeUserPdmLinkRepository(),
             event_bus=self.bus,
             uow=FakeUnitOfWork(),
+            settings_repo=self.settings,
+            passkey_repo=self.passkeys,
             password_confirmation=self.confirmation,  # type: ignore[arg-type]
         )
 
@@ -618,6 +663,143 @@ class TestUpdateUser:
             actor=self.admin, target_id=self.normal.id, cmd=rename
         )
         assert renamed.username == "floor2"
+
+    async def _update(self, actor, target, **fields):
+        return await self.use_case.execute(
+            actor=actor, target_id=target.id, cmd=UpdateUserCommand(**fields)
+        )
+
+    async def test_deactivation_ends_access_but_keeps_password_and_passkeys(self):
+        stored = self.normal.hashed_password
+        await self._update(self.admin, self.normal, is_active=False)
+
+        assert self.sessions.revoked_except == [(self.normal.id, None)]
+        assert self.trusted_devices.revoked_for == [self.normal.id]
+        assert self.normal.token_version == 1
+        assert self.normal.hashed_password == stored
+        assert self.passkeys.held[self.normal.id] == 2
+        assert [type(e) for e in self.bus.published] == [UserDeactivated]
+
+    async def test_reactivation_ends_what_an_old_deactivation_left_behind(self):
+        """Before this rule a deactivation left sessions, tokens and trusted
+        devices in place, so they would come back to life here."""
+        self.normal.is_active = False
+        await self._update(self.admin, self.normal, is_active=True)
+
+        assert self.normal.is_active
+        assert self.normal.token_version == 1
+        assert self.sessions.revoked_except == [(self.normal.id, None)]
+        assert self.trusted_devices.revoked_for == [self.normal.id]
+        assert self.passkeys.held[self.normal.id] == 2
+
+    async def test_deactivating_a_member_removes_them_from_every_shared_account(self):
+        colleague = await self.repo.save(make_user(id=3, username="colleague"))
+        floors = [
+            await self.repo.save(
+                make_user(
+                    id=n,
+                    username=f"floor{n}",
+                    is_shared_account=True,
+                    member_ids=[self.normal.id, colleague.id],
+                )
+            )
+            for n in (4, 5)
+        ]
+        await self._update(self.admin, self.normal, is_active=False)
+        assert [floor.member_ids for floor in floors] == [[colleague.id], [colleague.id]]
+
+    async def test_a_shared_account_with_an_inactive_member_can_still_be_changed(self):
+        """A member who was deactivated by an older version is still listed.
+        Only added members are judged."""
+        left = await self.repo.save(make_user(id=3, username="left", is_active=False))
+        floor = await self.repo.save(
+            make_user(id=4, username="floor", is_shared_account=True, member_ids=[left.id])
+        )
+        await self._update(floor, floor, theme_dark_mode=False)
+        await self._update(self.admin, floor, member_ids=[left.id, self.normal.id])
+        assert floor.member_ids == [left.id, self.normal.id]
+
+        other = await self.repo.save(make_user(id=5, username="other", is_active=False))
+        with pytest.raises(InvalidSharedAccountMemberError):
+            await self._update(self.admin, floor, member_ids=[left.id, other.id])
+
+    async def test_an_administrators_password_reset_removes_passkeys_and_pending_logins(self):
+        await self._update(self.admin, self.normal, password="a-new-password")
+        assert self.normal.id not in self.passkeys.held
+        assert self.normal.token_version == 1
+
+    @pytest.mark.parametrize("remove", [False, True])
+    async def test_an_own_password_change_removes_passkeys_only_when_asked(self, remove):
+        await self._update(
+            self.normal,
+            self.normal,
+            password="a-new-password",
+            current_password=CURRENT_PASSWORD,
+            remove_passkeys=remove,
+        )
+        assert (self.normal.id in self.passkeys.held) is not remove
+        # The session that made the change goes on.
+        assert self.normal.token_version == 0
+
+    async def test_the_configured_minimum_length_is_enforced(self):
+        self.settings.min_password_length = 12
+        for actor in (self.admin, self.normal):
+            with pytest.raises(PasswordCriteriaError, match="12"):
+                await self._update(
+                    actor, self.normal, password="ten-chars-", current_password=CURRENT_PASSWORD
+                )
+        self.normal.auth_provider = AuthProvider.LDAP
+        result = await self._update(self.admin, self.normal, full_name="From the directory")
+        assert result.full_name == "From the directory"
+
+    async def test_an_own_change_stops_when_the_account_was_deactivated_meanwhile(self):
+        """The password check takes a while. What an administrator changed in
+        that time is read again and not written back."""
+
+        async def deactivated_meanwhile(*args, **kwargs):
+            self.normal.is_active = False
+
+        self.confirmation.confirm = deactivated_meanwhile
+        with pytest.raises(InactiveUserError):
+            await self._update(
+                self.normal, self.normal, password="a-new-password", current_password="pass1234"
+            )
+        assert not self.normal.is_active
+
+    @pytest.mark.parametrize(
+        "change", [{"hashed_password": "reset-by-an-administrator"}, {"token_version": 1}]
+    )
+    async def test_an_own_change_does_not_overwrite_a_reset_made_meanwhile(self, change):
+        """Whoever knew the old password would otherwise take the account
+        back from the administrator who just reset it."""
+
+        async def reset_meanwhile(*args, **kwargs):
+            for field, value in change.items():
+                setattr(self.normal, field, value)
+
+        self.confirmation.confirm = reset_meanwhile
+        before = change.get("hashed_password", self.normal.hashed_password)
+        with pytest.raises(InvalidTokenError):
+            await self._update(
+                self.normal, self.normal, password="a-new-password", current_password="pass1234"
+            )
+        assert self.normal.hashed_password == before
+
+    @pytest.mark.parametrize("field", sorted(ADMIN_ONLY_USER_FIELDS))
+    async def test_every_admin_only_field_is_reverted_for_the_user_themselves(self, field):
+        current = getattr(self.normal, field)
+        wanted = {bool: True, list: [99], str: "ldap"}[type(current)]
+        if field == "is_active":
+            wanted = False
+        resolved = UserRules.resolve_permission_flags(self.normal, self.normal, {field: wanted})
+        assert resolved[field] == current
+
+    async def test_the_account_of_an_api_key_cannot_get_a_permission_no_token_may_hold(self):
+        service = await self.repo.save(
+            make_user(id=6, username="key", is_service_account=True, permissions=[])
+        )
+        with pytest.raises(InsufficientPermissionsError):
+            await self._update(self.admin, service, permissions=[Permission.WRITE_SETTINGS])
 
     async def test_a_user_may_change_the_case_of_their_own_name(self):
         result = await self.use_case.execute(
@@ -1022,9 +1204,11 @@ class SpyVerify:
 
     def __init__(self) -> None:
         self.calls = 0
+        self.hashes: list[str] = []
 
     async def __call__(self, plain: str, hashed: str) -> bool:
         self.calls += 1
+        self.hashes.append(hashed)
         return await averify_hash(plain, hashed)
 
 
@@ -1139,7 +1323,8 @@ class TestAuthenticateUserWithLdap:
         with pytest.raises(UserNotFoundError):
             await use_case.by_password("alice", "anything")
 
-        assert self.verify.calls == 0
+        # One check against the decoy, for the time a wrong password takes.
+        assert self.verify.hashes == [DECOY_PASSWORD_HASH]
 
     async def test_the_sentinel_is_refused_even_for_its_own_literal_value(self):
         """The random tail is not a secret, so someone who read it out of the

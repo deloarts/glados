@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/platform/application/use_cases/auth/totp_login.py
   - backend/src/modules/platform/application/use_cases/user/update_user.py
   - backend/src/modules/platform/application/use_cases/user/force_logout_user.py
-lastVerified: 2026-11-12
+lastVerified: 2026-12-30
 ---
 
 Account, **Sessions** shows two lists. **Active Sessions** are the places where you are signed in right now. **Trusted Devices** are the browsers that may skip the two-factor code at sign-in. The two are separate: signing a device out leaves it trusted, so the next sign-in there asks for no code.
@@ -26,6 +26,8 @@ A session ends when you leave it alone for longer than the idle limit an adminis
 
 **Sign Out** in a row ends that session at once, and the device has to sign in again. On your own session it signs you out here, and the confirmation warns you. **Sign Out Other Sessions** ends every session except the one you are using. Use it after you signed in on a borrowed computer, or when a row looks unfamiliar.
 
+When the server cannot be reached while you sign out, the sign-in page says that the sign-out was not confirmed. You may then still be signed in on that device, so check the connection, reload the page and sign out again. This matters most on a computer other people use.
+
 ## Trusted devices {#devices}
 
 When you sign in with two-factor authentication, you can tick **Don't ask again on this device for 30 days**, with the number of days an administrator set. After the code is accepted, that browser becomes a trusted device and skips the code until the trust runs out. The list shows when each device was trusted, when it was **Last Used** and when it **Expires**. If the administrator set the trust to 0 days, the box is not offered. A trusted device stays trusted when you sign out, which is the point of it.
@@ -36,7 +38,7 @@ When you sign in with two-factor authentication, you can tick **Don't ask again 
 
 ## What ends them without you {#automatic}
 
-When you change your own password, every other session ends, every trusted device is removed and every [access token](/handbook/account/access-tokens) is revoked, while the session you changed it from stays. When an administrator changes your password, all your sessions end and your tokens are revoked as well. Turning two-factor authentication off, or an administrator resetting it, removes every trusted device. When an administrator signs your account out everywhere, your sessions, trusted devices and [access tokens](/handbook/account/access-tokens) all end.
+When you change your own password, every other session ends, every trusted device is removed and every [access token](/handbook/account/access-tokens) is revoked, while the session you changed it from stays. When an administrator changes your password, all your sessions end, your tokens are revoked and your passkeys are removed as well. Turning two-factor authentication off, or an administrator resetting it, removes every trusted device. When an administrator signs your account out everywhere, your sessions, trusted devices, [passkeys](/handbook/account/passkeys) and [access tokens](/handbook/account/access-tokens) all end. The same happens, except for the passkeys, when your account is deactivated, and nothing of it comes back when it is activated again.
 
 ## Examples
 

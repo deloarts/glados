@@ -2,11 +2,8 @@
 HTTP-level coverage for `DELETE /api/v1/web/users/{user_id}` (DeleteUser).
 
 DeleteUser is a soft delete (`is_active = False`), never a row removal, and
-it deliberately does NOT revoke the target's sessions or PATs (that is
-ForceLogoutUser's job, a separate action). The target's *existing* session
-token still stops working on the very next request regardless, because
-`get_current_active_user` rejects an inactive user outright. This file
-pins that distinction: the session row survives, the token does not.
+it ends the target's sessions, tokens and trusted devices with it, so none
+of them works again once the account is reactivated.
 """
 
 from sqlalchemy import text
@@ -83,18 +80,8 @@ class TestDeactivationNotRemoval:
         assert row_count == 1
 
 
-class TestSessionsSurviveButTokenStopsWorking:
-    async def test_deleting_a_user_does_not_revoke_the_session_row_but_the_token_stops_working(
-        self, auth_client, db
-    ):
-        """DeleteUser has no session_repo dependency at all (see
-        get_delete_user_use_case in src/modules/platform/adapters/inbound/api/deps/users.py):
-        unlike ForceLogoutUser, it never calls revoke_all_for_user. This pins
-        that distinction: the session row is left alone by the delete, yet
-        the target's existing token still stops authenticating on its very
-        next request, because get_current_active_user rejects an inactive
-        user regardless of session/token validity.
-        """
+class TestDeactivationEndsSessions:
+    async def test_the_session_row_is_revoked_and_the_token_stops_working(self, auth_client, db):
         target_client = await auth_client(username="victim", email="victim@example.com")
         target_id = (await target_client.get("/api/v1/web/users/me")).json()["id"]
         actor = await auth_client(permissions=[Permission.WRITE_SETTINGS])
@@ -122,9 +109,8 @@ class TestSessionsSurviveButTokenStopsWorking:
                 {"uid": target_id},
             )
         ).scalar()
-        assert live_after == live_before  # the row itself is untouched
+        assert live_after == 0
 
-        # ...yet the token that same row backs no longer authenticates.
         assert (await target_client.get("/api/v1/web/users/me")).status_code == 401
 
 

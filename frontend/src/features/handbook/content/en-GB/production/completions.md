@@ -6,14 +6,14 @@ sourceRefs:
   - frontend/src/features/production/lots/components/lot-detail/ReverseCompletionDialog.vue
   - backend/src/modules/fulfillment/application/use_cases/production_order/record_production_order_completion.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/reverse_production_order_completion.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 A completion records how many pieces of a production order were finished on a day. **Complete** on the queue board or on a machine's page, the **Complete** button on a step in the lot page's Manage mode and **Record Result** on a QA task all open the dialog **Record Completion**. An order takes completions only while it is **In Progress** and its lot is not on hold. Recording needs **Write Production Orders**, and the buttons show disabled with a tooltip without it.
 
 ## Recording pieces {#record}
 
-**Quantity Completed** starts with what the order may still book, its quantity less every piece already processed. Enter less for a partial completion. The order stays **In Progress** and becomes **Completed** once all its pieces are booked. **Completion Date** is today by default and can be neither in the future nor before the order was started. **Operator** appears only on a shared account and must name the member who did the work. **Note** is optional.
+**Quantity Completed** starts with what the order may still book, its quantity less every piece already processed. Enter less for a partial completion. The order stays **In Progress** and becomes **Completed** once all its pieces are booked. **Completion Date** is today by default and can be neither in the future nor before the order was started. **Operator** appears only on a shared account and must name the member who did the work. Someone whose own account was deactivated is no longer offered there. **Note** is optional.
 
 A position can only complete what reached it. The first in-house step needs raw material that has arrived, and every later one needs the good pieces of the position before it. Each completion also keeps the machine the order ran on.
 

@@ -2,12 +2,10 @@
 Redis-backed attempt counters and locks, the shared implementation of
 ILoginAttemptTracker for login and any other feature needing the same
 count/lock/expire shape, e.g. SendMail's per-user rate limit (see
-domain/services/mail_policy.py). The Redis key prefixes below keep the
-"login" spelling for compatibility with already-persisted lockout keys
-(renaming them would silently drop every in-flight lockout on
-deploy); non-login callers namespace themselves within that space by
-prefixing their own `key` argument (e.g. `mail:{user_id}`), so a login
-username and a mail scope can never collide.
+domain/services/mail_policy.py). Every caller starts its `key` with the name
+of its scope, the login throttle included (`user:`, `pair:`, `delay:`, `ip:`,
+`known:`, then `totp:`, `mail:` and so on), so a username typed into the
+sign-in form can never name another scope's key.
 
 Redis rather than Postgres because every value here is disposable and
 self-expiring: counters and locks want a TTL, and putting a write on a hot

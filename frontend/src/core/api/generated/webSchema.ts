@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-30T08:22:35.502Z
+ * Generated: 2026-12-30T09:47:15.073Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -12404,7 +12404,8 @@ export interface paths {
         post?: never;
         /**
          * Force Logout All Users
-         * @description Force-logout all non-system active users. Requires write:settings.
+         * @description Force-logout all non-system active users and remove their passkeys,
+         *     except those of the caller. Requires write:settings.
          */
         delete: operations["force_logout_all_users_api_v1_web_users_sessions_delete"];
         options?: never;
@@ -12510,7 +12511,8 @@ export interface paths {
         post?: never;
         /**
          * Force Logout User
-         * @description Force-logout a user by invalidating all their active sessions and PAT.
+         * @description Force-logout a user: ends all their sessions, access tokens and trusted
+         *     devices and removes their passkeys.
          */
         delete: operations["force_logout_user_api_v1_web_users__user_id__session_delete"];
         options?: never;
@@ -32872,6 +32874,8 @@ export interface components {
             password?: string | null;
             /** Permissions */
             permissions?: string[] | null;
+            /** Remove Passkeys */
+            remove_passkeys?: boolean | null;
             /** Rfid */
             rfid?: string | null;
             start_page?: components["schemas"]["StartPage"] | null;

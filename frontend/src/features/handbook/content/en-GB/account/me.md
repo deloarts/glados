@@ -7,14 +7,14 @@ sourceRefs:
   - frontend/src/features/time-tracking/components/AccountTimeTrackingSection.vue
   - backend/src/modules/platform/application/use_cases/user/update_user.py
   - backend/src/modules/platform/application/use_cases/user/upload_user_avatar.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Account, **My Account** holds what belongs to you alone: your name, your photo and how Glados looks and behaves for you. Change the fields you want and click **Save** at the top; nothing changes for anyone else. On a phone the page shows only the look, and the rest waits for a larger screen.
 
 ## Profile and photo {#profile}
 
-**Full Name** is how colleagues see you in lists, histories and mails. **Username** is what you type to sign in, and **Email** is where Glados sends your mails. **Upload Photo** sets the picture shown next to your name, from a JPEG, PNG, WebP or GIF file, and **Remove Photo** takes it away again after a confirmation. Without a photo Glados shows your initials. When file storage is not enabled, both photo buttons show disabled and a note says why.
+**Full Name** is how colleagues see you in lists, histories and mails. **Username** is what you type to sign in. When Glados uses the company directory, and always for a shared account, only an administrator can change it, and the field says so. **Email** is where Glados sends your mails. **Upload Photo** sets the picture shown next to your name, from a JPEG, PNG, WebP or GIF file, and **Remove Photo** takes it away again after a confirmation. Without a photo Glados shows your initials. When file storage is not enabled, both photo buttons show disabled and a note says why.
 
 ## Date format and start page {#regional}
 
@@ -26,7 +26,7 @@ Account, **My Account** holds what belongs to you alone: your name, your photo a
 
 ## Changing your password {#password}
 
-**Change Password** opens a dialog with **Current Password**, **New Password** and **Confirm Password**. Your current password is required, and the two new ones have to match. After the change every other session of yours ends and every trusted device asks for a code again, as [Sessions](/handbook/account/sessions#automatic) explains. An account from the company directory shows "Your password is managed by the directory." instead, because its password is changed there.
+**Change Password** opens a dialog with **Current Password**, **New Password** and **Confirm Password**. Your current password is required, and the two new ones have to match. After the change every other session of yours ends and every trusted device asks for a code again, as [Sessions](/handbook/account/sessions#automatic) explains. When you have [passkeys](/handbook/account/passkeys), the dialog also offers to remove them, which is right when a device was lost or somebody else knew your password. How long a password has to be is set by an administrator. An account from the company directory shows "Your password is managed by the directory." instead, because its password is changed there.
 
 ## Time tracking {#time-tracking}
 

@@ -246,6 +246,14 @@ A restore runs on the server and is started through the stack's variables, so it
 > PDM** before users create items again, so the numbers PDM already holds are
 > registered before the counters hand them out a second time.
 
+> [!IMPORTANT]
+> A restore also brings back the accounts as they were at the backup. An
+> account deactivated since then is active again, a password reset since then
+> has its old password, and old sessions, access tokens and passkeys work
+> again. Repeat the deactivations, permission changes and password resets made
+> since the backup, then use **Terminate All Sessions** in **Admin Settings →
+> Users**.
+
 **The files** go back to where Glados reads them: the `media` volume, or the bucket the `STORAGE__*` keys name. Files uploaded after the backup stay. `ARK_RESTORE_FILES=missing` writes back only files that are gone, and `none` restores the database alone.
 
 **The previous database** stays as `glados_before_restore_<time>` until the next restore, so what was written after the backup can still be looked up there, for example with pgAdmin ([5.7](#57-database-console-pgadmin)). To undo a restore, restore the backup Ark took at its start.
@@ -349,7 +357,9 @@ At its next login the system account shows a fresh QR code and enrols again. Its
 
 #### 5.2.2 removing a user's passkeys
 
-A passkey (Windows Hello, Touch ID, a security key) signs in without password and TOTP code. Users manage their own under *Account → Passkeys*. When a device is lost or stolen, an administrator with `write:settings` removes all of a user's passkeys in **Settings → Users → (select user) → Remove Passkeys**. Like the 2FA reset this leaves the sessions intact, so terminate them too if the device may be in someone else's hands. Deactivating the account blocks passkey sign-in at once.
+A passkey (Windows Hello, Touch ID, a security key) signs in without password and TOTP code. Users manage their own under *Account → Passkeys*. When a device is lost or stolen, an administrator with `write:settings` removes all of a user's passkeys in **Settings → Users → (select user) → Remove Passkeys**. Like the 2FA reset this leaves the sessions intact. **Terminate Session** in the same list ends the sessions, access tokens and trusted devices and removes the passkeys in one step, which is the right answer when the device may be in someone else's hands. Deactivating the account blocks passkey sign-in at once.
+
+When someone leaves who signed in through the directory, blocking them there is not enough, above all for a shared account of the shop floor: follow [operations-recovery.md section 4.2](reference/operations-recovery.md#42-when-someone-leaves-and-signs-in-through-the-directory).
 
 Passkeys are bound to the host name in `DOMAIN` and need `https`, see [INSTALLATION.md, section 5](INSTALLATION.md#5-configuration). The system account cannot hold passkeys.
 

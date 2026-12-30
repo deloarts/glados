@@ -29,6 +29,7 @@ from src.modules.platform.application.services.login_throttle import LoginThrott
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.application.use_cases.auth.login_steps import LoginSteps
 from src.modules.platform.application.use_cases.user.authenticate_user import AuthenticateUser
+from src.modules.platform.domain.entities.trusted_device import TrustedDevice
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import CredentialsUnverifiableError
 from src.modules.platform.domain.exceptions import InactiveUserError
@@ -149,8 +150,6 @@ class PasswordLogin:
 
         # Credentials were right, forget any earlier failures for this name.
         await throttle.record_success(cmd.username, cmd.client_ip)
-        # Persisted with the session below; a pending TOTP step stamps it again.
-        user.password_verified_at = now_utc()
 
         # After the password check (same reasoning as assert_local_login_allowed
         # above) and after the reset, so a blocked user's valid attempt still
@@ -169,12 +168,15 @@ class PasswordLogin:
             # also disarms every previously issued cookie at once. Always 0
             # for the system user, regardless of the setting.
             trust_days = effective_trusted_device_days(user, security.totp_trusted_device_days)
-            if (
-                trust_days > 0
-                and cmd.trusted_device_secret
-                and await self._redeem_trusted_device(user, cmd.trusted_device_secret)
-            ):
-                await self._steps.stamp_login(user)
+            device = (
+                await self._trusted_device_of(user, cmd.trusted_device_secret)
+                if trust_days > 0 and cmd.trusted_device_secret
+                else None
+            )
+            if device is not None:
+                user = await self._stamp(cmd, user, method)
+                device.last_used_at = now_utc()
+                await self._trusted_devices.save(device)
                 return await self._steps.issue_session(
                     user,
                     method=method,
@@ -183,7 +185,7 @@ class PasswordLogin:
                     trusted_device_used=True,
                 )
             return TotpChallengeIssued(
-                partial_token=create_partial_token(user.id),
+                partial_token=create_partial_token(user.id, user.token_version),
                 trusted_device_days=trust_days,
             )
 
@@ -197,9 +199,22 @@ class PasswordLogin:
                 username=user.username,
             )
 
-        await self._steps.stamp_login(user)
+        user = await self._stamp(cmd, user, method)
         return await self._steps.issue_session(
             user, method=method, user_agent=cmd.user_agent, client_ip=cmd.client_ip
+        )
+
+    async def _stamp(self, cmd: PasswordLoginCommand, user: User, method: LoginMethod) -> User:
+        """A challenge or setup token needs no such check: both carry the
+        token version, which their next step compares."""
+        return await self._steps.stamp_login(
+            user,
+            password_verified_at=now_utc(),
+            method=method,
+            rejection=UserNotFoundError("Incorrect username or password."),
+            rejection_reason=LoginRefusal.INVALID_CREDENTIALS,
+            user_agent=cmd.user_agent,
+            client_ip=cmd.client_ip,
         )
 
     def _method(self, user: User, ldap_enabled: bool) -> LoginMethod:
@@ -227,12 +242,9 @@ class PasswordLogin:
             throttled_scopes=throttled_scopes,
         )
 
-    async def _redeem_trusted_device(self, user: User, secret: str) -> bool:
-        """Whether `secret` names a live grant of this user's. A redeemed
-        grant has its last_used_at stamped, uncommitted."""
+    async def _trusted_device_of(self, user: User, secret: str) -> TrustedDevice | None:
+        """The live grant of this user that `secret` names, or None."""
         device = await self._trusted_devices.get_by_token_hash(hash_trusted_device(secret))
         if device is None or device.user_id != user.id or not device.is_usable:
-            return False
-        device.last_used_at = now_utc()
-        await self._trusted_devices.save(device)
-        return True
+            return None
+        return device

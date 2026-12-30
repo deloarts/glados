@@ -27,6 +27,7 @@ from src.modules.platform.domain.exceptions import TOTPNotEnabledError
 from src.modules.platform.domain.exceptions import UserNotFoundError
 from tests import factories
 from tests.unit.fakes import FakeUnitOfWork
+from tests.unit.fakes import UserRowWrites
 
 
 def make_user(*, totp_secret: str | None = "SECRET", **overrides: Any) -> User:
@@ -42,7 +43,7 @@ async def _reject(secret: str, code: str) -> bool:
     return False
 
 
-class FakeUserRepository:
+class FakeUserRepository(UserRowWrites):
     def __init__(self, users: list[User]) -> None:
         self._users = {u.id: u for u in users}
 
@@ -105,6 +106,20 @@ class TestEnrollTOTP:
         assert result.secret == "NEWSECRET"
         assert stored.totp_secret == "NEWSECRET"
         assert stored.totp_enabled is False
+
+    async def test_2fa_enabled_during_the_password_check_is_not_replaced(self):
+        user = make_user(totp_secret=None, totp_enabled=False)
+        confirmation = FakePasswordConfirmation()
+
+        async def enabled_meanwhile(*args: object, **kwargs: object) -> None:
+            user.totp_secret, user.totp_enabled = "ACTIVE", True
+
+        confirmation.confirm = enabled_meanwhile  # type: ignore[method-assign, assignment]
+        with pytest.raises(TOTPAlreadyEnabledError):
+            await _enroll(FakeUserRepository([user]), confirmation).execute(
+                user_id=1, password="right-password", proven_at_sign_in=False
+            )
+        assert user.totp_secret == "ACTIVE"
 
     async def test_an_unconfirmed_secret_is_replaced(self):
         user = make_user(totp_secret="ABANDONED", totp_enabled=False)

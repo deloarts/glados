@@ -34,7 +34,8 @@ This file holds the exact rules behind the recovery commands and the security se
 
 - A user who lost their authenticator cannot use the self-service removal under *Account → Security*, because that route confirms with the current code.
 - A 2FA reset, from the UI or `admin reset-totp`, deliberately leaves the user's existing sessions intact. It revokes every "trust this device" grant of the user, because a browser trusted for the old secret must not be able to skip enrolment of the new one.
-- Removing a user's passkeys also leaves the sessions intact. Deactivating the account blocks passkey sign-in at once.
+- Removing a user's passkeys also leaves the sessions intact. Deactivating the account blocks passkey sign-in at once and keeps the passkeys for a later reactivation.
+- A forced logout and an administrator's password reset remove the passkeys. Signing oneself out everywhere keeps them, and a user changing the own password chooses.
 - A passkey sign-in never reaches the directory. For an LDAP account a passkey therefore works only while the account's last password sign-in is at most 30 days old. After that the login page asks for the password once, which also catches an account disabled in the directory.
 - Passkeys are bound to the host name in `DOMAIN` and need `https`.
 
@@ -47,6 +48,10 @@ This file holds the exact rules behind the recovery commands and the security se
   - One client address is locked for 15 minutes after 30 failed sign-ins within an hour, whatever usernames it tried. This limit is fixed and always on.
 - `0` for *max login attempts* turns off the username lock and the delay. The address limit stays.
 - A successful sign-in clears the username's counter, delay and lock on that address, but never the address's own count.
+- An address that signed a user in within the last 30 days skips that username's delay, so someone failing on purpose elsewhere does not slow the person down at their usual place. The locks on the pair and on the address still hold. The marker grants nothing else, and `admin unlock-users --user <name>` forgets it.
+- Every Redis key of the throttle starts with its scope (`user:`, `pair:`, `delay:`, `ip:`, `known:`), because the username comes from the sign-in form and must not be able to name another scope's key.
+- A sign-in without a password to check, such as an unknown username, still runs one bcrypt check, so the time of the answer does not tell which names exist. The time a directory takes cannot be matched.
+- The code step of a sign-in counts a try before it judges the code, so parallel requests share the five tries.
 - The password confirmations on the user's own account (registering a passkey, changing the own password, creating a personal access token, setting up 2FA from a session) count toward the same throttle.
 - The client address is the one the backend resolves for the request, so behind a reverse proxy it must come from trusted forwarded headers.
 - `admin unlock-users --user <name>` releases the username's delay and its locks on every address. Address locks are released only by `admin unlock-users` without a name, or by waiting.
@@ -59,6 +64,28 @@ This file holds the exact rules behind the recovery commands and the security se
 - The system account keeps its own fixed 15 minute lifetime, and terminal and infoscreen sessions follow their own rules ([terminal-auth.md](terminal-auth.md)).
 - While *maximum token lifetime* is above 0 every new personal access token, API key and terminal key needs an expiry within it, and the dialogs show "never expires" disabled. `0` lifts the cap, so a token may then never expire. Tokens created before the cap was lowered keep their expiry.
 - A user changing their own password, in their account or in the user list, must give the current one. An administrator setting someone else's password is not asked. A directory account has no local password to change; a user without a usable password, such as one who signs in only with a passkey and forgot it, gets a new one from an administrator.
+- The minimum password length is the one in *Admin Settings → Security*, checked when a password is set. `SECURITY__MIN_PW_LEN` only seeds that setting on a new install. A directory account has no password here, so no length applies to it.
+- What ends an account's access:
+
+| Action | Sessions | Access tokens | Trusted devices | Passkeys | Sign-in waiting for its code |
+| ------ | -------- | ------------- | --------------- | -------- | ---------------------------- |
+| Forced logout of one user or of everyone | end | revoked | removed | removed | ends |
+| Signing oneself out everywhere | end | revoked | removed | kept | ends |
+| Password reset by an administrator | end | revoked | removed | removed | ends |
+| Changing the own password | end, except the one in use | revoked | removed | the user chooses | lasts its five minutes |
+| Deactivation | end | revoked | removed | kept | ends |
+| Reactivation | end | revoked | removed | kept | ends |
+
+- A forced logout of everyone leaves the administrator who runs it signed in, with their passkeys.
+- Reactivation ends what an older version left behind on deactivation, so an old session never comes back. The person needs new access tokens, the one of the SolidWorks add-in included.
+- Deactivating a person removes them from the members of every shared account, and reactivating does not put them back. A shared account whose last member left can sign in but book nothing until it gets a member.
+- An action that ends access while a sign-in is checking the password wins: the sign-in is refused and changes nothing on the account.
+
+## 4.2 when someone leaves and signs in through the directory
+
+- Glados asks the directory only when a password is typed. Blocking someone there, or changing a password there, ends no session, access token, trusted device or passkey in Glados.
+- A person with an own account: deactivate the account in Glados as well.
+- A person who used a shared account: deactivate the person in Glados, which takes them off the member list, change the password of the shared account in the directory, then terminate the sessions of the shared account in the user list. The last step signs out every terminal, and each signs in again with the new password.
 
 ## 5 security setting defaults
 

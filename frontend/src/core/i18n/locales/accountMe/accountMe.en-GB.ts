@@ -51,6 +51,7 @@ export default {
     newPassword: 'New Password',
     confirmPassword: 'Confirm Password',
     change: 'Change Password',
+    removePasskeys: 'Also remove my passkeys. Do this when a device was lost or somebody else knew the password.',
   },
   timeTracking: {
     title: '{provider} Time Tracking',
@@ -106,6 +107,7 @@ export default {
     currentPasswordEmpty: 'Enter your current password.',
     currentPasswordWrong: 'Your current password is not correct.',
     tooManyAttempts: 'Too many wrong passwords. Wait a moment and try again.',
+    passwordTooShort: 'This password is too short. An administrator sets the minimum length.',
     avatarUploadFailed: 'Avatar upload failed. Please try again.',
   },
   permissions: {

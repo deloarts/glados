@@ -40,7 +40,9 @@ class DeleteUserAvatar:
             raise InsufficientPermissionsError("Cannot delete another user's avatar.")
 
         user = found_or_raise(
-            await self._repo.get_by_id(user_id), UserNotFoundError, f"User #{user_id} not found."
+            await self._repo.get_for_update(user_id),
+            UserNotFoundError,
+            f"User #{user_id} not found.",
         )
 
         if user.avatar_key and self._storage is not None:

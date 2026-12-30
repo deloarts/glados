@@ -69,8 +69,15 @@ class UploadUserAvatar:
         key = f"users/avatars/{user_id}/{uuid.uuid4().hex}{ext}"
 
         async def save() -> User:
-            user.avatar_key = key
-            return await self._repo.save(user)
+            # Storing the file took a while, so the row is read again before
+            # it is written whole.
+            current = found_or_raise(
+                await self._repo.get_for_update(user_id),
+                UserNotFoundError,
+                f"User #{user_id} not found.",
+            )
+            current.avatar_key = key
+            return await self._repo.save(current)
 
         saved = await replace_stored_asset(
             self._storage,

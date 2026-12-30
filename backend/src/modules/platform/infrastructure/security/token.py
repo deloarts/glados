@@ -60,13 +60,19 @@ def create_access_token(
     return token
 
 
-def create_partial_token(subject: Any) -> str:
-    """Short-lived (5 min) TOTP-challenge token. Cannot access protected routes."""
+def create_partial_token(subject: Any, token_version: int = 0) -> str:
+    """Short-lived (5 min) TOTP-challenge token. Cannot access protected
+    routes. It carries the token version the password was checked against, so
+    a forced logout or an administrator's password reset ends a login that
+    waits for its code. After the user's own password change, which keeps
+    their session, it stays valid for its five minutes and still needs the
+    code."""
     expire = now_utc() + timedelta(minutes=5)
     payload: dict[str, Any] = {
         "exp": expire,
         "sub": str(subject),
         "scope": token_scope.TOTP_PENDING,
+        "ver": token_version,
     }
     token: str = jwt.encode(
         payload, _secret_key(persistent=False), algorithm=cfg.security.algorithm

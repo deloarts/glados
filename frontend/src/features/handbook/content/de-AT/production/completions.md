@@ -6,14 +6,14 @@ sourceRefs:
   - frontend/src/features/production/lots/components/lot-detail/ReverseCompletionDialog.vue
   - backend/src/modules/fulfillment/application/use_cases/production_order/record_production_order_completion.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/reverse_production_order_completion.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Eine Fertigmeldung hält fest, wie viele Stück eines Fertigungsauftrags an einem Tag fertig wurden. **Abschließen** auf der Warteschlange oder auf der Seite einer Maschine, die Schaltfläche **Fertigstellen** an einem Schritt im Verwalten-Modus der Losseite und **Ergebnis erfassen** an einer QS-Aufgabe öffnen alle den Dialog **Fertigstellung erfassen**. Ein Auftrag nimmt Fertigmeldungen nur an, solange er **In Bearbeitung** ist und sein Los nicht pausiert ist. Das Erfassen braucht **Fertigungsaufträge schreiben**, und ohne diese Berechtigung sind die Schaltflächen deaktiviert und zeigen einen Tooltip.
 
 ## Stück erfassen {#record}
 
-**Fertiggestellte Menge** startet mit dem, was der Auftrag noch buchen darf, seiner Menge abzüglich aller schon bearbeiteten Stück. Gib weniger ein, wenn nur ein Teil fertig ist. Der Auftrag bleibt **In Bearbeitung** und wird **Abgeschlossen**, sobald alle seine Stück gebucht sind. **Fertigstellungsdatum** ist von Haus aus heute und darf weder in der Zukunft noch vor dem Start des Auftrags liegen. **Bediener** erscheint nur an einem gemeinsamen Konto und muss das Mitglied nennen, das die Arbeit gemacht hat. **Notiz** ist optional.
+**Fertiggestellte Menge** startet mit dem, was der Auftrag noch buchen darf, seiner Menge abzüglich aller schon bearbeiteten Stück. Gib weniger ein, wenn nur ein Teil fertig ist. Der Auftrag bleibt **In Bearbeitung** und wird **Abgeschlossen**, sobald alle seine Stück gebucht sind. **Fertigstellungsdatum** ist von Haus aus heute und darf weder in der Zukunft noch vor dem Start des Auftrags liegen. **Bediener** erscheint nur an einem gemeinsamen Konto und muss das Mitglied nennen, das die Arbeit gemacht hat. Wer kein aktives Konto mehr hat, steht dort nicht mehr zur Auswahl. **Notiz** ist optional.
 
 Eine Position kann nur fertigmelden, was bei ihr angekommen ist. Der erste interne Schritt braucht eingetroffenes Rohmaterial, jeder spätere die guten Stück der Position davor. Jede Fertigmeldung merkt sich außerdem die Maschine, auf der der Auftrag lief.
 

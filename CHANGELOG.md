@@ -20,6 +20,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The bundled Postgres is now version 18, on a new volume `glados_postgres18`. An external Postgres must be version 18 as well, and its user must be allowed to create roles and databases, because Ark needs both.
 - `v0.1.0` bundled Postgres 16 and has no upgrade path for its database, since it was never installed anywhere. Do not install `v0.1.0`; start on this release or later. How a future Postgres major upgrade carries existing data over is described in [ADR 0014](https://github.com/deloarts/glados/blob/main/docs/adr/0014-postgres-major-upgrade-by-copy-on-stack-update.md).
 
+- Deactivating a person removes them from every shared account. Before, a shared account with a deactivated member could not save anything any more, not even its theme. Reactivating does not put the person back.
+- The dialog for the own password offers to remove the passkeys as well, and the dialogs that sign users out say what ends.
+- Someone failing to sign in as you from another place no longer slows you down where you usually sign in.
+
 ### Removed
 
 - The built-in backup, with its Backups tab, the `restore` and `admin pre-migration-dump` commands and the keys `SECURITY__BACKUP_ENCRYPTION_KEY`, `BACKUP__PRE_MIGRATION_DUMP_DIR` and `BACKUP__PRE_MIGRATION_DUMP_KEEP`. Ark cannot read old archives, and the update deletes the record of past backup runs, not the archives themselves.
@@ -30,6 +34,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Two accounts can no longer have a username or e-mail address that differs only in upper and lower case, or a username that is another account's address. Sign-in ignores case, so one of them could take over the login of the other. **The update renames accounts that differ only in case:** the oldest one, or the system account, keeps its name, the others get the suffix `dup` and their id, and the backend log names them.
 - Only an administrator can rename a shared account, and while LDAP is on only an administrator can rename anyone. A new name typed at one terminal used to lock the shared account out everywhere.
+- The login page says when the server did not confirm a sign-out, because a reload would then sign the user back in.
+- Changing only one part of the look, or sending an empty field in a user update, no longer fails or resets the rest.
 - An empty GTIN or VAT ID counts as none. A second item or company without one was refused before, also when it came from PDM.
 - A PDM card with the GTIN of another item is shown as a conflict instead of failing the import, and checking in an unchanged card no longer adds a changelog entry to the bought item.
 - A supplier with an unknown capability or article group is refused instead of being saved without it, and restoring a supplier whose Data Portal code is in use names the reason.
@@ -38,6 +44,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- An administrator who deactivates an account, resets its password or takes a permission away while that person signs in now always wins. The sign-in wrote the whole account back as it had read it and could undo the change.
+- Deactivating an account ends its sessions, access tokens and trusted devices, and reactivating it ends whatever an older version left behind. Before, an old session worked again after a reactivation.
+- A forced logout and an administrator's password reset also remove the passkeys. A passkey signed a lost device straight back in.
+- The minimum password length set in the security settings is enforced. Before, the env file's value applied.
+- An unknown username takes as long to refuse as a wrong password, two-factor codes sent at the same moment share one budget of tries, and a username typed to look like another entry of the login throttle can no longer lock someone else out.
 - Updated Mako, virtualenv and minimatch to versions that fix their published advisories. None of them could be exploited on a Linux deployment.
 
 ## [0.1.0] - 2026-11-17

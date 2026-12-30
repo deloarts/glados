@@ -18,11 +18,11 @@ from src.modules.platform.domain.exceptions import LdapUnavailableError
 from src.modules.platform.domain.exceptions import UserNotFoundError
 from src.modules.platform.domain.services.login_policy import resolves_to_ldap
 from src.modules.platform.infrastructure.logging.logger import log
+from src.modules.platform.infrastructure.security.hashing import DECOY_PASSWORD_HASH
 from src.modules.platform.infrastructure.security.hashing import is_unusable_hash
 from src.modules.platform.ports.outbound.ldap_authenticator_port import ILdapAuthenticator
 from src.modules.platform.ports.outbound.repositories.user_repository import IUserRepository
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
-from src.shared_kernel.domain.services.clock import now_utc
 
 
 class AuthenticateUser:
@@ -54,15 +54,17 @@ class AuthenticateUser:
         """
         user = await self._repo.get_by_username_or_email(identifier)
         self.candidate = user if user is not None and not user.is_service_account else None
-        if not user or user.is_service_account or not password:
-            log.warning("Failed password login attempt for identifier %r.", identifier)
-            raise UserNotFoundError("Incorrect username or password.")
 
         # Nothing has been written yet. Ending the read transaction hands the
         # connection back to the pool for the bcrypt check or directory bind,
         # which take far longer than any query in this request.
         if self._uow is not None:
             await self._uow.commit()
+
+        if not user or user.is_service_account or not password:
+            await self._spend_password_check(password)
+            log.warning("Failed password login attempt for identifier %r.", identifier)
+            raise UserNotFoundError("Incorrect username or password.")
 
         if self._ldap is None or not resolves_to_ldap(user, self._ldap_enabled):
             await self._verify_local(user, password, identifier)
@@ -102,6 +104,7 @@ class AuthenticateUser:
             # A directory-provisioned account reaching this path: either LDAP
             # was switched off globally, or the account was moved back to
             # local without a password being set. Neither may become a way in.
+            await self._spend_password_check(password)
             log.warning(
                 "User %r (id=%s) has no local password (auth_provider=%r).",
                 user.username,
@@ -124,9 +127,8 @@ class AuthenticateUser:
             raise UserNotFoundError("Incorrect username or password.")
         log.info("User %r (id=%s) authenticated via password.", user.username, user.id)
 
-    @staticmethod
-    async def complete_login(repo: IUserRepository, user: User) -> User:
-        """Stamps last_logged_in without committing. Call only once a login
-        fully succeeded, not on a pending 2FA step or an RFID lookup."""
-        user.last_logged_in = now_utc()
-        return await repo.save(user)
+    async def _spend_password_check(self, password: str) -> None:
+        """Takes the time of a wrong password where there is none to check, so
+        an unknown name cannot be told from a known one by the clock. The time
+        a directory takes cannot be matched this way."""
+        await self._verify(password, DECOY_PASSWORD_HASH)

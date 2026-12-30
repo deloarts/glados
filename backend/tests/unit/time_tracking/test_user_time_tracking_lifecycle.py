@@ -19,13 +19,15 @@ from src.modules.platform.domain.exceptions import TimeTrackingCredentialsNotAll
 from src.modules.platform.domain.exceptions import UserNotFoundError
 from src.modules.platform.domain.value_objects.permission import Permission
 from tests.unit.fakes import FakeEventBus
+from tests.unit.fakes import FakePasskeyRemovals
 from tests.unit.fakes import FakeUnitOfWork
+from tests.unit.fakes import UserRowWrites
 from tests.unit.time_tracking._helpers import make_credentials
 from tests.unit.time_tracking._helpers import make_user
 from tests.unit.time_tracking.fakes import FakeCredentialsRepo
 
 
-class FakeUsers:
+class FakeUsers(UserRowWrites):
     def __init__(self, *users: User) -> None:
         self.users = {u.id: u for u in users}
 
@@ -76,13 +78,14 @@ ADMIN = make_user(id=1, username="admin", permissions=[Permission.WRITE_SETTINGS
 def update_user(users: FakeUsers, credentials: FakeCredentialsRepo) -> UpdateUser:
     return UpdateUser(
         user_repo=users,  # type: ignore[arg-type]
-        min_password_length=8,
         hash_fn=_hash,
         session_repo=Revocations(),  # type: ignore[arg-type]
         trusted_device_repo=Revocations(),  # type: ignore[arg-type]
         link_repo=NoLinks(),  # type: ignore[arg-type]
         event_bus=FakeEventBus(),
         uow=FakeUnitOfWork(),
+        settings_repo=object(),  # type: ignore[arg-type]
+        passkey_repo=FakePasskeyRemovals(),  # type: ignore[arg-type]
         time_tracking_credentials_repo=credentials,  # type: ignore[arg-type]
     )
 
@@ -146,6 +149,10 @@ async def test_deactivation_by_delete_deletes_the_credentials() -> None:
     await DeleteUser(
         users,  # type: ignore[arg-type]
         NoLinks(),  # type: ignore[arg-type]
+        Revocations(),  # type: ignore[arg-type]
+        Revocations(),  # type: ignore[arg-type]
+        Revocations(),  # type: ignore[arg-type]
+        event_bus=FakeEventBus(),
         uow=FakeUnitOfWork(),
         time_tracking_credentials_repo=credentials,  # type: ignore[arg-type]
     ).execute(ADMIN, target.id)

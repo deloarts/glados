@@ -8,6 +8,8 @@ export default {
     invalidCredentialsShort: 'Name oder Passwort falsch',
     wrongPasswordShort: 'Falsches Passwort',
     sessionExpired: 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.',
+    logoutUnconfirmed:
+      'Der Server hat die Abmeldung nicht bestätigt, du bist auf diesem Gerät vielleicht noch angemeldet. Prüfe die Verbindung, lade die Seite neu und melde dich noch einmal ab.',
     inactive: 'Dieses Konto ist inaktiv.',
     localLoginDisabled:
       'Die Anmeldung mit Passwort ist derzeit deaktiviert. Bitte wende dich an einen Administrator.',

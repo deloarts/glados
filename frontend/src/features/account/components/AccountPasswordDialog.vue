@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useAppToast } from '@/core/composables/useAppToast'
 import { extractApiErrorCode } from '@/core/utils/errors'
+import { getOwnPasskeyCount } from '../api/getOwnPasskeyCount'
 import { updateCurrentUser } from '../api/updateCurrentUser'
 
 /**
@@ -18,7 +19,14 @@ const { t } = useI18n()
 const uid = useId()
 const appToast = useAppToast()
 
-const form = reactive({ currentPassword: '', password: '', confirmPassword: '' })
+const form = reactive({
+  currentPassword: '',
+  password: '',
+  confirmPassword: '',
+  removePasskeys: false,
+})
+// The choice shows only when there is a passkey to remove.
+const hasPasskeys = ref(false)
 const saving = ref(false)
 
 watch(visible, (open) => {
@@ -26,7 +34,17 @@ watch(visible, (open) => {
   form.currentPassword = ''
   form.password = ''
   form.confirmPassword = ''
+  form.removePasskeys = false
+  void loadPasskeys()
 })
+
+async function loadPasskeys(): Promise<void> {
+  try {
+    hasPasskeys.value = (await getOwnPasskeyCount()) > 0
+  } catch {
+    hasPasskeys.value = false
+  }
+}
 
 /** The translated reason a password change failed, matched on the error code. */
 function changeError(err: unknown): string {
@@ -35,6 +53,8 @@ function changeError(err: unknown): string {
       return t('accountMe.errors.currentPasswordWrong')
     case 'CurrentPasswordRequiredError':
       return t('accountMe.errors.currentPasswordEmpty')
+    case 'PasswordCriteriaError':
+      return t('accountMe.errors.passwordTooShort')
     case 'LoginLockedError':
       return t('accountMe.errors.tooManyAttempts')
     default:
@@ -57,7 +77,11 @@ async function onChange(): Promise<void> {
   }
   saving.value = true
   try {
-    await updateCurrentUser({ password: form.password, current_password: form.currentPassword })
+    await updateCurrentUser({
+      password: form.password,
+      current_password: form.currentPassword,
+      ...(form.removePasskeys ? { remove_passkeys: true } : {}),
+    })
     visible.value = false
     appToast.success(t('accountMe.passwordChanged'))
   } catch (err) {
@@ -99,6 +123,10 @@ async function onChange(): Promise<void> {
           autocomplete="new-password"
         />
       </div>
+      <div v-if="hasPasskeys" class="remove-passkeys">
+        <Checkbox v-model="form.removePasskeys" :input-id="`${uid}-remove-passkeys`" binary />
+        <label :for="`${uid}-remove-passkeys`">{{ t('accountMe.password.removePasskeys') }}</label>
+      </div>
     </div>
     <template #footer>
       <Button :label="t('common.cancel')" severity="contrast" text @click="visible = false" />
@@ -115,5 +143,11 @@ async function onChange(): Promise<void> {
 <style scoped lang="scss">
 .field-row--dialog {
   grid-template-columns: 10rem 1fr;
+}
+
+.remove-passkeys {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 </style>

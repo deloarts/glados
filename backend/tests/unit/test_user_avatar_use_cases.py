@@ -21,11 +21,12 @@ from src.modules.platform.domain.exceptions import StorageNotEnabledError
 from src.modules.platform.domain.value_objects.permission import Permission
 from tests.factories import make_user
 from tests.unit.fakes import FakeUnitOfWork
+from tests.unit.fakes import UserRowWrites
 
 # ── Helpers ───────────────────────────────────────────────────────────
 
 
-class FakeUserRepository:
+class FakeUserRepository(UserRowWrites):
     def __init__(self, users: list[User] | None = None) -> None:
         self._users: dict[int, User] = {u.id: u for u in (users or [])}
         self.saved: User | None = None

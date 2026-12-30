@@ -60,15 +60,15 @@ class TestLoginThrottle:
     async def test_failures_count_on_every_scope_under_the_normalised_name(self):
         await self.throttle.record_failure(" Alice ", IP, make_security())
 
-        assert self.attempts.failures["alice"] == 1
-        assert self.attempts.failures[f"alice|{IP}"] == 1
+        assert self.attempts.failures["user:alice"] == 1
+        assert self.attempts.failures[f"pair:alice|{IP}"] == 1
         assert [k for k in self.attempts.failures if k.startswith(f"ip:{IP}@")]
 
     async def test_the_pair_locks_for_the_configured_duration(self):
         for _ in range(3):
             await self.throttle.record_failure("alice", IP, make_security())
 
-        assert self.attempts.locks[f"alice|{IP}"] == 15 * 60
+        assert self.attempts.locks[f"pair:alice|{IP}"] == 15 * 60
         with pytest.raises(LoginLockedError) as exc_info:
             await self.throttle.assert_allowed("alice", IP)
         assert exc_info.value.retry_after_seconds == 15 * 60
@@ -104,7 +104,7 @@ class TestLoginThrottle:
     async def test_a_request_without_an_address_skips_the_address_scope(self):
         await self.throttle.record_failure("alice", None, make_security())
 
-        assert set(self.attempts.failures) == {"alice", "alice|unknown"}
+        assert set(self.attempts.failures) == {"user:alice", "pair:alice|unknown"}
 
     async def test_success_clears_the_name_but_not_the_address(self):
         security = make_security()
@@ -114,16 +114,62 @@ class TestLoginThrottle:
 
         await self.throttle.record_success("ALICE", IP)
 
-        assert "alice" not in self.attempts.failures
-        assert set(self.attempts.locks) == set()
+        assert "user:alice" not in self.attempts.failures
+        assert set(self.attempts.locks) == {f"known:alice|{IP}"}
         assert [k for k in self.attempts.failures if k.startswith("ip:")]
 
     async def test_release_frees_the_name_on_every_address(self):
-        await self.attempts.lock("alice|10.0.0.1", 900)
-        await self.attempts.lock("alice|10.0.0.2", 900)
+        await self.attempts.lock("pair:alice|10.0.0.1", 900)
+        await self.attempts.lock("pair:alice|10.0.0.2", 900)
         await self.attempts.lock("delay:alice", 60)
-        await self.attempts.lock("bob|10.0.0.1", 900)
+        await self.attempts.lock("pair:bob|10.0.0.1", 900)
 
         await self.throttle.release("Alice")
 
-        assert self.attempts.locks == {"bob|10.0.0.1": 900}
+        assert self.attempts.locks == {"pair:bob|10.0.0.1": 900}
+
+    @pytest.mark.parametrize(
+        "name", ["ip:10.0.0.7", "totp:7", "mail:7", "delay:bob", "user:bob", "pair:bob|10.0.0.7"]
+    )
+    async def test_a_username_spelled_like_another_scope_touches_only_its_own_keys(self, name):
+        """The name comes from the sign-in form, so it must never be able to
+        lock an address, a second factor or another person."""
+        for _ in range(4):
+            await self.throttle.record_failure(name, "10.9.9.9", make_security())
+
+        own = {f"user:{name}", f"pair:{name}|10.9.9.9", f"delay:{name}"}
+        others = {k for k in (*self.attempts.locks, *self.attempts.failures) if k not in own}
+        assert all(k.startswith("ip:10.9.9.9") for k in others)
+
+    async def _delayed_from_elsewhere(self) -> None:
+        for _ in range(3):
+            await self.throttle.record_failure("alice", "10.9.9.9", make_security())
+
+    async def test_an_address_that_signed_in_before_skips_the_delay(self):
+        """Failing on purpose from elsewhere must not slow a person down at
+        their usual place."""
+        await self.throttle.record_success("alice", IP)
+        await self._delayed_from_elsewhere()
+
+        await self.throttle.assert_allowed("alice", IP)
+        for unknown in ("10.0.0.8", None):
+            with pytest.raises(LoginLockedError):
+                await self.throttle.assert_allowed("alice", unknown)
+
+    async def test_a_login_without_an_address_leaves_no_exemption(self):
+        await self.throttle.record_success("alice", None)
+        await self._delayed_from_elsewhere()
+        with pytest.raises(LoginLockedError):
+            await self.throttle.assert_allowed("alice", None)
+
+    async def test_a_known_address_is_still_held_by_its_own_failures(self):
+        await self.throttle.record_success("alice", IP)
+        for _ in range(3):
+            await self.throttle.record_failure("alice", IP, make_security())
+        with pytest.raises(LoginLockedError):
+            await self.throttle.assert_allowed("alice", IP)
+
+    async def test_release_forgets_the_known_addresses(self):
+        await self.throttle.record_success("alice", IP)
+        await self.throttle.release("alice")
+        assert self.attempts.locks == {}

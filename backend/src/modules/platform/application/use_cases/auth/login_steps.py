@@ -7,6 +7,8 @@ differs between them, so this class holds the steps and leaves the
 sequencing to the use cases.
 """
 
+from datetime import datetime
+
 from src.modules.platform.application.dto.login_dto import SessionIssued
 from src.modules.platform.application.dto.login_dto import TrustedDeviceGrant
 from src.modules.platform.application.services.auth_settings import auth_settings_or_directory_off
@@ -15,15 +17,16 @@ from src.modules.platform.application.services.login_session import read_session
 from src.modules.platform.application.services.login_session import session_cookie_max_age
 from src.modules.platform.application.services.login_throttle import LOCKED_MESSAGE
 from src.modules.platform.application.services.security_audit import SecurityAudit
-from src.modules.platform.application.use_cases.user.authenticate_user import AuthenticateUser
 from src.modules.platform.domain.entities.admin_settings.auth import AdminAuthSettings
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.exceptions import InactiveUserError
 from src.modules.platform.domain.exceptions import LoginLockedError
 from src.modules.platform.domain.services.maintenance_policy import assert_maintenance_allows
 from src.modules.platform.domain.value_objects.security_event_type import LoginMethod
 from src.modules.platform.domain.value_objects.security_event_type import LoginRefusal
 from src.modules.platform.domain.value_objects.security_event_type import SecurityEventOutcome
 from src.modules.platform.domain.value_objects.security_event_type import SecurityEventType
+from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.login_attempt_tracker_port import ILoginAttemptTracker
 from src.modules.platform.ports.outbound.platform_settings_repository import (
     IPlatformSettingsRepository,
@@ -33,6 +36,7 @@ from src.modules.platform.ports.outbound.repositories.user_session_repository im
     IUserSessionRepository,
 )
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
+from src.shared_kernel.domain.services.clock import now_utc
 
 
 class LoginSteps:
@@ -72,9 +76,51 @@ class LoginSteps:
         maintenance = await self._settings.get_maintenance()
         assert_maintenance_allows(user, maintenance, client_ip)
 
-    async def stamp_login(self, user: User) -> None:
-        """Records last_logged_in, uncommitted; issue_session commits it."""
-        await AuthenticateUser.complete_login(self._user_repo, user)
+    async def stamp_login(
+        self,
+        user: User,
+        *,
+        password_verified_at: datetime | None,
+        method: LoginMethod,
+        rejection: Exception,
+        rejection_reason: LoginRefusal,
+        user_agent: str | None,
+        client_ip: str | None,
+    ) -> User:
+        """Records the login, uncommitted, and returns the account as it is
+        now; issue_session commits it and takes the returned user.
+
+        Checking a password takes long enough for an administrator to
+        deactivate the account, reset its password or force a logout
+        meanwhile. The login then ends here: as inactive, or with
+        `rejection`, the error of a wrong credential on this route. It does
+        not count as a failed attempt, since the credential was right. No
+        other write of the login may come before this one, because recording
+        the refusal commits."""
+        stamped = await self._user_repo.stamp_login(
+            user.id,
+            expected_hash=user.hashed_password,
+            expected_token_version=user.token_version,
+            last_logged_in=now_utc(),
+            password_verified_at=password_verified_at,
+        )
+        current = await self._user_repo.get_by_id_fresh(user.id)
+        if stamped and current is not None:
+            return current
+        active = current is not None and current.is_active
+        log.warning(
+            "Login of %r (id=%s) refused, the account changed while it was checked.",
+            user.username,
+            user.id,
+        )
+        await self.record_refusal(
+            current or user,
+            method=method,
+            reason=rejection_reason if active else LoginRefusal.INACTIVE,
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
+        raise rejection if active else InactiveUserError("Account is inactive.")
 
     async def issue_session(
         self,

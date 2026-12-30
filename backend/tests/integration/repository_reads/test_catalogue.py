@@ -435,6 +435,8 @@ async def _users(g: Graph, r: Any) -> None:
     await r.get_by_email(g.user.email)
     await r.get_by_email_ci(g.user.email.upper())
     await r.get_by_id(g.uid)
+    await r.get_by_id_fresh(g.uid)
+    await r.get_for_update(g.uid)
     await r.maybe_empty.get_by_rfid("0000")
     await r.get_by_username(g.user.username)
     await r.get_by_username_ci(g.user.username.upper())

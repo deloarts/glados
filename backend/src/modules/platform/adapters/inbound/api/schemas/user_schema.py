@@ -25,7 +25,6 @@ from src.modules.platform.domain.value_objects.start_page import StartPage
 from src.modules.platform.domain.value_objects.theme import ThemePreset
 from src.modules.platform.domain.value_objects.theme import ThemePrimary
 from src.modules.platform.domain.value_objects.theme import ThemeSurface
-from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.ports.outbound.repositories.user_repository import UserFilterDto
 
 # ── Request schemas ───────────────────────────────────────────────────
@@ -96,8 +95,8 @@ class UserCreateRequest(BaseModel):
                     "Leave the password empty; the directory holds the credential."
                 )
             return self
-        if not self.password or len(self.password) < cfg.security.min_pw_len:
-            raise ValueError(f"Password must be at least {cfg.security.min_pw_len} characters.")
+        if not self.password:
+            raise ValueError("A locally-authenticated account needs a password.")
         return self
 
 
@@ -105,10 +104,14 @@ class UserUpdateRequest(BaseModel):
     username: str | None = Field(None, min_length=1)
     full_name: str | None = Field(None, min_length=1)
     email: EmailStr | None = None
-    password: str | None = Field(None, min_length=cfg.security.min_pw_len)
+    # The minimum length is a setting, so the use case checks it.
+    password: str | None = Field(None, min_length=1)
     # Required when a user changes their own password, never when an
     # administrator sets someone else's (CurrentPasswordRequiredError).
     current_password: str | None = None
+    # Also removes the passkeys when a user changes their own password. An
+    # administrator's reset always removes them.
+    remove_passkeys: bool | None = None
     rfid: str | None = Field(None, min_length=8)
 
     is_active: bool | None = None

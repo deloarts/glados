@@ -1,12 +1,12 @@
 """
 Short-lived counters behind the login throttle and other attempt-limited
 actions such as the per-user mail rate limit. `key` is an opaque scope chosen
-by the caller (a username, `ip:{address}`, `mail:{user_id}`), so one store
-holds counters for several features without collisions. The store holds no
-policy; limits and durations come from the caller. Losing its state only
-forgets attempts and never locks anyone out wrongly, so while Redis is
-unavailable the Redis adapter falls back to an in-process store rather than
-failing closed.
+by the caller (`user:{username}`, `ip:{address}`, `mail:{user_id}`). It always
+starts with the name of the scope, so one store holds counters for several
+features without collisions. The store holds no policy; limits and durations
+come from the caller. Losing its state only forgets attempts and never locks
+anyone out wrongly, so while Redis is unavailable the Redis adapter falls back
+to an in-process store rather than failing closed.
 """
 
 from typing import Protocol

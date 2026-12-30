@@ -149,10 +149,19 @@ class PasskeyLogin:
             await self._refuse(cmd, user, LoginRefusal.MAINTENANCE)
             raise
 
+        # A passkey proves no password, so the directory recheck is not renewed.
+        user = await self._steps.stamp_login(
+            user,
+            password_verified_at=None,
+            method=LoginMethod.PASSKEY,
+            rejection=PasskeyRejectedError("The account changed during the sign-in."),
+            rejection_reason=LoginRefusal.PASSKEY_REJECTED,
+            user_agent=cmd.user_agent,
+            client_ip=cmd.client_ip,
+        )
         passkey.sign_count = new_sign_count
         passkey.last_used_at = now
         await self._passkeys.save(passkey)
-        await self._steps.stamp_login(user)
         log.info(
             "User %r (id=%s) authenticated via passkey %s.",
             user.username,

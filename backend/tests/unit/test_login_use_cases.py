@@ -6,6 +6,8 @@ the lockout gate before the credential, failures counted for unknown names,
 and the setting-dependent refusals only after the credential was proven.
 """
 
+import asyncio
+from dataclasses import replace
 from typing import Any
 
 import pyotp
@@ -16,6 +18,7 @@ from src.modules.platform.application.dto.login_dto import SessionIssued
 from src.modules.platform.application.dto.login_dto import TotpChallengeIssued
 from src.modules.platform.application.dto.login_dto import TotpLoginCommand
 from src.modules.platform.application.dto.login_dto import TotpSetupRequired
+from src.modules.platform.application.use_cases.auth import totp_login as totp_login_module
 from src.modules.platform.application.use_cases.auth.password_login import PasswordLogin
 from src.modules.platform.application.use_cases.auth.totp_login import TotpLogin
 from src.modules.platform.domain.entities.admin_settings.auth import AdminAuthSettings
@@ -42,6 +45,7 @@ from src.modules.platform.domain.services.session_rules import SYSTEM_USER_SESSI
 from src.modules.platform.domain.value_objects import token_scope
 from src.modules.platform.domain.value_objects.auth_provider import AuthProvider
 from src.modules.platform.domain.value_objects.permission import Permission
+from src.modules.platform.infrastructure.security.hashing import DECOY_PASSWORD_HASH
 from src.modules.platform.infrastructure.security.token import create_partial_token
 from src.modules.platform.infrastructure.security.token import create_setup_token
 from src.modules.platform.infrastructure.security.token import get_token_payload
@@ -49,6 +53,7 @@ from src.modules.platform.infrastructure.security.totp import generate_totp_secr
 from src.modules.platform.infrastructure.security.trusted_device import hash_trusted_device
 from tests import factories
 from tests.unit.fakes import FakeUnitOfWork
+from tests.unit.fakes import UserRowWrites
 
 PASSWORD = "right-password"
 CLIENT_IP = "10.0.0.7"
@@ -59,14 +64,14 @@ SESSION_COOKIE_MAX_AGE_SECONDS = DEFAULT_SESSION_MAX_LIFETIME_DAYS * 24 * 60 * 6
 
 # The login throttle's scopes for alice signing in from CLIENT_IP, see
 # application/services/login_throttle.py.
-PAIR_KEY = f"alice|{CLIENT_IP}"
+PAIR_KEY = f"pair:alice|{CLIENT_IP}"
 DELAY_KEY = "delay:alice"
-SUCCESS_RESETS = ["alice", DELAY_KEY, PAIR_KEY]
+SUCCESS_RESETS = ["user:alice", DELAY_KEY, PAIR_KEY]
 
 # ── fakes ─────────────────────────────────────────────────────────────
 
 
-class FakeUserRepository:
+class FakeUserRepository(UserRowWrites):
     def __init__(self, users: list[User]) -> None:
         self.users = {u.id: u for u in users}
         self.saved: list[User] = []
@@ -138,6 +143,12 @@ class FakeAttemptTracker:
 
     async def lock_ttl(self, key: str) -> int:
         return self.locks.get(key, 0)
+
+    async def claim(self, key: str, seconds: int) -> bool:
+        if key in self.locks:
+            return False
+        self.locks[key] = seconds
+        return True
 
     async def clear_all(self) -> int:
         return 0
@@ -334,7 +345,8 @@ class TestPasswordLoginSession:
         await h.password_login().execute(password_cmd())
 
         assert user.last_logged_in is not None
-        assert h.users.saved == [user]
+        # Only the login's own fields are written, never the whole row.
+        assert h.users.saved == []
 
     async def test_a_missing_auth_settings_row_falls_back_to_local_passwords(self):
         h = Harness([make_user()], settings=FakeSettingsRepository(auth_missing=True))
@@ -344,6 +356,65 @@ class TestPasswordLoginSession:
         assert isinstance(result, SessionIssued)
 
 
+class TestAccountChangedDuringThePasswordCheck:
+    @pytest.mark.parametrize(
+        ("change", "error"),
+        [
+            ({"is_active": False}, InactiveUserError),
+            ({"hashed_password": "reset-by-an-administrator"}, UserNotFoundError),
+            ({"token_version": 1}, UserNotFoundError),
+        ],
+    )
+    async def test_the_login_is_refused_and_nothing_is_written_back(self, change, error):
+        """The check takes about 100 ms, a directory up to seconds. The row
+        here is a copy, as every request has its own."""
+        stored = make_user(last_logged_in=None)
+        h = Harness([stored])
+
+        async def changed_meanwhile(password: str, hashed: str) -> bool:
+            for field, value in change.items():
+                setattr(stored, field, value)
+            return True
+
+        login = h.password_login()
+        login._verify = changed_meanwhile
+
+        async def own_copy(identifier: str) -> User:
+            return replace(stored)
+
+        h.users.get_by_username_or_email = own_copy
+
+        with pytest.raises(error):
+            await login.execute(password_cmd())
+
+        assert h.sessions.saved == []
+        assert stored.last_logged_in is None
+        assert h.users.saved == []
+        # The password was right, so it does not count as a failed attempt.
+        assert h.attempts.failures == {}
+
+
+class TestAnswerTime:
+    @pytest.mark.parametrize("case", ["unknown name", "service account", "no local password"])
+    async def test_a_login_without_a_password_to_check_still_spends_one_check(self, case):
+        user = make_user(is_service_account=case == "service account")
+        if case == "no local password":
+            user.hashed_password = "!unusable"
+        h = Harness([user])
+        login = h.password_login()
+        checked: list[str] = []
+
+        async def spy(password: str, hashed: str) -> bool:
+            checked.append(hashed)
+            return True
+
+        login._verify = spy
+        with pytest.raises(UserNotFoundError):
+            name = "nobody" if case == "unknown name" else "alice"
+            await login.execute(password_cmd(name))
+        assert checked == [DECOY_PASSWORD_HASH]
+
+
 class TestPasswordLoginFailures:
     async def test_a_wrong_password_is_counted_under_the_normalised_name(self):
         h = Harness([make_user()])
@@ -351,7 +422,7 @@ class TestPasswordLoginFailures:
         with pytest.raises(UserNotFoundError):
             await h.password_login().execute(password_cmd("  ALICE ", "wrong"))
 
-        assert h.attempts.failures["alice"] == 1
+        assert h.attempts.failures["user:alice"] == 1
         assert h.attempts.failures[PAIR_KEY] == 1
         assert h.sessions.saved == []
 
@@ -362,7 +433,7 @@ class TestPasswordLoginFailures:
             await h.password_login().execute(password_cmd("nobody", "wrong"))
 
         assert type(exc_info.value) is UserNotFoundError
-        assert h.attempts.failures["nobody"] == 1
+        assert h.attempts.failures["user:nobody"] == 1
 
     async def test_reaching_the_limit_locks_for_the_configured_duration(self):
         settings = FakeSettingsRepository(
@@ -416,12 +487,12 @@ class TestPasswordLoginFailures:
         self,
     ):
         h = Harness([make_user(is_active=False)])
-        h.attempts.failures["alice"] = 2
+        h.attempts.failures["user:alice"] = 2
 
         with pytest.raises(InactiveUserError):
             await h.password_login().execute(password_cmd())
 
-        assert h.attempts.failures == {"alice": 2}
+        assert h.attempts.failures == {"user:alice": 2}
         assert h.attempts.resets == []
 
     async def test_an_inactive_account_with_a_wrong_password_is_a_plain_failure(self):
@@ -430,7 +501,7 @@ class TestPasswordLoginFailures:
         with pytest.raises(UserNotFoundError):
             await h.password_login().execute(password_cmd(password="wrong"))
 
-        assert h.attempts.failures["alice"] == 1
+        assert h.attempts.failures["user:alice"] == 1
 
 
 class TestPasswordLoginSettingGates:
@@ -664,6 +735,51 @@ class TestTotpLoginRefusals:
 
         assert h.attempts.failures == {"totp:7": 1}
         assert h.sessions.saved == []
+
+    async def test_codes_sent_at_the_same_moment_share_one_budget(self, monkeypatch):
+        """Counting after the check let every request that was already on its
+        way be judged."""
+        h = Harness([enrolled_user()])
+        judged = 0
+
+        async def slow_check(secret: str, code: str, *, consume: Any) -> bool:
+            nonlocal judged
+            judged += 1
+            await asyncio.sleep(0.01)
+            return False
+
+        monkeypatch.setattr(totp_login_module, "verify_totp_once", slow_check)
+        attempts = [
+            h.totp_login().execute(totp_cmd(create_partial_token(7), "000000")) for _ in range(20)
+        ]
+        results = await asyncio.gather(*attempts, return_exceptions=True)
+
+        assert judged == TOTP_MAX_ATTEMPTS
+        refused = [r for r in results if isinstance(r, LoginLockedError)]
+        assert len(refused) == 20 - TOTP_MAX_ATTEMPTS
+
+    async def test_a_count_above_the_limit_without_a_lock_heals_itself(self):
+        """The request that reached the limit may die before it sets the
+        lock. The next one sets it, so the count is gone once it runs out."""
+        user = enrolled_user()
+        h = Harness([user])
+        h.attempts.failures["totp:7"] = TOTP_MAX_ATTEMPTS
+        with pytest.raises(LoginLockedError):
+            await h.totp_login().execute(totp_cmd(create_partial_token(7), code_for(user)))
+        assert h.attempts.locks == {"totp:7": TOTP_LOCK_SECONDS}
+
+        h.attempts.locks.clear()
+        await h.totp_login().execute(totp_cmd(create_partial_token(7), code_for(user)))
+
+    async def test_a_forced_logout_ends_a_challenge_that_waits_for_its_code(self):
+        user = enrolled_user()
+        h = Harness([user])
+        token = create_partial_token(7, user.token_version)
+        user.token_version += 1
+
+        with pytest.raises(TOTPChallengeInvalidError):
+            await h.totp_login().execute(totp_cmd(token, code_for(user)))
+        assert h.attempts.failures == {}
 
     async def test_the_last_allowed_wrong_code_locks_the_challenge(self):
         h = Harness([enrolled_user()])

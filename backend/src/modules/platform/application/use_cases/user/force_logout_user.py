@@ -2,10 +2,16 @@
 Invalidates all active sessions for a user by incrementing token_version
 and revoking all of their personal access tokens. Any JWT issued with a
 lower version, or any revoked PAT, is rejected on the next request.
+
+An administrator's forced logout also removes the account's passkeys, since it
+is the answer to a lost or stolen device and a passkey would sign that device
+straight back in. The route says so, never the comparison of actor and target:
+signing oneself out everywhere keeps them.
 """
 
 from src.modules.platform.application.dto.user_dto import UserResult
 from src.modules.platform.application.mappers.user_mapper import UserMapper
+from src.modules.platform.application.services.account_access import revoke_account_access
 from src.modules.platform.application.services.lookup import found_or_raise
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.domain.entities.user import User
@@ -15,6 +21,7 @@ from src.modules.platform.domain.services.user_rules import UserRules
 from src.modules.platform.domain.value_objects.security_event_type import SecurityEventType
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
+from src.modules.platform.ports.outbound.repositories.passkey_repository import IPasskeyRepository
 from src.modules.platform.ports.outbound.repositories.pat_repository import IPatRepository
 from src.modules.platform.ports.outbound.repositories.trusted_device_repository import (
     ITrustedDeviceRepository,
@@ -37,6 +44,7 @@ class ForceLogoutUser:
         session_repo: IUserSessionRepository,
         trusted_device_repo: ITrustedDeviceRepository,
         link_repo: IUserPdmLinkRepository,
+        passkey_repo: IPasskeyRepository,
         *,
         event_bus: IEventBus,
         uow: IUnitOfWork,
@@ -47,13 +55,16 @@ class ForceLogoutUser:
         self._sessions = session_repo
         self._trusted_devices = trusted_device_repo
         self._links = link_repo
+        self._passkeys = passkey_repo
         self._bus = event_bus
         self._uow = uow
         self._audit = audit or SecurityAudit.disabled()
 
-    async def execute(self, actor: User, target_id: int) -> UserResult:
+    async def execute(
+        self, actor: User, target_id: int, *, remove_passkeys: bool = False
+    ) -> UserResult:
         target = found_or_raise(
-            await self._repo.get_by_id(target_id),
+            await self._repo.get_for_update(target_id),
             UserNotFoundError,
             f"User #{target_id} not found.",
         )
@@ -62,22 +73,20 @@ class ForceLogoutUser:
 
         target.token_version += 1
         saved = await self._repo.save(target)
-        pats_revoked = await self._pats.revoke_all_for_user(target.id)
         # The version bump already kills every session token; revoking the
-        # rows too keeps the sessions list honest, and trusted devices must
-        # go with them, force-logout means "this account's credentials are
-        # no longer to be trusted anywhere".
-        sessions_revoked = await self._sessions.revoke_all_for_user(target.id)
-        await self._trusted_devices.revoke_all_for_user(target.id)
+        # rows too keeps the sessions list honest.
+        revoked = await revoke_account_access(
+            target.id,
+            sessions=self._sessions,
+            trusted_devices=self._trusted_devices,
+            pats=self._pats,
+            passkeys=self._passkeys if remove_passkeys else None,
+        )
         await self._audit.record(
             SecurityEventType.SESSION_REVOKED,
             actor=actor,
             target_user=saved,
-            detail={
-                "scope": "forced",
-                "sessions": sessions_revoked,
-                "personal_access_tokens": pats_revoked,
-            },
+            detail={"scope": "forced", **revoked.as_detail()},
         )
 
         await self._bus.publish(UserForcedLogout(user_id=saved.id, actor_id=actor.id))

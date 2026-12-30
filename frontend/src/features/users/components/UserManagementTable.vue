@@ -103,7 +103,12 @@ function onTerminateSession(user: UserResponse): void {
   }
 
   confirm.require({
-    message: t('settings.users.terminateSessionConfirm', { name: user.username }),
+    message: t(
+      user.is_shared_account
+        ? 'settings.users.terminateSharedSessionConfirm'
+        : 'settings.users.terminateSessionConfirm',
+      { name: user.username },
+    ),
     header: t('settings.users.terminateSession'),
     icon: 'mdi mdi-logout-variant',
     rejectProps: { label: t('common.cancel'), severity: 'secondary' },

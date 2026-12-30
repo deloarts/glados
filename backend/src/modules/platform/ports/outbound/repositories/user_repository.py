@@ -4,6 +4,7 @@ on this, never on the concrete SQLAlchemy implementation.
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from typing import runtime_checkable
 
@@ -31,6 +32,18 @@ class UserFilterDto:
 @runtime_checkable
 class IUserRepository(Protocol):
     async def get_by_id(self, id: int) -> User | None: ...
+
+    async def get_by_id_fresh(self, id: int) -> User | None:
+        """The user as the database holds it now. get_by_id may answer with
+        what this session read earlier, also across a commit."""
+        ...
+
+    async def get_for_update(self, id: int) -> User | None:
+        """The user as the database holds it now, with the row locked until
+        the transaction ends. `save` writes every field, so a use case that
+        changes a user loads it with this after any slow step, or it would
+        write back what somebody else changed meanwhile."""
+        ...
 
     async def get_by_username(self, username: str) -> User | None: ...
 
@@ -74,6 +87,32 @@ class IUserRepository(Protocol):
         Insert or update without committing. The implementation decides
         whether to INSERT or UPDATE based on whether user.id already exists.
         """
+        ...
+
+    async def stamp_login(
+        self,
+        user_id: int,
+        *,
+        expected_hash: str,
+        expected_token_version: int,
+        last_logged_in: datetime,
+        password_verified_at: datetime | None,
+    ) -> bool:
+        """Records a completed login without committing, and writes nothing
+        else. Returns False, with nothing written, when the account is no
+        longer active or its password or token version changed since the
+        login read it. None leaves `password_verified_at` as it is."""
+        ...
+
+    async def bump_token_version_of_active(self, exclude_ids: set[int]) -> list[int]:
+        """Ends the sessions of every active user but the system user and
+        `exclude_ids`, in one statement, without committing. Returns the ids
+        of the users it changed."""
+        ...
+
+    async def remove_member_everywhere(self, member_id: int) -> list[int]:
+        """Takes the user off the member list of every shared account,
+        without committing. Returns the ids of those shared accounts."""
         ...
 
     async def delete(self, user: User) -> None:

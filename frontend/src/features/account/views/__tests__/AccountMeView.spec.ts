@@ -11,14 +11,17 @@ import { i18n } from '@/core/i18n'
 
 const putMock = vi.fn<(url: string, payload: unknown) => Promise<unknown>>()
 
+const getMock = vi.fn<(url: string) => Promise<unknown>>()
+
 vi.mock('@/core/api', () => ({
   default: {
-    get: vi.fn<() => Promise<unknown>>().mockResolvedValue({ data: {} }),
+    get: (url: string) => getMock(url),
     post: vi.fn<() => Promise<unknown>>().mockResolvedValue({ data: {} }),
     put: (url: string, payload: unknown) => putMock(url, payload),
   },
 }))
 
+import AccountPasswordDialog from '../../components/AccountPasswordDialog.vue'
 import AccountMeView from '../AccountMeView.vue'
 
 const t = i18n.global.t
@@ -34,6 +37,8 @@ describe('AccountMeView', () => {
     setActivePinia(createPinia())
     putMock.mockReset()
     putMock.mockResolvedValue({ data: makeUserResponse() })
+    getMock.mockReset()
+    getMock.mockResolvedValue({ data: {} })
   })
 
   // This tab renders inside the shared page shell (PageLayout), same as its
@@ -94,6 +99,50 @@ describe('AccountMeView', () => {
     expect(field.attributes('disabled') !== undefined).toBe(locked)
     expect(wrapper.text().includes(t('accountMe.profile.usernameLocked'))).toBe(locked)
 
+    wrapper.unmount()
+  })
+
+  async function mountPasswordDialog(passkeys: { name: string }[]) {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useCurrentUserStore().user = makeUserResponse()
+    getMock.mockImplementation(async (url) => ({
+      data: url === '/users/me/passkeys/' ? passkeys : {},
+    }))
+    const wrapper = mountWithApp(AccountPasswordDialog, {
+      pinia,
+      props: { visible: false },
+      attachTo: document.body,
+    })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('offers to remove the passkeys only when there are some', async () => {
+    const wrapper = await mountPasswordDialog([])
+
+    expect(wrapper.findComponent({ name: 'Checkbox' }).exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('removes the passkeys with the password when asked to', async () => {
+    const wrapper = await mountPasswordDialog([{ name: 'Phone' }])
+
+    const [current, next, confirm] = wrapper.findAllComponents({ name: 'InputText' })
+    await current!.vm.$emit('update:modelValue', 'the-old-password')
+    await next!.vm.$emit('update:modelValue', 'a-new-strong-password')
+    await confirm!.vm.$emit('update:modelValue', 'a-new-strong-password')
+    await wrapper.findComponent({ name: 'Checkbox' }).vm.$emit('update:modelValue', true)
+    await wrapper.findAllComponents({ name: 'Button' }).at(-1)!.trigger('click')
+    await flushPromises()
+
+    expect(putMock).toHaveBeenCalledWith('/users/me', {
+      password: 'a-new-strong-password',
+      current_password: 'the-old-password',
+      remove_passkeys: true,
+    })
     wrapper.unmount()
   })
 

@@ -18,6 +18,7 @@ from src.modules.platform.application.services.lookup import found_or_raise
 from src.modules.platform.application.use_cases.user.password_confirmation import (
     PasswordConfirmation,
 )
+from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import CurrentPasswordRequiredError
 from src.modules.platform.domain.exceptions import TOTPAlreadyEnabledError
 from src.modules.platform.domain.exceptions import UserNotFoundError
@@ -61,16 +62,19 @@ class EnrollTOTP:
         )
         # Login checks the stored secret as soon as 2FA is on, so replacing
         # it here would swap the active factor for whoever holds the session.
-        if user.totp_enabled:
-            raise TOTPAlreadyEnabledError(
-                "2FA is already enabled. Disable it before enrolling again."
-            )
+        self._assert_not_enabled(user)
         if not proven_at_sign_in:
             if not password:
                 raise CurrentPasswordRequiredError("Setting up 2FA requires your current password.")
-            # Re-reads the account with the password proven, which ends the
-            # read transaction, so the secret is set on the returned row.
-            user = await self._password_confirmation.confirm(user, password, client_ip=client_ip)
+            await self._password_confirmation.confirm(user, password, client_ip=client_ip)
+        # Read again under a lock, because the password check takes a while and
+        # the row is written whole.
+        user = found_or_raise(
+            await self._repo.get_for_update(user_id),
+            UserNotFoundError,
+            f"User {user_id} not found.",
+        )
+        self._assert_not_enabled(user)
         secret = self._secret_factory()
         user.totp_secret = secret
         # totp_enabled stays False until ConfirmTOTPEnrollment succeeds
@@ -81,3 +85,10 @@ class EnrollTOTP:
             secret=secret,
             provisioning_uri=self._uri_factory(secret, user.username),
         )
+
+    @staticmethod
+    def _assert_not_enabled(user: User) -> None:
+        if user.totp_enabled:
+            raise TOTPAlreadyEnabledError(
+                "2FA is already enabled. Disable it before enrolling again."
+            )

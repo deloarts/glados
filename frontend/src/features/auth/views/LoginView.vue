@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -52,11 +52,18 @@ onMounted(() => {
 const username = ref('')
 const password = ref('')
 
-// Bounce reasons set by the api interceptor; cleared once the user types again.
-const sessionExpired = ref(route.query.reason === 'expired')
-const maintenanceLockoutReason = ref(route.query.reason === 'maintenance')
+// Why the user landed here, set by currentUserStore; cleared by the next
+// sign-in attempt. A sign-out the server did not confirm arrives late, when
+// this page is already open.
+const bounceReason = ref<unknown>(route.query.reason)
+watch(
+  () => route.query.reason,
+  (reason) => {
+    if (reason) bounceReason.value = reason
+  },
+)
 
-const errorMessage = useLoginErrorMessage(sessionExpired, maintenanceLockoutReason)
+const errorMessage = useLoginErrorMessage(bounceReason)
 const passkeyErrorMessage = usePasskeyErrorMessage()
 const { fieldError, fieldErrorAttempt, showFieldError, hideFieldError } = useLoginFieldError(
   password,
@@ -150,8 +157,7 @@ async function onChooserSignIn() {
   const user = selectedUser.value
   if (!user) return
 
-  sessionExpired.value = false
-  maintenanceLockoutReason.value = false
+  bounceReason.value = null
 
   if (!selectedUsesPasskey.value) {
     askPassword.value = true
@@ -178,8 +184,7 @@ async function onChooserPasswordSubmit() {
 // A passkey without a remembered account: the browser offers every passkey
 // it holds for this site.
 async function onPasskeySignIn() {
-  sessionExpired.value = false
-  maintenanceLockoutReason.value = false
+  bounceReason.value = null
 
   holdStep()
   const outcome = await authStore.loginWithPasskey('', null)
@@ -288,8 +293,7 @@ const canSubmit = computed(() => username.value.trim() !== '' && password.value 
 async function onSubmit() {
   if (!canSubmit.value) return
 
-  sessionExpired.value = false
-  maintenanceLockoutReason.value = false
+  bounceReason.value = null
 
   holdStep()
   try {

@@ -7,14 +7,14 @@ sourceRefs:
   - frontend/src/features/time-tracking/components/AccountTimeTrackingSection.vue
   - backend/src/modules/platform/application/use_cases/user/update_user.py
   - backend/src/modules/platform/application/use_cases/user/upload_user_avatar.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Konto, **Mein Konto** enthält, was nur dir gehört: deinen Namen, dein Foto und wie Glados für dich aussieht und sich verhält. Änder die Felder, die du willst, und klick oben auf **Speichern**; für alle anderen ändert sich nichts. Auf dem Handy zeigt die Seite nur das Aussehen, der Rest wartet auf einen größeren Bildschirm.
 
 ## Profil und Foto {#profile}
 
-Unter **Vollständiger Name** sehen dich Kolleginnen und Kollegen in Listen, Verläufen und Mails. **Benutzername** tippst du bei der Anmeldung ein, und an **E-Mail** schickt Glados deine Mails. **Foto hochladen** setzt das Bild neben deinem Namen, aus einer JPEG-, PNG-, WebP- oder GIF-Datei, und **Foto entfernen** nimmt es nach einer Rückfrage wieder weg. Ohne Foto zeigt Glados deine Initialen. Ist der Dateispeicher nicht aktiviert, sind beide Fotoschaltflächen deaktiviert, und ein Hinweis sagt warum.
+Unter **Vollständiger Name** sehen dich Kolleginnen und Kollegen in Listen, Verläufen und Mails. **Benutzername** tippst du bei der Anmeldung ein. Verwendet Glados das Firmenverzeichnis, und bei einem gemeinsamen Konto immer, kann ihn nur eine Administration ändern, und das Feld sagt das. An **E-Mail** schickt Glados deine Mails. **Foto hochladen** setzt das Bild neben deinem Namen, aus einer JPEG-, PNG-, WebP- oder GIF-Datei, und **Foto entfernen** nimmt es nach einer Rückfrage wieder weg. Ohne Foto zeigt Glados deine Initialen. Ist der Dateispeicher nicht aktiviert, sind beide Fotoschaltflächen deaktiviert, und ein Hinweis sagt warum.
 
 ## Datumsformat und Startseite {#regional}
 
@@ -26,7 +26,7 @@ Unter **Vollständiger Name** sehen dich Kolleginnen und Kollegen in Listen, Ver
 
 ## Dein Passwort ändern {#password}
 
-**Passwort ändern** öffnet einen Dialog mit **Aktuelles Passwort**, **Neues Passwort** und **Passwort bestätigen**. Dein aktuelles Passwort ist Pflicht, und die beiden neuen müssen gleich sein. Nach der Änderung enden alle deine anderen Sitzungen, und jedes vertrauenswürdige Gerät fragt wieder nach einem Code, wie [Sitzungen](/handbook/account/sessions#automatic) erklärt. Ein Konto aus dem Firmenverzeichnis zeigt stattdessen „Dein Passwort wird vom Verzeichnis verwaltet.“, weil sein Passwort dort geändert wird.
+**Passwort ändern** öffnet einen Dialog mit **Aktuelles Passwort**, **Neues Passwort** und **Passwort bestätigen**. Dein aktuelles Passwort ist Pflicht, und die beiden neuen müssen gleich sein. Nach der Änderung enden alle deine anderen Sitzungen, und jedes vertrauenswürdige Gerät fragt wieder nach einem Code, wie [Sitzungen](/handbook/account/sessions#automatic) erklärt. Hast du [Passkeys](/handbook/account/passkeys), bietet der Dialog auch an, sie zu entfernen, das ist richtig, wenn ein Gerät verloren ging oder jemand dein Passwort kannte. Wie lang ein Passwort sein muss, legt eine Administration fest. Ein Konto aus dem Firmenverzeichnis zeigt stattdessen „Dein Passwort wird vom Verzeichnis verwaltet.“, weil sein Passwort dort geändert wird.
 
 ## Zeiterfassung {#time-tracking}
 

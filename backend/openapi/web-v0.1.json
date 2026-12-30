@@ -64638,7 +64638,7 @@
           "password": {
             "anyOf": [
               {
-                "minLength": 8,
+                "minLength": 1,
                 "type": "string"
               },
               {
@@ -64660,6 +64660,17 @@
               }
             ],
             "title": "Permissions"
+          },
+          "remove_passkeys": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remove Passkeys"
           },
           "rfid": {
             "anyOf": [
@@ -118342,7 +118353,7 @@
     },
     "/api/v1/web/users/sessions": {
       "delete": {
-        "description": "Force-logout all non-system active users. Requires write:settings.",
+        "description": "Force-logout all non-system active users and remove their passkeys,\nexcept those of the caller. Requires write:settings.",
         "operationId": "force_logout_all_users_api_v1_web_users_sessions_delete",
         "responses": {
           "200": {
@@ -118767,7 +118778,7 @@
     },
     "/api/v1/web/users/{user_id}/session": {
       "delete": {
-        "description": "Force-logout a user by invalidating all their active sessions and PAT.",
+        "description": "Force-logout a user: ends all their sessions, access tokens and trusted\ndevices and removes their passkeys.",
         "operationId": "force_logout_user_api_v1_web_users__user_id__session_delete",
         "parameters": [
           {

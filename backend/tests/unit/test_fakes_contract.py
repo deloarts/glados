@@ -132,6 +132,7 @@ from src.modules.platform.application.services.schedule_recompute_port import Sc
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.login_attempt_tracker_port import ILoginAttemptTracker
 from src.modules.platform.ports.outbound.replay_guard_port import IReplayGuard
+from src.modules.platform.ports.outbound.repositories.passkey_repository import IPasskeyRepository
 from src.modules.platform.ports.outbound.repositories.user_pdm_link_repository import (
     IUserPdmLinkRepository,
 )
@@ -178,6 +179,8 @@ CONTRACTS: list[Contract] = [
     # tests/unit/fakes.py
     _contract(shared_fakes.FakeUnitOfWork, IUnitOfWork),
     _contract(shared_fakes.FakeEventBus, IEventBus),
+    _contract(shared_fakes.UserRowWrites, IUserRepository, partial=True),
+    _contract(shared_fakes.FakePasskeyRemovals, IPasskeyRepository, partial=True),
     _contract(shared_fakes.FakeBoughtItemUsages, IBoughtItemUsages),
     _contract(shared_fakes.FakeMadeItemUsages, IMadeItemUsages),
     # tests/integration/fakes.py
