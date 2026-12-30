@@ -9,6 +9,7 @@ import { usePdmSyncActivityStore } from '../stores/pdmSyncActivityStore'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useSettingsSave } from '../composables/useSettingsSave'
+import { useStoredSecret } from '../composables/useStoredSecret'
 import { extractApiError } from '@/core/utils/errors'
 import {
   buildRequiredFieldNames,
@@ -21,7 +22,7 @@ import {
   hasFeatureTreeTemplateError,
   validateFeatureTreeTemplate,
 } from '../utils/featureTreeTemplate'
-import { validatePdmSync } from '../utils/pdmSync'
+import { validatePdmSync, type PdmSyncForm } from '../utils/pdmSync'
 import { useTemplateFileTransfer } from '@/shared/composables/useTemplateFileTransfer'
 import { parseTemplateFile, requireStringMap, unknownKeys } from '@/shared/utils/templateFile'
 import { permissionLabel } from '@/shared/utils/permissionLabels'
@@ -40,7 +41,7 @@ import PdmSyncLogDialog from './pdm/PdmSyncLogDialog.vue'
 import PdmReconciliationDialog from './pdm/PdmReconciliationDialog.vue'
 import PdmUsersDialog from './pdm/PdmUsersDialog.vue'
 import PdmSyncActivityDialog from './pdm/PdmSyncActivityDialog.vue'
-import type { ItemFieldOwnership, PdmAddinLanguage, PdmSession, PdmWatchedFolder } from '../types/adminSettingsTypes'
+import type { ItemFieldOwnership, PdmAddinLanguage, PdmSession } from '../types/adminSettingsTypes'
 import PanelResizeHandle from '@/shared/components/layout/PanelResizeHandle.vue'
 
 const { t } = useI18n()
@@ -209,32 +210,7 @@ const connectionForm = reactive<ConnectionForm>({
 })
 
 // ── SolidWorks PDM synchronisation ──────────────────────────────────────
-interface SyncForm {
-  enabled: boolean
-  watched_folders: PdmWatchedFolder[]
-  made_released_state_ids: number[]
-  made_obsolete_state_ids: number[]
-  made_replaced_state_ids: number[]
-  bought_released_state_ids: number[]
-  bought_obsolete_state_ids: number[]
-  bought_replaced_state_ids: number[]
-  document_released_state_ids: number[]
-  poll_interval_minutes: number
-  cold_folder_max_multiplier: number
-  ingest_concurrency: number
-  cad_items_read_only: boolean
-  addin_language: PdmAddinLanguage
-  writeback_enabled: boolean
-  made_item_extensions: string[]
-  bought_item_extensions: string[]
-  document_categories: Record<string, string>
-  document_excluded_kinds: Record<string, string[]>
-  thumbnails_enabled: boolean
-  stuck_after_days: number
-  set_approver_from_pdm: boolean
-}
-
-const syncForm = reactive<SyncForm>({
+const syncForm = reactive<PdmSyncForm>({
   enabled: false,
   watched_folders: [],
   made_released_state_ids: [],
@@ -339,6 +315,14 @@ const hasValidationError = computed(
     hasFeatureTreeTemplateError(boughtFeatureTreeValidation.value),
 )
 
+// The stored password goes only to the address it was entered for.
+const { secretRequired, secretErrorDetail } = useStoredSecret('password', () => ({
+  stored: passwordConfigured.value,
+  savedAddress: store.settings?.pdm.base_url ?? '',
+  address: connectionForm.base_url,
+  typed: connectionForm.password,
+}))
+
 const { saving, onSave } = useSettingsSave(() => {
   const pdm = store.settings?.pdm
   const madeItems = store.settings?.made_items
@@ -387,7 +371,7 @@ const { saving, onSave } = useSettingsSave(() => {
     }),
     store.saveMadeItems({ revision_field_policy: policy }),
   ])
-})
+}, secretErrorDetail)
 
 // ── Test connection (unsaved form values) ──────────────────────────────
 const canTest = computed(
@@ -422,7 +406,7 @@ async function onTest(): Promise<void> {
   } catch (err: unknown) {
     appToast.error(
       t('adminSettings.solidworksPdm.pdm.testFailed'),
-      extractApiError(err) ?? t('adminSettings.errors.unknown'),
+      secretErrorDetail(err) ?? t('adminSettings.errors.unknown'),
     )
   } finally {
     testing.value = false
@@ -547,24 +531,28 @@ const dataAreaClass = computed(() => (showConsole.value ? 'pdm-tab-data pdm-view
     <template #controls>
       <ControlsBar>
         <template #start>
-          <Button
-            :label="t('common.save')"
-            icon="mdi mdi-content-save"
-            text
-            severity="contrast"
-            :loading="saving"
-            :disabled="!canWrite || hasValidationError"
-            @click="onSave"
-          />
-          <Button
-            :label="t('adminSettings.solidworksPdm.pdm.testConnection')"
-            icon="mdi mdi-lan-connect"
-            text
-            severity="contrast"
-            :loading="testing"
-            :disabled="!canTest"
-            @click="onTest"
-          />
+          <span v-tooltip.bottom="secretRequired || undefined">
+            <Button
+              :label="t('common.save')"
+              icon="mdi mdi-content-save"
+              text
+              severity="contrast"
+              :loading="saving"
+              :disabled="!canWrite || hasValidationError || !!secretRequired"
+              @click="onSave"
+            />
+          </span>
+          <span v-tooltip.bottom="secretRequired || undefined">
+            <Button
+              :label="t('adminSettings.solidworksPdm.pdm.testConnection')"
+              icon="mdi mdi-lan-connect"
+              text
+              severity="contrast"
+              :loading="testing"
+              :disabled="!canTest || !!secretRequired"
+              @click="onTest"
+            />
+          </span>
           <span v-tooltip.bottom="importVariableMapsBlocked">
             <Button
               :label="t('templateFiles.pdm.importVariableMaps')"
@@ -697,6 +685,7 @@ const dataAreaClass = computed(() => (showConsole.value ? 'pdm-tab-data pdm-view
         v-model:timeout-seconds="connectionForm.timeout_seconds"
         :can-write="canWrite"
         :password-configured="passwordConfigured"
+        :secret-required="secretRequired"
         :session="session"
       />
 

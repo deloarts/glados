@@ -45,19 +45,24 @@ class UpdateEdpSettings:
         SettingsRules.assert_can_write(actor)
 
         current = await self._repo.get_edp()
-        pat = current.pat
-        token_changed = False
-        if cmd.pat is not None:
-            pat = cmd.pat.strip() or None
-            token_changed = pat != current.pat
+        base_url = (
+            normalize_edp_base_url(cmd.base_url) if cmd.base_url is not None else current.base_url
+        )
+        pat = (
+            SettingsRules.kept_secret(
+                None if cmd.pat is None else cmd.pat.strip(),
+                current.pat,
+                address=base_url,
+                stored_address=current.base_url,
+                what="token",
+            )
+            or None
+        )
+        token_changed = pat != current.pat
         settings = replace(
             current,
             enabled=cmd.enabled if cmd.enabled is not None else current.enabled,
-            base_url=(
-                normalize_edp_base_url(cmd.base_url)
-                if cmd.base_url is not None
-                else current.base_url
-            ),
+            base_url=base_url,
             pat=pat,
             default_article_group_ids=(
                 list(dict.fromkeys(cmd.default_article_group_ids))

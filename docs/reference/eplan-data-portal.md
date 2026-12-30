@@ -28,6 +28,7 @@ The calls Glados makes to the EPLAN Data Portal, the manufacturer mapping, how a
 
 - The switch needs a token, and removing the token switches the lookups off.
 - The token is write-only, and the API answers `pat_configured`, never the value.
+- The stored token goes only to the base URL it was entered for: another base URL without a token is refused with `StoredSecretRequiredError` (400), when saving and when testing.
 - The connection test is an authenticated read of the download list.
 - The article name language is German or English, with the other one as fallback.
 - A supplier's portal manufacturer code (SIE for Siemens, FES for Festo) is stored upper case and is unique among live suppliers.

@@ -66,6 +66,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The minimum password length set in the security settings is enforced. Before, the env file's value applied.
 - An unknown username takes as long to refuse as a wrong password, two-factor codes sent at the same moment share one budget of tries, and a username typed to look like another entry of the login throttle can no longer lock someone else out.
 - Updated Mako, virtualenv and minimatch to versions that fix their published advisories. None of them could be exploited on a Linux deployment.
+- A stored password or key for mail, PDM, the stock service, time tracking or the EPLAN Data Portal is never sent to a changed address. Saving or testing another address asks for it again.
 
 ## [0.1.0] - 2026-11-17
 

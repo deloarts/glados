@@ -14,6 +14,7 @@ The stock service settings and their admin routes, and the HTTP contract between
 - `admin_stock_settings` is a singleton row (`id = 1`), seeded switched off at startup like every settings group, and a database without the row reads as switched off.
 - The service URL is an absolute `http://` or `https://` URL, optionally with a path, without user information, query or fragment (`assert_plain_http_url` in `shared_kernel/domain/services/service_url.py`, shared with the time tracking service). Plain http needs no opt-in, because the service runs in the stack.
 - The API key is an `EncryptedString` column, write-only: requests take it, responses only say whether one is stored, an omitted key keeps the stored one and an empty one clears it. A value no configured key can decrypt loads as unset.
+- The stored key goes only to the service URL it was entered for: another URL without a key is refused with `StoredSecretRequiredError` (400), when saving and when testing ([backend-conventions.md section 2](backend-conventions.md#2-use-cases-auth-and-permissions)).
 - Enabling requires the service URL and the API key (`StockServiceNotConfiguredError`).
 - The service is ready (`is_ready`) when it is enabled and configured. Only then does the Host tab's service panel probe it.
 

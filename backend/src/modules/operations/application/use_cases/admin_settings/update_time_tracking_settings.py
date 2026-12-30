@@ -68,17 +68,19 @@ class UpdateTimeTrackingSettings:
         current = await self._repo.get_time_tracking()
         service_url = cmd.service_url if cmd.service_url is not None else current.service_url
         url_changed = service_url != current.service_url
-        api_key = (
-            current.api_key
-            if cmd.api_key is None
-            else (cmd.api_key.get_secret_value().strip() or None)
+        api_key = SettingsRules.kept_secret(
+            None if cmd.api_key is None else cmd.api_key.get_secret_value().strip(),
+            current.api_key,
+            address=service_url,
+            stored_address=current.service_url,
+            what="API key",
         )
         settings = AdminTimeTrackingSettings(
             id=1,
             public_id=current.public_id,
             enabled=cmd.enabled if cmd.enabled is not None else current.enabled,
             service_url=service_url,
-            api_key=api_key,
+            api_key=api_key or None,
             credential_public_key=None if url_changed else current.credential_public_key,
             credential_key_id=None if url_changed else current.credential_key_id,
             provider_label=None if url_changed else current.provider_label,
@@ -93,7 +95,7 @@ class UpdateTimeTrackingSettings:
                 f"service changed from {current.service_url or '(none)'} to "
                 f"{saved.service_url or '(none)'}, credential key to be confirmed again"
             )
-        if api_key != current.api_key:
+        if settings.api_key != current.api_key:
             changes.append("API key changed")
         summary = f"Time tracking settings updated by {actor.username}"
         summary += f", {'; '.join(changes)}." if changes else "."

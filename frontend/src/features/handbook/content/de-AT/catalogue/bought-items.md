@@ -7,7 +7,7 @@ sourceRefs:
   - frontend/src/features/catalogue/views/BoughtItemDetailView.vue
   - backend/src/modules/catalogue/domain/policies/pdm_ownership.py
   - backend/src/modules/catalogue/domain/policies/catalogue_item_status.py
-lastVerified: 2026-11-12
+lastVerified: 2026-12-30
 ---
 
 Der Zukaufteilkatalog listet jedes Teil, das du bei einem Lieferanten kaufst, etwa Schütze, Zylinder und Schrauben. Jedes Teil ist eine Zeile, gefunden über Hersteller und Bestellnummer, und jeder Bedarf und jede Bestellposition für das Teil zeigt darauf. Die Liste ist der Reiter **Zukaufteile** im Katalog, und ein Klick auf eine Zeile öffnet die eigene Seite des Teils.
@@ -20,7 +20,7 @@ Das Zeilenmenü bietet **Bearbeiten**, **Kopieren**, **Zusammenführen**, **Arch
 
 ## Die Seite eines Teils
 
-Die Seite zeigt das Teil mit seinen Bildern und Feldern, seine **Bedarfe**, seine **Bestellungen**, seine **Dateien**, seine **Verwendung** in Projekten und sein **Änderungsprotokoll**. Oben kannst du **Artikel bearbeiten**, **Im Data Portal abgleichen**, wenn das Data Portal eingeschaltet ist, **Bedarf anlegen**, **Zur Bestellung hinzufügen** und mit **Drucken** ein Etikett oder einen Laufzettel drucken. Jede Aktion braucht ihre eigene Berechtigung, **Zukaufteile schreiben**, **Bedarfsteile schreiben**, **Bestellungen schreiben** oder **Dokumente drucken**, und ist ohne sie ausgegraut.
+Die Seite zeigt das Teil mit seinen Bildern und Feldern, seine **Bedarfe**, seine **Bestellungen**, seine **Dateien**, seine **Verwendung** in Projekten und sein **Änderungsprotokoll**. Oben kannst du **Artikel bearbeiten**, **Im Data Portal abgleichen**, wenn das Data Portal eingeschaltet ist, **Bedarf anlegen**, **Zur Bestellung hinzufügen** und mit **Drucken** ein Etikett oder einen Laufzettel drucken. Jede Aktion braucht ihre eigene Berechtigung, **Zukaufteile schreiben**, **Bedarfsteile schreiben**, **Bestellungen schreiben** oder **Dokumente drucken**, und ist ohne sie ausgegraut. Glados entfernt den hellen, einfarbigen Hintergrund eines Artikelbilds; ein Bild ohne einen solchen behält seinen Hintergrund.
 
 ## Status und PDM
 

@@ -43,10 +43,12 @@ class VerifyStockService:
 
         stored = await self._repo.get_stock()
         service_url = cmd.service_url if cmd.service_url is not None else stored.service_url
-        api_key = (
-            cmd.api_key.get_secret_value().strip()
-            if cmd.api_key is not None and cmd.api_key.get_secret_value().strip()
-            else stored.api_key
+        api_key = SettingsRules.kept_secret(
+            (cmd.api_key.get_secret_value().strip() or None) if cmd.api_key is not None else None,
+            stored.api_key,
+            address=service_url,
+            stored_address=stored.service_url,
+            what="API key",
         )
         if not service_url or not api_key:
             raise StockServiceNotConfiguredError(

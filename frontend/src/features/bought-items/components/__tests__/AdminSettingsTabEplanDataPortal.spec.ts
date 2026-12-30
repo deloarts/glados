@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
+import { i18n } from '@/core/i18n'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import type { UserResponse } from '@/core/types/userResponse'
 import type {
@@ -71,5 +72,24 @@ describe('AdminSettingsTabEplanDataPortal', () => {
     await flushPromises()
 
     expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ pat: '', enabled: false }))
+  })
+
+  it('asks for the secret again when the address changed and blocks saving and testing', async () => {
+    const wrapper = await mountTab()
+    const hint = () => wrapper.find('[data-testid="edp-secret-required"]')
+    const disabled = (id: string) =>
+      wrapper.find<HTMLButtonElement>(`[data-testid="edp-${id}"]`).element.disabled
+    expect(hint().exists()).toBe(false)
+
+    await wrapper.find('#edp-base-url').setValue('https://other.example.test')
+
+    expect(hint().text()).toContain(i18n.global.t('adminSettings.errors.secretRequired.token'))
+    expect([disabled('save'), disabled('test')]).toEqual([true, true])
+
+    await wrapper.find('#edp-pat').setValue('typed-again')
+
+    expect(hint().exists()).toBe(false)
+    expect([disabled('save'), disabled('test')]).toEqual([false, false])
+    wrapper.unmount()
   })
 })

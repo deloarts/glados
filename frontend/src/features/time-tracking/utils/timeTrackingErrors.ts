@@ -20,6 +20,7 @@ export const TIME_TRACKING_ERROR_KEYS: Readonly<Record<string, string>> = {
   TimeTrackingNotConfiguredError: 'timeTracking.errors.notConfigured',
   TimeTrackingBindingChangedError: 'timeTracking.errors.bindingChanged',
   TimeTrackingKeyChangedError: 'timeTracking.errors.keyChanged',
+  StoredSecretRequiredError: 'adminSettings.errors.secretRequired.apiKey',
 }
 
 /**

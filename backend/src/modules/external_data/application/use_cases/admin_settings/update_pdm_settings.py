@@ -134,6 +134,13 @@ class UpdatePdmSettings:
         )
         self._assert_kind_variable_agrees(made_item_variable_map, bought_item_variable_map)
 
+        SettingsRules.kept_secret(
+            cmd.password,
+            current.password,
+            address=cmd.base_url if cmd.base_url is not None else current.base_url,
+            stored_address=current.base_url,
+            what="password",
+        )
         settings = self._build_settings(
             cmd, current, made_item_variable_map, bought_item_variable_map
         )

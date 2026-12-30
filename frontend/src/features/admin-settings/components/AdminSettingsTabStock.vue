@@ -11,7 +11,8 @@ import { useI18n } from 'vue-i18n'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
-import { extractApiError, extractApiErrorCode } from '@/core/utils/errors'
+import { extractApiErrorCode } from '@/core/utils/errors'
+import { useStoredSecret } from '../composables/useStoredSecret'
 import { useAdminSettingsStore } from '../stores/adminSettingsStore'
 import type { AdminStockSettings, StockServiceTestResult } from '../types/adminSettingsTypes'
 import AdminSettingsTabShell from './AdminSettingsTabShell.vue'
@@ -53,11 +54,19 @@ onMounted(() => {
   void store.fetchStock()
 })
 
+// The stored API key goes only to the service it was entered for.
+const { secretRequired, secretErrorDetail } = useStoredSecret('apiKey', () => ({
+  stored: !!settings.value?.api_key_configured,
+  savedAddress: settings.value?.service_url ?? '',
+  address: form.service_url,
+  typed: form.api_key,
+}))
+
 function errorMessage(err: unknown): string {
   const code = extractApiErrorCode(err)
   const key = code ? ERROR_KEYS[code] : undefined
   if (key) return t(key)
-  return extractApiError(err) ?? t('adminSettings.errors.unknown')
+  return secretErrorDetail(err) ?? t('adminSettings.errors.unknown')
 }
 
 // ── Save ────────────────────────────────────────────────────────────────
@@ -114,26 +123,30 @@ async function onTest(): Promise<void> {
       <template #controls>
         <Toolbar>
           <template #start>
-            <Button
-              :label="t('common.save')"
-              icon="mdi mdi-content-save"
-              text
-              severity="contrast"
-              :loading="saving"
-              :disabled="!canWrite"
-              data-testid="stock-service-save"
-              @click="onSave"
-            />
-            <Button
-              :label="t('adminSettings.stockService.testConnection')"
-              icon="mdi mdi-lan-connect"
-              text
-              severity="contrast"
-              :loading="testing"
-              :disabled="!canTest"
-              data-testid="stock-service-test"
-              @click="onTest"
-            />
+            <span v-tooltip.bottom="secretRequired || undefined">
+              <Button
+                :label="t('common.save')"
+                icon="mdi mdi-content-save"
+                text
+                severity="contrast"
+                :loading="saving"
+                :disabled="!canWrite || !!secretRequired"
+                data-testid="stock-service-save"
+                @click="onSave"
+              />
+            </span>
+            <span v-tooltip.bottom="secretRequired || undefined">
+              <Button
+                :label="t('adminSettings.stockService.testConnection')"
+                icon="mdi mdi-lan-connect"
+                text
+                severity="contrast"
+                :loading="testing"
+                :disabled="!canTest || !!secretRequired"
+                data-testid="stock-service-test"
+                @click="onTest"
+              />
+            </span>
           </template>
         </Toolbar>
       </template>
@@ -178,6 +191,15 @@ async function onTest(): Promise<void> {
             "
             :disabled="!canWrite"
           />
+          <Message
+            v-if="secretRequired"
+            class="field-row-note"
+            severity="warn"
+            :closable="false"
+            data-testid="stock-service-secret-required"
+          >
+            {{ secretRequired }}
+          </Message>
         </div>
 
         <template v-if="testResult">

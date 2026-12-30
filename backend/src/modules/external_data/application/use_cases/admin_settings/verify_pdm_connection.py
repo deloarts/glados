@@ -7,7 +7,8 @@ collects `Test*` classes and would otherwise warn on import.
 Unlike LDAP, PDM authenticates with a stored service-account password
 rather than the end user's own credentials, so the probe accepts an empty
 password to mean "use the one already saved" instead of requiring the
-admin to retype it on every test. Nothing is persisted here, not even on
+admin to retype it on every test. The saved one is only tried against the
+address it was saved for. Nothing is persisted here, not even on
 success.
 """
 
@@ -45,7 +46,8 @@ class VerifyPdmConnection:
         authenticate() with the given or stored password.
 
         Raises PdmNotConfiguredError when a required field is missing and
-        there is no stored password to fall back on, PdmAuthenticationFailedError
+        there is no stored password to fall back on, StoredSecretRequiredError
+        when the stored password belongs to another address, PdmAuthenticationFailedError
         when the vault rejected the credentials, and lets PdmUnavailableError
         through when the server could not be reached at all.
         """
@@ -59,7 +61,14 @@ class VerifyPdmConnection:
                 "base_url, vault_name and username are required to test the connection."
             )
 
-        password = cmd.password if cmd.password else (await self._repo.get_pdm()).password
+        stored = await self._repo.get_pdm()
+        password = SettingsRules.kept_secret(
+            cmd.password or None,
+            stored.password,
+            address=base_url,
+            stored_address=stored.base_url,
+            what="password",
+        )
         if not password:
             raise PdmNotConfiguredError(
                 "No password was supplied and none is stored to fall back on."

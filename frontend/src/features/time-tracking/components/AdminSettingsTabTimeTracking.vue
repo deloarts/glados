@@ -19,7 +19,12 @@ import { Permission } from '@/core/auth/permissions'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { formatISODateTime } from '@/core/utils/dates'
-import { AdminSettingsTabShell, SettingsLoadGate, useAdminSettingsStore } from '@/features/admin-settings'
+import {
+  AdminSettingsTabShell,
+  SettingsLoadGate,
+  useAdminSettingsStore,
+  useStoredSecret,
+} from '@/features/admin-settings'
 import type {
   AdminTimeTrackingSettings,
   TimeTrackingCredentialHolder,
@@ -78,6 +83,14 @@ const holders = computed<TimeTrackingCredentialHolder[]>(() => settings.value?.c
 const awaitingKey = computed(
   () => !!settings.value?.enabled && !!settings.value.is_configured && !settings.value.is_ready,
 )
+
+// The stored API key goes only to the service it was entered for.
+const { secretRequired } = useStoredSecret('apiKey', () => ({
+  stored: !!settings.value?.api_key_configured,
+  savedAddress: settings.value?.service_url ?? '',
+  address: form.service_url,
+  typed: form.api_key,
+}))
 
 function unknownError(): string {
   return t('adminSettings.errors.unknown')
@@ -211,26 +224,30 @@ function holderState(holder: TimeTrackingCredentialHolder): string {
       <template #controls>
         <Toolbar>
           <template #start>
-            <Button
-              :label="t('common.save')"
-              icon="mdi mdi-content-save"
-              text
-              severity="contrast"
-              :loading="saving"
-              :disabled="!canWrite"
-              data-testid="time-tracking-save"
-              @click="onSave"
-            />
-            <Button
-              :label="t('adminSettings.timeTracking.testConnection')"
-              icon="mdi mdi-lan-connect"
-              text
-              severity="contrast"
-              :loading="testing"
-              :disabled="!canTest"
-              data-testid="time-tracking-test"
-              @click="onTest"
-            />
+            <span v-tooltip.bottom="secretRequired || undefined">
+              <Button
+                :label="t('common.save')"
+                icon="mdi mdi-content-save"
+                text
+                severity="contrast"
+                :loading="saving"
+                :disabled="!canWrite || !!secretRequired"
+                data-testid="time-tracking-save"
+                @click="onSave"
+              />
+            </span>
+            <span v-tooltip.bottom="secretRequired || undefined">
+              <Button
+                :label="t('adminSettings.timeTracking.testConnection')"
+                icon="mdi mdi-lan-connect"
+                text
+                severity="contrast"
+                :loading="testing"
+                :disabled="!canTest || !!secretRequired"
+                data-testid="time-tracking-test"
+                @click="onTest"
+              />
+            </span>
             <Button
               :label="t('adminSettings.timeTracking.confirmKey')"
               icon="mdi mdi-key-chain-variant"
@@ -294,6 +311,15 @@ function holderState(holder: TimeTrackingCredentialHolder): string {
             "
             :disabled="!canWrite"
           />
+          <Message
+            v-if="secretRequired"
+            class="field-row-note"
+            severity="warn"
+            :closable="false"
+            data-testid="time-tracking-secret-required"
+          >
+            {{ secretRequired }}
+          </Message>
         </div>
 
         <div class="field-row">

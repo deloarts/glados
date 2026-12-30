@@ -11,8 +11,12 @@ import { useAppToast } from '@/core/composables/useAppToast'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
-import { extractApiError } from '@/core/utils/errors'
-import { AdminSettingsTabShell, SettingsLoadGate, useAdminSettingsStore } from '@/features/admin-settings'
+import {
+  AdminSettingsTabShell,
+  SettingsLoadGate,
+  useAdminSettingsStore,
+  useStoredSecret,
+} from '@/features/admin-settings'
 import type { AdminEdpSettings } from '@/features/admin-settings'
 import { useArticleGroupsStore } from '@/features/article-groups'
 import { labelName } from '@/shared/utils/localizeLabel'
@@ -60,8 +64,16 @@ onMounted(() => {
   if (articleGroupsStore.items.length === 0) void articleGroupsStore.refresh()
 })
 
+// The stored token goes only to the portal address it was entered for.
+const { secretRequired, secretErrorDetail } = useStoredSecret('token', () => ({
+  stored: patConfigured.value,
+  savedAddress: store.edp?.base_url ?? '',
+  address: form.base_url,
+  typed: form.pat,
+}))
+
 function errorDetail(err: unknown): string | undefined {
-  return extractApiError(err) ?? undefined
+  return secretErrorDetail(err) ?? undefined
 }
 
 // ── Save ────────────────────────────────────────────────────────────────
@@ -126,26 +138,30 @@ const canTest = computed(() => canWrite && (patConfigured.value || !!form.pat.tr
       <template #controls>
         <Toolbar>
           <template #start>
-            <Button
-              :label="t('common.save')"
-              icon="mdi mdi-content-save"
-              text
-              severity="contrast"
-              :loading="saving"
-              :disabled="!canWrite"
-              data-testid="edp-save"
-              @click="onSave"
-            />
-            <Button
-              :label="t('adminSettings.eplanDataPortal.testConnection')"
-              icon="mdi mdi-lan-connect"
-              text
-              severity="contrast"
-              :loading="testing"
-              :disabled="!canTest"
-              data-testid="edp-test"
-              @click="onTest"
-            />
+            <span v-tooltip.bottom="secretRequired || undefined">
+              <Button
+                :label="t('common.save')"
+                icon="mdi mdi-content-save"
+                text
+                severity="contrast"
+                :loading="saving"
+                :disabled="!canWrite || !!secretRequired"
+                data-testid="edp-save"
+                @click="onSave"
+              />
+            </span>
+            <span v-tooltip.bottom="secretRequired || undefined">
+              <Button
+                :label="t('adminSettings.eplanDataPortal.testConnection')"
+                icon="mdi mdi-lan-connect"
+                text
+                severity="contrast"
+                :loading="testing"
+                :disabled="!canTest || !!secretRequired"
+                data-testid="edp-test"
+                @click="onTest"
+              />
+            </span>
           </template>
         </Toolbar>
       </template>
@@ -205,6 +221,15 @@ const canTest = computed(() => canWrite && (patConfigured.value || !!form.pat.tr
               @click="onRemoveToken"
             />
           </div>
+          <Message
+            v-if="secretRequired"
+            class="field-row-note"
+            severity="warn"
+            :closable="false"
+            data-testid="edp-secret-required"
+          >
+            {{ secretRequired }}
+          </Message>
         </div>
 
         <Divider />

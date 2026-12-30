@@ -8,6 +8,14 @@ export default {
   loadFailed: 'The settings could not be loaded, so there is nothing to change yet.',
   errors: {
     unknown: 'Something went wrong. Please try again.',
+    secretRequired: {
+      password:
+        'The address changed, so the stored password is not sent there. Enter the password again.',
+      apiKey:
+        'The address changed, so the stored API key is not sent there. Enter the API key again.',
+      token:
+        'The address changed, so the stored token is not sent there. Enter the token again.',
+    },
   },
   tabs: {
     'eplan-data-portal': 'EPLAN Data Portal',

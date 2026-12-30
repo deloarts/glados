@@ -39,17 +39,19 @@ class UpdateStockSettings:
 
         current = await self._repo.get_stock()
         service_url = cmd.service_url if cmd.service_url is not None else current.service_url
-        api_key = (
-            current.api_key
-            if cmd.api_key is None
-            else (cmd.api_key.get_secret_value().strip() or None)
+        api_key = SettingsRules.kept_secret(
+            None if cmd.api_key is None else cmd.api_key.get_secret_value().strip(),
+            current.api_key,
+            address=service_url,
+            stored_address=current.service_url,
+            what="API key",
         )
         settings = AdminStockSettings(
             id=1,
             public_id=current.public_id,
             enabled=cmd.enabled if cmd.enabled is not None else current.enabled,
             service_url=service_url,
-            api_key=api_key,
+            api_key=api_key or None,
         )
         settings.assert_valid()
 
@@ -60,7 +62,7 @@ class UpdateStockSettings:
                 f"service changed from {current.service_url or '(none)'} to "
                 f"{saved.service_url or '(none)'}"
             )
-        if api_key != current.api_key:
+        if settings.api_key != current.api_key:
             changes.append("API key changed")
         summary = f"Stock service settings updated by {actor.username}"
         summary += f", {'; '.join(changes)}." if changes else "."

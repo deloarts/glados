@@ -56,6 +56,7 @@ from src.modules.external_data.ports.outbound.pdm_gateway_port import PdmWorkflo
 from src.modules.external_data.ports.outbound.pdm_gateway_port import PdmWorkflowState
 from src.modules.platform.domain.entities.admin_settings.audit import AdminSettingsAuditEntry
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
+from src.modules.platform.domain.exceptions import StoredSecretRequiredError
 from src.modules.platform.domain.value_objects.permission import Permission
 from tests.factories import make_user
 from tests.unit.fakes import FakeUnitOfWork
@@ -317,6 +318,18 @@ class TestVerifyPdmConnection:
         await use_case.execute(actor=self.actor, cmd=self._command(password=""))
         # No exception means the fallback password reached authenticate();
         # nothing else observable to assert on a fake that ignores the value.
+
+    async def test_the_stored_password_is_not_tried_against_another_base_url(self):
+        connections: list[object] = []
+        use_case = VerifyPdmConnection(connections.append, self.repo)  # type: ignore[arg-type]
+
+        with pytest.raises(StoredSecretRequiredError):
+            await use_case.execute(
+                actor=self.actor,
+                cmd=self._command(base_url="http://other.example.test", password=""),
+            )
+
+        assert connections == []
 
     async def test_no_password_supplied_or_stored_raises_not_configured(self):
         self.repo.pdm.password = None

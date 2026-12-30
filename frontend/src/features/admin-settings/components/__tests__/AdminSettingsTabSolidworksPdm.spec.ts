@@ -1495,4 +1495,20 @@ describe('AdminSettingsTabSolidworksPdm', () => {
       wrapper.unmount()
     })
   })
+
+  it('asks for the password again when the address changed, but not for another vault', async () => {
+    const wrapper = await mountTab(
+      ['write:settings'],
+      makePdmSettings({ base_url: 'http://pdm.example.test', password_configured: true }),
+    )
+    const hint = () => wrapper.find('[data-testid="pdm-secret-required"]')
+
+    await wrapper.find('input[id$="-vault-name"]').setValue('Other vault')
+    expect(hint().exists()).toBe(false)
+
+    await wrapper.find('input[id$="-base-url"]').setValue('http://other.example.test')
+    expect(hint().text()).toContain(i18n.global.t('adminSettings.errors.secretRequired.password'))
+    expect(saveButton(wrapper)?.attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
 })

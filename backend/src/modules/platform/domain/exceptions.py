@@ -471,6 +471,11 @@ class InvalidWebhookConfigurationError(BadRequestError):
     pass
 
 
+class StoredSecretRequiredError(BadRequestError):
+    """Settings name a new address for an external system but leave out the
+    password or key, which would send the stored one there."""
+
+
 class WebhookDeliveryFailedError(DomainError):
     """At least one subscriber did not accept the event. The event bus worker
     catches this to keep the message pending for redelivery."""

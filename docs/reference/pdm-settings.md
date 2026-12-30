@@ -32,6 +32,7 @@ The rules behind every setting of the SolidWorks PDM integration: what each one 
 - The password is stored in plaintext, the same trust level as the SMTP password of the mail settings.
 - "Test connection" (`VerifyPdmConnection`, `POST /pdm/test`) probes reachability and authentication with connection settings that have not been saved yet, so a bad configuration is caught before the integration is switched on.
 - A blank password in the test means "use the stored password", so the admin need not retype it for every test.
+- The stored password goes only to the base URL it was entered for: another base URL without a password is refused with `StoredSecretRequiredError` (400), when saving and when testing. Another vault or user on the same server keeps it.
 - The test persists nothing, not even on success.
 
 ## 3 switching the integration on

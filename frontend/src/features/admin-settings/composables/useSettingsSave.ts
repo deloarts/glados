@@ -4,7 +4,11 @@ import { useAppToast } from '@/core/composables/useAppToast'
 
 import { extractApiError } from '@/core/utils/errors'
 
-export function useSettingsSave(saveFn: () => Promise<unknown>) {
+export function useSettingsSave(
+  saveFn: () => Promise<unknown>,
+  // A tab that translates an error of its own passes the text for it here.
+  errorDetail: (err: unknown) => string | null = extractApiError,
+) {
   const { t } = useI18n()
   const appToast = useAppToast()
   const saving = ref(false)
@@ -15,10 +19,10 @@ export function useSettingsSave(saveFn: () => Promise<unknown>) {
       await saveFn()
       appToast.success(t('adminSettings.saved'))
     } catch (err: unknown) {
-      // extractApiError surfaces a domain error's `detail` (e.g. the PDM
+      // The detail is a domain error's `detail` (e.g. the PDM
       // section's PdmSettingsInvalidError) when the backend sent one; a
       // plain/network error has none, so the summary alone still reads.
-      appToast.error(t('adminSettings.errors.unknown'), extractApiError(err) ?? undefined)
+      appToast.error(t('adminSettings.errors.unknown'), errorDetail(err) ?? undefined)
     } finally {
       saving.value = false
     }

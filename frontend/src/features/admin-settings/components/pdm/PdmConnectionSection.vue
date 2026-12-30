@@ -18,6 +18,8 @@ const uid = useId()
 defineProps<{
   canWrite: boolean
   passwordConfigured: boolean
+  // Says that the changed address needs the password again, else empty.
+  secretRequired: string
   session: PdmSession
 }>()
 
@@ -75,6 +77,15 @@ const timeoutSeconds = defineModel<number>('timeoutSeconds', { required: true })
             : t('adminSettings.solidworksPdm.pdm.passwordPlaceholder')
         "
       />
+      <Message
+        v-if="secretRequired"
+        class="field-row-note"
+        severity="warn"
+        :closable="false"
+        data-testid="pdm-secret-required"
+      >
+        {{ secretRequired }}
+      </Message>
     </div>
 
     <div class="field-row field-row--toggle">

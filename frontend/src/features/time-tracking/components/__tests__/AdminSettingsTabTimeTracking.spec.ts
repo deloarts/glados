@@ -308,4 +308,23 @@ describe('AdminSettingsTabTimeTracking', () => {
 
     wrapper.unmount()
   })
+
+  it('asks for the secret again when the address changed and blocks saving and testing', async () => {
+    const wrapper = await mountTab(makeSettings())
+    const hint = () => wrapper.find('[data-testid="time-tracking-secret-required"]')
+    const disabled = (id: string) =>
+      wrapper.find<HTMLButtonElement>(`[data-testid="time-tracking-${id}"]`).element.disabled
+    expect(hint().exists()).toBe(false)
+
+    await wrapper.find('#time-tracking-service-url').setValue('https://other.example.test')
+
+    expect(hint().text()).toContain(i18n.global.t('adminSettings.errors.secretRequired.apiKey'))
+    expect([disabled('save'), disabled('test')]).toEqual([true, true])
+
+    await wrapper.find('#time-tracking-api-key').setValue('typed-again')
+
+    expect(hint().exists()).toBe(false)
+    expect([disabled('save'), disabled('test')]).toEqual([false, false])
+    wrapper.unmount()
+  })
 })

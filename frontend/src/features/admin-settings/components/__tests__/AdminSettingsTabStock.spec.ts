@@ -127,10 +127,14 @@ describe('AdminSettingsTabStock', () => {
     const wrapper = await mountTab(makeSettings())
 
     await wrapper.find('#stock-service-url').setValue('http://other-stock:3200')
+    await wrapper.find('#stock-service-api-key').setValue('other-key')
     await button(wrapper, 'stock-service-test').trigger('click')
     await flushPromises()
 
-    expect(testMock).toHaveBeenCalledWith({ service_url: 'http://other-stock:3200' })
+    expect(testMock).toHaveBeenCalledWith({
+      service_url: 'http://other-stock:3200',
+      api_key: 'other-key',
+    })
     const result = wrapper.find('[data-testid="stock-service-test-result"]').text()
     expect(result).toContain('example-stock-service 0.1.0')
     expect(result).toContain('Example Stock 4.2')
@@ -182,6 +186,25 @@ describe('AdminSettingsTabStock', () => {
     expect(button(wrapper, 'stock-service-save').element.disabled).toBe(true)
     expect(button(wrapper, 'stock-service-test').element.disabled).toBe(true)
 
+    wrapper.unmount()
+  })
+
+  it('asks for the secret again when the address changed and blocks saving and testing', async () => {
+    const wrapper = await mountTab(makeSettings())
+    const hint = () => wrapper.find('[data-testid="stock-service-secret-required"]')
+    const disabled = (id: string) =>
+      wrapper.find<HTMLButtonElement>(`[data-testid="stock-service-${id}"]`).element.disabled
+    expect(hint().exists()).toBe(false)
+
+    await wrapper.find('#stock-service-url').setValue('https://other.example.test')
+
+    expect(hint().text()).toContain(i18n.global.t('adminSettings.errors.secretRequired.apiKey'))
+    expect([disabled('save'), disabled('test')]).toEqual([true, true])
+
+    await wrapper.find('#stock-service-api-key').setValue('typed-again')
+
+    expect(hint().exists()).toBe(false)
+    expect([disabled('save'), disabled('test')]).toEqual([false, false])
     wrapper.unmount()
   })
 })

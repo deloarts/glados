@@ -467,4 +467,22 @@ describe('AdminSettingsTabMail templates section', () => {
 
     wrapper.unmount()
   })
+
+  it('asks for the password again when the server changed and blocks saving', async () => {
+    const wrapper = await mountTab(['write:settings'], makeMailSettings(), [])
+    const save = () => wrapper.findAll('button').find((b) => b.text() === i18n.global.t('common.save'))
+    const hint = () => wrapper.find('[data-testid="mail-secret-required"]')
+
+    await wrapper.find('input[id$="-from-address"]').setValue('other@example.com')
+    expect(hint().exists()).toBe(false)
+    expect(save()?.attributes('disabled')).toBeUndefined()
+
+    await wrapper.find('input[id$="-host"]').setValue('smtp.other.example.com')
+    expect(hint().text()).toContain(i18n.global.t('adminSettings.errors.secretRequired.password'))
+    expect(save()?.attributes('disabled')).toBeDefined()
+
+    await wrapper.find('input[id$="-password"]').setValue('typed-again')
+    expect(save()?.attributes('disabled')).toBeUndefined()
+    wrapper.unmount()
+  })
 })

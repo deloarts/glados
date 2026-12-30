@@ -7,7 +7,7 @@ sourceRefs:
   - frontend/src/features/catalogue/views/BoughtItemDetailView.vue
   - backend/src/modules/catalogue/domain/policies/pdm_ownership.py
   - backend/src/modules/catalogue/domain/policies/catalogue_item_status.py
-lastVerified: 2026-11-12
+lastVerified: 2026-12-30
 ---
 
 The bought items catalogue lists every part you buy from a supplier, such as contactors, cylinders and screws. Each item is one row, found by its manufacturer and order code, and every demand and order line for the part points at it. The list is the **Bought Items** tab of the catalogue, and a click on a row opens the item's own page.
@@ -20,7 +20,7 @@ The row menu offers **Edit**, **Copy**, **Merge**, **Archive** or **Restore**, *
 
 ## The item page
 
-The page shows the item with its pictures and fields, its **Demands**, its **Orders**, its **Files**, where it is **Used in** across projects, and its **Changelog**. From the top you can **Edit Item**, **Lookup in Data Portal** when the Data Portal is on, **Create Demand**, **Add to order** and **Print** a label or a docket. Each action needs its own permission, **Write Bought Items**, **Write Demand Items**, **Write Orders** or **Print Documents**, and shows disabled without it.
+The page shows the item with its pictures and fields, its **Demands**, its **Orders**, its **Files**, where it is **Used in** across projects, and its **Changelog**. From the top you can **Edit Item**, **Lookup in Data Portal** when the Data Portal is on, **Create Demand**, **Add to order** and **Print** a label or a docket. Each action needs its own permission, **Write Bought Items**, **Write Demand Items**, **Write Orders** or **Print Documents**, and shows disabled without it. Glados removes the light, plain background of an item picture; a picture without one keeps its background.
 
 ## Status and PDM
 

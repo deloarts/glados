@@ -8,6 +8,14 @@ export default {
   loadFailed: 'Die Einstellungen konnten nicht geladen werden, darum kannst du noch nichts ändern.',
   errors: {
     unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+    secretRequired: {
+      password:
+        'Die Adresse hat sich geändert, deshalb wird das gespeicherte Passwort nicht dorthin geschickt. Gib das Passwort noch einmal ein.',
+      apiKey:
+        'Die Adresse hat sich geändert, deshalb wird der gespeicherte API-Schlüssel nicht dorthin geschickt. Gib den API-Schlüssel noch einmal ein.',
+      token:
+        'Die Adresse hat sich geändert, deshalb wird das gespeicherte Token nicht dorthin geschickt. Gib das Token noch einmal ein.',
+    },
   },
   tabs: {
     'eplan-data-portal': 'EPLAN Data Portal',

@@ -150,3 +150,27 @@ async def test_supplier_edp_code_is_upper_case_and_unique(auth_client) -> None:
         },
     )
     assert moved.json()["edp_code"] == "FES"
+
+
+async def test_a_changed_address_needs_the_token_again(auth_client) -> None:
+    client = await auth_client(permissions=Permission.ALL)
+    await client.put(BASE, json={"pat": "stored-token"})
+
+    refused = await client.put(BASE, json={"base_url": "https://other.example.test"})
+    saved = await client.put(
+        BASE, json={"base_url": "https://other.example.test", "pat": "another-key"}
+    )
+
+    assert refused.status_code == 400
+    assert refused.json()["code"] == "StoredSecretRequiredError"
+    assert saved.status_code == 200, saved.text
+
+
+async def test_connection_test_never_sends_the_stored_token_elsewhere(auth_client, portal) -> None:
+    client = await auth_client(permissions=Permission.ALL)
+    await client.put(BASE, json={"pat": "stored-token"})
+
+    refused = await client.post(f"{BASE}/test", json={"base_url": "https://other.example.test"})
+
+    assert refused.json()["code"] == "StoredSecretRequiredError"
+    assert portal.connections == []
