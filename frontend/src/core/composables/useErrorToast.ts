@@ -11,6 +11,8 @@ export interface WithErrorToastOptions {
    * undefined`.
    */
   fallbackMessage?: string
+  /** The text for an error the caller knows, null to show the API's own. */
+  errorText?: (e: unknown) => string | null
   /** Overrides the error toast's default lifetime. */
   life?: number
 }
@@ -34,7 +36,8 @@ export function useErrorToast() {
     try {
       return await fn()
     } catch (e) {
-      toast.error(options.summary, extractApiError(e) ?? options.fallbackMessage, { life: options.life })
+      const detail = options.errorText?.(e) ?? extractApiError(e) ?? options.fallbackMessage
+      toast.error(options.summary, detail, { life: options.life })
       return undefined
     }
   }

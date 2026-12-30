@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { useFabricationMethodsStore } from '@/features/fabrication-methods'
 import { useInspectionMethodsStore } from '@/features/inspection-methods'
+import { productionErrorKey } from '../../utils/productionErrors'
 import { useProductionLotDetailStore } from '../stores/productionLotDetailStore'
 
 import type { AppendedStep, LotStepPatch } from './useLotStructureDraft'
@@ -38,6 +39,11 @@ export function useLotStepEditing(
   const inspectionMethodsStore = useInspectionMethodsStore()
   const detailStore = useProductionLotDetailStore()
 
+  function productionErrorText(e: unknown): string | null {
+    const key = productionErrorKey(e)
+    return key ? t(key) : null
+  }
+
   async function onFieldChange(step: LotStepResponse, patch: LotStepPatch): Promise<void> {
     if (props.staged) {
       intents.editStep(step.id, patch)
@@ -56,7 +62,7 @@ export function useLotStepEditing(
         })
         return true
       },
-      { summary: t('production.lots.detail.steps.updateError') },
+      { summary: t('production.lots.detail.steps.updateError'), errorText: productionErrorText },
     )
     if (!succeeded) await detailStore.refetch()
   }

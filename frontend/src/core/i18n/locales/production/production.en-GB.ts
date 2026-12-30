@@ -817,6 +817,8 @@ export default {
             'The pieces of this completion are booked back. Both entries stay on record with your reason.',
           reverseReason: 'Reason',
           reverseNoPermission: 'Reversing a completion needs the permission Manage Production Orders.',
+          reverseNoInspectionPermission:
+            'Reversing the result of an inspection needs the permission Record QA Inspections as well.',
           reversalOf: 'Reversal of #{id}',
           reversed: 'reversed',
           title: 'Execution',
@@ -952,6 +954,7 @@ export default {
           order_completion_recorded: 'Completion recorded',
           order_completion_reversed: 'Completion reversed',
           inspection_recorded: 'Inspection recorded',
+          evidence_file_deleted: 'Measurement report deleted',
           pieces_scrapped: 'Pieces scrapped',
           replacement_skipped: 'Replacement lot creation skipped',
           lot_status_changed: 'Lot status changed',
@@ -994,6 +997,7 @@ export default {
             'Position {position} assigned to production order {list}. | Position {position} assigned to production orders {list}.',
           step_added: 'Step {step} added.',
           step_updated: 'Step {step} updated.',
+          step_method_changed: 'Inspection method of step {step} changed from {from} to {to}.',
           step_deleted: 'Step {step} deleted.',
           steps_reordered: 'Steps reordered.',
           order_started: 'Production order {order} started.',
@@ -1007,6 +1011,8 @@ export default {
             'Completion of {quantity} pcs on production order {order} reversed.',
           inspection_recorded:
             'Inspection ({method}) on production order {order}: {accepted} accepted, {rejected} rejected.',
+          evidence_file_deleted:
+            'Measurement report {file} deleted from production order {order}.',
         },
       },
       steps: {
@@ -1365,5 +1371,11 @@ export default {
   // Messages for the error codes the production routes answer with.
   errors: {
     lotOnHold: 'The lot is on hold. Resume it first.',
+    inspectionPermission:
+      'What happens to a piece at an inspection is a QA decision and needs the permission Record QA Inspections. Ask an inspector.',
+    inspectionMethodLocked:
+      "Results are already booked under this inspection method, so it stays. Someone with Manage Production Orders and Record QA Inspections can reverse a result that rejected nothing. Otherwise the result stands, and a correction goes into the lot's note.",
+    lastMeasurementReport:
+      'This is the only measurement report of a booked inspection. Upload the right report first, then delete this one.',
   },
 }

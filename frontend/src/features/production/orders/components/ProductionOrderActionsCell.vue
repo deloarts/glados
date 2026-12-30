@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { hasAction } from '@/core/utils/lifecycleActions'
+import { disabledItemTooltipPt } from '@/shared/utils/menuItemTooltip'
 import { useOrderActionGuards, useOrderCardMoreMenu } from '../../queue'
 import ExpectedSetupDialog from '../../components/ExpectedSetupDialog.vue'
 
@@ -32,7 +33,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const { canOperateInspection, startBlocked, writeBlocked, manageBlocked, completeBlocked, startBlockedTooltip } =
+const { canOperateInspection, startBlocked, writeBlocked, manageBlocked, completeBlocked, scrapBlocked, startBlockedTooltip } =
   useOrderActionGuards({
     order: () => props.order,
     lot: () => props.lot,
@@ -56,6 +57,7 @@ const moreMenuItems = useOrderCardMoreMenu({
   order: () => props.order,
   writeBlocked,
   manageBlocked,
+  scrapBlocked,
   run: {
     split: () => emit('split', props.order),
     merge: () => emit('merge', props.order),
@@ -147,7 +149,7 @@ const pinLabel = computed(() =>
         @click="moreMenu?.toggle($event)"
       />
     </span>
-    <Menu ref="moreMenu" :model="moreMenuItems" popup />
+    <Menu ref="moreMenu" :model="moreMenuItems" popup :pt="disabledItemTooltipPt" />
     <ExpectedSetupDialog
       v-if="showExpectedSetup"
       v-model:visible="showExpectedSetup"

@@ -32,6 +32,8 @@ const props = defineProps<{
     assessment: ManufacturingAssessmentResponse | null
     comparison: TimeComparisonRow[] | null
   }
+  // Whether the order's position is an inspection.
+  isInspection: boolean
 }>()
 
 const emit = defineEmits<{
@@ -46,11 +48,18 @@ const { hasPermission } = usePermissions()
 // while its status and lot allow one, a held or finished lot does not, and
 // of its completions only one that rejected nothing and is not reversed yet
 // can be taken back. The backend checks the rest. Without the permission the
-// button stays visible but disabled.
-const mayReverse = computed(() => hasPermission(Permission.MANAGE_PRODUCTION_ORDERS))
-const reverseTooltip = computed(() =>
-  mayReverse.value ? undefined : t('production.lots.detail.record.execution.reverseNoPermission'),
-)
+// button stays visible but disabled. The result of an inspection is taken back
+// by someone who may record one.
+const reverseTooltip = computed(() => {
+  if (!hasPermission(Permission.MANAGE_PRODUCTION_ORDERS)) {
+    return t('production.lots.detail.record.execution.reverseNoPermission')
+  }
+  if (props.isInspection && !hasPermission(Permission.WRITE_INSPECTIONS)) {
+    return t('production.lots.detail.record.execution.reverseNoInspectionPermission')
+  }
+  return undefined
+})
+const mayReverse = computed(() => reverseTooltip.value === undefined)
 const reversedIds = computed(
   () =>
     new Set(

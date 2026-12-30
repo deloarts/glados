@@ -5,7 +5,7 @@ sourceRefs:
   - frontend/src/features/production/lots/utils/inspectionReport.ts
   - frontend/src/shared/reports/components/ReportExportDialog.vue
   - backend/src/modules/fulfillment/domain/value_objects/lot_event_type.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 The inspection report of a production lot collects in one PDF what quality needs to show for that lot: the part, its material, every inspection with its results, and what happened to rejected pieces. You hand it to a customer with the delivery or keep it in the lot file. It is made in the same export dialog as other reports, see [Exporting and Printing Reports](/handbook/resources/report-export).
@@ -22,7 +22,7 @@ When you record rejected pieces of an inspection, choose the **Reason for the Re
 
 ## The quality history
 
-The last part lists the events that matter for quality, in the order they happened, with who did them. These are the creation of the lot, the approval or rejection of its material source, a switch of the material source, a hold and its release, inspections, scrapped pieces and pieces lost at receipt, follow-up lots, and how the lot ended. A lot ended early with **Complete Lot** also shows **Work in progress dropped** for good pieces that never reached the next position. A lot ended that way or with **Cancel Lot** shows **Raw material left over** for raw material that arrived but was not used. Planning changes stay out of the report and remain in the lot's own history.
+The last part lists the events that matter for quality, in the order they happened, with who did them. Work booked on a shared account names the member who did it. These are the creation of the lot, the approval or rejection of its material source, a switch of the material source, a hold and its release, inspections, deleted measurement reports, scrapped pieces and pieces lost at receipt, follow-up lots, and how the lot ended. A lot ended early with **Complete Lot** also shows **Work in progress dropped** for good pieces that never reached the next position. A lot ended that way or with **Cancel Lot** shows **Raw material left over** for raw material that arrived but was not used. Planning changes stay out of the report and remain in the lot's own history.
 
 ## A lot that is not finished
 

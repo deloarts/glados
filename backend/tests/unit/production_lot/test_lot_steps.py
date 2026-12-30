@@ -4,6 +4,7 @@ dependencies replaced with in-memory fakes.
 """
 
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 
@@ -19,10 +20,12 @@ from src.modules.fulfillment.application.use_cases.production_lot.lot_steps impo
 from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
+from src.modules.fulfillment.domain.errors import InspectionMethodLockedError
 from src.modules.fulfillment.domain.errors import LotPositionAlreadyAssignedError
 from src.modules.fulfillment.domain.errors import LotPositionGroupingInvalidError
 from src.modules.fulfillment.domain.errors import LotPositionInUseError
 from src.modules.fulfillment.domain.errors import LotStructureLockedError
+from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
@@ -775,3 +778,68 @@ class TestUpdateLotStep:
             ),
         )
         assert self.recompute.calls == 0
+
+    async def _booked_inspection(self, *quantities: float) -> LotStep:
+        """An inspection step on the assigned position, whose order has one
+        completion row per quantity."""
+        self.inspection_methods._methods[2] = make_inspection_method(id=2)
+        self.lot_repo.production_orders = {
+            1: make_production_order(1, self.position.id, quantity=5.0)
+        }
+        self.lot_repo.production_orders[1].completions = [
+            SimpleNamespace(quantity=quantity) for quantity in quantities
+        ]
+        self.step.role = StepRole.INSPECTION
+        self.step.fabrication_method_id = None
+        self.step.inspection_method_id = 1
+        self.step.inspection_method_name = make_inspection_method(1).name
+        return await self.lot_repo.save_step(self.step)
+
+    async def _set_method(self, step: LotStep, method_id: int, note: str | None = None):
+        return await self.use_case.execute(
+            self.actor,
+            step.id,
+            UpdateLotStepCommand(
+                role=StepRole.INSPECTION.value,
+                fabrication_method_id=None,
+                inspection_method_id=method_id,
+                note=note,
+                estimated_setup_minutes=20,
+                estimated_minutes_per_piece=2,
+            ),
+        )
+
+    async def test_inspection_method_change_after_a_booking_is_refused(self):
+        step = await self._booked_inspection(2.0)
+        with pytest.raises(InspectionMethodLockedError):
+            await self._set_method(step, 2)
+        assert step.inspection_method_id == 1
+
+    async def test_inspection_method_change_after_a_full_reversal_is_allowed(self):
+        step = await self._booked_inspection(2.0, -2.0)
+        result = await self._set_method(step, 2)
+        assert result.inspection_method_id == 2
+
+    async def test_note_and_times_stay_editable_after_a_booking(self):
+        step = await self._booked_inspection(2.0)
+        result = await self._set_method(step, 1, note="Bore 12 H7")
+        assert (result.note, result.estimated_setup_minutes) == ("Bore 12 H7", 20)
+
+    async def test_inspection_method_change_event_names_old_and_new_method(self):
+        step = await self._booked_inspection()
+        await self._set_method(step, 2)
+        [event] = [
+            e
+            for e in await self.lot_repo.get_events(self.lot.id)
+            if e.event_type == LotEventType.STEP_UPDATED
+        ]
+        assert event.summary == (
+            f"Step #{step.id}: inspection method changed from 'Inspection Method 1' "
+            "to 'Inspection Method 2'."
+        )
+        assert event.payload == {
+            "old_inspection_method_id": 1,
+            "old_inspection_method_name": "Inspection Method 1",
+            "new_inspection_method_id": 2,
+            "new_inspection_method_name": "Inspection Method 2",
+        }

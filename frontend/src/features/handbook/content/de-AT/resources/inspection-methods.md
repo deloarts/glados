@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/catalogue/application/services/catalogue_list_order.py
   - backend/src/modules/fulfillment/domain/policies/wait_after.py
   - frontend/src/features/inspection-method-management/components/InspectionMethodFormDialog.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Eine Prüfmethode ist eine Art von Qualitätsprüfung, etwa eine Sichtprüfung, eine Prüfung mit der Gewindelehre oder eine Messung am Koordinatenmessgerät. Jeder Prüfschritt eines Loses verwendet eine. Die Methode bringt die Standardwerte mit, mit denen ein neuer Prüfschritt startet, und legt fest, ob ein Abschluss ein Messprotokoll braucht. Die Liste findest du unter Ressourcen, **Prüfmethoden**.
@@ -29,6 +29,10 @@ Jede Methode hat einen **Name** und eine **Beschreibung** in jeder Sprache der O
 ## Nachweis erforderlich
 
 Hak **Nachweis erforderlich** an, wenn eine Prüfung dokumentiert sein muss. Ein Abschluss für einen Schritt mit dieser Methode lässt sich erst buchen, wenn mindestens eine Messprotokoll-Datei am Fertigungsauftrag hängt.
+
+## Die Methode eines Schritts ändern {#change-method}
+
+Der Schritt eines Loses kann die Methode wechseln, bis sein erstes Ergebnis gebucht ist, und dort verschrottete Stück zählen auch als Ergebnis. Danach bleibt sie, damit ein Ergebnis immer unter der Methode gelesen wird, mit der gemessen wurde. Wer **Fertigungsaufträge verwalten** und **Qualitätsprüfungen erfassen** darf, kann ein Ergebnis ohne zurückgewiesene Stück stornieren, dann lässt sich die Methode wieder ändern. Sonst bleibt das Ergebnis bestehen, und du hältst die Korrektur in der Notiz des Loses fest.
 
 ## Warten nach der Prüfung {#wait-after}
 

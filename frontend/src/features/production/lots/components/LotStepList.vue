@@ -37,6 +37,7 @@ import type {
   PendingReassignments,
 } from '../composables/useLotStructureDraft'
 import type { LotPositionResponse, LotStepResponse } from '../../types/productionLotsResponse'
+import { hasBookedPieces } from '../../utils/bookedPieces'
 import { sortedBySequence } from '../../utils/sequence'
 
 const props = defineProps<{
@@ -186,13 +187,20 @@ function rowClass(data: LotStepResponse): string | undefined {
 }
 
 // Mirrors the backend's assignment guards. On an assigned position only a
-// fabrication method change and deleting a step are blocked.
+// fabrication method change and deleting a step are blocked, and an
+// inspection method stays once pieces are booked under it.
 function isPositionUnassigned(step: LotStepResponse): boolean {
   return positionForStep(step)?.kind === 'unassigned'
 }
 
-function isMethodLocked(step: LotStepResponse): boolean {
-  return step.role === 'fabrication' && !isPositionUnassigned(step)
+function methodLockedReason(step: LotStepResponse): string {
+  if (step.role === 'inspection') {
+    const position = positionForStep(step)
+    return position && hasBookedPieces(position.production_orders)
+      ? t('production.errors.inspectionMethodLocked')
+      : ''
+  }
+  return isPositionUnassigned(step) ? '' : t('production.lots.detail.steps.assignedFieldLockedTooltip')
 }
 
 const canReorder = computed(() => !props.readonly && props.positions.length > 1)
@@ -274,7 +282,7 @@ const canReorder = computed(() => !props.readonly && props.positions.length > 1)
           <LotStepMethodCell
             :step="data as LotStepResponse"
             :readonly="readonly"
-            :locked="isMethodLocked(data as LotStepResponse)"
+            :locked-reason="methodLockedReason(data as LotStepResponse)"
             @change="(patch) => onFieldChange(data as LotStepResponse, patch)"
           />
         </template>

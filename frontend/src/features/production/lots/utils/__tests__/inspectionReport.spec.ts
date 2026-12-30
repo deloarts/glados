@@ -229,4 +229,29 @@ describe('inspection report', () => {
     expect(isPdfA2b(pdf)).toBe(true)
     if (process.env.REPORT_SAMPLE) (await import('node:fs')).writeFileSync(process.env.REPORT_SAMPLE, pdf)
   })
+
+  it('names the operator of a booking a shared account recorded', () => {
+    const report = data()
+    report.events = [
+      { occurred_at: '2026-10-07T09:48:00Z', actor_full_name: 'QA Terminal', event_type: 'inspection_recorded', payload: { completion_id: 1 } },
+      { occurred_at: '2026-10-07T09:50:00Z', actor_full_name: 'Old Terminal', event_type: 'pieces_scrapped', payload: {} },
+    ] as unknown as InspectionReportData['events']
+
+    const texts = reportTexts(buildInspectionReport(report, createReportContext('enGB')).body).join('|')
+
+    expect(texts).not.toContain('QA Terminal')
+    // An older booking names no completion, so its account stays.
+    expect(texts).toContain('Old Terminal')
+  })
+
+  it('lists a deleted measurement report in the history', () => {
+    const report = data()
+    report.events = [
+      { occurred_at: '2026-10-08T09:48:00Z', actor_full_name: 'Anna Bogus', event_type: 'evidence_file_deleted', payload: {} },
+    ] as unknown as InspectionReportData['events']
+
+    expect(
+      reportTexts(buildInspectionReport(report, createReportContext('enGB')).body),
+    ).toContain('Measurement report deleted')
+  })
 })

@@ -7,6 +7,8 @@ import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HelpDrawer } from '@/shared/help'
 
+import { Permission } from '@/core/auth/permissions'
+import { usePermissions } from '@/core/composables/usePermissions'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { extractApiError } from '@/core/utils/errors'
 import { productionErrorKey } from '../utils/productionErrors'
@@ -48,6 +50,7 @@ const explainVisible = ref(false)
 const uid = useId()
 const toast = useAppToast()
 const printService = usePrint()
+const { hasPermission } = usePermissions()
 
 const target = ref<ScrapDialogTarget | null>(null)
 const loadingLot = ref(false)
@@ -77,6 +80,23 @@ const internalPositions = computed<LotPositionResponse[]>(() => {
 const selectedPosition = computed<LotPositionResponse | null>(
   () => internalPositions.value.find((p) => p.id === selectedPositionId.value) ?? null,
 )
+
+// Scrapping at an inspection is a QA decision, as the backend enforces.
+function needsInspector(position: LotPositionResponse): boolean {
+  return (
+    !hasPermission(Permission.WRITE_INSPECTIONS) &&
+    (position.steps ?? []).some((s) => s.role === 'inspection')
+  )
+}
+
+const inspectionBlocked = computed(() => {
+  const next = target.value
+  const position =
+    next?.kind === 'order'
+      ? originLot.value?.positions?.find((p) => p.id === next.order.lot_position_id)
+      : selectedPosition.value
+  return position != null && needsInspector(position)
+})
 
 const openOrdersForPosition = computed<LotPositionProductionOrderSummary[]>(() =>
   (selectedPosition.value?.production_orders ?? []).filter(
@@ -113,7 +133,7 @@ const previewDate = computed(() =>
 
 const canSubmit = computed(() => {
   if (loadingLot.value || submitting.value) return false
-  if (!originLot.value) return false
+  if (!originLot.value || inspectionBlocked.value) return false
   if (!reason.value) return false
   if (quantity.value === null || quantity.value <= 0) return false
   if (maxQuantity.value !== null && quantity.value > maxQuantity.value) return false
@@ -141,6 +161,7 @@ const positionOptions = computed(() =>
       quantity: p.quantity,
     }),
     value: p.id,
+    disabled: needsInspector(p),
   })),
 )
 
@@ -286,6 +307,7 @@ defineExpose({
   selectPosition,
   canSubmit,
   maxQuantity,
+  inspectionBlocked,
   positionOptions,
   orderOptions,
   showOrderSelect,
@@ -327,6 +349,7 @@ defineExpose({
             :options="positionOptions"
             option-label="label"
             option-value="value"
+            option-disabled="disabled"
             :loading="loadingLot"
             :placeholder="t('production.scrap.positionPlaceholder')"
             fluid
@@ -352,6 +375,15 @@ defineExpose({
           {{ t('production.scrap.noOpenOrder') }}
         </Message>
       </template>
+
+      <Message
+        v-if="inspectionBlocked"
+        severity="warn"
+        :closable="false"
+        data-testid="scrap-inspection-blocked"
+      >
+        {{ t('production.errors.inspectionPermission') }}
+      </Message>
 
       <div class="field">
         <label :for="`${uid}-quantity`">{{ t('production.scrap.quantity') }} *</label>

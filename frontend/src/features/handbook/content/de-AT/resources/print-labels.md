@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/quality/domain/services/zpl_template.py
   - backend/src/modules/quality/application/use_cases/print_document/print_document.py
   - backend/src/modules/quality/application/use_cases/print_document/handle_event_auto_print.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Unter Ressourcen hat **Druck-Etiketten** eine Zeile pro Etikettenart: **Rohblock-Etikett**, **Kaufartikel-Etikett**, **Fertigungsteil-Etikett**, **Fertigungsauftrag-Etikett**, **Los-Etikett** und **Ausschuss-Etikett**. Die Zeilen stehen fest und lassen sich weder anlegen noch löschen; du richtest jede nur ein.
@@ -18,7 +18,7 @@ Unter Ressourcen hat **Druck-Etiketten** eine Zeile pro Etikettenart: **Rohblock
 
 Klick mit der rechten Maustaste auf eine Zeile und wähl **Etikett bearbeiten**. **Auslöser** ist **Nur manuell** oder eines der Ereignisse, die zu diesem Etikett passen. **Drucker** bietet nur Etikettendrucker an; ein archivierter steht zuletzt und trägt eine Warnung. **Auto-Druck** bleibt ausgegraut, bis ein Auslöser gewählt ist, und ein Etikett, das nicht **Aktiviert** ist, druckt nie.
 
-**Kopienregel** bestimmt, wie viele Kopien ein Druck macht. **Fest** druckt die **Feste Kopienanzahl**. **Pro Vorgangsmenge** druckt eine Kopie pro geliefertem oder fertiggemeldetem Stück, **Pro Losmenge** eine pro Stück des Loses; jedes Etikett bietet nur die Regeln an, die zu ihm passen. **Max. Kopien** ist die feste Obergrenze für jeden einzelnen Druck. Ein von Hand gedrucktes Etikett macht immer die **Feste Kopienanzahl**.
+**Kopienregel** bestimmt, wie viele Kopien ein Druck macht. **Fest** druckt die **Feste Kopienanzahl**. **Pro Vorgangsmenge** druckt eine Kopie pro geliefertem Stück oder pro gutem Stück einer Fertigmeldung, **Pro Losmenge** eine pro Stück des Loses; jedes Etikett bietet nur die Regeln an, die zu ihm passen. **Max. Kopien** ist die feste Obergrenze für jeden einzelnen Druck. Ein von Hand gedrucktes Etikett macht immer die **Feste Kopienanzahl**.
 
 ## Der Inhalt
 

@@ -229,8 +229,6 @@ class MadeLineDelivery:
             replacement_note=f"Replacement for {quantity_rejected:.3f} piece(s) lost at goods "
             f"receipt on order item #{order_item.id} ({rejection_reason}).",
             accepted_now=delivered_now,
-            replacement_required_delivery_date=lot.required_delivery_date,
-            replacement_priority=lot.priority,
             now=now,
         )
 

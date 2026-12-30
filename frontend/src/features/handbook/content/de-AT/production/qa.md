@@ -5,7 +5,7 @@ sourceRefs:
   - frontend/src/features/production/orders/views/ProductionOrderDetailView.vue
   - frontend/src/features/production/orders/components/detail/OrderDetailControls.vue
   - backend/src/modules/fulfillment/adapters/outbound/persistence/repositories/production_order_repository.py
-lastVerified: 2026-12-27
+lastVerified: 2026-12-30
 ---
 
 Eine Prüfung ist eine Position eines Loses wie jede andere, mit einem eigenen Fertigungsauftrag. Der Auftrag wird eingeplant, sobald das Los angelegt ist. Ist **Qualitätsprüfung erforderlich** unter Systemeinstellungen, Produktion eingeschaltet, bekommt jedes neue Los, dessen Arbeitsplan nicht mit einer Prüfung endet, eine angehängt.
@@ -22,7 +22,7 @@ Ein Prüfauftrag öffnet die [Seite, die jeder Fertigungsauftrag hat](/handbook/
 
 ## Nachweise {#evidence}
 
-Verlangt die Prüfmethode einen Nachweis, lässt sich das Ergebnis erst erfassen, wenn ein Messprotokoll hochgeladen ist. Die Seite des Auftrags zeigt das als Warnung. Lad das Protokoll im Nachweisbereich hoch oder fotografier es mit **Dokument hinzufügen** am Tablet oder Handy.
+Verlangt die Prüfmethode einen Nachweis, lässt sich das Ergebnis erst erfassen, wenn ein Messprotokoll hochgeladen ist. Die Seite des Auftrags zeigt das als Warnung. Lad das Protokoll im Nachweisbereich hoch oder fotografier es mit **Dokument hinzufügen** am Tablet oder Handy. Ist ein Ergebnis gebucht, bleibt das letzte Protokoll: Lad zuerst das richtige hoch und lösch dann das falsche. Der Verlauf des Loses nennt jedes gelöschte Protokoll.
 
 ## Beispiele
 

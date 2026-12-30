@@ -16,6 +16,8 @@ export interface FileUploadsOptions {
   multi: () => MultiCategorySpec[]
   /** The first file of a category, the one a singleton slot shows. */
   fileForCat: (cat: string) => SectionFile | undefined
+  /** The text for a refused delete, null to show the server's own. */
+  deleteErrorText?: (e: unknown) => string | null
 }
 
 /**
@@ -187,6 +189,7 @@ export function useFileUploads(options: FileUploadsOptions) {
       await withErrorToast(() => options.filesStore().remove(itemId, f.id), {
         summary: f.file_name,
         fallbackMessage: t('common.files.errors.delete'),
+        errorText: options.deleteErrorText,
       })
     } finally {
       deletingIds.value = new Set([...deletingIds.value].filter((id) => id !== f.id))

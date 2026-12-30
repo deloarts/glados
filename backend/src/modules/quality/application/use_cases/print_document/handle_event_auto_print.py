@@ -32,6 +32,7 @@ event is not printed again automatically: one missing label is the safer
 failure than a second one.
 """
 
+from src.modules.platform.domain.services.quantities import quantity_gt
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.repositories.user_repository import IUserRepository
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -93,6 +94,19 @@ class HandleEventAutoPrint:
                 continue
 
             for template in templates:
+                if (
+                    template.copies_rule == PrintCopiesRule.PER_EVENT_QUANTITY.value
+                    and spec.event_quantity_from is not None
+                    and not quantity_gt(spec.event_quantity_from(event), 0.0)
+                ):
+                    # Nothing to label, such as an inspection that accepted no
+                    # piece; the print itself never sends fewer than one copy.
+                    log.debug(
+                        f"Auto-print of template #{template.id} skipped: the event has no "
+                        "quantity to print for."
+                    )
+                    continue
+
                 # Only per_lot_quantity needs the record itself; resolving
                 # it for the other rules would be a query for nothing.
                 root = (

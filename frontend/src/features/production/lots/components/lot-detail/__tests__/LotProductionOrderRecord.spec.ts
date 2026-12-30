@@ -43,6 +43,7 @@ function mountRecord(
   completions: ProductionOrderCompletionResponse[],
   permissions: string[],
   actions: LifecycleAction[] = ['pause', 'record_completion', 'reverse_completion'],
+  isInspection = false,
 ) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -59,6 +60,7 @@ function mountRecord(
         assessment: null,
         comparison: null,
       },
+      isInspection,
     },
   })
 }
@@ -108,5 +110,27 @@ describe('LotProductionOrderRecord reversal', () => {
     expect(reverseButtons(wrapper)).toHaveLength(0)
     expect(wrapper.text()).toContain('Reversal of #1')
     expect(wrapper.text()).toContain('reversed')
+  })
+})
+
+describe('LotProductionOrderRecord reversal at an inspection', () => {
+  const ACTIONS: LifecycleAction[] = ['reverse_completion']
+
+  function reverseButton(permissions: string[]) {
+    const [button] = reverseButtons(mountRecord([completion(1)], permissions, ACTIONS, true))
+    return button!
+  }
+
+  it('is disabled without the permission to record inspections', () => {
+    expect(reverseButton([Permission.MANAGE_PRODUCTION_ORDERS]).attributes('disabled')).toBeDefined()
+  })
+
+  it('needs managing production orders as well', () => {
+    expect(reverseButton([Permission.WRITE_INSPECTIONS]).attributes('disabled')).toBeDefined()
+  })
+
+  it('works with both permissions', () => {
+    const both = [Permission.MANAGE_PRODUCTION_ORDERS, Permission.WRITE_INSPECTIONS]
+    expect(reverseButton(both).attributes('disabled')).toBeUndefined()
   })
 })

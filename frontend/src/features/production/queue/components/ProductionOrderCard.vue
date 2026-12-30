@@ -22,6 +22,7 @@ import {
   type OrderPrintClassifier,
 } from '../composables/useProductionOrderPrint'
 import { useLotDetail } from '@/shared/composables/useLotDetail'
+import { disabledItemTooltipPt } from '@/shared/utils/menuItemTooltip'
 import { formatDateOrDash, formatISODate } from '@/core/utils/dates'
 import { formatMinutesDuration } from '../../utils/lotStepDisplay'
 import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
@@ -96,6 +97,7 @@ const {
   writeBlocked,
   manageBlocked,
   completeBlocked,
+  scrapBlocked,
   startBlockedTooltip,
 } = useOrderActionGuards({
   order: () => props.order,
@@ -150,6 +152,7 @@ const moreMenuItems = useOrderCardMoreMenu({
   order: () => props.order,
   writeBlocked,
   manageBlocked,
+  scrapBlocked,
   run: {
     split: () => emit('split', props.order),
     merge: () => emit('merge', props.order),
@@ -414,7 +417,7 @@ function toggleMoreMenu(event: Event): void {
           @click="toggleMoreMenu"
         />
       </span>
-      <Menu ref="moreMenu" :model="moreMenuItems" popup />
+      <Menu ref="moreMenu" :model="moreMenuItems" popup :pt="disabledItemTooltipPt" />
     </div>
     <ExpectedSetupDialog v-if="showExpectedSetup" v-model:visible="showExpectedSetup" :order="order" />
   </div>

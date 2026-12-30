@@ -28,6 +28,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Deactivating a person removes them from every shared account. Before, a shared account with a deactivated member could not save anything any more, not even its theme. Reactivating does not put the person back.
 - The dialog for the own password offers to remove the passkeys as well, and the dialogs that sign users out say what ends.
 - Someone failing to sign in as you from another place no longer slows you down where you usually sign in.
+- Scrapping pieces at an inspection and reversing an inspection result need Record QA Inspections, on top of the permission they needed before.
+- The inspection method of a step cannot change once results are booked, and the last measurement report of a booked inspection cannot be deleted.
+- Rework lots take over the priority and the due date of the lot they come from, as replacement lots do, so they can be late from the first day.
+- Deleting a measurement report appears in the history of its lot. Deleting an order file or a delivery picture is written to the change log stored with the order, which no page shows yet.
 
 ### Removed
 
@@ -50,6 +54,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A PDM card with the GTIN of another item is shown as a conflict instead of failing the import, and checking in an unchanged card no longer adds a changelog entry to the bought item.
 - A supplier with an unknown capability or article group is refused instead of being saved without it, and restoring a supplier whose Data Portal code is in use names the reason.
 - Changes to customers are recorded in their change log.
+- Labels printed per completed quantity count the good pieces of that one booking. The second booking of an order printed labels for all pieces so far. The webhook event `ProductionOrderCompletionRecorded` carries the number as `quantity_accepted`.
+- The inspection report's history names the member who worked on a shared account, not the account.
 - The handbook drawer no longer fails to open a section whose anchor ends in a backslash.
 
 ### Security

@@ -25,7 +25,6 @@ included.
 
 from dataclasses import dataclass
 from dataclasses import field
-from datetime import date
 from datetime import datetime
 from typing import Protocol
 
@@ -178,15 +177,13 @@ async def apply_disposition(
     closing_event: LotEvent,
     replacement_note: str,
     accepted_now: float = 0.0,
-    replacement_required_delivery_date: date | None = None,
-    replacement_priority: str | None = None,
     now: datetime,
 ) -> DispositionOutcome:
     """Applies the disposition of `removed_quantity` pieces at `position`,
     see the module docstring. `accepted_now` are the pieces the caller's own
     operation accepted at the position, which its stored completed count
-    does not hold yet. The scrap path passes the origin lot's date and
-    priority for its replacement; None prefills them."""
+    does not hold yet. A rework or replacement lot takes the origin lot's
+    priority and due date, since it owes the same pieces to the same date."""
     shrunk = shrink_lot_for_scrap(lot, position, removed_quantity)
     lot.quantity_scrapped += quantity_scrap
     lot.changed = now
@@ -273,8 +270,6 @@ async def apply_disposition(
         quantity_scrap,
         create_replacement,
         replacement_note,
-        replacement_required_delivery_date,
-        replacement_priority,
         outcome,
     )
     outcome.made_demand_ids = await reallocate_lot_coverage(
@@ -451,6 +446,8 @@ async def _create_rework_lot(
             quantity=quantity_rework,
             note=f"Rework of {removed_quantity:.3f} rejected piece(s) from lot "
             f"{lot.lot_number} (QA reject).",
+            required_delivery_date=lot.required_delivery_date,
+            priority=lot.priority,
         ),
         origin_lot_id=lot.id,
         origin_disposition=LotOriginDisposition.REWORK,
@@ -491,8 +488,6 @@ async def _create_replacement_lot_or_skip(
     quantity_scrap: float,
     create_replacement: bool,
     replacement_note: str,
-    replacement_required_delivery_date: date | None,
-    replacement_priority: str | None,
     outcome: DispositionOutcome,
 ) -> ProductionLot | None:
     """Spawns the replacement lot for scrapped pieces; an opt-out is
@@ -519,8 +514,8 @@ async def _create_replacement_lot_or_skip(
             project_id=lot.project_id,
             quantity=quantity_scrap,
             note=replacement_note,
-            required_delivery_date=replacement_required_delivery_date,
-            priority=replacement_priority,
+            required_delivery_date=lot.required_delivery_date,
+            priority=lot.priority,
         ),
         origin_lot_id=lot.id,
         origin_disposition=LotOriginDisposition.REPLACEMENT,

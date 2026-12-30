@@ -214,7 +214,9 @@ async def test_upload_order_file_requires_write() -> None:
 
 
 async def test_delete_order_file_requires_write() -> None:
-    uc = DeleteOrderFile(file_repo=_Boom(), storage=_Boom(), uow=FakeUnitOfWork())
+    uc = DeleteOrderFile(
+        file_repo=_Boom(), storage=_Boom(), order_repo=_Boom(), uow=FakeUnitOfWork()
+    )
     with pytest.raises(InsufficientPermissionsError):
         await uc.execute(actor=NO_PERMS, file_id=1)
 
@@ -388,7 +390,11 @@ async def test_update_production_order_file_requires_write_inspections() -> None
 
 async def test_delete_production_order_file_requires_write_inspections() -> None:
     uc = DeleteProductionOrderFile(
-        file_repo=_Boom(), storage=_Boom(), order_repo=_Boom(), uow=FakeUnitOfWork()
+        file_repo=_Boom(),
+        storage=_Boom(),
+        order_repo=_Boom(),
+        lot_repo=_Boom(),
+        uow=FakeUnitOfWork(),
     )
     with pytest.raises(InsufficientPermissionsError):
         await uc.execute(actor=NO_PERMS, file_id=1)
@@ -400,7 +406,11 @@ async def test_write_inspections_actor_passes_the_gate() -> None:
     InsufficientPermissionsError)."""
     actor = _user([Permission.WRITE_INSPECTIONS])
     uc = DeleteProductionOrderFile(
-        file_repo=_Boom(), storage=_Boom(), order_repo=_Boom(), uow=FakeUnitOfWork()
+        file_repo=_Boom(),
+        storage=_Boom(),
+        order_repo=_Boom(),
+        lot_repo=_Boom(),
+        uow=FakeUnitOfWork(),
     )
     with pytest.raises(AssertionError):
         await uc.execute(actor=actor, file_id=1)

@@ -531,7 +531,8 @@ NON_LIFECYCLE_COMMITS = {
     # The planner's expected complexity of a position, which no status reads.
     "src/modules/fulfillment/application/use_cases/production_lot/position_complexity.py:"
     "SetLotPositionComplexity.execute",
-    # Files, thumbnails and catalogue rows.
+    # Files, thumbnails and catalogue rows, with the change log line or lot
+    # event that records a delete.
     "src/modules/fulfillment/application/use_cases/order/delete_order_file.py:DeleteOrderFile.execute",
     "src/modules/fulfillment/application/use_cases/production_order/delete_production_order_file.py:"
     "DeleteProductionOrderFile.execute",

@@ -10,7 +10,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/order/_file_kind.py
   - backend/src/modules/quality/application/use_cases/print_document/print_document.py
   - frontend/src/features/orders/components/OrderPrintButton.vue
-lastVerified: 2026-11-20
+lastVerified: 2026-12-30
 ---
 
 An order collects what goes to the supplier and what comes back: the mails you send, the docket that travels with the goods, the extra costs on the invoice and the files such as the order confirmation. All of them are reached from the order page, and the mails and dockets also from a right-click on the order in the Orders list.

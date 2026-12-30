@@ -5,6 +5,7 @@ triggers. Unit tests for TestRecordProductionOrderCompletion. No database, no HT
 dependencies replaced with in-memory fakes.
 """
 
+import dataclasses
 from datetime import UTC
 from datetime import date
 from datetime import datetime
@@ -26,6 +27,9 @@ from src.modules.fulfillment.domain.errors import ProductionOrderInvalidStatusTr
 from src.modules.fulfillment.domain.errors import ProductionOrderMeasurementEvidenceRequiredError
 from src.modules.fulfillment.domain.errors import ProductionOrderQuantityOverflowError
 from src.modules.fulfillment.domain.events.production_order_events import ProductionOrderCompleted
+from src.modules.fulfillment.domain.events.production_order_events import (
+    ProductionOrderCompletionRecorded,
+)
 from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
@@ -784,3 +788,103 @@ class TestRecordProductionOrderCompletion:
         await use_case.execute(self.actor, production_order_id=1, cmd=cmd)
         events = await self.lot_repo.get_events(1)
         assert not any(e.event_type == LotEventType.INSPECTION_RECORDED for e in events)
+
+    def _running_order_of_ten(self) -> FakeProductionOrderRepository:
+        return FakeProductionOrderRepository(
+            [
+                make_order(
+                    id=1,
+                    lot_position_id=1,
+                    quantity=10.0,
+                    status=ProductionOrderStatus.IN_PROGRESS,
+                )
+            ]
+        )
+
+    async def test_two_partial_bookings_publish_their_own_accepted_quantity(self):
+        order_repo = self._running_order_of_ten()
+        for quantity in (6.0, 3.0):
+            await self._use_case(order_repo).execute(
+                self.actor,
+                production_order_id=1,
+                cmd=RecordProductionOrderCompletionCommand(
+                    quantity=quantity, completion_date=date(2026, 1, 2)
+                ),
+            )
+
+        recorded = [
+            e for e in self.bus.published if isinstance(e, ProductionOrderCompletionRecorded)
+        ]
+        assert [e.quantity_accepted for e in recorded] == [6.0, 3.0]
+        assert [e.quantity_completed for e in recorded] == [6.0, 9.0]
+
+    async def test_inspection_booking_publishes_accepted_pieces_only(self):
+        self._inspection_position()
+        await self._use_case(self._running_order_of_ten()).execute(
+            _INSPECTOR,
+            production_order_id=1,
+            cmd=RecordProductionOrderCompletionCommand(
+                quantity=5.0,
+                quantity_accepted=3.0,
+                quantity_rejected=2.0,
+                quantity_rework=2.0,
+                quantity_scrap=0.0,
+                completion_date=date(2026, 1, 2),
+            ),
+        )
+
+        [recorded] = [
+            e for e in self.bus.published if isinstance(e, ProductionOrderCompletionRecorded)
+        ]
+        assert recorded.quantity_accepted == 3.0
+
+    async def test_the_lot_events_name_the_operator_and_the_completion(self):
+        self._inspection_position()
+        order_repo = self._running_order_of_ten()
+        terminal = make_user(
+            id=2,
+            permissions=[Permission.WRITE_PRODUCTION_ORDERS, Permission.WRITE_INSPECTIONS],
+            is_shared_account=True,
+            member_ids=[31],
+        )
+
+        await self._use_case(order_repo).execute(
+            terminal,
+            production_order_id=1,
+            cmd=RecordProductionOrderCompletionCommand(
+                quantity=5.0, completion_date=date(2026, 1, 2), operator_id=31
+            ),
+        )
+
+        [row] = await order_repo.get_completions(1)
+        for event_type in (
+            LotEventType.INSPECTION_RECORDED,
+            LotEventType.ORDER_COMPLETION_RECORDED,
+        ):
+            [event] = [e for e in await self.lot_repo.get_events(1) if e.event_type == event_type]
+            assert event.actor_id == 2
+            assert (event.payload["operator_id"], event.payload["completion_id"]) == (31, row.id)
+
+    async def test_method_changed_before_the_lock_is_the_one_checked_for_evidence(self):
+        """A step edit that commits while the completion waits for the lot's
+        lock decides whether a report is needed."""
+        self._inspection_position(requires_evidence=False)
+        step = (await self.lot_repo.get_position_by_id(1)).steps[0]
+        locked = self.lot_repo.get_by_id_for_update
+
+        async def _after_the_step_edit(lot_id: int):
+            lot = await locked(lot_id)
+            changed = dataclasses.replace(step, inspection_method_requires_evidence=True)
+            position = dataclasses.replace(lot.positions[0], steps=[changed])
+            return dataclasses.replace(lot, positions=[position])
+
+        self.lot_repo.get_by_id_for_update = _after_the_step_edit
+
+        with pytest.raises(ProductionOrderMeasurementEvidenceRequiredError):
+            await self._use_case(self._running_order_of_ten()).execute(
+                _INSPECTOR,
+                production_order_id=1,
+                cmd=RecordProductionOrderCompletionCommand(
+                    quantity=5.0, completion_date=date(2026, 1, 2)
+                ),
+            )

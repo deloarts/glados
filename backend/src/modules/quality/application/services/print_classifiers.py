@@ -252,7 +252,7 @@ TRIGGERS: dict[PrintTrigger, TriggerSpec] = {
         root_type=PrintRootType.PRODUCTION_ORDER,
         root_id_from=lambda e: e.production_order_id,
         actor_id_from=lambda e: e.actor_id,
-        event_quantity_from=lambda e: e.quantity_completed,
+        event_quantity_from=lambda e: e.quantity_accepted,
     ),
     PrintTrigger.PRODUCTION_ORDER_COMPLETED: TriggerSpec(
         event=ProductionOrderCompleted,

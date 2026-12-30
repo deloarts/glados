@@ -827,6 +827,8 @@ export default {
           reverseReason: 'Grund',
           reverseNoPermission:
             'Zum Stornieren einer Fertigmeldung brauchst du die Berechtigung Fertigungsaufträge verwalten.',
+          reverseNoInspectionPermission:
+            'Zum Stornieren eines Prüfergebnisses brauchst du zusätzlich die Berechtigung Qualitätsprüfungen erfassen.',
           reversalOf: 'Storno von #{id}',
           reversed: 'storniert',
           title: 'Ausführung',
@@ -962,6 +964,7 @@ export default {
           order_completion_recorded: 'Fertigmeldung erfasst',
           order_completion_reversed: 'Fertigmeldung storniert',
           inspection_recorded: 'Prüfung erfasst',
+          evidence_file_deleted: 'Messprotokoll gelöscht',
           pieces_scrapped: 'Teile verschrottet',
           replacement_skipped: 'Neufertigungs-Los übersprungen',
           lot_status_changed: 'Losstatus geändert',
@@ -1003,6 +1006,7 @@ export default {
             'Position {position} dem Fertigungsauftrag {list} zugewiesen. | Position {position} den Fertigungsaufträgen {list} zugewiesen.',
           step_added: 'Schritt {step} hinzugefügt.',
           step_updated: 'Schritt {step} aktualisiert.',
+          step_method_changed: 'Prüfmethode von Schritt {step} von {from} auf {to} geändert.',
           step_deleted: 'Schritt {step} gelöscht.',
           steps_reordered: 'Schritte neu geordnet.',
           order_started: 'Fertigungsauftrag {order} gestartet.',
@@ -1016,6 +1020,8 @@ export default {
             'Fertigmeldung über {quantity} Stück auf Fertigungsauftrag {order} storniert.',
           inspection_recorded:
             'Prüfung ({method}) auf Fertigungsauftrag {order}: {accepted} in Ordnung, {rejected} abgelehnt.',
+          evidence_file_deleted:
+            'Messprotokoll {file} von Fertigungsauftrag {order} gelöscht.',
         },
       },
       steps: {
@@ -1371,5 +1377,11 @@ export default {
   // Messages for the error codes the production routes answer with.
   errors: {
     lotOnHold: 'Das Los ist pausiert. Setz es zuerst fort.',
+    inspectionPermission:
+      'Was bei einer Prüfung mit einem Teil passiert, ist eine QS-Entscheidung. Dafür brauchst du die Berechtigung Qualitätsprüfungen erfassen. Frag jemanden aus der Prüfung.',
+    inspectionMethodLocked:
+      'Unter dieser Prüfmethode sind schon Ergebnisse gebucht, deshalb bleibt sie. Wer Fertigungsaufträge verwalten und Qualitätsprüfungen erfassen darf, kann ein Ergebnis ohne abgelehnte Teile stornieren. Sonst bleibt das Ergebnis bestehen, und du hältst die Korrektur in der Notiz des Loses fest.',
+    lastMeasurementReport:
+      'Das ist das einzige Messprotokoll einer gebuchten Prüfung. Lade zuerst das richtige hoch und lösche dann dieses.',
   },
 }

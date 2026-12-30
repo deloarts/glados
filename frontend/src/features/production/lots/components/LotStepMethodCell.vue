@@ -18,8 +18,8 @@ import { labelName, localizeLabel } from '@/shared/utils/localizeLabel'
 defineProps<{
   step: LotStepResponse
   readonly: boolean
-  // A fabrication method change is rejected once the position is assigned.
-  locked: boolean
+  // Why the method can no longer change, '' while it can.
+  lockedReason: string
 }>()
 
 const emit = defineEmits<{
@@ -42,11 +42,7 @@ function isInspectionMethodArchived(id: number | null): boolean {
 </script>
 
 <template>
-  <span
-    v-tooltip.top="
-      !readonly && locked ? t('production.lots.detail.steps.assignedFieldLockedTooltip') : undefined
-    "
-  >
+  <span v-tooltip.top="readonly ? undefined : lockedReason || undefined">
     <Select
       v-if="step.role === 'fabrication'"
       :aria-label="t('production.lots.detail.steps.method')"
@@ -54,7 +50,7 @@ function isInspectionMethodArchived(id: number | null): boolean {
       :options="methodOptions(fabricationMethodsStore)"
       :option-label="labelName"
       option-value="id"
-      :disabled="readonly || locked"
+      :disabled="readonly || lockedReason !== ''"
       fluid
       @update:model-value="(v) => emit('change', { fabrication_method_id: v as number })"
     >
@@ -76,7 +72,7 @@ function isInspectionMethodArchived(id: number | null): boolean {
       :options="methodOptions(inspectionMethodsStore)"
       :option-label="labelName"
       option-value="id"
-      :disabled="readonly"
+      :disabled="readonly || lockedReason !== ''"
       fluid
       @update:model-value="(v) => emit('change', { inspection_method_id: v as number })"
     >

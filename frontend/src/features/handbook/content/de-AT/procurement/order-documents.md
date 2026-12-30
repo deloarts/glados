@@ -10,7 +10,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/order/_file_kind.py
   - backend/src/modules/quality/application/use_cases/print_document/print_document.py
   - frontend/src/features/orders/components/OrderPrintButton.vue
-lastVerified: 2026-11-20
+lastVerified: 2026-12-30
 ---
 
 Eine Bestellung sammelt, was zum Lieferanten geht und was zurückkommt: die Mails, die du sendest, den Laufzettel, der mit der Ware geht, die Zusatzkosten auf der Rechnung und die Dateien wie die Auftragsbestätigung. Du erreichst all das von der Bestellseite aus, die Mails und Laufzettel auch per Rechtsklick auf die Bestellung in der Bestellliste.

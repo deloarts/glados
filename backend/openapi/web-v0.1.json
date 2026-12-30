@@ -21327,7 +21327,8 @@
           "order_merged",
           "order_completion_recorded",
           "order_completion_reversed",
-          "inspection_recorded"
+          "inspection_recorded",
+          "evidence_file_deleted"
         ],
         "title": "LotEventType",
         "type": "string"

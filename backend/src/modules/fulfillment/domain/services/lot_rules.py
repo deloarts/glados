@@ -22,6 +22,7 @@ from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.errors import AllocationOverflowError
+from src.modules.fulfillment.domain.errors import InspectionMethodLockedError
 from src.modules.fulfillment.domain.errors import LotDemandMadeItemMismatchError
 from src.modules.fulfillment.domain.errors import LotDemandProjectMismatchError
 from src.modules.fulfillment.domain.errors import LotInvalidStatusTransitionError
@@ -596,6 +597,23 @@ def has_progress(position: LotPosition) -> bool:
         or order.assessment is not None
         for order in position.production_orders
     )
+
+
+def assert_inspection_method_changeable(
+    position: LotPosition, step: LotStep, new_method_id: int | None
+) -> None:
+    """The record names the method a result was found with, so the method of
+    an inspection step stays once pieces are booked on the position's orders,
+    canceled ones included. A reversal books them negative, so a position
+    whose results are all reversed may change its method again."""
+    if step.role != StepRole.INSPECTION or new_method_id == step.inspection_method_id:
+        return
+    booked = sum(c.quantity for order in position.production_orders for c in order.completions)
+    if quantity_gt(booked, 0.0):
+        raise InspectionMethodLockedError(
+            f"Step #{step.id} has {booked:.3f} piece(s) booked under its inspection method, "
+            "so the method can no longer be changed."
+        )
 
 
 def moved_position_ids(before: list[int], after: list[int]) -> set[int]:

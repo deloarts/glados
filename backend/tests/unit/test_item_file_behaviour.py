@@ -1005,8 +1005,18 @@ class _FakeProductRepo:
         return SimpleNamespace(id=id, designated_user_id=None, product_number="P-1")
 
 
+class _FakePurchaseOrderRepo:
+    async def get_by_id_for_update(self, id: int) -> Any:
+        return SimpleNamespace(id=id, changed=None, changes=[])
+
+    async def save(self, order: Any) -> Any:
+        return order
+
+
 def _delete_order_file(file_repo: Any, storage: Any, uow: Any) -> Any:
-    return DeleteOrderFile(file_repo=file_repo, storage=storage, uow=uow)
+    return DeleteOrderFile(
+        file_repo=file_repo, storage=storage, order_repo=_FakePurchaseOrderRepo(), uow=uow
+    )
 
 
 def _delete_product_file(file_repo: Any, storage: Any, uow: Any) -> Any:
@@ -1025,10 +1035,27 @@ class _LockingOrderRepo:
         if self._log is not None:
             self._log.extend(f"lock_order:{i}" for i in ids)
 
+    async def get_by_id(self, id: int) -> Any:
+        return SimpleNamespace(id=id, lot_position_id=1, production_order_number="PO-1")
+
+
+class _FakeLotRepo:
+    """A position without an inspection step, so no report has to stay."""
+
+    async def get_position_by_id(self, position_id: int) -> Any:
+        return SimpleNamespace(id=position_id, lot_id=1, steps=[])
+
+    async def record_event(self, event: Any) -> Any:
+        return event
+
 
 def _delete_production_order_file(file_repo: Any, storage: Any, uow: Any) -> Any:
     return DeleteProductionOrderFile(
-        file_repo=file_repo, storage=storage, order_repo=_LockingOrderRepo(), uow=uow
+        file_repo=file_repo,
+        storage=storage,
+        order_repo=_LockingOrderRepo(),
+        lot_repo=_FakeLotRepo(),
+        uow=uow,
     )
 
 
@@ -1050,9 +1077,14 @@ class TestDeleteOtherFileKinds:
             id=1,
             product_id=1,
             production_order_id=1,
+            order_id=1,
             delivery_id=None,
             file_name="f.pdf",
             storage_path="kind/1/f.pdf",
+            sha256="0" * 64,
+            size_bytes=1,
+            uploaded_by_user_id=1,
+            created=datetime(2026, 1, 2, tzinfo=UTC),
         )
         storage = _RecordingStorage(objects={f.storage_path: (b"x", "application/pdf")})
         storage.calls = log
@@ -1070,9 +1102,14 @@ class TestDeleteOtherFileKinds:
             id=1,
             product_id=1,
             production_order_id=1,
+            order_id=1,
             delivery_id=None,
             file_name="f.pdf",
             storage_path="kind/1/f.pdf",
+            sha256="0" * 64,
+            size_bytes=1,
+            uploaded_by_user_id=1,
+            created=datetime(2026, 1, 2, tzinfo=UTC),
         )
         storage = _RecordingStorage(objects={f.storage_path: (b"x", "application/pdf")})
         storage.calls = log
@@ -1090,13 +1127,21 @@ async def test_production_order_evidence_delete_locks_its_order_first() -> None:
     the delete takes that lock before it removes the row."""
     log: list[str] = []
     f = SimpleNamespace(
-        id=1, production_order_id=7, file_name="f.pdf", storage_path="production_orders/7/f.pdf"
+        id=1,
+        production_order_id=7,
+        file_name="f.pdf",
+        storage_path="production_orders/7/f.pdf",
+        sha256="0" * 64,
+        size_bytes=1,
+        uploaded_by_user_id=1,
+        created=datetime(2026, 1, 2, tzinfo=UTC),
     )
     storage = _RecordingStorage(objects={f.storage_path: (b"x", "application/pdf")})
     uc = DeleteProductionOrderFile(
         file_repo=_SequencedFileRepo(log, [f]),
         storage=storage,
         order_repo=_LockingOrderRepo(log),
+        lot_repo=_FakeLotRepo(),
         uow=_RecordingUow(log),
     )
 

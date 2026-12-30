@@ -3,7 +3,9 @@ Unit tests for TestReplaceLotStructure. No database, no HTTP. All
 dependencies replaced with in-memory fakes.
 """
 
+from datetime import UTC
 from datetime import date
+from datetime import datetime
 
 import pytest
 
@@ -20,11 +22,16 @@ from src.modules.fulfillment.application.use_cases.production_lot.replace_struct
 from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
+from src.modules.fulfillment.domain.entities.production_order_completion import (
+    ProductionOrderCompletion,
+)
+from src.modules.fulfillment.domain.errors import InspectionMethodLockedError
 from src.modules.fulfillment.domain.errors import LotPositionAlreadyAssignedError
 from src.modules.fulfillment.domain.errors import LotPositionGroupingInvalidError
 from src.modules.fulfillment.domain.errors import LotPositionInUseError
 from src.modules.fulfillment.domain.errors import LotStepNotFoundError
 from src.modules.fulfillment.domain.errors import LotStructureLockedError
+from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
@@ -35,6 +42,7 @@ from tests.factories import make_user
 from tests.unit.production_lot._helpers import make_fabrication_method
 from tests.unit.production_lot._helpers import make_inspection_method
 from tests.unit.production_lot._helpers import make_order_item
+from tests.unit.production_lot._helpers import make_production_order
 from tests.unit.production_lot.fakes import FakeFabricationMethodRepository
 from tests.unit.production_lot.fakes import FakeInspectionMethodRepository
 from tests.unit.production_lot.fakes import FakeOrderItemRepository
@@ -374,3 +382,63 @@ class TestReplaceLotStructure:
             [[self._step(self.step_ids[0], note="untouched method"), self._step(self.step_ids[1])]]
         )
         assert (await self.lot_repo.get_step_by_id(self.step_ids[0])).note == "untouched method"
+
+    async def _booked_inspection(self) -> LotStep:
+        """The lot's only position becomes an inspection with two pieces
+        booked on its order."""
+        self.inspection_methods._methods[2] = make_inspection_method(id=2)
+        await self.lot_repo.delete_step(await self.lot_repo.get_step_by_id(self.step_ids[1]))
+        step = await self.lot_repo.get_step_by_id(self.step_ids[0])
+        step.role = StepRole.INSPECTION
+        step.fabrication_method_id = None
+        step.inspection_method_id = 1
+        step.inspection_method_name = make_inspection_method(1).name
+        order = make_production_order(1, self.position.id, quantity=5.0)
+        order.completions = [
+            ProductionOrderCompletion(
+                id=1,
+                production_order_id=1,
+                quantity=2.0,
+                quantity_accepted=2.0,
+                quantity_rejected=0.0,
+                completion_date=date(2026, 1, 2),
+                note=None,
+                operator_id=1,
+                recorded_by_id=1,
+                created=datetime(2026, 1, 2, tzinfo=UTC),
+            )
+        ]
+        self.position.production_orders = [order]
+        return step
+
+    def _inspection_input(self, step: LotStep, method_id: int, note: str | None = None):
+        return self._step(
+            step.id,
+            role=StepRole.INSPECTION.value,
+            fabrication_method_id=None,
+            inspection_method_id=method_id,
+            note=note,
+        )
+
+    async def test_structure_save_refuses_a_changed_inspection_method_after_a_booking(self):
+        step = await self._booked_inspection()
+        with pytest.raises(InspectionMethodLockedError):
+            await self._execute([[self._inspection_input(step, 2)]])
+        assert step.inspection_method_id == 1
+        assert not self.uow.committed
+
+    async def test_structure_save_with_the_same_method_after_a_booking_passes(self):
+        step = await self._booked_inspection()
+        await self._execute([[self._inspection_input(step, 1, note="Bore 12 H7")]])
+        assert (await self.lot_repo.get_step_by_id(step.id)).note == "Bore 12 H7"
+
+    async def test_structure_save_records_a_changed_inspection_method(self):
+        step = await self._booked_inspection()
+        self.position.production_orders = []
+        await self._execute([[self._inspection_input(step, 2)]])
+        [event] = [
+            e
+            for e in await self.lot_repo.get_events(self.lot.id)
+            if e.event_type == LotEventType.STEP_UPDATED
+        ]
+        assert "from 'Inspection Method 1' to 'Inspection Method 2'" in event.summary

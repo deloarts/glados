@@ -67,3 +67,5 @@ class LotEventType(str, Enum):
     ORDER_COMPLETION_REVERSED = "order_completion_reversed"
     # Emitted in addition to ORDER_COMPLETION_RECORDED for an inspection.
     INSPECTION_RECORDED = "inspection_recorded"
+    # A measurement report was deleted; the payload keeps what its row said.
+    EVIDENCE_FILE_DELETED = "evidence_file_deleted"

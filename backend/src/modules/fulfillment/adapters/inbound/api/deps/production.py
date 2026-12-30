@@ -1359,10 +1359,11 @@ def get_delete_production_order_file_use_case(
     file_repo: IProductionOrderFileRepository = Depends(get_production_order_file_repo),
     storage: IStoragePort | None = Depends(get_optional_storage_adapter),
     order_repo: IProductionOrderRepository = Depends(get_production_order_repo),
+    lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> DeleteProductionOrderFile:
     return DeleteProductionOrderFile(
-        file_repo=file_repo, storage=storage, order_repo=order_repo, uow=uow
+        file_repo=file_repo, storage=storage, order_repo=order_repo, lot_repo=lot_repo, uow=uow
     )
 
 

@@ -38,6 +38,9 @@ from src.modules.fulfillment.application.services.time_budget_propagation import
 from src.modules.fulfillment.application.services.time_budget_propagation import (
     recompute_project_time_budgets,
 )
+from src.modules.fulfillment.application.use_cases.production_lot._step_events import (
+    inspection_method_changed_event,
+)
 from src.modules.fulfillment.application.use_cases.production_lot.lot_positions import (
     lock_structure_edit,
 )
@@ -54,6 +57,7 @@ from src.modules.fulfillment.domain.errors import LotPositionInUseError
 from src.modules.fulfillment.domain.errors import LotStepNotFoundError
 from src.modules.fulfillment.domain.services.lot_event_service import build_lot_event
 from src.modules.fulfillment.domain.services.lot_rules import LotRules
+from src.modules.fulfillment.domain.services.lot_rules import assert_inspection_method_changeable
 from src.modules.fulfillment.domain.services.lot_rules import assert_moved_positions_free
 from src.modules.fulfillment.domain.services.lot_rules import assert_no_new_position_before_progress
 from src.modules.fulfillment.domain.services.lot_rules import assert_valid_step_role
@@ -127,6 +131,7 @@ class ReplaceLotStructure:
         self._assert_assigned_positions_untouched(
             submitted, current_steps, current_positions, preserved_by_index
         )
+        self._assert_booked_methods_untouched(submitted, current_positions)
 
         durations_changed = self._collect_positions_with_changed_durations(submitted, current_steps)
         preserved_ids = {p.id for p in preserved_by_index.values()}
@@ -316,6 +321,20 @@ class ReplaceLotStructure:
                         f"#{position.id}; its fabrication method cannot be changed."
                     )
 
+    def _assert_booked_methods_untouched(
+        self,
+        submitted: list[list[ReplaceLotStructureStepInput]],
+        current_positions: list[LotPosition],
+    ) -> None:
+        submitted_by_id = {s.id: s for group in submitted for s in group if s.id is not None}
+        for position in current_positions:
+            for step in position.steps:
+                incoming = submitted_by_id.get(step.id)
+                if incoming is not None:
+                    assert_inspection_method_changeable(
+                        position, step, incoming.inspection_method_id
+                    )
+
     # ── Write ─────────────────────────────────────────────────────────
 
     async def _write(
@@ -433,12 +452,28 @@ class ReplaceLotStructure:
                 added += 1
             else:
                 step = current_steps[step_input.id]
+                await self._record_changed_inspection_method(actor, step, step_input)
                 if self._apply_step_fields(step, step_input):
                     updated += 1
                 step.position_id = position.id
                 step.sequence = step_sequence
                 await self._lots.save_step(step)
         return added, updated, step_sequence
+
+    async def _record_changed_inspection_method(
+        self, actor: User, step: LotStep, step_input: ReplaceLotStructureStepInput
+    ) -> None:
+        """Before the new method is written onto the step, so the entry can
+        name the old one."""
+        if (
+            step.role != StepRole.INSPECTION
+            or step_input.inspection_method_id == step.inspection_method_id
+        ):
+            return
+        assert step_input.inspection_method_id is not None  # assert_valid_step_role
+        method = await self._inspection_methods.get_by_id(step_input.inspection_method_id)
+        assert method is not None  # _assert_methods_resolvable
+        await self._lots.record_event(inspection_method_changed_event(actor, step, method))
 
     async def _delete_unpreserved_positions(
         self, current_positions: list[LotPosition], preserved_ids: set[int]

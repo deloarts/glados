@@ -121,4 +121,28 @@ describe('lotEventText', () => {
     expect(textIn('enGB', status)).toBe('Status: draft → teleported.')
     expect(textIn('enGB', updated)).toBe('Lot updated:\n  • note')
   })
+
+  it('names both methods of a changed inspection method, and keeps the plain text for other edits', () => {
+    const changed = lotEvent({
+      event_type: 'step_updated',
+      entity: 'step',
+      entity_id: 12,
+      payload: { old_inspection_method_name: 'Visual', new_inspection_method_name: 'CMM' },
+    })
+
+    expect(textIn('enGB', changed)).toBe('Inspection method of step #12 changed from Visual to CMM.')
+    expect(textIn('enGB', { ...changed, payload: null })).toBe('Step #12 updated.')
+  })
+
+  it('names the file of a deleted measurement report', () => {
+    const event = lotEvent({
+      event_type: 'evidence_file_deleted',
+      entity: 'order',
+      entity_id: 5,
+      payload: { file_name: 'cmm.pdf' },
+    })
+
+    expect(textIn('enGB', event)).toBe('Measurement report cmm.pdf deleted from production order #5.')
+    expect(textIn('deAT', event)).toContain('cmm.pdf')
+  })
 })

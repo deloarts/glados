@@ -17,15 +17,17 @@ A completion records how many pieces of a production order were finished on a da
 
 A position can only complete what reached it. The first in-house step needs raw material that has arrived, and every later one needs the good pieces of the position before it. Each completion also keeps the machine the order ran on.
 
+A label that prints one copy per completed piece counts the good pieces of that one booking. A booking without good pieces prints none, and neither does a reversal. Pieces an inspection rejects get no scrap tag by themselves, print one from the lot's page.
+
 ## Rejects at an inspection {#rejects}
 
-Only an inspection position rejects pieces, and recording there needs **Record QA Inspections**. Without it the dialog says so and stays read only. Enter **Accepted** and **Rejected**. Rejected pieces need a **Reason for the Rejects**, and under **Classify Rejected Pieces** each piece is set to **Rework** or **Replacement**. Rework pieces go to a new rework lot that repairs them, and replacements to a new replacement lot that makes them again. The lot's demand coverage moves to the new lots. When the inspection method requires evidence, a file under **Measurement Reports** must be uploaded before you can record.
+Only an inspection position rejects pieces, and recording there needs **Record QA Inspections**. Without it the dialog says so and stays read only. Enter **Accepted** and **Rejected**. Rejected pieces need a **Reason for the Rejects**, and under **Classify Rejected Pieces** each piece is set to **Rework** or **Replacement**. Rework pieces go to a new rework lot that repairs them, and replacements to a new replacement lot that makes them again. The lot's demand coverage moves to the new lots, and they take over its priority and due date, so a new lot can be late from its first day. When the inspection method requires evidence, a file under **Measurement Reports** must be uploaded before you can record.
 
-On any other step, bad pieces are booked with **Scrap Pieces**, see [Lot Lifecycle](/handbook/production/lot-lifecycle#scrapped).
+On any other step, bad pieces are booked with **Scrap Pieces**. What happens to a part at an inspection is a quality decision, so scrapping there needs **Record QA Inspections** too, see [Lot Lifecycle](/handbook/production/lot-lifecycle#scrapped).
 
 ## Reversing a completion {#reverse}
 
-On the lot page, the **Execution** tab lists the completions of each order with a **Reverse** button. It needs **Manage Production Orders** and shows disabled with a tooltip without it. **Reverse Completion** asks for a **Reason**, books the pieces back and keeps both entries on record, the original marked as reversed. An order that was **Completed** returns to **In Progress**. A completion can be reversed once. It cannot be reversed when it rejected pieces, when the next position has already used its pieces, or while the lot is on hold or finished.
+On the lot page, the **Execution** tab lists the completions of each order with a **Reverse** button. It needs **Manage Production Orders** and shows disabled with a tooltip without it. Reversing the result of an inspection needs **Record QA Inspections** as well. **Reverse Completion** asks for a **Reason**, books the pieces back and keeps both entries on record, the original marked as reversed. An order that was **Completed** returns to **In Progress**. A completion can be reversed once. It cannot be reversed when it rejected pieces, when the next position has already used its pieces, or while the lot is on hold or finished.
 
 ## Examples
 

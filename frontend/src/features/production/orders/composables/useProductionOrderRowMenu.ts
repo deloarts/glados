@@ -70,6 +70,7 @@ export function useProductionOrderRowMenu(options: {
     order: () => current().order,
     writeBlocked: guards.writeBlocked,
     manageBlocked: guards.manageBlocked,
+    scrapBlocked: guards.scrapBlocked,
     run: {
       split: () => current().onSplit?.(current().order),
       merge: () => current().onMerge?.(current().order),

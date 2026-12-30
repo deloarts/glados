@@ -5,7 +5,7 @@ sourceRefs:
   - frontend/src/features/production/lots/utils/inspectionReport.ts
   - frontend/src/shared/reports/components/ReportExportDialog.vue
   - backend/src/modules/fulfillment/domain/value_objects/lot_event_type.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Der Prüfbericht eines Fertigungsloses fasst in einem PDF zusammen, was die Qualität für dieses Los zeigen muss: das Teil, sein Material, jede Prüfung mit ihren Ergebnissen und was mit zurückgewiesenen Teilen geschehen ist. Du gibst ihn einem Kunden mit der Lieferung mit oder legst ihn in die Losakte. Er entsteht im selben Exportdialog wie andere Berichte, siehe [Berichte exportieren und drucken](/handbook/resources/report-export).
@@ -22,7 +22,7 @@ Wenn du zurückgewiesene Teile einer Prüfung erfasst, wähl den **Grund der Zur
 
 ## Der Qualitätsverlauf
 
-Der letzte Teil listet die Ereignisse, die für die Qualität zählen, in der Reihenfolge, in der sie geschehen sind, und wer sie ausgelöst hat. Das sind das Anlegen des Loses, die Freigabe oder Ablehnung seiner Materialquelle, ein Wechsel der Materialquelle, ein Anhalten und Fortsetzen, Prüfungen, verschrottete und beim Wareneingang verlorene Teile, Folgelose und wie das Los endete. Ein Los, das mit **Los abschließen** vorzeitig beendet wurde, zeigt zusätzlich **Teile in Arbeit verworfen** für Gutteile, die die nächste Position nie erreicht haben. Ein so beendetes oder mit **Los stornieren** beendetes Los zeigt **Rohmaterial übrig** für Rohmaterial, das angekommen ist, aber nicht verwendet wurde. Planungsänderungen bleiben draußen und stehen nur im Verlauf des Loses.
+Der letzte Teil listet die Ereignisse, die für die Qualität zählen, in der Reihenfolge, in der sie geschehen sind, und wer sie ausgelöst hat. Bei einer Buchung an einem gemeinsamen Konto steht das Mitglied da, das die Arbeit gemacht hat. Das sind das Anlegen des Loses, die Freigabe oder Ablehnung seiner Materialquelle, ein Wechsel der Materialquelle, ein Anhalten und Fortsetzen, Prüfungen, gelöschte Messprotokolle, verschrottete und beim Wareneingang verlorene Teile, Folgelose und wie das Los endete. Ein Los, das mit **Los abschließen** vorzeitig beendet wurde, zeigt zusätzlich **Teile in Arbeit verworfen** für Gutteile, die die nächste Position nie erreicht haben. Ein so beendetes oder mit **Los stornieren** beendetes Los zeigt **Rohmaterial übrig** für Rohmaterial, das angekommen ist, aber nicht verwendet wurde. Planungsänderungen bleiben draußen und stehen nur im Verlauf des Loses.
 
 ## Ein Los, das noch nicht fertig ist
 

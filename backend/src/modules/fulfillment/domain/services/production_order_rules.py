@@ -14,6 +14,7 @@ from datetime import date
 
 from src.modules.catalogue.domain.errors import MachineCapabilityMismatchError
 from src.modules.catalogue.domain.value_objects.step_role import StepRole
+from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.machine_pool import MachinePool
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
@@ -24,6 +25,7 @@ from src.modules.fulfillment.domain.entities.production_order_completion import 
 from src.modules.fulfillment.domain.errors import CompletionAlreadyReversedError
 from src.modules.fulfillment.domain.errors import CompletionDateInvalidError
 from src.modules.fulfillment.domain.errors import CompletionNotReversibleError
+from src.modules.fulfillment.domain.errors import InspectionPermissionRequiredError
 from src.modules.fulfillment.domain.errors import LotOnHoldError
 from src.modules.fulfillment.domain.errors import OperatorNotAssignedError
 from src.modules.fulfillment.domain.errors import OperatorSelectionRequiredError
@@ -388,6 +390,19 @@ def assert_completion_reversible(
             f"The next position already used {used_downstream:.3f} piece(s); without "
             f"{noun} this position has only {completed_after:.3f}."
         )
+
+
+def inspection_step_for(actor: User, position: LotPosition, doing: str) -> LotStep | None:
+    """The position's inspection step, or None when it has none. What happens
+    to a piece at an inspection is a quality decision, so an actor without
+    write:inspections is refused there; `doing` completes the message."""
+    step = next((s for s in position.steps if s.role == StepRole.INSPECTION), None)
+    if step is not None and not actor.has_permission(Permission.WRITE_INSPECTIONS):
+        raise InspectionPermissionRequiredError(
+            f"User #{actor.id} ({actor.full_name}) cannot {doing} at an inspection; "
+            "write:inspections is required."
+        )
+    return step
 
 
 def resolve_operator_id(actor: User, operator_id: int | None) -> int:

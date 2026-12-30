@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { RouterLinkStub } from '@vue/test-utils'
+import { RouterLinkStub, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
@@ -229,6 +229,21 @@ describe('ProductionOrderCard', () => {
     const pin = wrapper.get('[data-testid="order-card-pin"]')
     expect(pin.attributes('disabled')).toBeDefined()
     expect(tooltipOf(pin)).toBe('This needs the permission Manage Production Orders.')
+  })
+
+  it('says in the menu why scrapping at an inspection is disabled', async () => {
+    const wrapper = mountCard(
+      makeOrder({ status: 'in_progress', actions: ['scrap'] }),
+      makeInspectionLot(1),
+      [Permission.WRITE_PRODUCTION_ORDERS],
+    )
+
+    await wrapper.get('[data-testid="order-card-more"]').trigger('click')
+    await flushPromises()
+
+    const reason = i18n.global.t('production.errors.inspectionPermission')
+    expect(document.querySelector(`[role="menuitem"][aria-disabled="true"] [title="${reason}"]`)).not.toBeNull()
+    wrapper.unmount()
   })
 
   it('shows Complete on an inspection position disabled without write:inspections', () => {

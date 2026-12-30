@@ -71,6 +71,12 @@ export function useOrderActionGuards(options: {
     return undefined
   })
 
+  // What happens to a piece at an inspection is a QA decision, so scrapping
+  // it there needs the same permission as its result.
+  const scrapBlocked = computed(() =>
+    canOperateInspection.value ? '' : t('production.errors.inspectionPermission'),
+  )
+
   // The most actionable message first. Out of sequence is a hint, not a block.
   const startBlockedTooltip = computed<string | undefined>(() => {
     if (writeBlocked.value) return writeBlocked.value
@@ -88,6 +94,7 @@ export function useOrderActionGuards(options: {
     writeBlocked,
     manageBlocked,
     completeBlocked,
+    scrapBlocked,
     startBlockedTooltip,
   }
 }

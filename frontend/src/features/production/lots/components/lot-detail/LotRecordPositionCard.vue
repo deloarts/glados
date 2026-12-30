@@ -154,13 +154,14 @@ function startedByFor(order: ProductionOrderResponse): string | null {
 }
 
 // Completions are stored in order, so once the order is completed the last
-// one finished it.
+// one finished it. The operator did the work, also where a shared account
+// recorded it.
 function endedByFor(order: ProductionOrderResponse): string | null {
   if (order.status !== 'completed' || (order.completions?.length ?? 0) === 0) return null
   const completions = order.completions!
   const last = completions[completions.length - 1]
   if (!last) return null
-  return (last.recorded_by ?? last.operator)?.full_name ?? null
+  return (last.operator ?? last.recorded_by)?.full_name ?? null
 }
 
 function durationFor(order: ProductionOrderResponse): string | null {
@@ -300,6 +301,7 @@ const productionOrderDetailAssessment = computed(() =>
           v-for="row in enrichedOrders"
           :key="row.order.id"
           :row="row"
+          :is-inspection="hasInspectionStep"
           @open="openProductionOrderDetail"
           @reverse="openReverseCompletion"
         />

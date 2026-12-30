@@ -3,8 +3,9 @@ Scraps pieces of an internal production order's own position while it is
 IN_PROGRESS: records a ProductionOrderCompletion with the scrapped
 quantity entirely rejected (nothing accepted), then runs the same
 disposition core the QA/inspection reject path uses
-(piece_disposition.apply_disposition) against that position directly, no
-inspection step required. Unlike the QA path there is no rework option:
+(piece_disposition.apply_disposition) against that position directly. No
+inspection step is required, but at a position that has one the actor needs
+write:inspections, as for its result. Unlike the QA path there is no rework option:
 scrapped pieces are gone, not sent back for alteration. The operator
 can opt out of the replacement lot the disposition would otherwise spawn,
 in which case the origin lot's demand coverage is simply reduced instead.
@@ -58,6 +59,7 @@ from src.modules.fulfillment.domain.services.production_order_rules import (
 from src.modules.fulfillment.domain.services.production_order_rules import (
     assert_production_order_action,
 )
+from src.modules.fulfillment.domain.services.production_order_rules import inspection_step_for
 from src.modules.fulfillment.domain.services.production_order_rules import production_order_context
 from src.modules.fulfillment.domain.services.production_order_rules import resolve_operator_id
 from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
@@ -170,6 +172,7 @@ class ScrapProductionPieces:
             LotPositionNotFoundError,
             f"Position #{order.lot_position_id} not found.",
         )
+        inspection_step_for(actor, position, "scrap pieces")
 
         now = now_utc()
         operator_id = resolve_operator_id(actor, cmd.operator_id)
@@ -216,6 +219,8 @@ class ScrapProductionPieces:
                 "position_id": position.id,
                 "quantity": cmd.quantity,
                 "reason": cmd.reason,
+                "operator_id": operator_id,
+                "completion_id": completion_id,
             },
         )
         outcome = await apply_disposition(
@@ -234,8 +239,6 @@ class ScrapProductionPieces:
             closing_event=closing_event,
             replacement_note=f"Replacement for {cmd.quantity:.3f} scrapped piece(s) from lot "
             f"{lot.lot_number}.",
-            replacement_required_delivery_date=lot.required_delivery_date,
-            replacement_priority=lot.priority,
             now=now,
         )
         await self._reconciler.run(actor, now)

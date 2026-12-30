@@ -8,7 +8,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/services/lot_cascades.py
   - backend/src/modules/fulfillment/application/use_cases/production_lot/update_lot.py
   - backend/src/modules/fulfillment/application/use_cases/production_lot/notifications.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 <script setup lang="ts">
@@ -39,7 +39,7 @@ Beide Aktionen rechnen den Rohmaterialbedarf des Loses ab. Wurde davon nichts be
 
 ## Verschrottete Lose {#scrapped}
 
-**Teile verschrotten** nimmt Stück aus einem Schritt, dessen Fertigungsauftrag läuft, mit einem **Grund**. Bei einem pausierten Los wird es nicht angeboten. Standardmäßig legt es ein Neufertigungs-Los für die verschrotteten Stück an. Nimmst du das Häkchen bei **Neufertigungs-Los erstellen** weg, decken einfach weniger Stück die Bedarfe des Loses. Alle mit **Fertigungslose verwalten** werden benachrichtigt. Ein Los, dessen Menge so auf null sinkt, ist **Verschrottet**.
+**Teile verschrotten** nimmt Stück aus einem Schritt, dessen Fertigungsauftrag läuft, mit einem **Grund**. Bei einem pausierten Los wird es nicht angeboten. Bei einer Prüfung braucht es zusätzlich **Qualitätsprüfungen erfassen**. Standardmäßig legt es ein Neufertigungs-Los für die verschrotteten Stück an, mit Priorität und Termin dieses Loses. Nimmst du das Häkchen bei **Neufertigungs-Los erstellen** weg, decken einfach weniger Stück die Bedarfe des Loses. Alle mit **Fertigungslose verwalten** werden benachrichtigt. Ein Los, dessen Menge so auf null sinkt, ist **Verschrottet**.
 
 ## Materialquelle {#source}
 

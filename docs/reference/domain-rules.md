@@ -78,6 +78,10 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - `ON_HOLD` is an overlay over the active statuses, and a held lot still completes.
 - A production order's `machine_id` may be empty, and `waiting_on_raw_material` flags missing material.
 - A lot hold pauses its production orders, and its resume continues only those.
+- A rework or replacement lot takes over the priority and the due date of its origin, whether the pieces were rejected, scrapped or lost at a supplier.
+- What happens to a piece at an inspection is a quality decision: recording there, scrapping there and reversing a result need `write:inspections` on top of the permission of the action (`inspection_step_for` in `production_order_rules.py`).
+- An inspection step keeps its method while a booking stands that was not reversed, a scrap included (`assert_inspection_method_changeable`), because the method decides what the result means and which evidence it needed.
+- The last measurement report of an inspection with a standing booking that requires evidence cannot be deleted. Every deleted report is a lot event with the file's name and fingerprint.
 
 ## 4 supplier orders
 

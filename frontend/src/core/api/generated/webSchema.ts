@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-30T09:47:15.073Z
+ * Generated: 2026-12-30T10:28:35.719Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -19381,7 +19381,7 @@ export interface components {
          * @description What kind of thing happened to a lot (or one of its owned children).
          * @enum {string}
          */
-        LotEventType: "lot_created" | "lot_updated" | "lot_material_source_switched" | "lot_canceled" | "lot_completed" | "lot_held" | "lot_resumed" | "lot_released" | "lot_scrapped" | "lot_status_changed" | "lot_source_approved" | "lot_source_rejected" | "lot_closed_short" | "rework_lot_created" | "replacement_lot_created" | "pieces_scrapped" | "replacement_skipped" | "pieces_lost_at_receipt" | "wip_dropped" | "raw_material_left_over" | "positions_regrouped" | "position_appended" | "position_assigned_external" | "position_unassigned_external" | "position_provision_recorded" | "position_assigned_internal" | "step_added" | "step_updated" | "step_deleted" | "steps_reordered" | "order_started" | "order_paused" | "order_canceled" | "order_split" | "order_merged" | "order_completion_recorded" | "order_completion_reversed" | "inspection_recorded";
+        LotEventType: "lot_created" | "lot_updated" | "lot_material_source_switched" | "lot_canceled" | "lot_completed" | "lot_held" | "lot_resumed" | "lot_released" | "lot_scrapped" | "lot_status_changed" | "lot_source_approved" | "lot_source_rejected" | "lot_closed_short" | "rework_lot_created" | "replacement_lot_created" | "pieces_scrapped" | "replacement_skipped" | "pieces_lost_at_receipt" | "wip_dropped" | "raw_material_left_over" | "positions_regrouped" | "position_appended" | "position_assigned_external" | "position_unassigned_external" | "position_provision_recorded" | "position_assigned_internal" | "step_added" | "step_updated" | "step_deleted" | "steps_reordered" | "order_started" | "order_paused" | "order_canceled" | "order_split" | "order_merged" | "order_completion_recorded" | "order_completion_reversed" | "inspection_recorded" | "evidence_file_deleted";
         /** LotLearnedEstimatesResponse */
         LotLearnedEstimatesResponse: {
             mode: components["schemas"]["LearningMode"];

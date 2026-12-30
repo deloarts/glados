@@ -2,11 +2,15 @@ import { extractApiErrorCode } from '@/core/utils/errors'
 
 /**
  * Translation keys for the production error codes the backend sends, so a
- * refused completion, scrap or reversal reads in the user's language. Codes
+ * refused completion, scrap, reversal, step edit or evidence delete reads in
+ * the user's language. Codes
  * outside this map fall back to the backend's detail.
  */
 export const PRODUCTION_ERROR_KEYS: Readonly<Record<string, string>> = {
   LotOnHoldError: 'production.errors.lotOnHold',
+  InspectionPermissionRequiredError: 'production.errors.inspectionPermission',
+  InspectionMethodLockedError: 'production.errors.inspectionMethodLocked',
+  LastMeasurementReportError: 'production.errors.lastMeasurementReport',
 }
 
 /** The translation key for a known production error code, else null. */

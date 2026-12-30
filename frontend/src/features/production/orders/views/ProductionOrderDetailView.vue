@@ -25,6 +25,7 @@ import { getLot } from '../../api/getLot'
 import { getProductionOrderFileBlob } from '../../api/getProductionOrderFileBlob'
 import { getProductionOrder } from '../../lots/api/getProductionOrder'
 import { useOrderActionGuards } from '../../queue'
+import { useEvidenceDeleteGuard } from '../../composables/useEvidenceDeleteGuard'
 import { useProductionOrderFilesStore } from '../../stores/productionOrderFilesStore'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { productionOrderPrioritySeverity } from '../../utils/productionOrderStatus'
@@ -207,6 +208,11 @@ const showEvidence = computed(
   () =>
     canReadEvidence.value && (inspectionStep.value !== null || evidenceFiles.value.length > 0),
 )
+const { deleteLock, deleteErrorText } = useEvidenceDeleteGuard({
+  order: () => order.value,
+  requiresEvidence: () => inspectionStep.value?.inspection_method_requires_evidence === true,
+  files: () => evidenceFiles.value,
+})
 const evidenceBlocking = computed(
   () =>
     !isTerminal.value &&
@@ -328,6 +334,8 @@ const itemDialogs = useTemplateRef<InstanceType<typeof OrderItemDialogs>>('itemD
               :can-edit="!isTerminal"
               allow-capture
               :fetch-blob="getProductionOrderFileBlob"
+              :delete-lock="deleteLock"
+              :delete-error-text="deleteErrorText"
             />
           </Panel>
           <OrderPausesPanel

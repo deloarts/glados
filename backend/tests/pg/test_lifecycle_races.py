@@ -11,13 +11,21 @@ write from a copy older than the row.
 
 from typing import Any
 
+from fastapi import Depends
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm.exc import StaleDataError
 
+from src.modules.catalogue.adapters.outbound.persistence.models.inspection_method_model import (
+    InspectionMethodOrmModel,
+)
 from src.modules.fulfillment.adapters.inbound.api.deps import allocations as allocation_deps
 from src.modules.fulfillment.adapters.inbound.api.deps import lots as lot_deps
 from src.modules.fulfillment.adapters.inbound.api.deps import orders as order_deps
 from src.modules.fulfillment.adapters.inbound.api.deps import production as production_deps
+from src.modules.fulfillment.adapters.outbound.persistence.models.lot_step_model import (
+    LotStepOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.bought_item_repository.allocation import (
     SqlAlchemyBoughtItemAllocationRepository,
 )
@@ -29,6 +37,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_re
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository.lot import (
     SqlAlchemyProductionLotRepository,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_file_repository import (
+    SqlAlchemyProductionOrderFileRepository,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
     SqlAlchemyProductionOrderRepository,
@@ -49,9 +60,15 @@ from src.modules.fulfillment.application.dto.production_order_dto import (
     ScrapProductionPiecesCommand,
 )
 from src.modules.fulfillment.application.dto.production_order_dto import StartProductionOrderCommand
+from src.modules.fulfillment.domain.entities.production_order_file import ProductionOrderFile
+from src.modules.fulfillment.domain.errors import LastMeasurementReportError
+from src.modules.fulfillment.domain.value_objects.production_order_file_category import (
+    ProductionOrderFileCategory,
+)
 from src.modules.fulfillment.domain.value_objects.scrap_reason import ScrapReason
 from src.modules.platform.adapters.inbound.api.exception_handlers import stale_data_error_handler
 from src.modules.platform.domain.exceptions import DomainError
+from src.shared_kernel.domain.services.clock import now_utc
 from tests.integration._tenant_day import tenant_today
 from tests.pg._floor import Floor
 from tests.pg._race import Gate
@@ -438,3 +455,88 @@ async def test_a_reversal_waits_for_a_completion_on_the_same_order(
     assert not isinstance(reversed_, BaseException), reversed_
     stored = await _production_order(engine_a, order.id)
     assert (stored.quantity_completed, stored.pieces_processed) == (3.0, 3.0)
+
+
+def _delete_report_without_storage(
+    file_repo: Any = Depends(production_deps.get_production_order_file_repo),
+    order_repo: Any = Depends(production_deps.get_production_order_repo),
+    lot_repo: Any = Depends(production_deps.get_production_lot_repo),
+    uow: Any = Depends(production_deps.get_unit_of_work),
+) -> Any:
+    """The app's delete without its storage, whose settings no race seeds."""
+    return production_deps.get_delete_production_order_file_use_case(
+        file_repo=file_repo, storage=None, order_repo=order_repo, lot_repo=lot_repo, uow=uow
+    )
+
+
+async def test_two_deletes_of_the_last_two_reports_leave_one(
+    floor: Floor,
+    engine_a: AsyncEngine,
+    engine_b: AsyncEngine,
+    watcher: AsyncEngine,
+    monkeypatch: Any,
+) -> None:
+    # Each delete sees the other report when it starts. The second one waits
+    # for the order's lock and counts again, so a booked result keeps one.
+    order = await floor.running_order()
+    async with sessions(engine_a)() as db:
+        method = InspectionMethodOrmModel(
+            **{
+                "name": {"enGB": "Measurement"},
+                "label_color": "x",
+                "label_font_color": "x",
+                "description": {},
+                "requires_evidence": True,
+                "creator_id": floor.actor.id,
+                "created": now_utc(),
+                "changed": now_utc(),
+                "changes": [],
+            }
+        )
+        db.add(method)
+        await db.flush()
+        await db.execute(
+            update(LotStepOrmModel)
+            .where(LotStepOrmModel.position_id == order.lot_position_id)
+            .values(role="inspection", fabrication_method_id=None, inspection_method_id=method.id)
+        )
+        files = SqlAlchemyProductionOrderFileRepository(db)
+        reports = [
+            (
+                await files.save(
+                    ProductionOrderFile(
+                        id=0,
+                        production_order_id=order.id,
+                        file_name=f"report-{n}.pdf",
+                        stored_name=f"report-{n}",
+                        mime_type="application/pdf",
+                        size_bytes=10,
+                        storage_path=f"race/{order.id}/{n}",
+                        sha256="0" * 64,
+                        category=ProductionOrderFileCategory.MEASUREMENT_REPORT,
+                        created=now_utc(),
+                        uploaded_by_user_id=floor.actor.id,
+                    )
+                )
+            ).id
+            for n in (1, 2)
+        ]
+        await db.commit()
+    await request("setup", engine_a, _COMPLETE, _complete(floor.actor, order.id, 4.0))
+    gate = Gate("a")
+    repository = SqlAlchemyProductionOrderFileRepository
+    monkeypatch.setattr(repository, "delete", gate.wrap(repository.delete))
+    use_case = _delete_report_without_storage
+
+    first = start(request("a", engine_a, use_case, lambda uc: uc.execute(floor.actor, reports[0])))
+    await gate.wait_reached()
+    second = start(request("b", engine_b, use_case, lambda uc: uc.execute(floor.actor, reports[1])))
+    await wait_for_lock(watcher, RACE_B)
+    gate.release()
+    deleted, refused = await outcomes(first, second)
+
+    assert not isinstance(deleted, BaseException), deleted
+    assert isinstance(refused, LastMeasurementReportError), refused
+    async with sessions(engine_a)() as db:
+        left = await SqlAlchemyProductionOrderFileRepository(db).get_by_item_id(order.id)
+    assert [f.id for f in left] == [reports[1]]

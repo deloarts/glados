@@ -18,7 +18,7 @@ import {
   twoColumns,
 } from '@/shared/reports'
 import type { Content, KeyValue, ReportContext, ReportSpec, ReportTone, TableCell } from '@/shared/reports'
-import type { LotPositionResponse, LotResponse, LotStepResponse } from '../../types/productionLotsResponse'
+import type { LotEventResponse, LotPositionResponse, LotResponse, LotStepResponse } from '../../types/productionLotsResponse'
 import type { ProductionOrderCompletionResponse, ProductionOrderResponse } from '../../types/productionOrdersResponse'
 import { lotPositionStatusKey } from '../../utils/lotStatus'
 import { lotEventLabelKey } from './lotEventLabels'
@@ -556,6 +556,7 @@ const QUALITY_EVENTS = new Set([
   'lot_canceled',
   'lot_scrapped',
   'inspection_recorded',
+  'evidence_file_deleted',
   'pieces_scrapped',
   'pieces_lost_at_receipt',
   'wip_dropped',
@@ -564,6 +565,17 @@ const QUALITY_EVENTS = new Set([
   'replacement_lot_created',
   'replacement_skipped',
 ])
+
+// Who did it: a booking names its completion, whose operator did the work,
+// also where a shared account recorded it. Older bookings name none.
+function eventPerson(event: LotEventResponse, data: InspectionReportData): string | null {
+  const completionId = event.payload?.completion_id
+  const completion =
+    typeof completionId === 'number'
+      ? data.productionOrders.flatMap(completionsOf).find((c) => c.id === completionId)
+      : undefined
+  return completion?.operator?.full_name ?? event.actor_full_name
+}
 
 function historySection(data: InspectionReportData, f: Format): Content {
   const { t } = f
@@ -581,7 +593,7 @@ function historySection(data: InspectionReportData, f: Format): Content {
           ],
           events.map((event) => [
             cell(f.dateTime(event.occurred_at), { noWrap: true }),
-            orDash(event.actor_full_name),
+            orDash(eventPerson(event, data)),
             t(lotEventLabelKey(event.event_type)),
           ]),
           'small',

@@ -24,6 +24,7 @@ The groups are a starting point, and none are created on their own. `tests/unit/
 
 - Everyone who is signed in can read everything except contacts and settings, so a group names only what its members change.
 - Inspection is an addition to another group. It books nothing alone, because recording a result also needs `write:production_orders`.
+- Scrapping at an inspection and reversing an inspection result need `write:inspections` too, so a planner who takes results back gets Inspection in addition to Planning.
 - Customers are created with `write:projects` and holidays with `write:machines`, which is why Administration holds both.
 - `write:production_orders` covers booking work and moving it, so the shop floor can also reorder, split, merge and reassign orders in the queue. No narrower permission exists.
 - Give `manage:projects`, `manage:meetings`, the `delete:` permissions and `use:mcp` to single people instead of a group. Without `manage:projects` a project is edited by the person it is assigned to.

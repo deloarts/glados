@@ -523,6 +523,20 @@ class ProductionOrderMeasurementEvidenceRequiredError(InvalidInputError):
     pass
 
 
+class InspectionMethodLockedError(ConflictError):
+    """The inspection method of a step whose position has booked results."""
+
+
+class LastMeasurementReportError(ConflictError):
+    """Deleting the only measurement report of an inspection that has booked
+    results under a method that requires evidence."""
+
+
+class InspectionPermissionRequiredError(InsufficientPermissionsError):
+    """Recording a result, scrapping pieces or reversing a result at a
+    position with an inspection step, without write:inspections."""
+
+
 class ProductionOrderReorderInvalidError(InvalidInputError):
     """A queue-reorder request is malformed (e.g. duplicate ids in the
     ordered list, which would assign a queue_sequence non-uniquely)."""

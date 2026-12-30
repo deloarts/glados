@@ -29,6 +29,8 @@ const props = defineProps<{
   deletingIds: Set<number>
   /** Adds a camera upload beside the file picker. */
   allowCapture: boolean
+  /** Why a file cannot be deleted, '' when it can. */
+  deleteLock: (file: SectionFile) => string
 }>()
 
 const emit = defineEmits<{
@@ -111,8 +113,8 @@ function onDrop(e: DragEvent): void {
           :can-edit="canEdit"
           :missing-hint="missingHint"
           :deleting="deletingIds.has(f.id)"
-          :locked="!!f.from_pdm"
-          :locked-tooltip="t('common.files.pdmLockedTooltip')"
+          :locked="!!f.from_pdm || deleteLock(f) !== ''"
+          :locked-tooltip="f.from_pdm ? t('common.files.pdmLockedTooltip') : deleteLock(f)"
           @preview="emit('preview', f)"
           @download="emit('download', f)"
           @delete="emit('delete', f)"
