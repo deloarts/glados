@@ -63,8 +63,9 @@ _SHAPE_GEOMETRY = {
     "ellipse": frozenset({"cx", "cy", "rx", "ry"}),
 }
 
-_NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
-_PLAIN_NUMBER = re.compile(r"\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?\s*")
+_NUMBER = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?")
+_PLAIN_NUMBER = re.compile(r"\s*[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\s*")
+_MAX_NUMBER_LENGTH = 64
 _SEPARATORS = re.compile(r"[\s,]+")
 _FLAG = re.compile(r"[01]")
 # The number of arguments each path command takes per repetition.
@@ -233,6 +234,10 @@ def _same_drawing(a: ET.Element, b: ET.Element) -> bool:
     }
 
 
+def _is_plain_number(value: str) -> bool:
+    return len(value) <= _MAX_NUMBER_LENGTH and _PLAIN_NUMBER.fullmatch(value) is not None
+
+
 def _shape_as_path(element: ET.Element) -> None:
     """Writes a plain circle or ellipse as the same outline in a path, two
     half arcs from its leftmost point, so it can join its neighbours."""
@@ -242,7 +247,7 @@ def _shape_as_path(element: ET.Element) -> None:
     values: dict[str, float] = {}
     for name in geometry:
         value = element.get(name, "0")
-        if not _PLAIN_NUMBER.fullmatch(value):
+        if not _is_plain_number(value):
             return
         values[name] = float(value)
     rx = values.get("r", values.get("rx", 0.0))
@@ -265,11 +270,12 @@ def _shape_as_path(element: ET.Element) -> None:
 def _merge_groups(element: ET.Element) -> None:
     """Joins runs of sibling groups with identical attributes, which draw
     exactly as one group holding both contents."""
-    index = 1
-    while index < len(element):
-        previous, child = element[index - 1], element[index]
+    kept: list[ET.Element] = []
+    for child in element:
+        previous = kept[-1] if kept else None
         if (
-            _local(previous.tag) == "g"
+            previous is not None
+            and _local(previous.tag) == "g"
             and _local(child.tag) == "g"
             and previous.attrib == child.attrib
             and not (previous.tail or "").strip()
@@ -277,9 +283,9 @@ def _merge_groups(element: ET.Element) -> None:
         ):
             previous.extend(list(child))
             previous.tail = child.tail
-            del element[index]
             continue
-        index += 1
+        kept.append(child)
+    element[:] = kept
 
 
 def _round_attributes(element: ET.Element) -> None:
@@ -293,7 +299,7 @@ def _round_attributes(element: ET.Element) -> None:
             element.set(name, _join_numbers([_round(n) for n in _NUMBER.findall(value)]))
         elif name in ("transform", "gradientTransform", "patternTransform"):
             element.set(name, _NUMBER.sub(lambda m: _round(m.group()), value))
-        elif name in _NUMERIC_ATTRIBUTES and _PLAIN_NUMBER.fullmatch(value):
+        elif name in _NUMERIC_ATTRIBUTES and _is_plain_number(value):
             element.set(name, _round(value.strip()))
 
 
@@ -356,36 +362,29 @@ def _optimize_children(
 ) -> None:
     """Drops the hidden children, optimizes the others and then removes or
     unwraps the groups that are left empty or bare."""
-    index = 0
-    while index < len(element):
-        child = element[index]
+    kept: list[ET.Element] = []
+    for child in list(element):
         if not styled and not in_reference and _is_hidden(child) and not _has_id(child):
-            del element[index]
             continue
         _optimize(child, outline, in_reference=in_reference, styled=styled)
-        index = _settle_group(element, index)
+        kept.extend(_settled(child))
+    element[:] = kept
 
 
-def _settle_group(element: ET.Element, index: int) -> int:
-    """Removes the child at `index` when it is an empty group without an id
-    and unwraps it when it is a group without attributes. Returns the index
-    of the next child to visit."""
-    child = element[index]
+def _settled(child: ET.Element) -> list[ET.Element]:
+    """What stays of an optimized child: nothing of an empty group without an
+    id, the content of a group without attributes, and any other as it is."""
     if _local(child.tag) != "g":
-        return index + 1
+        return [child]
     if not len(child) and "id" not in child.attrib:
-        del element[index]
-        return index
+        return []
     if child.attrib:
-        return index + 1
+        return [child]
     # A group without attributes changes nothing about its content.
     grandchildren = list(child)
     if grandchildren and child.tail:
         grandchildren[-1].tail = (grandchildren[-1].tail or "") + child.tail
-    del element[index]
-    for offset, grandchild in enumerate(grandchildren):
-        element.insert(index + offset, grandchild)
-    return index + len(grandchildren)
+    return grandchildren
 
 
 def _drop_background(root: ET.Element) -> None:

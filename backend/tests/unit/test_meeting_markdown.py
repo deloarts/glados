@@ -6,6 +6,7 @@ text, and the expected text normalises to itself.
 """
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -54,3 +55,78 @@ def test_meeting_markdown_plain_excerpt_reads_without_markup() -> None:
     assert plain_excerpt(bodies) == "Decisions Target 9.5 s stays. @Anna Generic sends rev. D."
     assert plain_excerpt(["word " * 100], limit=20).endswith("…")
     assert len(plain_excerpt(["word " * 100], limit=20)) == 20
+
+
+# As many characters as a card body may have.
+_LIMIT = 99_000
+
+
+def _normalise(body: str) -> str:
+    return normalise_card_markdown(body, user_ids=_USERS, file_ids=_FILES).text
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "*a " * (_LIMIT // 3),
+        "**a " * (_LIMIT // 4),
+        "_a " * (_LIMIT // 3),
+        "__a " * (_LIMIT // 4),
+        "*a " * (_LIMIT // 3) + "`",
+        "*a " * (_LIMIT // 6) + "b* " * (_LIMIT // 6),
+        "### a" + " " * _LIMIT + "b",
+        "|-|-" + " " * _LIMIT + "x",
+    ],
+    ids=["em", "strong", "_em", "__strong", "backtick", "half closed", "heading gap", "table gap"],
+)
+def test_meeting_markdown_normalises_unusual_text_in_linear_time(body: str) -> None:
+    start = time.perf_counter()
+
+    _normalise(body)
+
+    # Each took between 45 seconds and many minutes while the time grew
+    # with the square of the length.
+    assert time.perf_counter() - start < 5
+
+
+def test_meeting_markdown_plain_excerpt_of_unclosed_markers_takes_linear_time() -> None:
+    start = time.perf_counter()
+
+    plain_excerpt(["*a " * (_LIMIT // 3)])
+
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("### a ##", "### a"),
+        ("### a#", "### a#"),
+        ("### #", "### #"),
+        ("###  #", "### #"),
+        ("### a # b ##", "### a # b"),
+    ],
+)
+def test_meeting_markdown_heading_drops_only_separate_closing_hashes(
+    line: str, expected: str
+) -> None:
+    assert _normalise(line) == expected
+
+
+@pytest.mark.parametrize(
+    ("line", "is_delimiter"),
+    [("|-|-|", True), (":-:|--", True), ("|a|b|", False), ("-", False)],
+)
+def test_meeting_markdown_escapes_a_line_that_would_make_a_table(
+    line: str, is_delimiter: bool
+) -> None:
+    assert ("\\|" in _normalise(line)) is is_delimiter
+
+
+def test_meeting_markdown_emphasis_after_a_link_with_a_lone_backtick_stays_literal() -> None:
+    body = "*a [x ` y](http://u) *b c* ` d"
+
+    text = _normalise(body)
+
+    assert "\\*b c\\*" in text
+    assert _normalise(text) == text

@@ -13,6 +13,7 @@ permission-specific tests live in test_item_file_permissions.py beside its
 sibling list/upload/update/delete gate tests.
 """
 
+from collections.abc import AsyncIterator
 from datetime import UTC
 from datetime import datetime
 from types import SimpleNamespace
@@ -79,6 +80,7 @@ from src.modules.platform.domain.value_objects.start_page import StartPage
 from src.modules.platform.domain.value_objects.theme import ThemePreset
 from src.modules.platform.domain.value_objects.theme import ThemePrimary
 from src.modules.platform.domain.value_objects.theme import ThemeSurface
+from src.modules.platform.ports.outbound.storage_port import StoredObjectStream
 from src.modules.workspace.application.use_cases.product.download_product_file import (
     DownloadProductFile,
 )
@@ -129,6 +131,15 @@ class FakeStorage:
     async def download(self, key: str) -> tuple[bytes, str]:
         self._log.append(f"download:{key}")
         return self._objects[key]
+
+    async def open_stream(self, key: str) -> StoredObjectStream:
+        self._log.append(f"open_stream:{key}")
+        data, content_type = self._objects[key]
+
+        async def chunks() -> AsyncIterator[bytes]:
+            yield data
+
+        return StoredObjectStream(content_type=content_type, size=len(data), chunks=chunks())
 
 
 class RecordingUow:
@@ -417,5 +428,7 @@ async def test_login_video_read_transaction_ends_before_the_storage_download() -
         uow=RecordingUow(log),
     )
 
-    assert await uc.execute() == (b"mp4", "video/mp4")
-    assert log == ["commit", "download:public/login-background.mp4"]
+    video = await uc.execute()
+
+    assert (video.content_type, [c async for c in video.chunks]) == ("video/mp4", [b"mp4"])
+    assert log == ["commit", "open_stream:public/login-background.mp4"]

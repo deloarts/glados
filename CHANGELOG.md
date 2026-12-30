@@ -57,6 +57,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Labels printed per completed quantity count the good pieces of that one booking. The second booking of an order printed labels for all pieces so far. The webhook event `ProductionOrderCompletionRecorded` carries the number as `quantity_accepted`.
 - The inspection report's history names the member who worked on a shared account, not the account.
 - The handbook drawer no longer fails to open a section whose anchor ends in a backslash.
+- Item pictures are processed in a fraction of the time, and meeting notes or SVG files with unusual content no longer stall the server. A picture whose background is too busy keeps it.
+- The video of the login page is streamed instead of being loaded into memory for every visitor.
 
 ### Security
 

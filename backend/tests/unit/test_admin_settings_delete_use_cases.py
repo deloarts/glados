@@ -36,6 +36,7 @@ from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.domain.exceptions import LoginVideoNotFoundError
 from src.modules.platform.domain.value_objects.permission import Permission
+from src.modules.platform.ports.outbound.storage_port import StoredObjectStream
 from tests.factories import make_user
 from tests.unit.admin_settings.fakes import FakeAdminSettingsRepository
 from tests.unit.fakes import FakeUnitOfWork
@@ -238,18 +239,22 @@ class TestGetLoginBackgroundVideo:
             await use_case.execute()
 
     async def test_streams_the_configured_video(self):
-        class DownloadingStorage(FakeStorage):
-            async def download(self, key: str) -> tuple[bytes, str]:
+        async def chunks():
+            yield b"video-"
+            yield b"bytes"
+
+        class StreamingStorage(FakeStorage):
+            async def open_stream(self, key: str) -> StoredObjectStream:
                 assert key == "original-video-key"
-                return b"video-bytes", "video/mp4"
+                return StoredObjectStream(content_type="video/mp4", size=11, chunks=chunks())
 
         repo = FakeAdminSettingsRepository()
-        use_case = GetLoginBackgroundVideo(repo, DownloadingStorage())
+        use_case = GetLoginBackgroundVideo(repo, StreamingStorage())
 
-        data, content_type = await use_case.execute()
+        stream = await use_case.execute()
 
-        assert data == b"video-bytes"
-        assert content_type == "video/mp4"
+        assert b"".join([chunk async for chunk in stream.chunks]) == b"video-bytes"
+        assert stream.content_type == "video/mp4"
 
     def test_unauthenticated_no_actor_argument_required(self):
         """The login screen has no session yet, so execute() takes no actor

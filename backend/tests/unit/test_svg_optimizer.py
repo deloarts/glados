@@ -1,3 +1,4 @@
+import time
 from xml.etree import ElementTree as ET
 
 from src.modules.platform.application.services.svg_optimizer import optimize_svg
@@ -225,3 +226,28 @@ def test_svg_optimizer_leaves_path_data_it_cannot_read_alone() -> None:
 def test_svg_optimizer_reads_closepath_repeated_arguments_and_outer_whitespace() -> None:
     root = _optimize('<path fill="red" d="  M0,0 L1.0000001 1 2 2zm3 3 h1 v1 Z "/>')
     assert _children(root)[0].get("d") == "M0 0L1 1 2 2zm3 3h1v1Z"
+
+
+def test_svg_optimizer_leaves_a_long_digit_run_alone_in_linear_time() -> None:
+    value = "1" * 500_000 + "x"
+    start = time.perf_counter()
+
+    root = _optimize(f'<rect id="a" x="{value}"/>')
+
+    assert root[0].get("x") == value
+    assert time.perf_counter() - start < 5
+
+
+def test_svg_optimizer_removes_many_empty_groups_in_linear_time() -> None:
+    start = time.perf_counter()
+
+    root = _optimize("<g/>" * 200_000 + '<g fill="red"/>' * 100_000)
+
+    assert len(root) == 0
+    assert time.perf_counter() - start < 10
+
+
+def test_svg_optimizer_reads_every_way_to_write_a_number() -> None:
+    root = _optimize('<polygon points="1. .5 -2.50 +3e1 4.0E-1 10"/>')
+
+    assert root[0].get("points") == "1 .5-2.5 30 .4 10"

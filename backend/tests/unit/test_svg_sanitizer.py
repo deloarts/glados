@@ -1,3 +1,4 @@
+import time
 from datetime import UTC
 from datetime import datetime
 from types import SimpleNamespace
@@ -245,3 +246,55 @@ async def test_svg_sanitizer_overview_upload_refuses_a_broken_svg(
         await use_case.execute(
             _manager(), 4, b"<svg", "top.svg", "image/svg+xml", ProductFileCategory.DEVICE_OVERVIEW
         )
+
+
+def test_many_unclosed_url_functions_are_cleaned_in_linear_time() -> None:
+    unclosed = "url(" * 500_000
+    start = time.perf_counter()
+
+    sanitize_svg(f'<svg {NS}><rect fill="{unclosed}"/><style>{unclosed}</style></svg>'.encode())
+
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize(
+    ("value", "kept"),
+    [
+        ("url(http://example.com/x", False),
+        ("url( 'http://example.com/x' )", False),
+        ("url('#a')", True),
+        ("url( #a )", True),
+    ],
+)
+def test_only_url_references_into_the_drawing_stay(value: str, kept: bool) -> None:
+    root = ET.fromstring(sanitize_svg(f'<svg {NS}><rect fill="{value}"/></svg>'.encode()))
+
+    assert root[0].get("fill") == (value if kept else "none")
+
+
+@pytest.mark.parametrize("child", ["<x/>", "<a/>"])
+def test_many_dropped_children_are_cleaned_in_linear_time(child: str) -> None:
+    start = time.perf_counter()
+
+    root = ET.fromstring(sanitize_svg(f"<svg {NS}>{child * 300_000}</svg>".encode()))
+
+    assert len(root) == 0
+    assert time.perf_counter() - start < 5
+
+
+def test_unwrapped_children_are_still_checked() -> None:
+    body = '<a><script>x()</script><a><rect onclick="x()"/></a><circle/></a><path/>'
+
+    root = ET.fromstring(sanitize_svg(f"<svg {NS}>{body}</svg>".encode()))
+
+    assert [child.tag.split("}")[1] for child in root] == ["rect", "circle", "path"]
+    assert root[0].attrib == {}
+
+
+def test_a_drawing_nested_too_deep_is_refused() -> None:
+    def nested(levels: int) -> bytes:
+        return f"<svg {NS}>{'<g>' * levels}{'</g>' * levels}</svg>".encode()
+
+    sanitize_svg(nested(199))
+    with pytest.raises(SvgRejectedError, match="nested deeper than 200 levels"):
+        sanitize_svg(nested(1000))
