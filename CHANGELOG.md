@@ -72,6 +72,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated Mako, virtualenv and minimatch to versions that fix their published advisories. None of them could be exploited on a Linux deployment.
 - A stored password or key for mail, PDM, the stock service, time tracking or the EPLAN Data Portal is never sent to a changed address. Saving or testing another address asks for it again.
 - Linking a contact to a project or product, and adding a new contact to a meeting or todo, need Read Contacts. A contact who attends a meeting can still get its todos.
+- What a group may do is shown only to people who can see the settings.
 
 ## [0.1.0] - 2026-11-17
 

@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-30T10:28:35.719Z
+ * Generated: 2026-12-30T11:55:57.822Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -11797,7 +11797,8 @@ export interface paths {
         };
         /**
          * List User Groups
-         * @description Every user group with its permissions and members, by name.
+         * @description Every user group with its members, by name. The permissions of a group
+         *     are listed for readers of the settings only.
          */
         get: operations["list_user_groups_api_v1_web_user_groups__get"];
         put?: never;

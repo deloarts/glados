@@ -145,6 +145,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A group never holds the terminal connect permission.
 - Nobody changes their own memberships or the permissions of a group they belong to.
 - Deleting a group is never blocked. Its members lose what only that group gave them, and every user whose effective permissions changed is notified (`UserPermissionsChanged`).
+- Every signed-in user reads the groups with their members, but a group's permissions only with `read:settings` or `write:settings`; for everyone else the list is empty.
 - The user dialog shows an inherited permission checked and disabled.
 
 ## 9 controlled documents
