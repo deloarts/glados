@@ -35,6 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A time estimate is at most one year. Label previews draw at most 5000 dots per side, and a docket page is at most 420 mm wide and high.
 - The consent for AI agents now says that notes and other free text are sent as written, so everyone who uses an agent consents again.
 - A step for a supplier that is not ordered yet is planned from today on, never in the past, and keeps its dates when the steps before it are done. The same holds for a first step whose material came from stock. Its planned pickup moves by a day each day until it is ordered.
+- An archived machine no longer counts for its pools: they get no work through it, and it no longer limits what they can do. An archived pool takes no new work and keeps what it has.
 
 ### Removed
 

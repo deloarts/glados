@@ -18,6 +18,8 @@ describe('productionErrorKey', () => {
     ['InspectionPermissionRequiredError', 'production.errors.inspectionPermission'],
     ['InspectionMethodLockedError', 'production.errors.inspectionMethodLocked'],
     ['LastMeasurementReportError', 'production.errors.lastMeasurementReport'],
+    ['MachinePoolArchivedError', 'production.errors.poolArchived'],
+    ['ProductionMachineArchivedError', 'production.errors.machineArchived'],
   ])('names the translation of %s', (code, key) => {
     expect(productionErrorKey(answered(code))).toBe(key)
   })

@@ -1,4 +1,4 @@
-import type { ScheduleConflict } from '../types/productionOrdersResponse'
+import type { ProductionOrderStatus, ScheduleConflict } from '../types/productionOrdersResponse'
 
 export const conflictSeverity: Record<ScheduleConflict, string> = {
   no_machine_assigned: 'secondary',
@@ -67,5 +67,36 @@ export function ordersWithoutMachine<T extends { conflicts?: readonly string[] |
 ): T[] {
   return (position?.production_orders ?? []).filter((o) =>
     (o.conflicts ?? []).includes('no_machine_assigned'),
+  )
+}
+
+interface RoutableOrder {
+  conflicts?: readonly string[] | null
+  machine_id: number | null
+  machine_pool_id: number | null
+  status: ProductionOrderStatus
+}
+
+// The orders of a position a planner can send to a machine: those that wait
+// for one, and the inspection orders that have neither a machine nor a pool
+// and are not running. An inspection runs without a machine too, so its
+// order never carries the conflict, but a QA machine can take it.
+export function ordersToRoute<T extends RoutableOrder>(
+  position:
+    | {
+        steps?: readonly { role: string }[] | null
+        production_orders?: readonly T[] | null
+      }
+    | null
+    | undefined,
+): T[] {
+  const waiting = ordersWithoutMachine<T>(position)
+  if (waiting.length > 0) return waiting
+  if (!(position?.steps ?? []).some((step) => step.role === 'inspection')) return []
+  return (position?.production_orders ?? []).filter(
+    (o) =>
+      o.machine_id === null &&
+      o.machine_pool_id === null &&
+      (o.status === 'queued' || o.status === 'paused'),
   )
 }

@@ -282,12 +282,12 @@ def _resolve_pool_members(
     pools: list[MachinePool] | None,
     prefetch: SchedulingPrefetch,
 ) -> dict[int, list[int]]:
-    """Members of every floating pool, from the roster or the prefetch.
-    Unresolved and empty pools are left out."""
+    """The members of every floating pool that take work, from the roster or
+    the prefetch. Unresolved pools and pools without one are left out."""
     pools_by_id: dict[int, MachinePool] = {p.id: p for p in (pools or [])}
     pool_members: dict[int, list[int]] = {}
     for pool_id in pool_queues:
         pool = pools_by_id.get(pool_id) or prefetch.pools_by_id.get(pool_id)
-        if pool is not None and pool.machine_ids:
-            pool_members[pool_id] = pool.machine_ids
+        if pool is not None and pool.active_machine_ids:
+            pool_members[pool_id] = pool.active_machine_ids
     return pool_members

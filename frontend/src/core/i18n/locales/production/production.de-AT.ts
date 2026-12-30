@@ -1374,8 +1374,17 @@ export default {
       saveFailed: 'Die erwartete Komplexität konnte nicht gespeichert werden',
     },
   },
+  // Why an archived machine or pool cannot be picked.
+  archivedTarget: {
+    machine: 'Archiviert. Wähle eine andere Maschine oder stelle diese wieder her.',
+    pool: 'Archiviert. Wähle einen anderen Pool oder stelle diesen wieder her.',
+  },
   // Messages for the error codes the production routes answer with.
   errors: {
+    poolArchived:
+      'Dieser Pool wurde inzwischen archiviert und nimmt keine neue Arbeit an. Wähle einen anderen Pool oder stelle diesen wieder her.',
+    machineArchived:
+      'Diese Maschine wurde inzwischen archiviert und nimmt keine neue Arbeit an. Wähle eine andere Maschine oder stelle diese wieder her.',
     lotOnHold: 'Das Los ist pausiert. Setz es zuerst fort.',
     inspectionPermission:
       'Was bei einer Prüfung mit einem Teil passiert, ist eine QS-Entscheidung. Dafür brauchst du die Berechtigung Qualitätsprüfungen erfassen. Frag jemanden aus der Prüfung.',

@@ -10,6 +10,7 @@ from src.modules.fulfillment.application.mappers.machine_pool_mapper import Mach
 from src.modules.fulfillment.domain.errors import MachinePoolNotFoundError
 from src.modules.fulfillment.domain.events.machine_pool_events import MachinePoolUpdated
 from src.modules.fulfillment.domain.services.machine_pool_rules import MachinePoolRules
+from src.modules.fulfillment.domain.services.production_order_rules import assert_machine_takes_work
 from src.modules.fulfillment.ports.outbound.repositories.machine_pool_repository import (
     IMachinePoolRepository,
 )
@@ -59,10 +60,15 @@ class UpdateMachinePool:
 
         if cmd.machine_ids is not None:
             for machine_id in cmd.machine_ids:
-                if not await self._machines.get_by_id(machine_id):
-                    raise ProductionMachineNotFoundError(
-                        f"Production machine #{machine_id} not found."
-                    )
+                machine = found_or_raise(
+                    await self._machines.get_by_id(machine_id),
+                    ProductionMachineNotFoundError,
+                    f"Production machine #{machine_id} not found.",
+                )
+                # A member that was archived later may stay, so the pool can
+                # still be saved.
+                if machine_id not in pool.machine_ids:
+                    assert_machine_takes_work(machine)
 
         old = {
             "name": pool.name,

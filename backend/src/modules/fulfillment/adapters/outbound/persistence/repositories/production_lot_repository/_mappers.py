@@ -7,6 +7,7 @@ from functools import lru_cache
 from typing import Any
 from typing import cast
 
+from sqlalchemy.orm import joinedload
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import ORMOption
 
@@ -43,6 +44,9 @@ from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_status import ComplexityClass
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.fulfillment.domain.value_objects.source_approval_status import SourceApprovalStatus
+from src.modules.fulfillment.domain.value_objects.source_item_demand_status import (
+    SourceItemDemandStatus,
+)
 from src.modules.platform.adapters.outbound.persistence.mapping_common import changed_by_kwargs
 from src.modules.platform.adapters.outbound.persistence.mapping_common import creator_kwargs
 from src.modules.platform.adapters.outbound.persistence.user_loading import load_user
@@ -326,7 +330,13 @@ def lot_facts_load_options() -> tuple[ORMOption, ...]:
     return (
         steps.selectinload(LotStepOrmModel.fabrication_method),
         steps.selectinload(LotStepOrmModel.inspection_method),
+        joinedload(ProductionLotOrmModel.input_demand),
     )
+
+
+def _demand_status(orm: ProductionLotOrmModel) -> SourceItemDemandStatus | None:
+    demand = orm.input_demand
+    return SourceItemDemandStatus(demand.status) if demand is not None else None
 
 
 def _lot_source_label(orm: ProductionLotOrmModel) -> str:
@@ -379,7 +389,8 @@ def _lot_display_fields(orm: ProductionLotOrmModel) -> dict[str, Any]:
 
 def lot_orm_to_entity(orm: ProductionLotOrmModel, *, facts_only: bool = False) -> ProductionLot:
     """With facts_only, the users and the display fields stay empty, so the
-    relationships behind them need not be loaded."""
+    relationships behind them need not be loaded. The demand status comes
+    with the facts; a full read fills it with the source order block."""
     positions = [
         position_orm_to_entity(p, facts_only=facts_only)
         for p in sorted(orm.positions, key=lambda p: p.sequence)
@@ -428,7 +439,7 @@ def lot_orm_to_entity(orm: ProductionLotOrmModel, *, facts_only: bool = False) -
         force_completed_at=orm.force_completed_at,
         released_at=orm.released_at,
         released_by_id=orm.released_by_id,
-        **({} if facts_only else _lot_display_fields(orm)),
+        **({"demand_status": _demand_status(orm)} if facts_only else _lot_display_fields(orm)),
         positions=positions,
         steps=flat_steps,
     )

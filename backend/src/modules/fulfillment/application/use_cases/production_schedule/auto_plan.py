@@ -116,8 +116,11 @@ from src.modules.fulfillment.domain.services.scheduling import resolve_position_
 from src.modules.fulfillment.domain.services.scheduling import sort_candidates
 from src.modules.fulfillment.domain.services.scheduling import step_waits
 from src.modules.fulfillment.domain.services.scheduling import wait_days
+from src.modules.fulfillment.domain.services.scheduling.external_work import (
+    position_has_external_work,
+)
 from src.modules.fulfillment.domain.value_objects.auto_plan_skip_reason import AutoPlanSkipReason
-from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
+from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
@@ -145,6 +148,9 @@ from src.shared_kernel.domain.services.clock import as_utc
 from src.shared_kernel.domain.services.clock import now_utc
 
 _URGENCY_RANK = {u.value: i for i, u in enumerate(UrgencyClass)}
+
+
+_CLOSED_POSITION_STATUSES = (LotPositionStatus.COMPLETED, LotPositionStatus.CANCELED)
 
 
 @dataclass
@@ -462,15 +468,20 @@ class AutoPlan:
         order_items_by_position: dict[int, OrderItem],
     ) -> dict[int, date | None]:
         """Backward pass from prefetched data. The inputs are required so no
-        caller can reintroduce per-lot queries."""
+        caller can reintroduce per-lot queries. External work takes its lead
+        days, routed or not, and a closed position takes no time any more."""
         sequences = [p.sequence for p in lot.positions]
         lead_days_by_sequence = {}
         wait_days_by_sequence = {
             p.sequence: wait_days(position_wait_after_minutes(p.kind, step_waits(p.steps)))
             for p in lot.positions
+            if p.status not in _CLOSED_POSITION_STATUSES
         }
         for position in lot.positions:
-            if position.kind == LotPositionKind.EXTERNAL:
+            if position.status in _CLOSED_POSITION_STATUSES:
+                lead_days_by_sequence[position.sequence] = 0
+                continue
+            if position_has_external_work(position):
                 order_item = order_items_by_position.get(position.id)
                 supplier_override = (
                     order_item.supplier_external_lead_time_days if order_item else None
@@ -514,7 +525,7 @@ class AutoPlan:
         qa_machine_ids = {mid for mid in candidate_machine_ids if machines_by_id[mid].is_qa_machine}
         # A pool's capability does not depend on this run's machine scope.
         all_machine_fabrication_method_ids = {m.id: m.fabrication_method_ids for m in all_machines}
-        pool_machine_ids = {pid: pool.machine_ids for pid, pool in pools_by_id.items()}
+        pool_machine_ids = {pid: pool.active_machine_ids for pid, pool in pools_by_id.items()}
         candidate_pool_ids = set(pools_by_id.keys())
 
         down_machine_ids: set[int] = set()

@@ -33,6 +33,9 @@ export default {
   create: {
     createTitle: 'Neuer Maschinenpool',
     editTitle: 'Maschinenpool bearbeiten',
+    archivedMembers:
+      '{count} archivierte Maschine zählt für diesen Pool nicht. | {count} archivierte Maschinen zählen für diesen Pool nicht.',
+    archivedMachine: 'Archiviert. Stelle die Maschine zuerst wieder her, um sie aufzunehmen.',
     fields: {
       name: 'Name',
       machines: 'Maschinen',

@@ -134,6 +134,9 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - Holding a project with open work is allowed, since a held project only refuses new work.
 - Completing or archiving a project needs every lot, production order, order line, demand and open quote request on it finished, as deleting it does.
 - A machine with queued, running or paused production orders cannot be archived.
+- An archived machine stays a member of its pools but does not count there, neither for what the pool can do nor for its time.
+- An archived pool takes no new work and keeps the orders it has. An order already in it may still move within it.
+- A deactivated person stays a member of their crews without adding capacity, and cannot be added to another crew.
 
 ## 8 user groups
 

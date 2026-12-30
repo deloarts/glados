@@ -86,6 +86,8 @@ The constructive engine (section 12) dates the schedule; one such dating run of 
 
 - A machine whose calendar holds no working time, such as a week of zero hours or a downtime that never ends, leaves only its own queue undated, flagged `no_working_time`.
 - A pool places its orders on a member that works.
+- An archived machine stays a member of its pool, so that restoring it brings it back, and does nothing there: the walk, Auto-Plan, the board, the capability check and the lots filter read `MachinePool.active_machine_ids` and `active_machines`. A pool whose members are all archived behaves as an empty one.
+- An archived pool takes no new order (`assert_pool_takes_work`) and keeps the ones it has.
 - Every walk, Auto-Plan's included, cuts open and upcoming downtimes out of the machine calendars.
 - An open downtime blocks the rest of the local day from its start, so one reported ahead blocks its own day and marks the machine down only once it begins.
 
@@ -194,7 +196,7 @@ Auto-Plan lives in `src/modules/fulfillment/application/use_cases/production_sch
 - A position whose steps are all manual is queued without a machine or pool, and the walk places each of its orders on its own (section 1).
 - An inspection step always forms a position of its own, goes only to a QA machine (`is_qa_machine`) and never to a pool.
 - A QA machine never takes fabrication work.
-- A pool covers the intersection of its members' methods.
+- A pool covers the intersection of the methods of its members that are not archived.
 
 ## 8 the nightly baseline
 

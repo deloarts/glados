@@ -33,6 +33,9 @@ export default {
   create: {
     createTitle: 'New Machine Pool',
     editTitle: 'Edit Machine Pool',
+    archivedMembers:
+      '{count} archived machine does not count for this pool. | {count} archived machines do not count for this pool.',
+    archivedMachine: 'Archived. Restore the machine first to add it.',
     fields: {
       name: 'Name',
       machines: 'Machines',

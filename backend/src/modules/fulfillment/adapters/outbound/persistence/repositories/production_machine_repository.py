@@ -31,6 +31,7 @@ from src.modules.platform.adapters.outbound.persistence.mapping_common import ut
 from src.modules.platform.adapters.outbound.persistence.statements import by_id
 from src.modules.platform.adapters.outbound.persistence.statements import fetch_page
 from src.modules.platform.adapters.outbound.persistence.statements import load_by_ids
+from src.modules.platform.adapters.outbound.persistence.statements import lock_row
 from src.modules.platform.adapters.outbound.persistence.statements import order_term
 from src.modules.platform.adapters.outbound.persistence.user_loading import load_user
 from src.shared_kernel.domain.services.list_order import ListEntry
@@ -107,6 +108,9 @@ class SqlAlchemyProductionMachineRepository:
             by_id(ProductionMachineOrmModel, id, *production_machine_load_options()).limit(1)
         )
         return production_machine_orm_to_entity(orm) if orm else None
+
+    async def lock_for_update(self, id: int) -> None:
+        await lock_row(self._db, ProductionMachineOrmModel, id)
 
     async def get_by_ids(self, ids: list[int]) -> list[ProductionMachine]:
         if not ids:

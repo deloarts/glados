@@ -576,6 +576,10 @@ class MachinePoolNotFoundError(NotFoundError):
     pass
 
 
+class MachinePoolArchivedError(ConflictError):
+    """An archived pool takes no new work. The orders it already holds stay."""
+
+
 class MachineWorkingHoursNotFoundError(NotFoundError):
     pass
 

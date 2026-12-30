@@ -27,6 +27,7 @@ from src.modules.fulfillment.domain.errors import CompletionDateInvalidError
 from src.modules.fulfillment.domain.errors import CompletionNotReversibleError
 from src.modules.fulfillment.domain.errors import InspectionPermissionRequiredError
 from src.modules.fulfillment.domain.errors import LotOnHoldError
+from src.modules.fulfillment.domain.errors import MachinePoolArchivedError
 from src.modules.fulfillment.domain.errors import OperatorNotAssignedError
 from src.modules.fulfillment.domain.errors import OperatorSelectionRequiredError
 from src.modules.fulfillment.domain.errors import ProductionMachineArchivedError
@@ -195,6 +196,16 @@ def assert_machine_takes_work(machine: ProductionMachine) -> None:
         )
 
 
+def assert_pool_takes_work(pool: MachinePool, order: ProductionOrder | None = None) -> None:
+    """An archived pool takes no new work. `order` is the one being moved: one
+    that is in the pool already may move within it."""
+    if pool.archived and (order is None or order.machine_pool_id != pool.id):
+        raise MachinePoolArchivedError(
+            f"Machine pool #{pool.id} ({pool.name}) is archived and takes no new work. "
+            "Choose another pool, or restore this one first."
+        )
+
+
 def assert_capability_match(machine: ProductionMachine, steps: list[LotStep]) -> None:
     """The machine must cover the fabrication method of every
     machine-requiring step. Inspection positions only go to QA machines and
@@ -228,9 +239,9 @@ def assert_capability_match(machine: ProductionMachine, steps: list[LotStep]) ->
 
 
 def assert_pool_capability_match(pool: MachinePool, steps: list[LotStep]) -> None:
-    """A pool's capability is the intersection of its members' methods, so
-    any machine later picked from it is capable. Inspection and manual
-    positions never go to a pool."""
+    """A pool's capability is the intersection of the methods of its members
+    that are not archived, so any machine later picked from it is capable.
+    Inspection and manual positions never go to a pool."""
     if position_requires_qa_machine(steps):
         raise MachineCapabilityMismatchError(
             f"Machine pool #{pool.id} ({pool.name}) cannot take an inspection position - "
@@ -242,10 +253,11 @@ def assert_pool_capability_match(pool: MachinePool, steps: list[LotStep]) -> Non
             f"machine, not assigned to machine pool #{pool.id} ({pool.name})."
         )
     required = _machine_requiring_method_ids(steps)
-    if not pool.machines:
+    members = pool.active_machines
+    if not members:
         available: set[int] = set()
     else:
-        available = set.intersection(*(set(m.fabrication_method_ids) for m in pool.machines))
+        available = set.intersection(*(set(m.fabrication_method_ids) for m in members))
     missing = required - available
     if missing:
         raise MachineCapabilityMismatchError(

@@ -1368,8 +1368,17 @@ export default {
       saveFailed: 'Could not save the expected complexity',
     },
   },
+  // Why an archived machine or pool cannot be picked.
+  archivedTarget: {
+    machine: 'Archived. Choose another machine or restore this one.',
+    pool: 'Archived. Choose another pool or restore this one.',
+  },
   // Messages for the error codes the production routes answer with.
   errors: {
+    poolArchived:
+      'This pool was archived in the meantime and takes no new work. Choose another pool or restore this one.',
+    machineArchived:
+      'This machine was archived in the meantime and takes no new work. Choose another machine or restore this one.',
     lotOnHold: 'The lot is on hold. Resume it first.',
     inspectionPermission:
       'What happens to a piece at an inspection is a QA decision and needs the permission Record QA Inspections. Ask an inspector.',

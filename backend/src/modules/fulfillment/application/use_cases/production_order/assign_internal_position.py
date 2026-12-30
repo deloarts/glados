@@ -55,6 +55,7 @@ from src.modules.fulfillment.domain.services.production_order_rules import asser
 from src.modules.fulfillment.domain.services.production_order_rules import (
     assert_pool_capability_match,
 )
+from src.modules.fulfillment.domain.services.production_order_rules import assert_pool_takes_work
 from src.modules.fulfillment.domain.services.production_order_rules import (
     assert_quantity_within_position,
 )
@@ -251,6 +252,7 @@ class AssignInternalPosition:
                         raise MachinePoolNotFoundError(
                             f"Machine pool #{order_input.machine_pool_id} not found."
                         )
+                    assert_pool_takes_work(pool)
                     assert_pool_capability_match(pool, position.steps)
                     pools[order_input.machine_pool_id] = pool
 

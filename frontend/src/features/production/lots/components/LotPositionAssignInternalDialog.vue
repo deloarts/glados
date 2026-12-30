@@ -19,10 +19,10 @@ import { extractApiError } from '@/core/utils/errors'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import { getProductionMachines } from '@/features/production-machines'
 import { useProductionLotDetailStore } from '../stores/productionLotDetailStore'
+import { productionErrorKey } from '../../utils/productionErrors'
 import { useMachineCapability } from '../../composables/useMachineCapability'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
-import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
-import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSelectionWarning.vue'
+import AssignTargetOption from '../../components/AssignTargetOption.vue'
 
 import type { ProductionMachineResponse } from '@/features/production-machines'
 import type { LotPositionResponse } from '../../types/productionLotsResponse'
@@ -58,9 +58,9 @@ const machines = ref<ProductionMachineResponse[]>([])
 
 const capableMachines = computed(() => getCapableMachines(props.position, machines.value))
 
-// Archived machines stay selectable, sorted last; each split row looks up
-// its own machine_id.
-const { sortedOptions: machineOptions, isArchived } = useArchivableOptions(capableMachines)
+// Archived machines are listed last and closed, since they take no new work;
+// each split row looks up its own machine_id.
+const { sortedOptions: machineOptions } = useArchivableOptions(capableMachines)
 
 function selectedMachineFor(machineId: number | null): ProductionMachineResponse | null {
   return machineOptions.value.find((m) => m.id === machineId) ?? null
@@ -141,8 +141,10 @@ async function onSubmit(): Promise<void> {
     )
     emit('assigned')
   } catch (e) {
-    errorMessage.value =
-      extractApiError(e) ?? t('production.lots.detail.assignInternal.errors.unknown')
+    const key = productionErrorKey(e)
+    errorMessage.value = key
+      ? t(key)
+      : (extractApiError(e) ?? t('production.lots.detail.assignInternal.errors.unknown'))
   } finally {
     submitting.value = false
   }
@@ -173,23 +175,25 @@ async function onSubmit(): Promise<void> {
               :options="machineOptions"
               option-label="internal_name"
               option-value="id"
+              :option-disabled="(option: ProductionMachineResponse) => option.archived"
               :loading="loadingMachines"
               :placeholder="t('production.lots.detail.assignInternal.selectMachine')"
               show-clear
               fluid
             >
               <template #option="{ option }">
-                <span>{{ option.internal_name }}</span>
-                <ArchivedOptionTag v-if="option.archived" />
+                <AssignTargetOption
+                  kind="machine"
+                  :label="option.internal_name"
+                  :archived="option.archived"
+                />
               </template>
               <template #value>
                 <span v-if="selectedMachineFor(row.machine_id)">{{
                   selectedMachineFor(row.machine_id)!.internal_name
                 }}</span>
-                <ArchivedOptionTag v-if="selectedMachineFor(row.machine_id)?.archived" />
               </template>
             </Select>
-            <ArchivedSelectionWarning v-if="isArchived(selectedMachineFor(row.machine_id))" />
           </div>
           <InputNumber
             v-model="row.quantity"

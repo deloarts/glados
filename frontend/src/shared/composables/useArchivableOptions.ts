@@ -21,13 +21,15 @@ export interface UseArchivableOptionsResult<T extends ArchivableItem> {
 }
 
 /**
- * Referencing an already-archived row is allowed. A picker over an
- * archivable resource must keep every row selectable, not just live ones,
+ * Referencing an already-archived row is usually allowed. A picker over an
+ * archivable resource then keeps every row selectable, not just live ones,
  * while still making the distinction visible: archived rows sort after live
  * ones in the list and both the option and a selected archived value carry
  * the Archived tag. Pair this with `ArchivedOptionTag.vue` in the picker's
  * `#option`/`#value` templates and `ArchivedSelectionWarning.vue` below the
- * control. See an existing picker (e.g. CustomerSelect.vue) for the full
+ * control. Where the backend refuses an archived row, as for new work on a
+ * machine or a pool, disable the option instead and wrap its content in
+ * `RefusableOption.vue` with the reason. See an existing picker (e.g. CustomerSelect.vue) for the full
  * wiring.
  *
  * The source list must already include archived rows (the owning store's

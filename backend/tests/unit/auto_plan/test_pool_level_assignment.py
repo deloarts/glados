@@ -4,9 +4,11 @@ resolved orders as anchors, pool reassignment among eligible pools, and the
 QA/fabrication routing rules repeated at the pools planning level.
 """
 
+from dataclasses import replace
 from datetime import UTC
 from datetime import date
 from datetime import datetime
+from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from src.modules.catalogue.domain.value_objects.step_role import StepRole
@@ -441,3 +443,68 @@ async def test_pools_level_never_writes_machine_id_on_a_fabrication_order():
     for order_id, order in order_repo.orders.items():
         if order_id != 1:
             assert order.machine_id is None
+
+
+async def test_a_pool_with_an_archived_member_stays_eligible(monkeypatch):
+    """Auto-Plan reads active machines only, so an archived member once left
+    the pool without any method it could do."""
+    pin_scheduling_clock(monkeypatch, _BEFORE_THE_FIXTURES)
+    machine, archived = make_machine(1), make_machine(2)
+    archived.archived = True
+    pool = make_pool(10, machine_ids=[1, 2])
+    pool.machines = [machine, archived]
+    order = make_order(
+        1, lot_id=1, machine_id=None, duration_minutes=60, not_before=date(2026, 1, 5)
+    )
+    auto_plan, orders = build_auto_plan([make_lot(1)], [order], [machine, archived], [pool])
+
+    result = await auto_plan.execute(SYSTEM_ACTOR, AutoPlanCommand(planning_level="pools"))
+    await auto_plan.confirm(SYSTEM_ACTOR, result.draft.id)
+
+    assert orders.orders[1].machine_pool_id == 10
+    assert orders.orders[1].planned_start is not None
+
+
+async def test_the_walk_places_no_pool_work_on_an_archived_member():
+    archived = make_machine(1)
+    archived.archived = True
+    pool = make_pool(10, machine_ids=[1])
+    pool.machines = [archived]
+    order = make_order(1, lot_id=1, machine_id=None, machine_pool_id=10, duration_minutes=60)
+    auto_plan, orders = build_auto_plan([make_lot(1)], [order], [archived], [pool])
+
+    await auto_plan._recompute.execute_all()
+
+    assert orders.orders[1].planned_start is None
+
+
+def test_external_work_counts_its_lead_days_and_closed_positions_none():
+    """The due day of the milling, position 1, is the lot's target less what
+    the positions after it take."""
+    target = date(2026, 3, 20)
+    lot = make_lot(1)
+    milling = lot.positions[0]
+    hardening = replace(
+        milling,
+        id=milling.id + 1,
+        sequence=2,
+        steps=[
+            replace(
+                milling.steps[0],
+                fabrication_method_required_external=True,
+                fabrication_method_lead_time_days=6,
+            )
+        ],
+    )
+    lot.positions = [milling, hardening]
+    auto_plan, _orders = build_auto_plan([lot], [], [make_machine(1)], [])
+
+    def due(kind: LotPositionKind, status: LotPositionStatus) -> date | None:
+        hardening.kind, hardening.status = kind, status
+        return auto_plan._lot_position_due_dates(lot, target, 3, {}, {})[1]
+
+    pending = LotPositionStatus.PENDING
+    assert due(LotPositionKind.UNASSIGNED, pending) == target - timedelta(days=6)
+    assert due(LotPositionKind.MIXED, pending) == target - timedelta(days=6)
+    assert due(LotPositionKind.INTERNAL, pending) == target - timedelta(days=1)
+    assert due(LotPositionKind.EXTERNAL, LotPositionStatus.COMPLETED) == target

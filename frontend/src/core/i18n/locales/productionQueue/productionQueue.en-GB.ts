@@ -205,6 +205,8 @@ export default {
     submit: 'Start',
     selectMachine: 'Machine',
     selectMachinePlaceholder: 'Select a machine',
+    someArchived: 'Archived machines take no new work.',
+    allArchived: 'Every machine of this pool is archived. Tell the planner.',
     poolHint: 'This order was pool-assigned to {pool}, pick which machine to run it on.',
     errors: {
       unknown: 'Something went wrong. Please try again.',

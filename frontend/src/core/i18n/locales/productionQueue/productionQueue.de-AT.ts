@@ -210,6 +210,8 @@ export default {
     submit: 'Starten',
     selectMachine: 'Maschine',
     selectMachinePlaceholder: 'Maschine auswählen',
+    someArchived: 'Archivierte Maschinen nehmen keine neue Arbeit an.',
+    allArchived: 'Alle Maschinen dieses Pools sind archiviert. Sag der Planung Bescheid.',
     poolHint:
       'Dieser Auftrag wurde dem Pool {pool} zugewiesen, wähle, auf welcher Maschine er laufen soll.',
     errors: {
