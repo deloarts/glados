@@ -249,7 +249,7 @@ export default {
       unavailable: 'That position is no longer available.',
       selectedCount: '{count} selected',
       clearSelection: 'Clear Selection',
-      batchError: 'Failed to assign: {items}. The rest were assigned, see the table.',
+      batchError: 'Not assigned: {items}. Each row says why.',
       assigned: '1 position assigned. | {count} positions assigned.',
       removeFromSelection: 'Remove from Selection',
     },
@@ -1136,6 +1136,9 @@ export default {
           'No machine or pool selected: each machine-requiring position below will be assigned to its best-fitting pool automatically.',
         resolvedPool: '→ {pool}',
         noPoolTooltip: 'No pool covers {methods}.',
+        nothingToAssign: 'Nothing can be assigned yet. Choose a target that covers the selected steps.',
+        orderNeedsMachine: 'This order needs a machine. Choose a machine as target.',
+        targetCannot: '{target} cannot do {methods}.',
         errors: {
           unknown: 'Something went wrong. Please try again.',
         },

@@ -250,7 +250,7 @@ export default {
       unavailable: 'Diese Position ist nicht mehr verfügbar.',
       selectedCount: '{count} ausgewählt',
       clearSelection: 'Auswahl zurücksetzen',
-      batchError: 'Zuweisung fehlgeschlagen: {items}. Der Rest wurde zugewiesen, siehe Tabelle.',
+      batchError: 'Nicht zugewiesen: {items}. Den Grund zeigt die jeweilige Zeile.',
       assigned: '1 Position zugewiesen. | {count} Positionen zugewiesen.',
       removeFromSelection: 'Aus Auswahl entfernen',
     },
@@ -1142,6 +1142,9 @@ export default {
           'Keine Maschine oder Pool ausgewählt: Jede Position, die eine Maschine benötigt, wird unten automatisch dem am besten passenden Pool zugewiesen.',
         resolvedPool: '→ {pool}',
         noPoolTooltip: 'Kein Pool deckt {methods} ab.',
+        nothingToAssign: 'Noch nichts zuzuweisen. Wähle ein Ziel, das die gewählten Schritte abdeckt.',
+        orderNeedsMachine: 'Dieser Auftrag braucht eine Maschine. Wähle eine Maschine als Ziel.',
+        targetCannot: '{target} kann {methods} nicht.',
         errors: {
           unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
         },

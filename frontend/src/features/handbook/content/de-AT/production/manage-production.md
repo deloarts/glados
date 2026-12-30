@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/reassign_production_order_machine.py
   - backend/src/modules/fulfillment/domain/services/production_order_rules.py
   - backend/src/modules/fulfillment/domain/services/lifecycle/intents.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Mit „Produktion verwalten“ vergibst du Lospositionen an die hauseigene Fertigung. Klick im Tab Lose auf **Produktion verwalten**, um Schritte über viele Lose hinweg abzuarbeiten. Bei einem einzelnen Los klickst du auf **Verwalten** und öffnest **Produktion verwalten**, oder du klickst bei einer Position auf **Intern vergeben**, das **Position intern vergeben** öffnet. Jede Vergabe legt eingeplante Fertigungsaufträge für die Werkstatt an. **Produktion verwalten** braucht **Fertigungslose schreiben** und **Fertigungsaufträge schreiben**, weil das Vergeben Fertigungsaufträge anlegt, und ist ohne sie deaktiviert, mit einem Tooltip, der die fehlende Berechtigung nennt.
@@ -17,9 +17,9 @@ Eine Position, die eine Maschine braucht, wird an eine Maschine oder, häufiger,
 
 ## Eine Position vergeben {#commit}
 
-Wähl unter **Maschine oder Pool** eine Maschine oder einen Pool, und jede ausgewählte Zeile geht dorthin. Schritte, die du vorher ausgewählt hast, bleiben ausgewählt, wenn sie dort gefertigt werden können. Mit eingeschaltetem **Smart-Filter** schränkt die Wahl die Liste außerdem auf Lose ein, die sie fertigen kann. Wählst du nichts, geht jede Zeile an ihren am besten passenden Pool, der neben der Zeile steht, und ein Hinweis sagt das, bevor du auf **Zuweisen** klickst. Eine Zeile, die kein Pool fertigen kann, ist deaktiviert, und ihr Tooltip nennt die Fertigungsverfahren, die niemand abdeckt. Eine Position mit nur manuellen Schritten nimmt **Ohne Maschine einplanen**, und eine Prüfposition geht nur an eine QS-Maschine.
+Wähl unter **Maschine oder Pool** eine Maschine oder einen Pool, und jede ausgewählte Zeile geht dorthin. Schritte, die du vorher ausgewählt hast, bleiben ausgewählt, wenn sie dort gefertigt werden können. Mit eingeschaltetem **Smart-Filter** schränkt die Wahl die Liste außerdem auf Lose ein, die sie fertigen kann. Wählst du nichts, geht jede Zeile an ihren am besten passenden Pool, der neben der Zeile steht, und ein Hinweis sagt das, bevor du auf **Zuweisen** klickst. Eine Zeile, die sich nicht zuweisen lässt, sagt warum, zum Beispiel dass kein Pool ihre Verfahren abdeckt oder dass ihr Auftrag eine Maschine braucht. **Zuweisen** schickt alle anderen Zeilen ab, und eine abgelehnte Zeile bleibt mit ihrem Grund in der Liste. Eine Position mit nur manuellen Schritten nimmt **Ohne Maschine einplanen**, und eine Prüfposition geht nur an eine QS-Maschine. Hast du eine QS-Maschine gewählt, kannst du auch Prüfschritte anklicken, deren Auftrag noch keine Maschine hat.
 
-**Menge** nimmt ganze Stück bis zur offenen Menge. Im Tab Lose werden archivierte Maschinen und Pools nicht angeboten, weil sie keine neuen Aufträge annehmen. Bei einem einzelnen Los stehen sie am Ende der Liste, nehmen aber ebenfalls keine neuen Aufträge an. In **Position intern vergeben** kannst du eine Position mit **Maschine hinzufügen** auf mehrere Maschinen aufteilen, jede mit eigener **Menge**, während **Zugewiesen** und **Verbleibend** zeigen, was übrig ist. Positionen, deren Fertigungsauftrag noch keine Maschine hat, stehen unter **Benötigt eine Maschine**.
+**Menge** nimmt ganze Stück bis zur offenen Menge. Im Tab Lose werden archivierte Maschinen und Pools nicht angeboten, weil sie keine neuen Aufträge annehmen. Bei einem einzelnen Los und beim Start eines Auftrags stehen sie mit ihrem Tag am Ende der Liste und lassen sich nicht wählen. In **Position intern vergeben** kannst du eine Position mit **Maschine hinzufügen** auf mehrere Maschinen aufteilen, jede mit eigener **Menge**, während **Zugewiesen** und **Verbleibend** zeigen, was übrig ist. Positionen, deren Fertigungsauftrag noch keine Maschine hat, stehen unter **Benötigt eine Maschine**.
 
 ## Aus der Schrittliste {#step-list}
 

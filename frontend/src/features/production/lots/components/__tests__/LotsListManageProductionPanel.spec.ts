@@ -1,3 +1,4 @@
+import { AxiosError, type AxiosResponse } from 'axios'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -7,7 +8,11 @@ import { useProductionLotsStore } from '../../../stores/productionLotsStore'
 
 import type { ProductionMachineResponse } from '@/features/production-machines'
 import type { MachinePoolResponse } from '@/features/production-machines'
+import type { LotPositionResponse } from '../../../types/productionLotsResponse'
+import type { SelectedItem } from '../../stores/productionLotsSelectionStore'
 import { makePosition } from '../../__tests__/fixtures'
+
+type PositionOrder = LotPositionResponse['production_orders'][number]
 
 const { machinesFixture, poolsFixture } = vi.hoisted(() => {
   const machinesFixture: ProductionMachineResponse[] = [
@@ -390,5 +395,155 @@ describe('LotsListManageProductionPanel', () => {
     expect(selectionStore.items[0]!.position.id).toBe(1)
     expect(wrapper.find('[data-testid="manage-production-error"]').exists()).toBe(true)
     expect(wrapper.emitted('assigned')).toBeUndefined()
+  })
+
+  function order(id: number, overrides: Partial<PositionOrder> = {}): PositionOrder {
+    return {
+      id,
+      production_order_number: `PO-${id}`,
+      status: 'queued',
+      quantity: 5,
+      machine_id: null,
+      machine_pool_id: null,
+      conflicts: ['no_machine_assigned'],
+      ...overrides,
+    } as PositionOrder
+  }
+
+  function row(position: LotPositionResponse): SelectedItem {
+    return {
+      lotId: 1,
+      lotNumber: 'LOT-1',
+      projectId: 100,
+      madeItemPartNumber: 'PN-1',
+      position,
+    }
+  }
+
+  const routed = (id: number, orders: PositionOrder[]) =>
+    makePosition({ id, sequence: id, kind: 'internal', production_orders: orders })
+  const manual = (id: number) => {
+    const position = makePosition({ id, sequence: id })
+    const steps = position.steps!.map(
+      (step) => ({ ...step, fabrication_method_requires_machine: false }) as typeof step,
+    )
+    return { ...position, steps }
+  }
+  const assignButton = (wrapper: ReturnType<typeof mountPanel>['wrapper']) =>
+    wrapper.get<HTMLButtonElement>('.panel-footer button').element
+  const reasons = (wrapper: ReturnType<typeof mountPanel>['wrapper']) =>
+    wrapper.findAll('[data-testid="manage-production-row-reason"]').map((r) => r.text())
+
+  it('does not count a row that sent nothing and keeps it selected', async () => {
+    const { wrapper, selectionStore } = mountPanel()
+    selectionStore.items = [row(routed(1, [order(20)])), row(manual(2))]
+    await flushPromises()
+
+    expect(reasons(wrapper)).toEqual(['This order needs a machine. Choose a machine as target.'])
+    assignButton(wrapper).click()
+    await flushPromises()
+
+    expect(putMock).not.toHaveBeenCalled()
+    expect(postMock).toHaveBeenCalledOnce()
+    expect(selectionStore.items.map((item) => item.position.id)).toEqual([1])
+    expect(wrapper.emitted('assigned')).toBeUndefined()
+  })
+
+  it('disables Assign and says why when no row can be sent', async () => {
+    const { wrapper, selectionStore } = mountPanel()
+    selectionStore.items = [row(routed(1, [order(20)]))]
+    await flushPromises()
+
+    expect(assignButton(wrapper).disabled).toBe(true)
+    expect(wrapper.get('[data-testid="manage-production-blocked"]').text()).toContain(
+      'Nothing can be assigned yet.',
+    )
+
+    selectionStore.selectedMachine = machinesFixture[0]!
+    await flushPromises()
+    expect(assignButton(wrapper).disabled).toBe(false)
+    expect(wrapper.find('[data-testid="manage-production-blocked"]').exists()).toBe(false)
+  })
+
+  it('shows the reason of a failed row in that row until the target changes', async () => {
+    const refused = new AxiosError('Conflict')
+    refused.response = {
+      status: 409,
+      data: { detail: 'English detail', code: 'ProductionMachineArchivedError' },
+    } as AxiosResponse
+    postMock.mockRejectedValue(refused)
+    const { wrapper, selectionStore } = mountPanel()
+    selectionStore.selectedMachine = machinesFixture[0]!
+    await flushPromises()
+    selectionStore.items = [row(makePosition({ id: 1 }))]
+    await flushPromises()
+
+    assignButton(wrapper).click()
+    await flushPromises()
+
+    expect(reasons(wrapper)[0]).toContain('This machine was archived in the meantime')
+    expect(wrapper.text()).toContain('Not assigned: LOT-1 #1. Each row says why.')
+    selectionStore.selectedMachine = null
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Not assigned')
+  })
+
+  it('keeps a refused row when another machine that covers it is chosen', async () => {
+    currentMachines = [...machinesFixture, { ...machinesFixture[0]!, id: 2, internal_name: 'Mill B' }]
+    postMock.mockRejectedValue(new AxiosError('Conflict'))
+    const { wrapper, selectionStore } = mountPanel()
+    await flushPromises()
+    selectionStore.selectedMachine = currentMachines[0]!
+    await flushPromises()
+    selectionStore.items = [row(makePosition({ id: 1 }))]
+    await flushPromises()
+    assignButton(wrapper).click()
+    await flushPromises()
+
+    await wrapper.findComponent({ name: 'Select' }).vm.$emit('update:modelValue', 'machine:2')
+    await flushPromises()
+
+    expect(selectionStore.items.map((item) => item.position.id)).toEqual([1])
+    expect(wrapper.text()).not.toContain('Not assigned')
+    expect(assignButton(wrapper).disabled).toBe(false)
+  })
+
+  it('keeps a row whose second order failed and still refreshes', async () => {
+    putMock.mockImplementation((url: string) =>
+      url.includes('/21/') ? Promise.reject(new Error('boom')) : Promise.resolve({ data: {} }),
+    )
+    const { wrapper, selectionStore, lotsStore } = mountPanel()
+    const refresh = vi.fn<() => void>()
+    lotsStore.triggerRefresh = refresh
+    const forget = vi.spyOn(selectionStore, 'forgetLot')
+    selectionStore.selectedMachine = machinesFixture[0]!
+    await flushPromises()
+    selectionStore.items = [row(routed(1, [order(20), order(21)]))]
+    await flushPromises()
+
+    assignButton(wrapper).click()
+    await flushPromises()
+
+    expect(refresh).toHaveBeenCalledOnce()
+    expect(forget).toHaveBeenCalledWith(1)
+    // The order that got there is not sent again.
+    expect(selectionStore.items[0]!.position.production_orders.map((o) => o.id)).toEqual([21])
+    expect(wrapper.emitted('assigned')).toBeUndefined()
+  })
+
+  it('gives an inspection order without a machine to a QA machine', async () => {
+    const { wrapper, selectionStore } = mountPanel()
+    selectionStore.selectedMachine = { ...machinesFixture[0]!, id: 7, is_qa_machine: true }
+    await flushPromises()
+    const position = routed(1, [order(30, { conflicts: [] })])
+    const steps = [{ ...position.steps![0]!, role: 'inspection' }] as LotPositionResponse['steps']
+    selectionStore.items = [row({ ...position, quantity_remaining: 0, actions: [], steps })]
+    await flushPromises()
+
+    assignButton(wrapper).click()
+    await flushPromises()
+
+    expect(putMock).toHaveBeenCalledWith('/production-orders/30/machine', { machine_id: 7 })
+    expect(wrapper.emitted('assigned')).toHaveLength(1)
   })
 })
