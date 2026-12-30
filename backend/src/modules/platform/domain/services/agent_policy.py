@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from src.modules.platform.domain.entities.admin_settings.agents import AdminAgentSettings
 from src.modules.platform.domain.entities.agent_consent import AgentConsent
+from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.value_objects.permission import Permission
 
 # ── Origins ─────────────────────────────────────────────────────────────
@@ -89,7 +90,7 @@ def is_idle(created: datetime, last_used: datetime | None, now: datetime, idle_d
 # Raised whenever the consent dialog text changes in a way users must
 # confirm again; a confirmation of an older version stops the user's agent
 # tokens until they confirm the current one.
-AGENT_CONSENT_VERSION = 1
+AGENT_CONSENT_VERSION = 2
 
 
 def consent_terms_changed(previous: AdminAgentSettings, current: AdminAgentSettings) -> bool:
@@ -135,6 +136,11 @@ _PERSON_KEY_ENDINGS: tuple[str, ...] = (
     "initials",
     # Who did something, as `planned_by_name` or `ordered_by_name`.
     "by_name",
+    # Whom a mail went to.
+    "recipients",
+    "cc",
+    "bcc",
+    "reply_to",
 )
 
 # The keys that carry money, matched on whole words of a snake case key,
@@ -224,6 +230,16 @@ def redact(value: Any, *, include_person_names: bool, include_costs: bool) -> An
             for item in value
         ]
     return value
+
+
+def hide_names(text: str, user: User) -> str:
+    """The text without the name and username of `user`. A refusal names the
+    person who was refused, and an error is one line of text that `redact`
+    cannot look into."""
+    for name in (user.full_name, user.username):
+        if name:
+            text = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", REDACTED, text)
+    return text
 
 
 def redaction_flags(settings: AdminAgentSettings) -> dict[str, bool]:

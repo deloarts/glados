@@ -5,6 +5,7 @@ CreatePat use case with its owner's consent, and calling a tool over HTTP
 the way an agent client does.
 """
 
+import re
 from datetime import UTC
 from datetime import datetime
 from typing import Any
@@ -17,15 +18,18 @@ from src.bootstrap.adapters.outbound.persistence.admin_settings_seed import ADMI
 from src.bootstrap.adapters.outbound.persistence.repositories.admin_settings_repository import (
     SqlAlchemyAdminSettingsRepository,
 )
+from src.modules.catalogue.adapters.outbound.persistence.models.contact_model import ContactOrmModel
 from src.modules.platform.adapters.outbound.persistence.models.agent_call_model import (
     AgentCallOrmModel,
 )
+from src.modules.platform.adapters.outbound.persistence.models.user_model import UserOrmModel
 from src.modules.platform.adapters.outbound.persistence.repositories.agent_consent_repository import (
     SqlAlchemyAgentConsentRepository,
 )
 from src.modules.platform.adapters.outbound.persistence.repositories.pat_repository import (
     SqlAlchemyPatRepository,
 )
+from src.modules.platform.adapters.outbound.persistence.session import SessionLocal
 from src.modules.platform.adapters.outbound.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.platform.application.dto.pat_dto import CreatePatCommand
 from src.modules.platform.application.use_cases.pat.create_pat import CreatePat
@@ -129,7 +133,32 @@ async def call_tool(
     response = await rpc(client, token, "tools/call", {"name": tool, "arguments": arguments or {}})
     assert response.status_code == 200, response.text
     result: dict[str, Any] = response.json()["result"]
+    await _assert_names_nobody(tool, response.text)
     return result
+
+
+# A shorter name is part of too many words to look for.
+_SHORTEST_NAME = 5
+
+
+async def _assert_names_nobody(tool: str, answer: str) -> None:
+    """While the settings keep the names of people back, no answer may carry
+    the name or address of a user or a contact. Every tool a test calls is
+    checked here, so a new key that names a person fails its tool's test."""
+    async with SessionLocal() as db:
+        if (await SqlAlchemyAdminSettingsRepository(db).get_agents()).include_person_names:
+            return
+        users = await db.execute(select(UserOrmModel))
+        contacts = await db.execute(select(ContactOrmModel))
+        people = {name for u in users.scalars() for name in (u.full_name, u.username, u.email)} | {
+            name for c in contacts.scalars() for name in (c.name, c.email)
+        }
+    named = [
+        p
+        for p in people
+        if p and len(p) >= _SHORTEST_NAME and re.search(rf"(?<!\w){re.escape(p)}(?!\w)", answer)
+    ]
+    assert not named, f"{tool} names {named} although names are hidden"
 
 
 async def list_tool_names(client: httpx.AsyncClient, token: str) -> list[str]:

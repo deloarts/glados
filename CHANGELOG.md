@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Rework lots take over the priority and the due date of the lot they come from, as replacement lots do, so they can be late from the first day.
 - Deleting a measurement report appears in the history of its lot. Deleting an order file or a delivery picture is written to the change log stored with the order, which no page shows yet.
 - A time estimate is at most one year. Label previews draw at most 5000 dots per side, and a docket page is at most 420 mm wide and high.
+- The consent for AI agents now says that notes and other free text are sent as written, so everyone who uses an agent consents again.
 
 ### Removed
 
@@ -73,6 +74,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A stored password or key for mail, PDM, the stock service, time tracking or the EPLAN Data Portal is never sent to a changed address. Saving or testing another address asks for it again.
 - Linking a contact to a project or product, and adding a new contact to a meeting or todo, need Read Contacts. A contact who attends a meeting can still get its todos.
 - What a group may do is shown only to people who can see the settings.
+- While names are hidden from AI agents, mail recipients, the text of notifications and the caller's name in a refusal stay hidden too.
 
 ## [0.1.0] - 2026-11-17
 

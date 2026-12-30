@@ -12,11 +12,18 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.platform.adapters.outbound.persistence.models.notification_model import (
+    NotificationOrmModel,
+)
 from src.modules.platform.adapters.outbound.persistence.repositories.pat_repository import (
     SqlAlchemyPatRepository,
 )
+from src.modules.platform.application.use_cases.notification.get_notifications import (
+    GetNotifications,
+)
 from src.modules.platform.const import MAX_JSON_BODY_BYTES
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.domain.exceptions import TokenExpiryRequiredError
 from src.modules.platform.domain.exceptions import TokenLifetimeExceededError
 from src.modules.platform.domain.value_objects.permission import Permission
@@ -260,3 +267,61 @@ async def test_mcp_call_log_keeps_the_call_time(
 
     [call] = await logged_calls(db)
     assert call.called_at.replace(tzinfo=before.tzinfo) >= before
+
+
+# ── Names of people ───────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("names_may_leave", [False, True])
+async def test_my_notifications_carry_their_message_only_when_names_may_leave(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    agent_owner: User,
+    mint: Callable[..., Awaitable[str]],
+    names_may_leave: bool,
+) -> None:
+    await save_agent_settings(db, include_person_names=names_may_leave)
+    db.add(
+        NotificationOrmModel(
+            user_id=agent_owner.id,
+            type="order_canceled",
+            title="Order canceled",
+            message="Anna Muster canceled order PO-0001.",
+            created_at=now_utc(),
+        )
+    )
+    await db.commit()
+    token = await mint([Permission.USE_MCP])
+
+    result = await call_tool(client, token, "my_notifications")
+
+    [item] = result["structuredContent"]["items"]
+    assert item["title"] == "Order canceled"
+    assert item.get("message") == (
+        "Anna Muster canceled order PO-0001." if names_may_leave else None
+    )
+    assert ("Anna Muster" in result["content"][0]["text"]) is names_may_leave
+
+
+@pytest.mark.usefixtures("agents_on")
+async def test_a_refusal_hides_the_caller_from_the_agent_and_keeps_them_in_the_log(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    agent_owner: User,
+    mint: Callable[..., Awaitable[str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def refuse(*_: object, **__: object) -> None:
+        raise InsufficientPermissionsError(
+            f"User #{agent_owner.id} ({agent_owner.full_name}) cannot read this."
+        )
+
+    monkeypatch.setattr(GetNotifications, "execute", refuse)
+    token = await mint([Permission.USE_MCP])
+
+    result = await call_tool(client, token, "my_notifications")
+
+    assert result["isError"] is True
+    assert result["content"][0]["text"] == f"User #{agent_owner.id} ([hidden]) cannot read this."
+    [call] = await logged_calls(db)
+    assert call.error is not None and agent_owner.full_name in call.error

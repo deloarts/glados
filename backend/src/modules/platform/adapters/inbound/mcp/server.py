@@ -73,6 +73,7 @@ from src.modules.platform.domain.entities.agent_call import AgentCall
 from src.modules.platform.domain.exceptions import AgentBudgetExceededError
 from src.modules.platform.domain.exceptions import AgentToolNotAllowedError
 from src.modules.platform.domain.exceptions import DomainError
+from src.modules.platform.domain.services.agent_policy import hide_names
 from src.modules.platform.domain.services.agent_policy import redact
 from src.modules.platform.domain.services.agent_policy import redaction_flags
 from src.modules.platform.domain.value_objects.agent_call import AgentCallOutcome
@@ -160,10 +161,14 @@ class _CallRecord:
         self.created_refs: list[str] = []
         self.idempotency_key: str | None = None
 
-    def fail(self, outcome: AgentCallOutcome, message: str) -> types.CallToolResult:
+    def fail(
+        self, outcome: AgentCallOutcome, message: str, *, shown: str | None = None
+    ) -> types.CallToolResult:
+        """`shown` is what the agent reads when that differs from what the log
+        keeps, which never leaves Glados."""
         self.outcome = outcome
         self.error = message[:MAX_LOGGED_ERROR_CHARS]
-        return _error_result(message)
+        return _error_result(message if shown is None else shown)
 
 
 class AgentServer:
@@ -277,7 +282,16 @@ class AgentServer:
                 result = record.fail(AgentCallOutcome.REFUSED, str(e))
             except DomainError as e:
                 await db.rollback()
-                result = record.fail(AgentCallOutcome.ERROR, str(e))
+                message = str(e)
+                result = record.fail(
+                    AgentCallOutcome.ERROR,
+                    message,
+                    shown=(
+                        message
+                        if settings.include_person_names
+                        else hide_names(message, principal.user)
+                    ),
+                )
             except Exception:
                 await db.rollback()
                 log.exception("Agent tool %r failed.", name)
