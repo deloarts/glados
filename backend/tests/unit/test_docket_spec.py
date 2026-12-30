@@ -56,6 +56,11 @@ class TestParseDocketSpec:
         with pytest.raises(ValueError):
             parse_docket_spec(neither)
 
+    def test_a_page_larger_than_a3_is_rejected(self):
+        parse_docket_spec('{"page": {"width_mm": 297, "height_mm": 420}, "blocks": []}')
+        with pytest.raises(ValueError, match="failed validation"):
+            parse_docket_spec('{"page": {"width_mm": 297, "height_mm": 421}, "blocks": []}')
+
     def test_missing_page_is_rejected(self):
         with pytest.raises(ValueError):
             parse_docket_spec('{"blocks": []}')

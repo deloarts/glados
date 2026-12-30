@@ -59,6 +59,13 @@ _KNOWN_COMMANDS = (
 # draw anything anyway.
 _NO_VISUAL_EFFECT = ("XA", "CI", "MN", "MM", "PO", "PR")
 
+# The longest side of the picture, 211 mm at 600 dpi. The size comes from the
+# template's own text, where a mistyped width would ask for gigabytes.
+_MAX_SIDE_DOTS = 5000
+_MAX_CONVERT_FACTOR = 8
+# The range ^BQ knows.
+_MAX_QR_MAGNIFICATION = 10
+
 
 def _decode_fh(text: str) -> str:
     """Reverse zpl_escape's _XX hex codes back to literal bytes, matching
@@ -118,7 +125,7 @@ class ZplRasterizer:
     def rasterize(
         self, zpl: str, *, design_dpi: int, format_convert_factor: int
     ) -> tuple[bytes, list[str]]:
-        state = _RasterizerState(max(format_convert_factor, 1))
+        state = _RasterizerState(min(max(format_convert_factor, 1), _MAX_CONVERT_FACTOR))
         handlers = self._command_handlers()
 
         for token in _split_commands(zpl):
@@ -181,10 +188,23 @@ class ZplRasterizer:
         _NO_VISUAL_EFFECT."""
 
     def _cmd_pw(self, state: _RasterizerState, params: str) -> None:
-        state.width_dots = self._int(params, state.width_dots // state.scale) * state.scale
+        state.width_dots = self._side(
+            state, self._int(params, state.width_dots // state.scale) * state.scale
+        )
 
     def _cmd_ll(self, state: _RasterizerState, params: str) -> None:
-        state.height_dots = self._int(params, state.height_dots // state.scale) * state.scale
+        state.height_dots = self._side(
+            state, self._int(params, state.height_dots // state.scale) * state.scale
+        )
+
+    @staticmethod
+    def _side(state: _RasterizerState, dots: int) -> int:
+        """The side of the page within what is drawn, with a warning when the
+        picture is cut."""
+        warning = f"label size limited to {_MAX_SIDE_DOTS} dots per side"
+        if dots > _MAX_SIDE_DOTS and warning not in state.warnings:
+            state.warnings.append(warning)
+        return min(max(dots, 1), _MAX_SIDE_DOTS)
 
     def _cmd_lh(self, state: _RasterizerState, params: str) -> None:
         x, y = self._xy(params)
@@ -204,6 +224,8 @@ class ZplRasterizer:
             if len(parts) > 1
             else field.font_height
         )
+        field.font_height = min(field.font_height, _MAX_SIDE_DOTS)
+        field.font_width = min(field.font_width, _MAX_SIDE_DOTS)
 
     def _cmd_fb(self, state: _RasterizerState, params: str) -> None:
         field = state.field
@@ -215,7 +237,9 @@ class ZplRasterizer:
     def _cmd_bq(self, state: _RasterizerState, params: str) -> None:
         parts = params.split(",")
         state.field.is_qr = True
-        state.field.qr_magnification = self._int(parts[1], 3) if len(parts) > 1 else 3
+        state.field.qr_magnification = min(
+            self._int(parts[1], 3) if len(parts) > 1 else 3, _MAX_QR_MAGNIFICATION
+        )
 
     def _cmd_gb(self, state: _RasterizerState, params: str) -> None:
         _, draw = state.ensure_page()

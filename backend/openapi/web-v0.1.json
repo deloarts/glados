@@ -41321,6 +41321,7 @@
           "copies_fixed": {
             "anyOf": [
               {
+                "maximum": 10000.0,
                 "minimum": 1.0,
                 "type": "integer"
               },
@@ -41344,6 +41345,8 @@
           "design_dpi": {
             "anyOf": [
               {
+                "maximum": 1200.0,
+                "minimum": 100.0,
                 "type": "integer"
               },
               {
@@ -41380,6 +41383,8 @@
           "label_height_mm": {
             "anyOf": [
               {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2000.0,
                 "type": "number"
               },
               {
@@ -41391,6 +41396,8 @@
           "label_width_mm": {
             "anyOf": [
               {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2000.0,
                 "type": "number"
               },
               {
@@ -41402,6 +41409,7 @@
           "max_copies": {
             "anyOf": [
               {
+                "maximum": 10000.0,
                 "minimum": 1.0,
                 "type": "integer"
               },
@@ -41525,6 +41533,8 @@
           "format_convert_factor": {
             "anyOf": [
               {
+                "maximum": 8.0,
+                "minimum": 1.0,
                 "type": "integer"
               },
               {
@@ -41994,6 +42004,8 @@
           "format_convert_factor": {
             "anyOf": [
               {
+                "maximum": 8.0,
+                "minimum": 1.0,
                 "type": "integer"
               },
               {

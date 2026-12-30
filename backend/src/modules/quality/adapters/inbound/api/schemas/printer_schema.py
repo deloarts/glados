@@ -32,7 +32,7 @@ class PrinterCreateRequest(BaseModel):
     transport: Literal["raw", "ipp"]
     ipp_uri_path: str = "/"
     head_dpi: int | None = None
-    format_convert_factor: int | None = None
+    format_convert_factor: int | None = Field(default=None, ge=1, le=8)
     default_media: str | None = None
     location: str | None = None
     vendor: str | None = None
@@ -54,7 +54,7 @@ class PrinterUpdateRequest(BaseModel):
     transport: Literal["raw", "ipp"] | None = None
     ipp_uri_path: str | None = None
     head_dpi: int | None = None
-    format_convert_factor: int | None = None
+    format_convert_factor: int | None = Field(default=None, ge=1, le=8)
     default_media: str | None = None
     location: str | None = None
     vendor: str | None = None

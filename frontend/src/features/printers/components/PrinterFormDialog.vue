@@ -272,6 +272,7 @@ watch(
               id="p-format-convert"
               v-model="form.format_convert_factor"
               :min="1"
+              :max="8"
               :use-grouping="false"
               fluid
               v-tooltip.top="t('printers.create.fields.formatConvertFactorHint')"

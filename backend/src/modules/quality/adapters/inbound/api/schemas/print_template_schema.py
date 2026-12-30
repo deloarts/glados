@@ -32,11 +32,11 @@ class PrintTemplateUpdateRequest(BaseModel):
     printer_id: int | None = None
     auto_print: bool | None = None
     copies_rule: str | None = None
-    copies_fixed: int | None = Field(default=None, ge=1)
-    max_copies: int | None = Field(default=None, ge=1)
-    design_dpi: int | None = None
-    label_width_mm: float | None = None
-    label_height_mm: float | None = None
+    copies_fixed: int | None = Field(default=None, ge=1, le=10_000)
+    max_copies: int | None = Field(default=None, ge=1, le=10_000)
+    design_dpi: int | None = Field(default=None, ge=100, le=1200)
+    label_width_mm: float | None = Field(default=None, gt=0, le=2000, allow_inf_nan=False)
+    label_height_mm: float | None = Field(default=None, gt=0, le=2000, allow_inf_nan=False)
     paper: str | None = None
     enabled: bool | None = None
     note: str | None = None

@@ -10,7 +10,7 @@ sourceRefs:
   - backend/src/modules/quality/domain/services/print_template_rules.py
   - backend/src/modules/quality/application/use_cases/print_document/print_document.py
   - backend/src/modules/quality/application/use_cases/print_document/handle_event_auto_print.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Ein Laufzettel ist ein PDF-Begleitblatt, das mit der Arbeit durch die Werkstatt geht, gedruckt auf einem Dokumentdrucker oder heruntergeladen. Unter Ressourcen hat **Laufzettel** eine feste Zeile pro Art: **Bestellung-Laufzettel**, **Los-Laufzettel**, **Fertigungsauftrag-Laufzettel**, **Fertigartikel-Laufzettel**, **Kaufartikel-Laufzettel** und **Rohblock-Laufzettel**. Eine Zeile kannst du weder anlegen noch löschen, nur einrichten.
@@ -23,7 +23,7 @@ Der Inhalt ist ein Layout statt eines Etiketts: Die **Block-Spezifikation (JSON)
 
 ## Papier {#paper}
 
-**Papier** bestimmt, wie der Laufzettel auf dem Blatt liegt. **A4 (zentriert mit Schnittmarken)** setzt ihn in die Mitte einer A4-Seite, mit Marken zum Schneiden. **A4 ausgerichtet (in der Hälfte schneiden für A5-Laufzettel)** legt ihn so, dass die halbierte Seite einen A5-Laufzettel ergibt. **A5 (1:1)** druckt ihn in seiner eigenen Größe auf A5-Papier. Die Tabelle zeigt die Wahl unter **Papiergröße**.
+**Papier** bestimmt, wie der Laufzettel auf dem Blatt liegt. **A4 (zentriert mit Schnittmarken)** setzt ihn in die Mitte einer A4-Seite, mit Marken zum Schneiden. **A4 ausgerichtet (in der Hälfte schneiden für A5-Laufzettel)** legt ihn so, dass die halbierte Seite einen A5-Laufzettel ergibt. **A5 (1:1)** druckt ihn in seiner eigenen Größe auf A5-Papier. Die Tabelle zeigt die Wahl unter **Papiergröße**. Eine Laufzettelseite ist höchstens 420 mm breit und hoch, so lang wie die lange Seite von A3.
 
 ## Vorschau und Herunterladen
 

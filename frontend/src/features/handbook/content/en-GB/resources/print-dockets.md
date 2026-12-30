@@ -10,7 +10,7 @@ sourceRefs:
   - backend/src/modules/quality/domain/services/print_template_rules.py
   - backend/src/modules/quality/application/use_cases/print_document/print_document.py
   - backend/src/modules/quality/application/use_cases/print_document/handle_event_auto_print.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 A docket is a PDF travel sheet that goes with the work through the shop, printed on a document printer or downloaded. Under Resources, **Print Dockets** holds one fixed row per kind: **Order Docket**, **Lot Docket**, **Production Order Docket**, **Made Item Docket**, **Bought Item Docket** and **Source Item Docket**. You cannot create or delete a row, only set it up.
@@ -23,7 +23,7 @@ The content is a layout rather than a label: **Block Spec (JSON)** describes the
 
 ## Paper {#paper}
 
-**Paper** decides how the docket lands on the sheet. **A4 (centred with cut marks)** puts the docket in the middle of an A4 page with marks to cut along. **A4 aligned (cut in half for an A5 docket)** places it so that cutting the page in half gives an A5 docket. **A5 (1:1)** prints it at its own size on A5 paper. The table shows the choice under **Page Size**.
+**Paper** decides how the docket lands on the sheet. **A4 (centred with cut marks)** puts the docket in the middle of an A4 page with marks to cut along. **A4 aligned (cut in half for an A5 docket)** places it so that cutting the page in half gives an A5 docket. **A5 (1:1)** prints it at its own size on A5 paper. The table shows the choice under **Page Size**. A docket page is at most 420 mm wide and high, the long side of A3.
 
 ## Preview and download
 

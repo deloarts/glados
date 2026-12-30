@@ -22,7 +22,7 @@ Klick mit der rechten Maustaste auf eine Zeile und wähl **Etikett bearbeiten**.
 
 ## Der Inhalt
 
-**ZPL-Quelltext** enthält das Etikett in der Etikettendruckersprache ZPL; tipp ihn ein oder klick auf **Hochladen** für eine .zpl- oder .txt-Datei. Jeder Name in geschweiften Klammern ist ein Platzhalter, und die **Feldzuordnung** verknüpft jeden mit einer Angabe dieses Etiketts, etwa der Teilenummer. Gib im Vorschaubereich eine **Datensatz-ID** ein, dann siehst du ein Bild des Etiketts für einen echten Datensatz. **Aus Datei importieren** und **In Datei exportieren** übertragen ein Etikett zwischen Systemen; die Etikettengröße kommt nur aus einer importierten Datei.
+**ZPL-Quelltext** enthält das Etikett in der Etikettendruckersprache ZPL; tipp ihn ein oder klick auf **Hochladen** für eine .zpl- oder .txt-Datei. Jeder Name in geschweiften Klammern ist ein Platzhalter, und die **Feldzuordnung** verknüpft jeden mit einer Angabe dieses Etiketts, etwa der Teilenummer. Gib im Vorschaubereich eine **Datensatz-ID** ein, dann siehst du ein Bild des Etiketts für einen echten Datensatz. **Aus Datei importieren** und **In Datei exportieren** übertragen ein Etikett zwischen Systemen; die Etikettengröße kommt nur aus einer importierten Datei. Die Vorschau zeichnet höchstens 5000 Punkte je Kante und sagt es, wenn sie ein Etikett abgeschnitten hat.
 
 Beim Speichern wird geprüft, ob Auslöser und Kopienregel zu diesem Etikett passen, ob jeder Platzhalter zugeordnet ist, ob der Quelltext ein vollständiges Etikett ist und ob der Drucker ein Etikettendrucker ist. **Inhalt löschen** leert Quelltext, Feldzuordnung und Größe und schaltet das Etikett aus, behält aber Auslöser, Drucker und **Auto-Druck**.
 

@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The inspection method of a step cannot change once results are booked, and the last measurement report of a booked inspection cannot be deleted.
 - Rework lots take over the priority and the due date of the lot they come from, as replacement lots do, so they can be late from the first day.
 - Deleting a measurement report appears in the history of its lot. Deleting an order file or a delivery picture is written to the change log stored with the order, which no page shows yet.
+- A time estimate is at most one year. Label previews draw at most 5000 dots per side, and a docket page is at most 420 mm wide and high.
 
 ### Removed
 
