@@ -13,6 +13,7 @@ import { useProductionLotDetailStore } from '../../stores/productionLotDetailSto
 
 import type { StepRole } from '../../../types/productionLotsResponse'
 import { labelName, localizeLabel } from '@/shared/utils/localizeLabel'
+import { MAX_ESTIMATE_MINUTES } from '@/shared/utils/estimates'
 
 const props = defineProps<{
   lotId: number
@@ -200,7 +201,7 @@ async function submitAppendPosition(): Promise<void> {
       </div>
       <div class="field">
         <label :for="`${uid}-setup-minutes`">{{ t('production.lots.detail.steps.setupMinutes') }}</label>
-        <InputNumber v-model="appendForm.estimated_setup_minutes" :input-id="`${uid}-setup-minutes`" :min="0" fluid />
+        <InputNumber v-model="appendForm.estimated_setup_minutes" :input-id="`${uid}-setup-minutes`" :min="0" :max="MAX_ESTIMATE_MINUTES" fluid />
       </div>
       <div class="field">
         <label :for="`${uid}-per-piece-minutes`">{{ t('production.lots.detail.steps.perPieceMinutes') }}</label>
@@ -208,6 +209,7 @@ async function submitAppendPosition(): Promise<void> {
           v-model="appendForm.estimated_minutes_per_piece"
           :input-id="`${uid}-per-piece-minutes`"
           :min="0"
+          :max="MAX_ESTIMATE_MINUTES"
           :max-fraction-digits="2"
           fluid
         />

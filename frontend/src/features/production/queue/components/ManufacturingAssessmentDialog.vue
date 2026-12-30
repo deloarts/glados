@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { HelpDrawer } from '@/shared/help'
 import { useSubmitAction } from '@/shared/composables/useSubmitAction'
+import { MAX_ESTIMATE_MINUTES } from '@/shared/utils/estimates'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { MANUFACTURING_COMPLEXITIES } from '../../utils/productionOrderStatus'
 
@@ -130,6 +131,7 @@ defineExpose({
           v-model="actualMinutesPerPiece"
           :input-id="`${uid}-actual-minutes-per-piece`"
           :min="0"
+          :max="MAX_ESTIMATE_MINUTES"
           :max-fraction-digits="2"
           :step="0.01"
           fluid
@@ -139,7 +141,13 @@ defineExpose({
 
       <div class="field">
         <label :for="`${uid}-actual-setup-minutes`">{{ t('productionAssessment.fields.actualSetupMinutes') }}</label>
-        <InputNumber v-model="actualSetupMinutes" :input-id="`${uid}-actual-setup-minutes`" :min="0" fluid />
+        <InputNumber
+          v-model="actualSetupMinutes"
+          :input-id="`${uid}-actual-setup-minutes`"
+          :min="0"
+          :max="MAX_ESTIMATE_MINUTES"
+          fluid
+        />
       </div>
 
       <div class="field">

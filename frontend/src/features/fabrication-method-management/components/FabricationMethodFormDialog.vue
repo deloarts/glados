@@ -12,6 +12,7 @@ import LocalizedTextInput from '@/shared/components/forms/LocalizedTextInput.vue
 import { useLocalizedText } from '@/shared/composables/useLocalizedText'
 import { DEFAULT_LABEL_COLOR, DEFAULT_LABEL_FONT_COLOR } from '@/shared/utils/labelColors'
 import { cleanLocalizedText, type LocalizedText } from '@/shared/utils/localizedText'
+import { MAX_ESTIMATE_MINUTES } from '@/shared/utils/estimates'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useFabricationMethodsStore } from '@/features/fabrication-methods'
 import type { FabricationMethodResponse } from '@/features/fabrication-methods'
@@ -229,6 +230,7 @@ watch(visible, (isVisible) => {
             input-id="fm-wait-after-minutes"
             v-model="form.wait_after_minutes"
             :min="0"
+            :max="MAX_ESTIMATE_MINUTES"
             show-buttons
             fluid
           />

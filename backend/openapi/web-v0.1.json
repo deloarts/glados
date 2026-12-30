@@ -223,6 +223,7 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -235,6 +236,7 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -2970,6 +2972,7 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -2982,6 +2985,7 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -15911,6 +15915,7 @@
           "wait_after_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -16352,6 +16357,7 @@
           "wait_after_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -19364,6 +19370,7 @@
           "default_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -19376,6 +19383,7 @@
           "default_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -19462,6 +19470,7 @@
           "wait_after_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -19650,6 +19659,7 @@
           "default_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -19662,6 +19672,7 @@
           "default_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -19748,6 +19759,7 @@
           "wait_after_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -26590,6 +26602,8 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -26601,6 +26615,8 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -26831,6 +26847,8 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -26842,6 +26860,8 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -50163,6 +50183,7 @@
       "RecordManufacturingAssessmentRequest": {
         "properties": {
           "actual_minutes_per_piece": {
+            "maximum": 525600.0,
             "minimum": 0.0,
             "title": "Actual Minutes Per Piece",
             "type": "number"
@@ -50170,6 +50191,7 @@
           "actual_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -50978,6 +51000,7 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -50990,6 +51013,7 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -62143,6 +62167,7 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -62155,6 +62180,7 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -63354,6 +63380,7 @@
           "estimated_duration_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -63526,6 +63553,7 @@
           "internal_handoff_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },

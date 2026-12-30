@@ -27,6 +27,7 @@ from src.modules.catalogue.ports.outbound.repositories.fabrication_method_reposi
 from src.modules.platform.adapters.inbound.api.schemas.base import EntityResponse
 from src.modules.platform.adapters.inbound.api.schemas.base import expand_change_window
 from src.modules.platform.adapters.inbound.api.schemas.localized_text_schema import ResolvedLabel
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import WholeEstimateMinutes
 from src.modules.platform.adapters.inbound.api.schemas.user_schema import PublicUserResponse
 
 # ── Request schemas ───────────────────────────────────────────────────
@@ -47,7 +48,7 @@ class _FabricationMethodWriteRequest(LabeledCatalogueWriteRequest):
     required_external: bool | None = False
     default_supplier_id: int | None = None
     lead_time_days: int | None = Field(default=None, ge=0)
-    wait_after_minutes: int | None = Field(default=None, ge=0)
+    wait_after_minutes: WholeEstimateMinutes | None = None
     persons_required: int | None = Field(default=1, ge=1)
     default_for_assemblies: bool | None = False
 

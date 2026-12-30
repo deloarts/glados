@@ -86,3 +86,7 @@ MAX_UPLOAD_BYTES = 110 * 1024 * 1024
 # server has. A batch import of 1,000 rows and the
 # largest PDM batch stay far below it.
 MAX_JSON_BODY_BYTES = 2 * 1024 * 1024
+
+# The longest time estimate a request may carry, one year in minutes. The
+# planner adds estimates up, so an endless one would push every later date away.
+MAX_ESTIMATE_MINUTES: int = 525_600

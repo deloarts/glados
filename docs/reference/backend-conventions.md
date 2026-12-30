@@ -81,6 +81,7 @@ The rules for backend application code: enums, use cases and permissions, idempo
 ## 5 quantities
 
 - A quantity in a request is one of the types of `adapters/inbound/api/schemas/quantity_fields.py`: a finite float (`allow_inf_nan=False`) that the NUMERIC(18, 6) columns can store and that the lifecycle tells from nothing.
+- Minutes in a request are `EstimateMinutes` or `WholeEstimateMinutes` of the same file: finite, not negative and at most a year (`MAX_ESTIMATE_MINUTES`). A response never uses them, because the limit would become part of the `pat` contract. An estimate from a PDM card outside the limits is dropped and the check-in goes on.
 - A quantity of 0.000001 or less, which rounds or compares to zero, or one that reaches 10^12 answers 422 (`quantities.storage_refusal`, which the spreadsheet imports apply per row).
 - The `items_per_unit` factor of a demand or order line is a `PositiveQuantity` too, since it is stored the same way.
 - Quantities are compared within `QUANTITY_EPSILON` (0.000001) through the helpers in `domain/services/quantities.py` (`quantity_eq`, `quantity_gt`, `quantity_ge`, `is_zero_quantity`), never with an epsilon of their own.

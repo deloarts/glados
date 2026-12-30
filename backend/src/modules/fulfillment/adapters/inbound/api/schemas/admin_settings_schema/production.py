@@ -9,6 +9,7 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.production_machine_sch
     WorkIntervalSchema,
 )
 from src.modules.platform.adapters.inbound.api.schemas.base import EntityResponse
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import WholeEstimateMinutes
 
 
 class UpdateProductionSettingsRequest(BaseModel):
@@ -17,7 +18,7 @@ class UpdateProductionSettingsRequest(BaseModel):
     default_weekly_hours: dict[int, list[WorkIntervalSchema]] | None = None
     default_external_lead_days: int | None = Field(default=None, ge=0)
     response_time_days: int | None = Field(default=None, ge=0)
-    internal_handoff_minutes: int | None = Field(default=None, ge=0)
+    internal_handoff_minutes: WholeEstimateMinutes | None = None
     external_safety_margin_days: int | None = Field(default=None, ge=0)
     require_qa: bool | None = None
     default_inspection_method_id: int | None = None

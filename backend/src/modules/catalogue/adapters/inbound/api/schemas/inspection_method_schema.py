@@ -27,6 +27,8 @@ from src.modules.catalogue.ports.outbound.repositories.inspection_method_reposit
 from src.modules.platform.adapters.inbound.api.schemas.base import EntityResponse
 from src.modules.platform.adapters.inbound.api.schemas.base import expand_change_window
 from src.modules.platform.adapters.inbound.api.schemas.localized_text_schema import ResolvedLabel
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import EstimateMinutes
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import WholeEstimateMinutes
 from src.modules.platform.adapters.inbound.api.schemas.user_schema import PublicUserResponse
 
 # ── Request schemas ───────────────────────────────────────────────────
@@ -44,9 +46,9 @@ class _InspectionMethodWriteRequest(LabeledCatalogueWriteRequest):
     # Left out of _null_defaults on purpose: null means "this method has no
     # default duration"/"no default QA machine", which is meaningful, not a
     # missing value to coerce.
-    default_setup_minutes: int | None = Field(default=None, ge=0)
-    default_minutes_per_piece: float | None = Field(default=None, ge=0)
-    wait_after_minutes: int | None = Field(default=None, ge=0)
+    default_setup_minutes: WholeEstimateMinutes | None = None
+    default_minutes_per_piece: EstimateMinutes | None = None
+    wait_after_minutes: WholeEstimateMinutes | None = None
     persons_required: int | None = Field(default=1, ge=1)
     requires_evidence: bool | None = False
     default_machine_id: int | None = None

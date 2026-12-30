@@ -33,9 +33,11 @@ from src.modules.platform.adapters.inbound.api.schemas.base import EntityRespons
 from src.modules.platform.adapters.inbound.api.schemas.base import NonBlankReason
 from src.modules.platform.adapters.inbound.api.schemas.base import ResponseModel
 from src.modules.platform.adapters.inbound.api.schemas.pagination_schema import PageParams
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import EstimateMinutes
 from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import NonNegativeQuantity
 from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import PositiveQuantity
 from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import Quantity
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import WholeEstimateMinutes
 from src.modules.platform.adapters.inbound.api.schemas.user_schema import PublicUserResponse
 from src.modules.platform.domain.services.quantities import quantity_eq
 from src.shared_kernel.domain.value_objects.lifecycle_action import LifecycleAction
@@ -128,7 +130,7 @@ class UpdateProductionOrderRequest(BaseModel):
     priority: UrgencyClass | None = None
     pinned: bool | None = None
     not_before: date | None = None
-    estimated_duration_minutes: int | None = Field(default=None, ge=0)
+    estimated_duration_minutes: WholeEstimateMinutes | None = None
     note: str | None = None
     planned_start: datetime | None = None
     planned_end: datetime | None = None
@@ -232,8 +234,8 @@ class ScrapProductionPiecesRequest(BaseModel):
 
 class RecordManufacturingAssessmentRequest(BaseModel):
     # Decimal minutes with at most two places.
-    actual_minutes_per_piece: float = Field(..., ge=0, allow_inf_nan=False)
-    actual_setup_minutes: int | None = Field(default=None, ge=0)
+    actual_minutes_per_piece: EstimateMinutes
+    actual_setup_minutes: WholeEstimateMinutes | None = None
     actual_unattended_share: float | None = Field(default=None, ge=0, le=100)
     complexity: ComplexityClass
     note: str | None = None

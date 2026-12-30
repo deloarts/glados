@@ -60,6 +60,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The handbook drawer no longer fails to open a section whose anchor ends in a backslash.
 - Item pictures are processed in a fraction of the time, and meeting notes or SVG files with unusual content no longer stall the server. A picture whose background is too busy keeps it.
 - The video of the login page is streamed instead of being loaded into memory for every visitor.
+- A time estimate from a PDM card that is negative, endless or absurdly large is ignored. Before, it broke the plan or the check-in.
 
 ### Security
 

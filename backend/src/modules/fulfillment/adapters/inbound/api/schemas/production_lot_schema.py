@@ -48,7 +48,9 @@ from src.modules.platform.adapters.inbound.api.schemas.base import EntityRespons
 from src.modules.platform.adapters.inbound.api.schemas.base import NonBlankReason
 from src.modules.platform.adapters.inbound.api.schemas.base import ResponseModel
 from src.modules.platform.adapters.inbound.api.schemas.pagination_schema import PageParams
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import EstimateMinutes
 from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import PositiveQuantity
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import WholeEstimateMinutes
 from src.modules.platform.adapters.inbound.api.schemas.user_schema import PublicUserResponse
 from src.modules.platform.domain.exceptions import DomainError
 from src.shared_kernel.domain.value_objects.lifecycle_action import LifecycleAction
@@ -249,8 +251,8 @@ class AddLotStepRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = Field(default=None, ge=0)
-    estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
     unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
@@ -264,8 +266,8 @@ class UpdateLotStepRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = Field(default=None, ge=0)
-    estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
     unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
@@ -287,8 +289,8 @@ class AppendLotPositionStepRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = Field(default=None, ge=0)
-    estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
     unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
@@ -307,8 +309,8 @@ class ReplaceLotStructureStepRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = Field(default=None, ge=0)
-    estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
     unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")

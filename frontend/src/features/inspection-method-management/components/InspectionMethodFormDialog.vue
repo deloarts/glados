@@ -14,6 +14,7 @@ import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.
 import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSelectionWarning.vue'
 import { DEFAULT_LABEL_COLOR, DEFAULT_LABEL_FONT_COLOR } from '@/shared/utils/labelColors'
 import { cleanLocalizedText, type LocalizedText } from '@/shared/utils/localizedText'
+import { MAX_ESTIMATE_MINUTES } from '@/shared/utils/estimates'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import type { ProductionMachineResponse } from '@/features/production-machines'
 import { useInspectionMethodsStore } from '@/features/inspection-methods'
@@ -194,6 +195,7 @@ const selectedMachine = computed<ProductionMachineResponse | null>(
             input-id="im-setup-minutes"
             v-model="form.default_setup_minutes"
             :min="0"
+            :max="MAX_ESTIMATE_MINUTES"
             fluid
           />
         </div>
@@ -206,6 +208,7 @@ const selectedMachine = computed<ProductionMachineResponse | null>(
             input-id="im-per-piece-minutes"
             v-model="form.default_minutes_per_piece"
             :min="0"
+            :max="MAX_ESTIMATE_MINUTES"
             :min-fraction-digits="0"
             :max-fraction-digits="2"
             fluid
@@ -226,6 +229,7 @@ const selectedMachine = computed<ProductionMachineResponse | null>(
             input-id="im-wait-after-minutes"
             v-model="form.wait_after_minutes"
             :min="0"
+            :max="MAX_ESTIMATE_MINUTES"
             fluid
           />
           <small class="hint">{{
