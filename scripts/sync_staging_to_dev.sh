@@ -51,8 +51,11 @@ trap fail ERR
 
 step="checking staging access"
 remote 'sudo -n true' || { echo "Need passwordless sudo on $HOST" >&2; exit 1; }
-mapfile -t REMOTE_VOLUMES < <(remote 'docker volume ls --format "{{.Name}}"' | grep -E '^glados_(postgres|redis|seaweedfs|media)$')
+mapfile -t REMOTE_VOLUMES < <(remote 'docker volume ls --format "{{.Name}}"' | grep -E '^glados_(postgres18|redis|seaweedfs|media)$')
 [[ ${#REMOTE_VOLUMES[@]} -gt 0 ]] || { echo "No glados volumes found on $HOST" >&2; exit 1; }
+for required in glados_postgres18 glados_redis; do
+  [[ " ${REMOTE_VOLUMES[*]} " == *" $required "* ]] || { echo "Volume $required not found on $HOST" >&2; exit 1; }
+done
 echo "Staging volumes: ${REMOTE_VOLUMES[*]}"
 
 # Staging runs as a Portainer stack whose compose file lives inside the Portainer
