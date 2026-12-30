@@ -6,10 +6,12 @@ live lot past its target date each appear once with their kind; a fulfilled
 demand does not.
 """
 
+from dataclasses import replace
 from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
 from typing import Any
+from uuid import uuid4
 
 import pytest
 
@@ -22,6 +24,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_re
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository import (
     SqlAlchemyProductionLotRepository,
 )
+from src.modules.fulfillment.application.use_cases.production_lot import get_planning_exceptions
 from src.modules.platform.const import API_WEB
 from tests.integration.repository_reads._graph import Graph
 
@@ -65,6 +68,29 @@ async def test_a_bought_demand_short_after_lost_pieces(graph: Graph, client: Any
     assert (row["order_id"], row["line_position"]) == (line.order_id, line.position)
     assert row["quantity_short"] == 5.0
     assert row["order_number"]
+
+
+async def test_settled_lines_do_not_push_an_old_open_one_out(
+    graph: Graph, client: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The read is limited to the newest lines, of which one is allowed here."""
+    monkeypatch.setattr(get_planning_exceptions, "_LINE_LIMIT", 1)
+    allocation = await graph.bought_allocation()
+    lines = SqlAlchemyOrderItemRepository(graph.db)
+    line = await lines.get_by_id(allocation.order_item_id)
+    assert line is not None
+    line.quantity_rejected_lost = 1.0
+    line.changed = datetime(2026, 1, 1, tzinfo=UTC)
+    await lines.save(line)
+    # A newer line that lost pieces too, but no demand waits for it.
+    settled = replace(line, id=0, public_id=uuid4(), position=line.position + 1)
+    settled.changed = datetime(2026, 6, 1, tzinfo=UTC)
+    await lines.save(settled)
+    await graph.db.commit()
+
+    [row] = await _rows(client, "lost_at_receipt")
+
+    assert row["demand_id"] == allocation.demand_item_id
 
 
 async def test_a_fulfilled_demand_is_not_listed(graph: Graph, client: Any) -> None:

@@ -179,7 +179,9 @@ class IOrderItemRepository(Protocol):
     async def get_settled_short(self, limit: int) -> list[OrderItem]:
         """Up to `limit` bought and source lines that are not canceled and
         lost pieces at receipt or were closed short, the most recently
-        changed first: the lines whose demands may have a rest open again."""
+        changed first: the lines whose demands may have a rest open again.
+        Only lines of a demand still waiting for pieces count, or the settled
+        ones would push old open ones out of the limit."""
         ...
 
     async def next_position(self, order_id: int) -> int: ...

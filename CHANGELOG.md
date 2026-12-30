@@ -73,6 +73,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The video of the login page is streamed instead of being loaded into memory for every visitor.
 - A time estimate from a PDM card that is negative, endless or absurdly large is ignored. Before, it broke the plan or the check-in.
 - A database password with special characters no longer stops the migrations at the start.
+- The import of demands finds a short part, supplier or project number that many longer ones contain.
+- The planning exceptions keep an old order line that fell short while its demand is still open.
 
 ### Security
 

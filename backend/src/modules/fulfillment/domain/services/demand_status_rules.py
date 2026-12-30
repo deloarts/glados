@@ -43,6 +43,9 @@ _IRREVERSIBLE_TARGETS = (
 
 
 # The statuses a user can set, as the intent each records.
+# The demands of every family that wait for no pieces any more.
+FINISHED_DEMAND_STATUSES = frozenset({"fulfilled", "canceled"})
+
 MANUAL_DEMAND_STATUSES = {
     MadeItemDemandStatus.CANCELED.value: LifecycleAction.CANCEL,
     MadeItemDemandStatus.FULFILLED.value: LifecycleAction.FULFIL,

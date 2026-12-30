@@ -41,6 +41,7 @@ from src.modules.fulfillment.domain.entities.made_item_demand_item import MadeIt
 from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.source_item_demand_item import SourceItemDemandItem
+from src.modules.fulfillment.domain.services.demand_status_rules import FINISHED_DEMAND_STATUSES
 from src.modules.fulfillment.domain.services.scheduling import latest_ready_moment
 from src.modules.fulfillment.domain.services.scheduling import position_wait_after_minutes
 from src.modules.fulfillment.domain.services.scheduling import step_waits
@@ -94,7 +95,6 @@ _OPEN_LINE_STATUSES = frozenset(
         OrderItemStatus.PARTIALLY_DELIVERED,
     }
 )
-_FINISHED_DEMAND_STATUSES = frozenset({"fulfilled", "canceled"})
 _KIND_ORDER = {kind: i for i, kind in enumerate(PlanningExceptionKind)}
 
 
@@ -126,7 +126,7 @@ def _live(demand: _Demand) -> bool:
     return (
         demand.canceled_at is None
         and demand.fulfilled_manually_at is None
-        and demand.status not in _FINISHED_DEMAND_STATUSES
+        and demand.status not in FINISHED_DEMAND_STATUSES
     )
 
 
