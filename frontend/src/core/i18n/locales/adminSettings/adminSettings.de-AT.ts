@@ -4,6 +4,8 @@ import backupDeAT from './backup.de-AT'
 export default {
   title: 'Systemeinstellungen',
   saved: 'Einstellungen gespeichert.',
+  loading: 'Einstellungen werden geladen',
+  loadFailed: 'Die Einstellungen konnten nicht geladen werden, darum kannst du noch nichts ändern.',
   errors: {
     unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   },

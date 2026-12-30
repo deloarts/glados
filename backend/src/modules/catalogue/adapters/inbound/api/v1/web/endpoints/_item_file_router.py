@@ -32,7 +32,7 @@ from pydantic import BaseModel
 from src.modules.platform.adapters.inbound.api.auth_deps import get_current_active_user
 from src.modules.platform.adapters.inbound.api.download_headers import file_download_response
 from src.modules.platform.adapters.inbound.api.download_headers import read_upload
-from src.modules.platform.adapters.inbound.api.upload_limits import enforce_max_upload_size
+from src.modules.platform.const import MAX_UPLOAD_BYTES
 from src.modules.platform.domain.entities.user import User
 
 
@@ -140,7 +140,7 @@ def build_item_file_router(
         "/{item_id}/files",
         response_model=cfg.response_model,
         status_code=status.HTTP_201_CREATED,
-        dependencies=[Depends(enforce_max_upload_size)],
+        max_body_size=MAX_UPLOAD_BYTES,
     )(upload_file)
     router.patch("/{item_id}/files/{file_id}", response_model=cfg.response_model)(update_file)
     router.delete("/{item_id}/files/{file_id}", status_code=status.HTTP_204_NO_CONTENT)(delete_file)

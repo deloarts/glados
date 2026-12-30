@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.platform.adapters.outbound.persistence.repositories.pat_repository import (
     SqlAlchemyPatRepository,
 )
+from src.modules.platform.const import MAX_JSON_BODY_BYTES
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import TokenExpiryRequiredError
 from src.modules.platform.domain.exceptions import TokenLifetimeExceededError
@@ -85,6 +86,19 @@ async def test_mcp_refuses_a_pat_without_use_mcp(
 
     assert response.status_code == 403
     assert response.json()["code"] == "AgentTokenNotAllowedError"
+
+
+@pytest.mark.usefixtures("agents_on")
+async def test_mcp_refuses_a_large_message(
+    client: httpx.AsyncClient, mint: Callable[..., Awaitable[str]]
+) -> None:
+    """The entry is a plain route, which does not inherit the body limit of
+    the routers."""
+    token = await mint([Permission.USE_MCP])
+
+    response = await rpc(client, token, "tools/list", {"cursor": "x" * MAX_JSON_BODY_BYTES})
+
+    assert response.status_code == 413
 
 
 @pytest.mark.usefixtures("agents_on")

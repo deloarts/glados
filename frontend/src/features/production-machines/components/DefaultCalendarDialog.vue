@@ -24,12 +24,17 @@ const blockedReason = missing(Permission.WRITE_MACHINES)
 
 // A ref, since WeeklyHoursGrid replaces the whole week on every edit.
 const hours = ref<WeeklyHours>(defaultWeeklyHours())
+// Until the stored week is here the grid shows a made-up one, which must not
+// be saved over it.
+const loaded = ref(false)
 
 watch(visible, (isVisible) => {
   if (!isVisible) return
+  loaded.value = false
   getDefaultWorkingHours()
     .then((week) => {
       hours.value = copyWeeklyHours(week)
+      loaded.value = true
     })
     .catch(toastOnError())
 })
@@ -58,14 +63,14 @@ const { saving, onSave } = useSettingsSave(async () => {
       </div>
     </template>
     <p class="hint">{{ t('productionMachines.calendar.defaultHint') }}</p>
-    <WeeklyHoursGrid v-model:hours="hours" :disabled="!!blockedReason" />
+    <WeeklyHoursGrid v-model:hours="hours" :disabled="!!blockedReason || !loaded" />
 
     <template #footer>
       <Button
         :label="t('common.save')"
         icon="mdi mdi-content-save"
         :loading="saving"
-        :disabled="!!blockedReason"
+        :disabled="!!blockedReason || !loaded"
         v-tooltip.top="blockedReason || undefined"
         @click="onSave"
       />

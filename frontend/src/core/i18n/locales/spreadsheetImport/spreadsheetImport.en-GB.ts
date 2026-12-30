@@ -10,6 +10,19 @@ export default {
     none: 'No names set, assign the column by hand.',
     loadFailed: 'The column names could not be loaded.',
   },
+  cells: {
+    ambiguous: '{field}: "{raw}" can be read in two ways. It is taken as {value}.',
+    invalid: {
+      number: '{field}: "{raw}" is not a number.',
+      date: '{field}: "{raw}" is not a date.',
+    },
+    take: 'Take {value}',
+    keep: 'Keep {value}',
+    leaveEmpty: 'Leave Empty',
+    fixRequired: 'Correct it in the file, or remove the row.',
+    unreadableCount: '{count} row has a value that cannot be read | {count} rows have a value that cannot be read',
+    ambiguousCount: '{count} row needs a look | {count} rows need a look',
+  },
   errors: {
     emptyFile: 'The file has no data rows.',
     headerNotFound:

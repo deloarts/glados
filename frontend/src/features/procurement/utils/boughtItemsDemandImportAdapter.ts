@@ -1,5 +1,6 @@
 // The bought items adapter of the generic demand import.
 import { BATCH_DEMAND_IMPORT_DRAFT_STORAGE_KEY } from '@/core/stores/resetOnLogout'
+import { formatISODate } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 
 import type { DemandImportAdapter, DemandImportFieldSpec } from '@/shared/demand-import'
@@ -175,6 +176,12 @@ export const boughtItemsDemandImportAdapter: DemandImportAdapter<
       headerKey: 'review.manufacturer',
       width: '10rem',
       primary: (row) => row.manufacturer_name,
+    },
+    {
+      key: 'desiredDeliveryDate',
+      headerKey: 'mapColumns.fieldLabel.desiredDeliveryDate',
+      width: '9rem',
+      primary: (row) => (row.desired_delivery_date ? formatISODate(row.desired_delivery_date) : null),
     },
   ],
   thumbnail: {

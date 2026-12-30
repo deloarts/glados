@@ -41,7 +41,7 @@ from src.modules.platform.adapters.inbound.api.schemas.admin_settings_schema.hos
 from src.modules.platform.adapters.inbound.api.schemas.admin_settings_schema.host import (
     ServicesHealthResponse,
 )
-from src.modules.platform.adapters.inbound.api.upload_limits import max_upload_size
+from src.modules.platform.adapters.inbound.api.upload_limits import upload_body_limit
 from src.modules.platform.application.dto.admin_settings_dto.general import (
     AdminGeneralSettingsResult,
 )
@@ -151,7 +151,7 @@ async def update_general_settings(
 @router.post(
     "/general/company-logo",
     response_model=AdminGeneralSettingsResponse,
-    dependencies=[Depends(max_upload_size(COMPANY_LOGO_MAX_BYTES))],
+    max_body_size=upload_body_limit(COMPANY_LOGO_MAX_BYTES),
 )
 async def upload_company_logo(
     file: UploadFile,

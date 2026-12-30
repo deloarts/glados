@@ -249,6 +249,18 @@ class TestLanguageFallbackChain:
         assert "Greetings Jamie" in _sent_html(instance)
         assert _sent_subject(instance) == "Welcome (deAT row)"
 
+    async def test_no_welcome_mail_while_mail_is_switched_off(self):
+        """It used to try the server anyway and held the save of a new user
+        for the whole timeout."""
+        await SmtpMailService(make_mail(enabled=False)).send_welcome(
+            email="a@b.com",
+            full_name="Jamie",
+            username="jamie",
+            created_by_name="Alex",
+            created_by_email="alex@example.com",
+        )
+        assert FakeSMTP.instances == []
+
     async def test_unconfigured_deAT_falls_back_to_the_enGB_row(self):
         """A blank body (a seeded-empty, never-translated row) is treated
         as absent, not as an empty template to send."""

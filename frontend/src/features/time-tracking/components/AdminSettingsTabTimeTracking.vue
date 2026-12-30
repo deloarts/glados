@@ -19,7 +19,7 @@ import { Permission } from '@/core/auth/permissions'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { formatISODateTime } from '@/core/utils/dates'
-import { AdminSettingsTabShell, useAdminSettingsStore } from '@/features/admin-settings'
+import { AdminSettingsTabShell, SettingsLoadGate, useAdminSettingsStore } from '@/features/admin-settings'
 import type {
   AdminTimeTrackingSettings,
   TimeTrackingCredentialHolder,
@@ -206,216 +206,218 @@ function holderState(holder: TimeTrackingCredentialHolder): string {
 </script>
 
 <template>
-  <AdminSettingsTabShell>
-    <template #controls>
-      <Toolbar>
-        <template #start>
-          <Button
-            :label="t('common.save')"
-            icon="mdi mdi-content-save"
-            text
-            severity="contrast"
-            :loading="saving"
-            :disabled="!canWrite"
-            data-testid="time-tracking-save"
-            @click="onSave"
-          />
-          <Button
-            :label="t('adminSettings.timeTracking.testConnection')"
-            icon="mdi mdi-lan-connect"
-            text
-            severity="contrast"
-            :loading="testing"
-            :disabled="!canTest"
-            data-testid="time-tracking-test"
-            @click="onTest"
-          />
-          <Button
-            :label="t('adminSettings.timeTracking.confirmKey')"
-            icon="mdi mdi-key-chain-variant"
-            text
-            severity="contrast"
-            :loading="confirmingKey"
-            :disabled="!canConfirmKey"
-            data-testid="time-tracking-confirm-key"
-            @click="onConfirmKey"
-          />
-        </template>
-      </Toolbar>
-    </template>
-
-    <div class="settings-fields">
-      <p class="section-label">{{ t('adminSettings.timeTracking.serviceSection') }}</p>
-
-      <Message
-        v-if="awaitingKey"
-        severity="warn"
-        :closable="false"
-        data-testid="time-tracking-awaiting-key"
-      >
-        {{ t('adminSettings.timeTracking.awaitingKey') }}
-      </Message>
-
-      <div class="field-row field-row--toggle">
-        <label for="time-tracking-enabled">
-          {{ t('adminSettings.timeTracking.enabled') }}
-          <span class="hint">{{ t('adminSettings.timeTracking.enabledHint') }}</span>
-        </label>
-        <ToggleSwitch v-model="form.enabled" input-id="time-tracking-enabled" :disabled="!canWrite" />
-      </div>
-
-      <div class="field-row">
-        <label for="time-tracking-service-url">
-          {{ t('adminSettings.timeTracking.serviceUrl') }}
-          <span class="hint">{{ t('adminSettings.timeTracking.serviceUrlHint') }}</span>
-        </label>
-        <InputText
-          id="time-tracking-service-url"
-          v-model="form.service_url"
-          :placeholder="t('adminSettings.timeTracking.serviceUrlPlaceholder')"
-          :disabled="!canWrite"
-          autocomplete="off"
-        />
-      </div>
-
-      <div class="field-row">
-        <label for="time-tracking-api-key">
-          {{ t('adminSettings.timeTracking.apiKey') }}
-          <span class="hint">{{ t('adminSettings.timeTracking.apiKeyHint') }}</span>
-        </label>
-        <InputText
-          id="time-tracking-api-key"
-          v-model="form.api_key"
-          type="password"
-          autocomplete="new-password"
-          :placeholder="
-            settings?.api_key_configured ? t('adminSettings.timeTracking.apiKeySaved') : ''
-          "
-          :disabled="!canWrite"
-        />
-      </div>
-
-      <div class="field-row">
-        <label for="time-tracking-privacy-url">
-          {{ t('adminSettings.timeTracking.privacyPolicyUrl') }}
-          <span class="hint">{{ t('adminSettings.timeTracking.privacyPolicyUrlHint') }}</span>
-        </label>
-        <InputText
-          id="time-tracking-privacy-url"
-          v-model="form.privacy_policy_url"
-          placeholder="https://"
-          :disabled="!canWrite"
-          autocomplete="off"
-        />
-      </div>
-
-      <div class="field-row">
-        <span class="field-caption">{{ t('adminSettings.timeTracking.credentialKey') }}</span>
-        <span data-testid="time-tracking-confirmed-key">
-          <template v-if="settings?.credential_key_id">
-            <code>{{ settings.credential_key_id }}</code>
-            <span v-if="settings.provider_label" class="hint">
-              ({{ settings.provider_label }})
-            </span>
-          </template>
-          <span v-else class="hint">{{ t('adminSettings.timeTracking.noConfirmedKey') }}</span>
-        </span>
-      </div>
-
-      <template v-if="testResult">
-        <Divider />
-        <p class="section-label">{{ t('adminSettings.timeTracking.testSection') }}</p>
-        <dl class="test-result" data-testid="time-tracking-test-result">
-          <dt>{{ t('adminSettings.timeTracking.testService') }}</dt>
-          <dd>{{ testResult.service }} {{ testResult.service_version }}</dd>
-          <dt>{{ t('adminSettings.timeTracking.testProvider') }}</dt>
-          <dd>{{ testResult.provider_label }} {{ testResult.server_version }}</dd>
-          <dt>{{ t('adminSettings.timeTracking.testDefaultProject') }}</dt>
-          <dd>{{ testResult.default_project }}</dd>
-          <dt>{{ t('adminSettings.timeTracking.testContract') }}</dt>
-          <dd>{{ testResult.contract_version }}</dd>
-          <dt>{{ t('adminSettings.timeTracking.credentialKey') }}</dt>
-          <dd><code>{{ testResult.credential_key_id }}</code></dd>
-        </dl>
-        <Message
-          v-if="!testResult.contract_supported"
-          severity="warn"
-          :closable="false"
-          data-testid="time-tracking-contract-unsupported"
-        >
-          {{ t('adminSettings.timeTracking.contractUnsupported') }}
-        </Message>
-        <Message
-          v-if="!testResult.credential_fields_supported"
-          severity="warn"
-          :closable="false"
-          data-testid="time-tracking-fields-unsupported"
-        >
-          {{ t('adminSettings.timeTracking.fieldsUnsupported') }}
-        </Message>
-        <Message
-          v-if="testResult.key_confirmed"
-          severity="success"
-          :closable="false"
-          data-testid="time-tracking-key-is-confirmed"
-        >
-          {{ t('adminSettings.timeTracking.keyIsConfirmed') }}
-        </Message>
-        <p v-else class="hint" data-testid="time-tracking-confirm-key-hint">
-          {{
-            isDirty
-              ? t('adminSettings.timeTracking.confirmKeySaveFirst')
-              : t('adminSettings.timeTracking.confirmKeyHint')
-          }}
-        </p>
-      </template>
-
-      <Divider />
-
-      <p class="section-label">{{ t('adminSettings.timeTracking.credentialsSection') }}</p>
-      <p class="hint">{{ t('adminSettings.timeTracking.credentialsHint') }}</p>
-      <DataTable
-        :value="holders"
-        size="small"
-        :show-gridlines="isTableGridlinesEnabled"
-        :striped-rows="isTableStripedEnabled"
-        data-testid="time-tracking-holders"
-      >
-        <template #empty>
-          <EmptyState :message="t('adminSettings.timeTracking.noHolders')" />
-        </template>
-        <Column field="username" :header="t('adminSettings.timeTracking.holderUser')" />
-        <Column field="full_name" :header="t('adminSettings.timeTracking.holderName')" />
-        <Column :header="t('adminSettings.timeTracking.holderSaved')">
-          <template #body="{ data }: { data: TimeTrackingCredentialHolder }">
-            {{ formatISODateTime(data.saved_at) }}
-          </template>
-        </Column>
-        <Column :header="t('adminSettings.timeTracking.holderState')">
-          <template #body="{ data }: { data: TimeTrackingCredentialHolder }">
-            <Tag
-              :value="holderState(data)"
-              :severity="data.credentials_valid ? 'success' : 'warn'"
+  <SettingsLoadGate :loaded="store.timeTracking !== null" :failed="store.timeTrackingFailed" @retry="store.fetchTimeTracking()">
+    <AdminSettingsTabShell>
+      <template #controls>
+        <Toolbar>
+          <template #start>
+            <Button
+              :label="t('common.save')"
+              icon="mdi mdi-content-save"
+              text
+              severity="contrast"
+              :loading="saving"
+              :disabled="!canWrite"
+              data-testid="time-tracking-save"
+              @click="onSave"
+            />
+            <Button
+              :label="t('adminSettings.timeTracking.testConnection')"
+              icon="mdi mdi-lan-connect"
+              text
+              severity="contrast"
+              :loading="testing"
+              :disabled="!canTest"
+              data-testid="time-tracking-test"
+              @click="onTest"
+            />
+            <Button
+              :label="t('adminSettings.timeTracking.confirmKey')"
+              icon="mdi mdi-key-chain-variant"
+              text
+              severity="contrast"
+              :loading="confirmingKey"
+              :disabled="!canConfirmKey"
+              data-testid="time-tracking-confirm-key"
+              @click="onConfirmKey"
             />
           </template>
-        </Column>
-      </DataTable>
-      <div class="purge">
-        <Button
-          :label="t('adminSettings.timeTracking.purge')"
-          icon="mdi mdi-delete-sweep-outline"
-          severity="danger"
-          outlined
+        </Toolbar>
+      </template>
+
+      <div class="settings-fields">
+        <p class="section-label">{{ t('adminSettings.timeTracking.serviceSection') }}</p>
+
+        <Message
+          v-if="awaitingKey"
+          severity="warn"
+          :closable="false"
+          data-testid="time-tracking-awaiting-key"
+        >
+          {{ t('adminSettings.timeTracking.awaitingKey') }}
+        </Message>
+
+        <div class="field-row field-row--toggle">
+          <label for="time-tracking-enabled">
+            {{ t('adminSettings.timeTracking.enabled') }}
+            <span class="hint">{{ t('adminSettings.timeTracking.enabledHint') }}</span>
+          </label>
+          <ToggleSwitch v-model="form.enabled" input-id="time-tracking-enabled" :disabled="!canWrite" />
+        </div>
+
+        <div class="field-row">
+          <label for="time-tracking-service-url">
+            {{ t('adminSettings.timeTracking.serviceUrl') }}
+            <span class="hint">{{ t('adminSettings.timeTracking.serviceUrlHint') }}</span>
+          </label>
+          <InputText
+            id="time-tracking-service-url"
+            v-model="form.service_url"
+            :placeholder="t('adminSettings.timeTracking.serviceUrlPlaceholder')"
+            :disabled="!canWrite"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field-row">
+          <label for="time-tracking-api-key">
+            {{ t('adminSettings.timeTracking.apiKey') }}
+            <span class="hint">{{ t('adminSettings.timeTracking.apiKeyHint') }}</span>
+          </label>
+          <InputText
+            id="time-tracking-api-key"
+            v-model="form.api_key"
+            type="password"
+            autocomplete="new-password"
+            :placeholder="
+              settings?.api_key_configured ? t('adminSettings.timeTracking.apiKeySaved') : ''
+            "
+            :disabled="!canWrite"
+          />
+        </div>
+
+        <div class="field-row">
+          <label for="time-tracking-privacy-url">
+            {{ t('adminSettings.timeTracking.privacyPolicyUrl') }}
+            <span class="hint">{{ t('adminSettings.timeTracking.privacyPolicyUrlHint') }}</span>
+          </label>
+          <InputText
+            id="time-tracking-privacy-url"
+            v-model="form.privacy_policy_url"
+            placeholder="https://"
+            :disabled="!canWrite"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field-row">
+          <span class="field-caption">{{ t('adminSettings.timeTracking.credentialKey') }}</span>
+          <span data-testid="time-tracking-confirmed-key">
+            <template v-if="settings?.credential_key_id">
+              <code>{{ settings.credential_key_id }}</code>
+              <span v-if="settings.provider_label" class="hint">
+                ({{ settings.provider_label }})
+              </span>
+            </template>
+            <span v-else class="hint">{{ t('adminSettings.timeTracking.noConfirmedKey') }}</span>
+          </span>
+        </div>
+
+        <template v-if="testResult">
+          <Divider />
+          <p class="section-label">{{ t('adminSettings.timeTracking.testSection') }}</p>
+          <dl class="test-result" data-testid="time-tracking-test-result">
+            <dt>{{ t('adminSettings.timeTracking.testService') }}</dt>
+            <dd>{{ testResult.service }} {{ testResult.service_version }}</dd>
+            <dt>{{ t('adminSettings.timeTracking.testProvider') }}</dt>
+            <dd>{{ testResult.provider_label }} {{ testResult.server_version }}</dd>
+            <dt>{{ t('adminSettings.timeTracking.testDefaultProject') }}</dt>
+            <dd>{{ testResult.default_project }}</dd>
+            <dt>{{ t('adminSettings.timeTracking.testContract') }}</dt>
+            <dd>{{ testResult.contract_version }}</dd>
+            <dt>{{ t('adminSettings.timeTracking.credentialKey') }}</dt>
+            <dd><code>{{ testResult.credential_key_id }}</code></dd>
+          </dl>
+          <Message
+            v-if="!testResult.contract_supported"
+            severity="warn"
+            :closable="false"
+            data-testid="time-tracking-contract-unsupported"
+          >
+            {{ t('adminSettings.timeTracking.contractUnsupported') }}
+          </Message>
+          <Message
+            v-if="!testResult.credential_fields_supported"
+            severity="warn"
+            :closable="false"
+            data-testid="time-tracking-fields-unsupported"
+          >
+            {{ t('adminSettings.timeTracking.fieldsUnsupported') }}
+          </Message>
+          <Message
+            v-if="testResult.key_confirmed"
+            severity="success"
+            :closable="false"
+            data-testid="time-tracking-key-is-confirmed"
+          >
+            {{ t('adminSettings.timeTracking.keyIsConfirmed') }}
+          </Message>
+          <p v-else class="hint" data-testid="time-tracking-confirm-key-hint">
+            {{
+              isDirty
+                ? t('adminSettings.timeTracking.confirmKeySaveFirst')
+                : t('adminSettings.timeTracking.confirmKeyHint')
+            }}
+          </p>
+        </template>
+
+        <Divider />
+
+        <p class="section-label">{{ t('adminSettings.timeTracking.credentialsSection') }}</p>
+        <p class="hint">{{ t('adminSettings.timeTracking.credentialsHint') }}</p>
+        <DataTable
+          :value="holders"
           size="small"
-          :loading="purging"
-          :disabled="!canWrite || holders.length === 0"
-          data-testid="time-tracking-purge"
-          @click="onPurge"
-        />
+          :show-gridlines="isTableGridlinesEnabled"
+          :striped-rows="isTableStripedEnabled"
+          data-testid="time-tracking-holders"
+        >
+          <template #empty>
+            <EmptyState :message="t('adminSettings.timeTracking.noHolders')" />
+          </template>
+          <Column field="username" :header="t('adminSettings.timeTracking.holderUser')" />
+          <Column field="full_name" :header="t('adminSettings.timeTracking.holderName')" />
+          <Column :header="t('adminSettings.timeTracking.holderSaved')">
+            <template #body="{ data }: { data: TimeTrackingCredentialHolder }">
+              {{ formatISODateTime(data.saved_at) }}
+            </template>
+          </Column>
+          <Column :header="t('adminSettings.timeTracking.holderState')">
+            <template #body="{ data }: { data: TimeTrackingCredentialHolder }">
+              <Tag
+                :value="holderState(data)"
+                :severity="data.credentials_valid ? 'success' : 'warn'"
+              />
+            </template>
+          </Column>
+        </DataTable>
+        <div class="purge">
+          <Button
+            :label="t('adminSettings.timeTracking.purge')"
+            icon="mdi mdi-delete-sweep-outline"
+            severity="danger"
+            outlined
+            size="small"
+            :loading="purging"
+            :disabled="!canWrite || holders.length === 0"
+            data-testid="time-tracking-purge"
+            @click="onPurge"
+          />
+        </div>
       </div>
-    </div>
-    <ConfirmDialog group="time-tracking-purge" />
-  </AdminSettingsTabShell>
+      <ConfirmDialog group="time-tracking-purge" />
+    </AdminSettingsTabShell>
+  </SettingsLoadGate>
 </template>
 
 <style scoped lang="scss">

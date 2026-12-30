@@ -5,9 +5,9 @@ import type { Ref } from 'vue'
 
 import { cancelDraftWrite, scheduleDraftWrite } from '@/core/stores/draftWrites'
 import { safeStorage } from '@/core/utils/safeStorage'
-import { buildRowsFromMapping, readSpreadsheet } from '@/shared/spreadsheet-import'
+import { buildCheckedRows, readSpreadsheet } from '@/shared/spreadsheet-import'
 
-import type { ColumnMapping } from '@/shared/spreadsheet-import'
+import type { ColumnMapping, ImportCellIssue } from '@/shared/spreadsheet-import'
 import type {
   DemandImportAdapter,
   DemandImportRow,
@@ -18,6 +18,10 @@ import type {
 } from '../types/demandImport'
 
 const IMPORT_STEPS: ImportStep[] = ['upload', 'mapColumns', 'review']
+
+function isUnreadable(row: { issues?: ImportCellIssue[] }): boolean {
+  return row.issues?.some((i) => i.issue === 'invalid') ?? false
+}
 
 function newClientId(): string {
   return crypto.randomUUID()
@@ -120,9 +124,17 @@ export function createDemandImportDraftStore<
     const allRowsValid = computed(() => {
       if (validationStale.value || rows.value.length === 0) return false
       return rows.value.every(
-        (row) => validationResults.value[row.clientId]?.row_status === 'matched',
+        (row) => validationResults.value[row.clientId]?.row_status === 'matched' && !isUnreadable(row),
       )
     })
+
+    // Rows with a cell that is no number or date. The server never sees the
+    // text, so it cannot refuse the row, and importing it would lose the value.
+    const unreadableRowCount = computed(() => rows.value.filter(isUnreadable).length)
+    // Rows with a cell that has two readings, one of which was chosen.
+    const ambiguousRowCount = computed(
+      () => rows.value.filter((r) => r.issues?.some((i) => i.issue === 'ambiguous')).length,
+    )
 
     // Rows with a (non-stale) validation result that didn't come back
     // matched. Drives the "N rows blocked" footer summary.
@@ -161,8 +173,8 @@ export function createDemandImportDraftStore<
 
     function applyMapping(mapping: ColumnMapping<K>): void {
       columnMapping.value = mapping
-      const built = buildRowsFromMapping(rawRows.value, mapping, adapter)
-      rows.value = built.map((data) => ({ clientId: newClientId(), data }))
+      const built = buildCheckedRows(rawRows.value, mapping, adapter)
+      rows.value = built.map((row) => ({ clientId: newClientId(), ...row }))
       validationResults.value = {}
       validationStale.value = true
     }
@@ -207,6 +219,19 @@ export function createDemandImportDraftStore<
       const row = rows.value.find((r) => r.clientId === clientId)
       if (!row) return
       row.data = { ...row.data, ...patch }
+      validationStale.value = true
+    }
+
+    /** Takes `value` for a cell the import asked about. */
+    function resolveIssue(
+      clientId: string,
+      issue: ImportCellIssue,
+      value: string | number | null,
+    ): void {
+      const row = rows.value.find((r) => r.clientId === clientId)
+      if (!row) return
+      row.data = { ...row.data, [issue.payloadKey]: value }
+      row.issues = row.issues?.filter((i) => i.payloadKey !== issue.payloadKey)
       validationStale.value = true
     }
 
@@ -269,11 +294,14 @@ export function createDemandImportDraftStore<
       allRowsValid,
       blockedRowCount,
       warningRowCount,
+      unreadableRowCount,
+      ambiguousRowCount,
       loadFile,
       confirmMapping,
       addRow,
       removeRow,
       updateRow,
+      resolveIssue,
       validate,
       commit,
       discardDraft,
@@ -314,11 +342,14 @@ export interface DemandImportDraftStore<
   readonly allRowsValid: boolean
   readonly blockedRowCount: number
   readonly warningRowCount: number
+  readonly unreadableRowCount: number
+  readonly ambiguousRowCount: number
   loadFile(file: File): Promise<void>
   confirmMapping(mapping: ColumnMapping<K>): void
   addRow(data: TRow): void
   removeRow(clientId: string): void
   updateRow(clientId: string, patch: Partial<TRow>): void
+  resolveIssue(clientId: string, issue: ImportCellIssue, value: string | number | null): void
   validate(): Promise<void>
   commit(): Promise<ImportCommitResponse>
   discardDraft(): void

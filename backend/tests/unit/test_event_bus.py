@@ -104,6 +104,7 @@ from src.modules.fulfillment.domain.value_objects.source_item_demand_status impo
 from src.modules.platform.adapters.outbound.external.event_bus.redis_stream_event_bus import (
     RedisStreamEventBus,
 )
+from src.modules.platform.domain.events.user_events import UserCreated
 from src.modules.platform.domain.events.user_events import UserDeactivated
 from src.modules.platform.domain.events.user_events import UserForcedLogout
 from src.modules.platform.domain.events.user_events import UserPermissionsChanged
@@ -371,6 +372,7 @@ EVENT_INSTANCES = [
     PrinterArchived(printer_id=61, name="Zebra ZT230", actor_id=7),
     PrinterRestored(printer_id=61, name="Zebra ZT230", actor_id=7),
     UserPermissionsChanged(user_id=4, actor_id=7),
+    UserCreated(user_id=4, actor_id=7),
     UserDeactivated(user_id=4, actor_id=7),
     UserForcedLogout(user_id=4, actor_id=7),
     PdmFileChangeRequested(

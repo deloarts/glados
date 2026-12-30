@@ -2,6 +2,7 @@
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import SettingsLoadGate from '../components/SettingsLoadGate.vue'
 import { useAdminSettingsStore } from '../stores/adminSettingsStore'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { asyncTab } from '@/shared/utils/asyncTab'
@@ -22,6 +23,7 @@ const PLATFORM_TABS: AdminSettingsTab[] = [
     value: 'general',
     icon: 'mdi-tune-variant',
     component: asyncTab(() => import('../components/AdminSettingsTabGeneral.vue')),
+    needsSettings: true,
     order: 20,
   },
   // Right after General: which modules exist shapes everything after it.
@@ -29,6 +31,7 @@ const PLATFORM_TABS: AdminSettingsTab[] = [
     value: 'features',
     icon: 'mdi-toggle-switch-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabFeatures.vue')),
+    needsSettings: true,
     order: 25,
   },
   {
@@ -55,48 +58,56 @@ const PLATFORM_TABS: AdminSettingsTab[] = [
     value: 'auth',
     icon: 'mdi-account-key-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabAuth.vue')),
+    needsSettings: true,
     order: 50,
   },
   {
     value: 'mail',
     icon: 'mdi-email-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabMail.vue')),
+    needsSettings: true,
     order: 60,
   },
   {
     value: 'storage',
     icon: 'mdi-harddisk',
     component: asyncTab(() => import('../components/AdminSettingsTabStorage.vue')),
+    needsSettings: true,
     order: 70,
   },
   {
     value: 'security',
     icon: 'mdi-shield-lock-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabSecurity.vue')),
+    needsSettings: true,
     order: 90,
   },
   {
     value: 'numbering',
     icon: 'mdi-pound-box-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabNumbering.vue')),
+    needsSettings: true,
     order: 110,
   },
   {
     value: 'branding',
     icon: 'mdi-palette-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabBranding.vue')),
+    needsSettings: true,
     order: 120,
   },
   {
     value: 'notifications',
     icon: 'mdi-bell-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabNotifications.vue')),
+    needsSettings: true,
     order: 130,
   },
   {
     value: 'solidworks-pdm',
     icon: 'mdi-cube-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabSolidworksPdm.vue')),
+    needsSettings: true,
     order: 140,
   },
   {
@@ -121,12 +132,14 @@ const PLATFORM_TABS: AdminSettingsTab[] = [
     value: 'maintenance',
     icon: 'mdi-wrench-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabMaintenance.vue')),
+    needsSettings: true,
     order: 180,
   },
   {
     value: 'retention',
     icon: 'mdi-database-clock-outline',
     component: asyncTab(() => import('../components/AdminSettingsTabRetention.vue')),
+    needsSettings: true,
     order: 190,
   },
   {
@@ -180,7 +193,14 @@ watchLoadingBar(() => store.loading)
           </TabList>
           <TabPanels>
             <TabPanel v-for="tab in TABS" :key="tab.value" :value="tab.value">
-              <component v-if="activeTab === tab.value" :is="tab.component" />
+              <SettingsLoadGate
+                v-if="activeTab === tab.value"
+                :loaded="!tab.needsSettings || store.settings !== null"
+                :failed="store.loadFailed"
+                @retry="store.fetch()"
+              >
+                <component :is="tab.component" />
+              </SettingsLoadGate>
             </TabPanel>
           </TabPanels>
         </Tabs>

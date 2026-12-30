@@ -111,7 +111,7 @@ export const useAdminSettingsStore = defineStore('adminSettings', () => {
   // around the same time, so calls are sequenced: a slower call started
   // earlier can't resolve after a faster later one and overwrite `settings`
   // with stale data.
-  const { loading, run: runFetch } = useSequencedFetch(getAllAdminSettings)
+  const { loading, failed: loadFailed, run: runFetch } = useSequencedFetch(getAllAdminSettings)
   const { run: runFetchMailTemplates } = useSequencedFetch(getMailTemplates)
   const settings = ref<AllAdminSettings | null>(null)
   // Separate from `settings`: bodies are multi-KB and every settings tab
@@ -132,18 +132,24 @@ export const useAdminSettingsStore = defineStore('adminSettings', () => {
   const pdmWorkflows = ref<PdmWorkflow[]>([])
   // Not part of the aggregate: loaded by the time tracking tab itself,
   // since it carries the list of credential holders and no other tab needs it.
-  const { loading: timeTrackingLoading, run: runFetchTimeTracking } =
-    useSequencedFetch(getTimeTrackingSettings)
+  const {
+    loading: timeTrackingLoading,
+    failed: timeTrackingFailed,
+    run: runFetchTimeTracking,
+  } = useSequencedFetch(getTimeTrackingSettings)
   const timeTracking = ref<AdminTimeTrackingSettings | null>(null)
   // Not part of the aggregate either: only the Data import tab reads it.
-  const { loading: dataImportLoading, run: runFetchDataImport } =
-    useSequencedFetch(getDataImportSettings)
+  const {
+    loading: dataImportLoading,
+    failed: dataImportFailed,
+    run: runFetchDataImport,
+  } = useSequencedFetch(getDataImportSettings)
   const dataImport = ref<AdminDataImportSettings | null>(null)
   // Loaded by the EPLAN Data Portal tab itself.
-  const { loading: edpLoading, run: runFetchEdp } = useSequencedFetch(getEdpSettings)
+  const { loading: edpLoading, failed: edpFailed, run: runFetchEdp } = useSequencedFetch(getEdpSettings)
   const edp = ref<AdminEdpSettings | null>(null)
   // Not part of the aggregate either: only the stock service tab reads it.
-  const { loading: stockLoading, run: runFetchStock } = useSequencedFetch(getStockSettings)
+  const { loading: stockLoading, failed: stockFailed, run: runFetchStock } = useSequencedFetch(getStockSettings)
   const stock = ref<AdminStockSettings | null>(null)
 
   async function fetch() {
@@ -454,18 +460,23 @@ export const useAdminSettingsStore = defineStore('adminSettings', () => {
 
   return {
     loading,
+    loadFailed,
     settings,
     mailTemplates,
     pdmOperations,
     pdmWorkflows,
     timeTracking,
     timeTrackingLoading,
+    timeTrackingFailed,
     dataImport,
     dataImportLoading,
+    dataImportFailed,
     edp,
     edpLoading,
+    edpFailed,
     stock,
     stockLoading,
+    stockFailed,
     fetch,
     saveMail,
     fetchMailTemplates,

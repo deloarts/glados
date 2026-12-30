@@ -13,6 +13,7 @@ minutes leaves the order undated; and the validator names every rule
 a broken run with people breaks.
 """
 
+import time
 from dataclasses import replace
 from datetime import UTC
 from datetime import date
@@ -364,3 +365,51 @@ def test_the_validator_names_every_rule_a_broken_run_with_people_breaks() -> Non
         "phase_outside_working_time",
         "unqualified_person",
     }
+
+
+# ── a machine that never pauses ──────────────────────────────────────────
+
+ALWAYS = build_machine_calendar(dict.fromkeys(range(7), 1440), None, {}, zone=UTC)
+NEVER = build_machine_calendar(dict.fromkeys(range(7), 0), None, {}, zone=UTC)
+
+
+def _round_the_clock(orders: int, persons: int, people: tuple[PersonCapacity, ...]):
+    """Machine 1 never pauses, machine 2 works the plant's hours without
+    people. Order 900 is on machine 2."""
+    queue = [_order(n, 60, sequence=n) for n in range(1, orders + 1)]
+    steps = {n: _step(60, setup=30, persons=persons) for n in range(1, orders + 1)}
+    snapshot = _shop({1: queue, 2: [_order(900, 60)]}, {**steps, 900: _step(60, method=99)}, people)
+    return replace(snapshot, machine_calendars={1: ALWAYS, 2: CALENDAR})
+
+
+def test_a_crew_without_a_shift_leaves_only_its_own_orders_undated() -> None:
+    """The calendar ran out while the engine looked for somebody, and that
+    error stopped the dates of the whole shop."""
+    nobody_on_shift = replace(_person(1), shift_calendar=NEVER)
+
+    run = repair_schedule_with_people(_round_the_clock(1, 1, (nobody_on_shift,)))
+
+    (scheduled,) = run.result.by_machine[1]
+    assert scheduled.planned_start is None
+    assert NO_CREW_HOURS in scheduled.conflicts
+    assert _window(run.result, 900) == (_at(27, 10), _at(27, 11))
+
+
+def test_a_crew_that_is_too_small_does_not_use_up_the_time_of_the_shop() -> None:
+    """One window of ten years was searched shift by shift for every order,
+    about two seconds each. Twenty orders have to stay far below that."""
+    started = time.perf_counter()
+    run = repair_schedule_with_people(_round_the_clock(20, 2, (_person(1),)))
+
+    assert time.perf_counter() - started < 5
+    assert all(s.planned_start is None for s in run.result.by_machine[1])
+    assert _window(run.result, 900) == (_at(27, 10), _at(27, 11))
+
+
+def test_a_machine_that_never_pauses_waits_for_the_next_shift() -> None:
+    run = repair_schedule_with_people(_round_the_clock(1, 1, (_person(1, max_daily=30),)))
+    start, end = _window(run.result, 1)
+    assert start is not None
+    assert end is not None
+    assert start == _at(27, 10)
+    assert end > start

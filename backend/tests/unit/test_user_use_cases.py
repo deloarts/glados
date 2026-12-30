@@ -17,6 +17,7 @@ from src.modules.platform.application.use_cases.user.get_user import GetUsers
 from src.modules.platform.application.use_cases.user.update_user import UpdateUser
 from src.modules.platform.domain.entities.admin_settings.general import AdminGeneralSettings
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.events.user_events import UserCreated
 from src.modules.platform.domain.events.user_events import UserDeactivated
 from src.modules.platform.domain.exceptions import CredentialsUnverifiableError
 from src.modules.platform.domain.exceptions import CurrentPasswordRequiredError
@@ -134,41 +135,6 @@ class _AuthSettingsRepository:
         return SimpleNamespace(min_password_length=self.min_password_length)
 
 
-class FakeMailService:
-    def __init__(self):
-        self.sent: list[dict] = []
-
-    async def send_welcome(
-        self, email, full_name, username, created_by_name, created_by_email, language=None
-    ):
-        self.sent.append(
-            {
-                "type": "welcome",
-                "email": email,
-                "full_name": full_name,
-                "username": username,
-                "created_by_name": created_by_name,
-                "created_by_email": created_by_email,
-                "language": language,
-            }
-        )
-
-    async def send_notification_digest(self, to, full_name, items, language=None):
-        pass
-
-    async def send_schedule_error(self, task_name, message):
-        pass
-
-    async def send_disc_space_warning(self, used_gb, total_gb):
-        pass
-
-    async def send_custom(self, to, subject, html_body, cc=None, reply_to=None):
-        pass
-
-    async def send_test_mail(self, to):
-        pass
-
-
 # ── CreateUser tests ──────────────────────────────────────────────────
 
 
@@ -257,11 +223,11 @@ class FakeAdminSettingsRepoForCreateUser:
 class TestCreateUser:
     def setup_method(self):
         self.repo = FakeUserRepository()
-        self.mail = FakeMailService()
+        self.bus = FakeEventBus()
         self.settings = FakeAdminSettingsRepoForCreateUser()
         self.use_case = CreateUser(
             user_repo=self.repo,
-            mail_service=self.mail,
+            event_bus=self.bus,
             hash_fn=aget_hash,
             settings_repo=self.settings,
             uow=FakeUnitOfWork(),
@@ -340,50 +306,11 @@ class TestCreateUser:
         with pytest.raises(PasswordCriteriaError):
             await self.use_case.execute(actor=self.admin, cmd=self._cmd(password=None))
 
-    async def test_welcome_mail_names_the_creator_instead_of_the_password(self):
-        """The password must never appear in the welcome mail, see
-        IMailService.send_welcome's docstring. The new user is expected
-        to ask the creator for it out of band instead."""
-        await self.use_case.execute(actor=self.admin, cmd=self._cmd(password="s3cr3t-password"))
-
-        (sent,) = self.mail.sent
-        assert sent["created_by_name"] == "Test User"
-        assert sent["created_by_email"] == "admin@example.com"
-        assert "s3cr3t-password" not in sent.values()
-        assert "password" not in sent
-
-    async def test_welcome_mail_uses_the_new_user_own_language(self):
-        """CreateUser passes language=saved.language, the first link in
-        the Localized Mail Templates §1 fallback chain, not the actor's
-        (creator's) own language."""
-        await self.use_case.execute(actor=self.admin, cmd=self._cmd(language="deAT"))
-
-        (sent,) = self.mail.sent
-        assert sent["language"] == "deAT"
-
-    async def test_a_broken_stored_welcome_template_does_not_block_account_creation(self):
-        """A malformed admin-edited template raises inside
-        SmtpMailService.send_welcome (see test_smtp_mail_service.py's
-        TestBrokenStoredTemplateRaises). CreateUser's try/except around
-        the send must swallow that, costing a welcome mail, never the
-        account itself."""
-
-        class BrokenMailService:
-            async def send_welcome(self, **kwargs):
-                raise Exception("bad Jinja syntax in the stored template")
-
-        use_case = CreateUser(
-            user_repo=self.repo,
-            mail_service=BrokenMailService(),
-            hash_fn=aget_hash,
-            settings_repo=self.settings,
-            uow=FakeUnitOfWork(),
-        )
-
-        result = await use_case.execute(actor=self.admin, cmd=self._cmd())
-
-        assert result.username == "newuser"
-        assert await self.repo.get_by_username("newuser") is not None
+    async def test_creating_a_user_publishes_the_event_the_welcome_mail_follows_from(self):
+        """The mail itself is sent by the notification worker, so saving
+        never waits for the mail server (test_event_notification_handler.py)."""
+        result = await self.use_case.execute(actor=self.admin, cmd=self._cmd())
+        assert self.bus.published == [UserCreated(user_id=result.id, actor_id=self.admin.id)]
 
     async def test_user_without_permissions_cannot_create(self):
         unprivileged = make_user(id=2, username="unprivileged", permissions=[])
@@ -509,7 +436,7 @@ class TestCreateUser:
         )
         self.use_case = CreateUser(
             user_repo=self.repo,
-            mail_service=self.mail,
+            event_bus=self.bus,
             hash_fn=aget_hash,
             settings_repo=self.settings,
             uow=FakeUnitOfWork(),

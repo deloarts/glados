@@ -66,7 +66,7 @@ from src.modules.fulfillment.domain.value_objects.production_order_file_category
 from src.modules.platform.adapters.inbound.api.auth_deps import get_current_active_user
 from src.modules.platform.adapters.inbound.api.download_headers import file_download_response
 from src.modules.platform.adapters.inbound.api.download_headers import read_upload
-from src.modules.platform.adapters.inbound.api.upload_limits import enforce_max_upload_size
+from src.modules.platform.const import MAX_UPLOAD_BYTES
 from src.modules.platform.domain.entities.user import User
 
 router = APIRouter()
@@ -103,7 +103,7 @@ async def download_file(
     "/{order_id}/files",
     response_model=ProductionOrderFileResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(enforce_max_upload_size)],
+    max_body_size=MAX_UPLOAD_BYTES,
 )
 async def upload_file(
     order_id: int,

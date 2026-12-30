@@ -89,6 +89,9 @@ class SmtpMailService:
         created_by_email: str,
         language: Language | None = None,
     ) -> None:
+        if not self._mail.enabled:
+            log.debug("No welcome email to %r, mail is switched off.", email)
+            return
         log.info("Sending welcome email to %r (%s).", email, full_name)
         subject, body = await self._render(
             MailTemplateKind.WELCOME,

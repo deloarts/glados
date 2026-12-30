@@ -202,14 +202,36 @@ def _non_finite_floats_as_text(value: Any) -> Any:
     return value
 
 
+_MAX_ECHOED_INPUT = 200
+
+
+def _with_short_input(error: dict[str, Any]) -> dict[str, Any]:
+    """The error without the part of the request it repeats, unless that is a
+    single value. A missing field echoes the whole object it is missing from,
+    once per field, so the answer could be many times the size of the
+    request."""
+    if "input" not in error:
+        return error
+    value = error["input"]
+    kept = {key: item for key, item in error.items() if key != "input"}
+    if isinstance(value, str):
+        kept["input"] = value[:_MAX_ECHOED_INPUT]
+    elif value is None or isinstance(value, bool | int | float):
+        kept["input"] = value
+    return kept
+
+
 async def request_validation_error_handler(_: Request, exc: Exception) -> JSONResponse:
     """Answers a request validation error with the body FastAPI's default
-    handler renders, the encoded errors under `detail` with status 422. A
+    handler renders, the encoded errors under `detail` with status 422, but
+    repeats only a single, short value of the request (_with_short_input). A
     JSON body may carry NaN or Infinity, which the parser accepts and the
     error echoes under `input` but the response encoder refuses, so those
     values are echoed as text and the client still gets its 422 instead of
     a 500. Typed `Exception` only to match Starlette's handler signature."""
-    errors = jsonable_encoder(cast(RequestValidationError, exc).errors())
+    errors = jsonable_encoder(
+        [_with_short_input(error) for error in cast(RequestValidationError, exc).errors()]
+    )
     return JSONResponse(status_code=422, content={"detail": _non_finite_floats_as_text(errors)})
 
 

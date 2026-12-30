@@ -4,6 +4,8 @@ import backupEnGB from './backup.en-GB'
 export default {
   title: 'System Settings',
   saved: 'Settings saved.',
+  loading: 'Loading the settings',
+  loadFailed: 'The settings could not be loaded, so there is nothing to change yet.',
   errors: {
     unknown: 'Something went wrong. Please try again.',
   },

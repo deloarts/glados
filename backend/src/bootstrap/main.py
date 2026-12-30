@@ -199,6 +199,7 @@ from src.modules.platform.application.use_cases.webhook.dispatch_event_to_webhoo
     DispatchEventToWebhooks,
 )
 from src.modules.platform.const import API_MCP
+from src.modules.platform.const import MAX_JSON_BODY_BYTES
 from src.modules.platform.const import VERSION
 from src.modules.platform.const import VERSION_HEADER
 from src.modules.platform.domain.entities.log_entry import LogEntry
@@ -841,17 +842,21 @@ def create_app() -> FastAPI:
     # Adds its own middleware, so it must come before the routers.
     instrument(app)
 
-    app.include_router(auth_router)
-    app.include_router(web_router)
-    app.include_router(pat_router)
-    app.include_router(key_router)
-    app.include_router(public_router)
+    # The body limit of every route that sets none itself (upload_limits.py).
+    # Given to the routers and not to the app, whose own limit sits outside
+    # the middleware, so a refusal would carry no request id and look like a
+    # crash to UnhandledExceptionMiddleware.
+    for router in (auth_router, web_router, pat_router, key_router, public_router):
+        app.include_router(router, max_body_size=MAX_JSON_BODY_BYTES)
 
     # The MCP surface for AI agents, one route for every method the
     # transport answers. Bearer tokens only, see AgentAuthMiddleware.
     app.router.routes.append(
         Route(
-            API_MCP, build_agent_app(), methods=["GET", "POST", "DELETE"], include_in_schema=False
+            API_MCP,
+            build_agent_app(),
+            methods=["GET", "POST", "DELETE"],
+            include_in_schema=False,
         )
     )
 

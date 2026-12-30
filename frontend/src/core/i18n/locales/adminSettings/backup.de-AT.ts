@@ -82,6 +82,8 @@ export default {
   notEncrypted: 'Nicht verschlüsselt',
   cloud: 'Cloud-Kopie',
   cloudOff: 'Aus',
+  noSecondCopy:
+    'Glados kennt keine zweite Kopie. Kopierst du die Backups nicht selbst an einen anderen Ort, gehen sie mit diesem Server verloren.',
   cloudLocked: '{count} Tag gegen Löschen gesperrt | {count} Tage gegen Löschen gesperrt',
   testCloud: 'Cloud-Kopie testen',
   cloudTestSuccess: 'Die Cloud-Kopie funktioniert.',

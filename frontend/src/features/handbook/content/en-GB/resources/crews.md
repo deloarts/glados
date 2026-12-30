@@ -8,7 +8,7 @@ sourceRefs:
   - frontend/src/features/crews/views/CrewsView.vue
   - frontend/src/features/crews/components/CrewFormDialog.vue
   - frontend/src/features/crews/components/ShiftFormDialog.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 The **Crews** tab under Resources records who works in the shop, which work they are qualified for and when they work. Planning reads it for the [Crew Load](/handbook/production/crew-load) on the Capacity tab. The left column lists the **Crews** and the **Shifts**, and the right column lists the **People** of the crews, explained in [People in Crews](/handbook/resources/crew-people). Everybody who is signed in can see the tab.
@@ -28,6 +28,8 @@ The **Crews** tab under Resources records who works in the shop, which work they
 **New Shift** asks for a **Name**, the **Working Hours** and an optional **Note**. The hours grid has one row per weekday with a **Start** time and a **Duration** in minutes, up to 1440, or **Closed**. A new shift starts as Monday to Friday from 08:00 for 480 minutes. Times are local plant time, and a shift past midnight belongs to the day it starts.
 
 Plant holidays from Resources, **Holidays**, close every shift. Only a shift exception of one person opens a holiday, and only for that person.
+
+A machine that runs around the clock needs people in its crew who have shifts. An order on it that finds nobody on shift for 60 working days shows **No crew hours** and gets no dates.
 
 ## Archiving and restoring {#archive}
 

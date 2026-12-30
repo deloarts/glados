@@ -149,6 +149,7 @@ groups:
 ## 6 database connection limits
 
 - The three server-side limits (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`) are set on every backend connection and are visible per connection in `pg_settings`.
+- `jit` is off on every backend connection and in the compose files. Postgres would compile a query it expects to be expensive, which for the many small joins of Glados takes longer than running it.
 - When `lock_timeout` cancels a write that committed nothing, the write is run once more on the server before the request gets its 503.
 - Connections that hold an advisory lock on purpose (the scheduler, relay and recompute locks) lift the idle limit for themselves. Waits on the blocking advisory locks are exempt from `lock_timeout`, while `statement_timeout` still caps them.
 - A transaction holding a production queue lock (auto-plan's write, reordering, reassigning) raises its own idle limit to 10 minutes.

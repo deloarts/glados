@@ -67,6 +67,7 @@ from src.modules.platform.adapters.inbound.mcp.tools import ToolKind
 from src.modules.platform.adapters.outbound.persistence.changer_tracking import bind_acting_user
 from src.modules.platform.adapters.outbound.persistence.session import SessionLocal
 from src.modules.platform.application.dto.agent_dto import AgentPrincipal
+from src.modules.platform.const import MAX_JSON_BODY_BYTES
 from src.modules.platform.domain.entities.admin_settings.agents import AdminAgentSettings
 from src.modules.platform.domain.entities.agent_call import AgentCall
 from src.modules.platform.domain.exceptions import AgentBudgetExceededError
@@ -519,6 +520,16 @@ class AgentAuthMiddleware:
             return
 
         headers = Headers(scope=scope)
+        # A plain route, which does not inherit the body limit of the routers.
+        # The protocol library answers FastAPI's own limit with a 500, so the
+        # declared size is checked here; nginx always declares it.
+        declared = headers.get("content-length", "" if "transfer-encoding" in headers else "0")
+        if not declared.isdigit() or int(declared) > MAX_JSON_BODY_BYTES:
+            await JSONResponse(
+                status_code=413,
+                content={"detail": "The message is too large.", "code": "RequestBodyTooLargeError"},
+            )(scope, receive, send)
+            return
         authorization = headers.get("authorization", "")
         scheme, _, token = authorization.partition(" ")
         raw_token = token.strip() if scheme.lower() == "bearer" else ""

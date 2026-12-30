@@ -159,4 +159,27 @@ describe('useBoughtItemsImportDraftStore', () => {
     expect(store.rows[0]?.data).toMatchObject({ edp_part_id: 42, skip_lookup: false })
     expect(store.rows[1]?.data).toMatchObject({ edp_part_id: null, skip_lookup: true })
   })
+
+  it('asks about a mass it cannot read and settles it by an edit or a choice', async () => {
+    readSpreadsheetMock.mockResolvedValue({
+      headers: ['Name', 'Code', 'Maker', 'Mass'],
+      rows: [
+        { Name: 'Cylinder', Code: 'C-1', Maker: 'Festo', Mass: '12 kg' },
+        { Name: 'Valve', Code: 'V-1', Maker: 'Festo', Mass: '1.234' },
+      ],
+      headerRow: 1,
+      mapping: { ...FULL_MAPPING, mass: 'Mass' },
+    })
+    const store = useBoughtItemsImportDraftStore()
+    await store.loadFile(FILE)
+    const [first, second] = store.rows
+    expect(store.unreadableCount).toBe(1)
+
+    store.resolveIssue(first!.clientId, first!.issues![0]!, null)
+    expect(store.rows[0]!.data.mass).toBeNull()
+    expect(store.unreadableCount).toBe(0)
+
+    store.editRow(second!.clientId, { ...second!.data, mass: 1234 })
+    expect(store.rows[1]!.issues).toEqual([])
+  })
 })

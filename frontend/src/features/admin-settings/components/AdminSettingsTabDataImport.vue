@@ -15,6 +15,7 @@ import { useSettingsSave } from '../composables/useSettingsSave'
 import { useTemplateFileTransfer } from '@/shared/composables/useTemplateFileTransfer'
 import { parseTemplateFile, requireRecord, requireStringList, unknownKeys } from '@/shared/utils/templateFile'
 import AdminSettingsTabShell from './AdminSettingsTabShell.vue'
+import SettingsLoadGate from './SettingsLoadGate.vue'
 import type {
   AdminDataImportSettings,
   DataImportProfileSettings,
@@ -149,128 +150,130 @@ function onExport(): void {
 </script>
 
 <template>
-  <AdminSettingsTabShell>
-    <template #controls>
-      <Toolbar>
-        <template #start>
-          <Button
-            :label="t('common.save')"
-            icon="mdi mdi-content-save"
-            text
-            severity="contrast"
-            :loading="saving"
-            :disabled="!canWrite || form.profiles.length === 0"
-            data-testid="data-import-save"
-            @click="onSave"
-          />
-          <span v-tooltip.bottom="importBlocked">
+  <SettingsLoadGate :loaded="store.dataImport !== null" :failed="store.dataImportFailed" @retry="store.fetchDataImport()">
+    <AdminSettingsTabShell>
+      <template #controls>
+        <Toolbar>
+          <template #start>
             <Button
-              :label="t('templateFiles.importFile')"
-              icon="mdi mdi-file-import-outline"
+              :label="t('common.save')"
+              icon="mdi mdi-content-save"
               text
               severity="contrast"
+              :loading="saving"
               :disabled="!canWrite || form.profiles.length === 0"
-              data-testid="data-import-import"
-              @click="onImport"
+              data-testid="data-import-save"
+              @click="onSave"
             />
-          </span>
-          <Button
-            :label="t('templateFiles.exportFile')"
-            icon="mdi mdi-file-export-outline"
-            text
-            severity="contrast"
-            :disabled="form.profiles.length === 0"
-            data-testid="data-import-export"
-            @click="onExport"
-          />
-        </template>
-      </Toolbar>
-    </template>
-
-    <div class="settings-fields">
-      <p class="hint">{{ t('adminSettings.dataImport.intro') }}</p>
-
-      <template v-for="(profile, index) in form.profiles" :key="profile.import_type">
-        <Divider v-if="index > 0" />
-        <p class="section-label" :data-testid="`data-import-profile-${profile.import_type}`">
-          {{ t(`adminSettings.dataImport.types.${profile.import_type}`) }}
-        </p>
-
-        <div class="field-row">
-          <label :id="`data-import-${profile.import_type}-header-mode-label`" :for="`data-import-${profile.import_type}-header-mode`">
-            {{ t('adminSettings.dataImport.headerRow') }}
-            <span class="hint">{{ t('adminSettings.dataImport.headerRowHint') }}</span>
-          </label>
-          <div class="data-import-inline">
-            <Select
-              v-model="profile.header_mode"
-              :input-id="`data-import-${profile.import_type}-header-mode`"
-              :aria-labelledby="`data-import-${profile.import_type}-header-mode-label`"
-              :options="headerModes"
-              option-label="label"
-              option-value="value"
-              :disabled="!canWrite"
+            <span v-tooltip.bottom="importBlocked">
+              <Button
+                :label="t('templateFiles.importFile')"
+                icon="mdi mdi-file-import-outline"
+                text
+                severity="contrast"
+                :disabled="!canWrite || form.profiles.length === 0"
+                data-testid="data-import-import"
+                @click="onImport"
+              />
+            </span>
+            <Button
+              :label="t('templateFiles.exportFile')"
+              icon="mdi mdi-file-export-outline"
+              text
+              severity="contrast"
+              :disabled="form.profiles.length === 0"
+              data-testid="data-import-export"
+              @click="onExport"
             />
+          </template>
+        </Toolbar>
+      </template>
+
+      <div class="settings-fields">
+        <p class="hint">{{ t('adminSettings.dataImport.intro') }}</p>
+
+        <template v-for="(profile, index) in form.profiles" :key="profile.import_type">
+          <Divider v-if="index > 0" />
+          <p class="section-label" :data-testid="`data-import-profile-${profile.import_type}`">
+            {{ t(`adminSettings.dataImport.types.${profile.import_type}`) }}
+          </p>
+
+          <div class="field-row">
+            <label :id="`data-import-${profile.import_type}-header-mode-label`" :for="`data-import-${profile.import_type}-header-mode`">
+              {{ t('adminSettings.dataImport.headerRow') }}
+              <span class="hint">{{ t('adminSettings.dataImport.headerRowHint') }}</span>
+            </label>
+            <div class="data-import-inline">
+              <Select
+                v-model="profile.header_mode"
+                :input-id="`data-import-${profile.import_type}-header-mode`"
+                :aria-labelledby="`data-import-${profile.import_type}-header-mode-label`"
+                :options="headerModes"
+                option-label="label"
+                option-value="value"
+                :disabled="!canWrite"
+              />
+              <InputNumber
+                v-if="profile.header_mode === 'fixed'"
+                v-model="profile.header_row"
+                :aria-label="t('adminSettings.dataImport.headerRowNumber')"
+                :min="1"
+                :max="100"
+                :use-grouping="false"
+                :disabled="!canWrite"
+              />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label :for="`data-import-${profile.import_type}-offset`">
+              {{ t('adminSettings.dataImport.dataOffset') }}
+              <span class="hint">{{ t('adminSettings.dataImport.dataOffsetHint') }}</span>
+            </label>
             <InputNumber
-              v-if="profile.header_mode === 'fixed'"
-              v-model="profile.header_row"
-              :aria-label="t('adminSettings.dataImport.headerRowNumber')"
+              v-model="profile.data_offset"
+              :input-id="`data-import-${profile.import_type}-offset`"
               :min="1"
               :max="100"
               :use-grouping="false"
               :disabled="!canWrite"
             />
           </div>
-        </div>
 
-        <div class="field-row">
-          <label :for="`data-import-${profile.import_type}-offset`">
-            {{ t('adminSettings.dataImport.dataOffset') }}
-            <span class="hint">{{ t('adminSettings.dataImport.dataOffsetHint') }}</span>
-          </label>
-          <InputNumber
-            v-model="profile.data_offset"
-            :input-id="`data-import-${profile.import_type}-offset`"
-            :min="1"
-            :max="100"
-            :use-grouping="false"
-            :disabled="!canWrite"
-          />
-        </div>
+          <div class="field-row">
+            <label :for="`data-import-${profile.import_type}-max-rows`">
+              {{ t('adminSettings.dataImport.maxRows') }}
+              <span class="hint">{{ t('adminSettings.dataImport.maxRowsHint') }}</span>
+            </label>
+            <InputNumber
+              v-model="profile.max_rows"
+              :input-id="`data-import-${profile.import_type}-max-rows`"
+              :min="1"
+              :max="1000"
+              :use-grouping="false"
+              :disabled="!canWrite"
+            />
+          </div>
 
-        <div class="field-row">
-          <label :for="`data-import-${profile.import_type}-max-rows`">
-            {{ t('adminSettings.dataImport.maxRows') }}
-            <span class="hint">{{ t('adminSettings.dataImport.maxRowsHint') }}</span>
-          </label>
-          <InputNumber
-            v-model="profile.max_rows"
-            :input-id="`data-import-${profile.import_type}-max-rows`"
-            :min="1"
-            :max="1000"
-            :use-grouping="false"
-            :disabled="!canWrite"
-          />
-        </div>
-
-        <p class="hint">{{ t('adminSettings.dataImport.columnNamesHint') }}</p>
-        <div v-for="field in profile.fields" :key="field.key" class="field-row">
-          <label :for="`data-import-${profile.import_type}-${field.key}`">
-            {{ t(`adminSettings.dataImport.fields.${field.key}`) }}
-          </label>
-          <AutoComplete
-            v-model="field.column_names"
-            :input-id="`data-import-${profile.import_type}-${field.key}`"
-            multiple
-            :typeahead="false"
-            fluid
-            :placeholder="t('adminSettings.dataImport.columnNamesPlaceholder')"
-            :disabled="!canWrite"
-          />
-        </div>
-      </template>
-    </div>
-  </AdminSettingsTabShell>
+          <p class="hint">{{ t('adminSettings.dataImport.columnNamesHint') }}</p>
+          <div v-for="field in profile.fields" :key="field.key" class="field-row">
+            <label :for="`data-import-${profile.import_type}-${field.key}`">
+              {{ t(`adminSettings.dataImport.fields.${field.key}`) }}
+            </label>
+            <AutoComplete
+              v-model="field.column_names"
+              :input-id="`data-import-${profile.import_type}-${field.key}`"
+              multiple
+              :typeahead="false"
+              fluid
+              :placeholder="t('adminSettings.dataImport.columnNamesPlaceholder')"
+              :disabled="!canWrite"
+            />
+          </div>
+        </template>
+      </div>
+    </AdminSettingsTabShell>
+  </SettingsLoadGate>
 </template>
 
 <style scoped lang="scss">

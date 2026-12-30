@@ -73,11 +73,16 @@ API_MCP = "/api/v1/mcp"
 DEFAULT_PAGE_SIZE = 100
 MAX_PAGE_SIZE = 500
 
-# Hard ceiling for any single uploaded request body, checked from the
-# Content-Length header BEFORE the body is buffered into memory (see
-# api/upload_limits.py). Above the largest per-category limit (100 MB
+# Hard ceiling for any single uploaded request body, enforced while the body
+# arrives (see api/upload_limits.py). Above the largest per-category limit (100 MB
 # STEP/STL) with headroom, so it never rejects a legitimate upload, it
 # only stops an oversized body from being read into RAM in the first
 # place. The bundled nginx (frontend/docker/nginx.conf) caps bodies at the
 # same 110M so the body never reaches the app; keep the two in step.
 MAX_UPLOAD_BYTES = 110 * 1024 * 1024
+
+# The ceiling for every request body that is not an upload. A JSON body is
+# read and parsed whole, so one large body could take more memory than the
+# server has. A batch import of 1,000 rows and the
+# largest PDM batch stay far below it.
+MAX_JSON_BODY_BYTES = 2 * 1024 * 1024

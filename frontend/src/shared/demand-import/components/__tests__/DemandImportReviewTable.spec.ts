@@ -289,3 +289,64 @@ describe('DemandImportReviewTable', () => {
     expect(wrapper.text()).toContain('7')
   })
 })
+
+describe('DemandImportReviewTable, cells with two readings or none', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  function mountWith(quantity: string) {
+    const useStore = createDemandImportDraftStore({
+      ...testAdapter,
+      validate: async (rows) => ({
+        results: rows.map((r) => ({ row_index: r.row_index, row_status: 'matched', errors: [], divergences: [] }) as unknown as TestResult),
+        all_valid: true,
+      }),
+    })
+    const store = useStore()
+    store.rawRows = [{ P: 'P1', Q: quantity, N: 'PN-1' }]
+    store.confirmMapping({ project: 'P', quantity: 'Q', partNumber: 'N' })
+    const wrapper = mountWithApp(DemandImportReviewTable, {
+      props: { adapter: testAdapter, store } as never,
+    })
+    const button = (label: string) =>
+      wrapper.findAllComponents({ name: 'Button' }).find((b) => b.props('label') === label)
+    return { store, wrapper, button }
+  }
+
+  it('says how a cell was read and takes the other reading on a click', async () => {
+    const { store, wrapper, button } = mountWith('1.234')
+    expect(store.rows[0]!.data.quantity).toBe(1.234)
+    expect(store.ambiguousRowCount).toBe(1)
+    expect(wrapper.find('[data-testid="import-cell-issue"]').text()).toContain('"1.234"')
+
+    await button('Take 1,234')!.trigger('click')
+
+    expect(store.rows[0]!.data.quantity).toBe(1234)
+    expect(store.ambiguousRowCount).toBe(0)
+    expect(wrapper.find('[data-testid="import-cell-issue"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps the first reading on a click as well', async () => {
+    const { store, wrapper, button } = mountWith('1.234')
+    await button('Keep 1.234')!.trigger('click')
+    expect(store.rows[0]!.data.quantity).toBe(1.234)
+    expect(store.ambiguousRowCount).toBe(0)
+    wrapper.unmount()
+  })
+
+  it('blocks the import while a cell cannot be read, whatever the server says', async () => {
+    const { store, wrapper, button } = mountWith('12 Stk')
+    await store.validate()
+    expect(store.unreadableRowCount).toBe(1)
+    expect(store.allRowsValid).toBe(false)
+    // The quantity is required, so leaving it empty is no way out.
+    expect(button('Leave Empty')).toBeUndefined()
+
+    store.removeRow(store.rows[0]!.clientId)
+    expect(store.unreadableRowCount).toBe(0)
+    wrapper.unmount()
+  })
+})

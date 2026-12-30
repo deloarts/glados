@@ -17,7 +17,6 @@ from src.modules.platform.adapters.inbound.api.deps.repositories import get_user
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_user_repo
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_user_session_repo
 from src.modules.platform.adapters.inbound.api.deps.services import get_login_attempt_tracker
-from src.modules.platform.adapters.inbound.api.deps.services import get_mail_service
 from src.modules.platform.adapters.inbound.api.deps.services import get_optional_ldap_authenticator
 from src.modules.platform.adapters.inbound.api.deps.services import get_optional_storage_adapter
 from src.modules.platform.adapters.inbound.api.deps.services import get_security_audit
@@ -63,7 +62,6 @@ from src.modules.platform.infrastructure.security.hashing import averify_hash
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.ldap_authenticator_port import ILdapAuthenticator
 from src.modules.platform.ports.outbound.login_attempt_tracker_port import ILoginAttemptTracker
-from src.modules.platform.ports.outbound.mail_service_port import IMailService
 from src.modules.platform.ports.outbound.platform_settings_repository import (
     IPlatformSettingsRepository,
 )
@@ -96,7 +94,7 @@ from src.modules.platform.ports.outbound.user_held_credentials_port import IUser
 
 def get_create_user_use_case(
     user_repo: IUserRepository = Depends(get_user_repo),
-    mail_service: IMailService = Depends(get_mail_service),
+    event_bus: IEventBus = Depends(get_transactional_event_bus),
     settings_repo: IPlatformSettingsRepository = Depends(get_platform_settings_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
     group_repo: IUserGroupRepository = Depends(get_user_group_repo),
@@ -104,7 +102,7 @@ def get_create_user_use_case(
 ) -> CreateUser:
     return CreateUser(
         user_repo=user_repo,
-        mail_service=mail_service,
+        event_bus=event_bus,
         hash_fn=aget_hash,
         settings_repo=settings_repo,
         uow=uow,

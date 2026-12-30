@@ -38,7 +38,7 @@ from src.modules.platform.adapters.inbound.api.schemas.user_schema import UserFi
 from src.modules.platform.adapters.inbound.api.schemas.user_schema import UserResponse
 from src.modules.platform.adapters.inbound.api.schemas.user_schema import UserSummaryResponse
 from src.modules.platform.adapters.inbound.api.schemas.user_schema import UserUpdateRequest
-from src.modules.platform.adapters.inbound.api.upload_limits import max_upload_size
+from src.modules.platform.adapters.inbound.api.upload_limits import upload_body_limit
 from src.modules.platform.adapters.inbound.api.v1.auth.login_responses import client_ip
 from src.modules.platform.application.dto.user_dto import CreateUserCommand
 from src.modules.platform.application.dto.user_dto import UpdateUserCommand
@@ -133,7 +133,7 @@ async def read_user_me(
 @router.post(
     "/me/avatar",
     response_model=UserResponse,
-    dependencies=[Depends(max_upload_size(AVATAR_MAX_BYTES))],
+    max_body_size=upload_body_limit(AVATAR_MAX_BYTES),
 )
 async def upload_my_avatar(
     file: UploadFile,
@@ -380,7 +380,7 @@ async def read_user_avatar(
 @router.post(
     "/{user_id}/avatar",
     response_model=UserResponse,
-    dependencies=[Depends(max_upload_size(AVATAR_MAX_BYTES))],
+    max_body_size=upload_body_limit(AVATAR_MAX_BYTES),
 )
 async def upload_user_avatar(
     user_id: int,

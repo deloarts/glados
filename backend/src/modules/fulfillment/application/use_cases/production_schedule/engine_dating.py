@@ -31,6 +31,7 @@ from src.modules.fulfillment.domain.services.scheduling.engine import has_people
 from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule
 from src.modules.fulfillment.domain.services.scheduling.engine import repair_schedule_with_people
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
+from src.modules.platform.domain.exceptions import DomainError
 
 # The order ids a failure keeps, the first ones.
 KEPT_FAILURE_ORDER_IDS = 50
@@ -132,6 +133,10 @@ def timed_engine_run(
     except EngineTimeBudgetError:
         failure = EngineFailure("time_budget")
     except EngineError as error:
+        failure = EngineFailure("error", detail=str(error))
+    except DomainError as error:
+        # One calendar or order the rules refuse is a failed run, which keeps
+        # the last dates, not a crash of every recompute that follows.
         failure = EngineFailure("error", detail=str(error))
     return EngineDating(result, failure, round((time.perf_counter() - started) * 1000))
 

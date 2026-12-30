@@ -25,10 +25,10 @@ This file holds the reasoning and internals behind the deployment steps: how the
 
 - `certonly --webroot` writes the certificate and leaves the nginx configuration untouched, which keeps the documented server block the single source of truth. `certbot --nginx` also works, but it rewrites the file in place and its generated block lacks the SSE and upload settings.
 - nginx `location` blocks do not inherit `proxy_set_header`, `client_max_body_size` or timeouts from a sibling block, which is why the header lines are repeated in each block. `client_max_body_size` is set at `server` level and so applies to all three.
-- The application's own upload guard (`src/modules/platform/adapters/inbound/api/upload_limits.py`) rejects only a request whose declared `Content-Length` exceeds the limit, and is documented there as not a substitute for a reverse-proxy body cap. A request that omits or misstates that header could otherwise stream an unbounded body into the application, so the proxy is the one place the limit is enforced against such a client.
+- The application refuses a body over the limit of its route while it arrives: 2 MB for JSON, the file size plus the multipart envelope for an upload (`src/modules/platform/adapters/inbound/api/upload_limits.py`). The proxy's cap stays the outer bound, because it keeps an oversized upload away from the application altogether.
 - The 110M cap is `MAX_UPLOAD_BYTES` in `src/modules/platform/const.py`: room for the largest 100 MB file plus the multipart envelope. A host proxy with a lower cap rejects uploads the app would have accepted.
 - The live SSE stream is a long-lived, unbuffered response, so the host proxy gives it the same treatment the container's nginx already does: no buffering, no cache, no gzip and a one-hour read timeout.
-- The Excel demand import parses the whole workbook in the request, which is why its routes get 120 seconds at both proxies.
+- The batch import checks and creates up to a thousand rows in one request, which is why its routes get 120 seconds at both proxies.
 
 ## 3 https-dependent behaviour
 

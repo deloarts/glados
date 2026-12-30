@@ -23,7 +23,7 @@ from fastapi.routing import APIRouter
 from src.modules.platform.adapters.inbound.api.auth_deps import get_current_active_user
 from src.modules.platform.adapters.inbound.api.download_headers import file_download_response
 from src.modules.platform.adapters.inbound.api.download_headers import read_upload
-from src.modules.platform.adapters.inbound.api.upload_limits import enforce_max_upload_size
+from src.modules.platform.const import MAX_UPLOAD_BYTES
 from src.modules.platform.domain.entities.user import User
 from src.modules.workspace.adapters.inbound.api.deps.product_files import (
     get_delete_product_file_use_case,
@@ -93,7 +93,7 @@ async def download_file(
     "/{product_id}/files",
     response_model=ProductFileResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(enforce_max_upload_size)],
+    max_body_size=MAX_UPLOAD_BYTES,
 )
 async def upload_file(
     product_id: int,

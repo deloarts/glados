@@ -15,6 +15,9 @@ from starlette.types import Scope
 from starlette.types import Send
 
 from src.modules.platform.adapters.inbound.api.middleware.lost_race_retry_middleware import (
+    MAX_RECORDED_BYTES,
+)
+from src.modules.platform.adapters.inbound.api.middleware.lost_race_retry_middleware import (
     LostRaceRetryMiddleware,
 )
 from src.modules.platform.adapters.outbound.persistence.commit_tracking import _mark_commit
@@ -52,11 +55,13 @@ class _App:
         await send({"type": "http.response.body", "body": data})
 
 
-async def _call(app: _App, method: str = "POST") -> httpx.Response:
+async def _call(
+    app: _App, method: str = "POST", content: bytes = b'{"quantity": 4}'
+) -> httpx.Response:
     wrapped = LostRaceRetryMiddleware(app, delay_seconds=(0.0, 0.0))
     transport = httpx.ASGITransport(app=wrapped)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        return await client.request(method, "/x", content=b'{"quantity": 4}')
+        return await client.request(method, "/x", content=content)
 
 
 async def test_a_lost_race_that_committed_nothing_runs_once_more() -> None:
@@ -109,6 +114,16 @@ async def test_a_read_is_not_run_again() -> None:
     app = _App((503, _LOST), (200, {"ok": True}))
 
     response = await _call(app, method="GET")
+
+    assert response.status_code == 503
+    assert len(app.bodies) == 1
+
+
+async def test_a_large_upload_is_not_kept_and_not_run_again() -> None:
+    """Keeping it for a second run would hold every upload in memory twice."""
+    app = _App((503, _LOST), (200, {"ok": True}))
+
+    response = await _call(app, content=b"x" * (MAX_RECORDED_BYTES + 1))
 
     assert response.status_code == 503
     assert len(app.bodies) == 1

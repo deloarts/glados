@@ -4,9 +4,9 @@ Orchestrates user creation:
   2. Validate uniqueness (username, email, rfid)
   3. Hash the password (directory accounts get an unusable sentinel) and
      index the rfid
-  4. Persist via repository, record it in the security log, and commit
-  5. Fire welcome email (non-fatal)
-  6. Return result DTO
+  4. Persist via repository, record it in the security log, publish
+     UserCreated, from which the welcome mail follows, and commit
+  5. Return result DTO
 """
 
 from collections.abc import Awaitable
@@ -24,6 +24,7 @@ from src.modules.platform.const import SERVER_DEFAULT_BUTTON_FLAT_STYLE
 from src.modules.platform.const import SERVER_DEFAULT_TABLE_GRIDLINES
 from src.modules.platform.const import SERVER_DEFAULT_TABLE_STRIPED_ROWS
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.events.user_events import UserCreated
 from src.modules.platform.domain.exceptions import RfidAlreadyExistsError
 from src.modules.platform.domain.services.user_rules import UserRules
 from src.modules.platform.domain.value_objects.auth_provider import AuthProvider
@@ -35,7 +36,7 @@ from src.modules.platform.domain.value_objects.theme import ThemeSurface
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.infrastructure.security.hashing import unusable_password_hash
 from src.modules.platform.infrastructure.security.rfid import rfid_lookup
-from src.modules.platform.ports.outbound.mail_service_port import IMailService
+from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.platform_settings_repository import (
     IPlatformSettingsRepository,
 )
@@ -51,16 +52,16 @@ class CreateUser:
     def __init__(
         self,
         user_repo: IUserRepository,
-        mail_service: IMailService,
         hash_fn: Callable[[str], Awaitable[str]],
         settings_repo: IPlatformSettingsRepository,
         *,
+        event_bus: IEventBus,
         uow: IUnitOfWork,
         group_repo: IUserGroupRepository | None = None,
         audit: SecurityAudit | None = None,
     ) -> None:
         self._repo = user_repo
-        self._mail = mail_service
+        self._bus = event_bus
         self._hash = hash_fn
         self._settings = settings_repo
         self._uow = uow
@@ -170,24 +171,11 @@ class CreateUser:
                 "is_active": saved.is_active,
             },
         )
+        # The welcome mail follows from the event, so saving never waits for
+        # the mail server.
+        await self._bus.publish(UserCreated(user_id=saved.id, actor_id=actor.id))
         await self._uow.commit()
 
         log.info(f"Created user {saved.username!r} (ID={saved.id}).")
-
-        # 6. Welcome email, non-fatal: log on failure, don't propagate.
-        # Never carries the password (see IMailService.send_welcome):
-        # names the creator instead, so the new user asks them for it
-        # out of band rather than it sitting in plaintext in an inbox.
-        try:
-            await self._mail.send_welcome(
-                email=saved.email,
-                full_name=saved.full_name,
-                username=saved.username,
-                created_by_name=actor.full_name,
-                created_by_email=actor.email,
-                language=saved.language,
-            )
-        except Exception as e:
-            log.error(f"Welcome mail failed for {saved.email!r}: {e}")
 
         return UserMapper.to_result(saved)

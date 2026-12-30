@@ -15,7 +15,7 @@ import { useAppToast } from '@/core/composables/useAppToast'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { formatISODateTime } from '@/core/utils/dates'
 import { extractApiError } from '@/core/utils/errors'
-import { AdminSettingsTabShell } from '@/features/admin-settings'
+import { AdminSettingsTabShell, SettingsLoadGate } from '@/features/admin-settings'
 import { getAgentSettings, updateAgentSettings } from '../api/agentsApi'
 import type { AgentSettings, UpdateAgentSettingsCommand } from '../types/agentTypes'
 
@@ -58,13 +58,18 @@ function fill(value: AgentSettings): void {
   form.drafts_per_hour = value.drafts_per_hour
 }
 
-onMounted(async () => {
+const loadFailed = ref(false)
+
+async function load(): Promise<void> {
+  loadFailed.value = false
   try {
     fill(await getAgentSettings())
-  } catch (err) {
-    appToast.error(t('adminSettings.errors.unknown'), extractApiError(err) ?? undefined)
+  } catch {
+    loadFailed.value = true
   }
-})
+}
+
+onMounted(load)
 
 // Agent access needs the approval; withdrawing it switches access off.
 const canEnable = computed(() => form.processing_approved && form.approved_providers.trim() !== '')
@@ -134,182 +139,184 @@ function onSave(): void {
 </script>
 
 <template>
-  <AdminSettingsTabShell>
-    <template #controls>
-      <Toolbar>
-        <template #start>
-          <Button
-            :label="t('common.save')"
-            icon="mdi mdi-content-save"
-            text
-            severity="contrast"
-            :loading="saving"
-            :disabled="!canWrite || !settings"
-            data-testid="agents-save"
-            @click="onSave"
+  <SettingsLoadGate :loaded="settings !== null" :failed="loadFailed" @retry="load">
+    <AdminSettingsTabShell>
+      <template #controls>
+        <Toolbar>
+          <template #start>
+            <Button
+              :label="t('common.save')"
+              icon="mdi mdi-content-save"
+              text
+              severity="contrast"
+              :loading="saving"
+              :disabled="!canWrite || !settings"
+              data-testid="agents-save"
+              @click="onSave"
+            />
+          </template>
+        </Toolbar>
+      </template>
+
+      <div class="settings-fields">
+        <p class="section-label">{{ t('agents.settings.approvalSection') }}</p>
+        <p class="hint">{{ t('agents.settings.approvalHint') }}</p>
+
+        <div class="field-row">
+          <label for="agents-providers">
+            {{ t('agents.settings.approvedProviders') }}
+            <small class="hint">{{ t('agents.settings.approvedProvidersHint') }}</small>
+          </label>
+          <InputText
+            id="agents-providers"
+            v-model="form.approved_providers"
+            :placeholder="t('agents.settings.approvedProvidersPlaceholder')"
+            :disabled="!canWrite"
+            maxlength="500"
           />
-        </template>
-      </Toolbar>
-    </template>
-
-    <div class="settings-fields">
-      <p class="section-label">{{ t('agents.settings.approvalSection') }}</p>
-      <p class="hint">{{ t('agents.settings.approvalHint') }}</p>
-
-      <div class="field-row">
-        <label for="agents-providers">
-          {{ t('agents.settings.approvedProviders') }}
-          <small class="hint">{{ t('agents.settings.approvedProvidersHint') }}</small>
-        </label>
-        <InputText
-          id="agents-providers"
-          v-model="form.approved_providers"
-          :placeholder="t('agents.settings.approvedProvidersPlaceholder')"
-          :disabled="!canWrite"
-          maxlength="500"
-        />
-      </div>
-      <div class="field-row">
-        <label for="agents-policy">
-          {{ t('agents.settings.policyUrl') }}
-          <small class="hint">{{ t('agents.settings.policyUrlHint') }}</small>
-        </label>
-        <InputText
-          id="agents-policy"
-          v-model="form.ai_policy_url"
-          placeholder="https://"
-          :disabled="!canWrite"
-        />
-      </div>
-      <div class="field-row field-row--toggle">
-        <label for="agents-approved">
-          {{ t('agents.settings.approved') }}
-          <small class="hint">
-            {{
-              settings?.processing_approved_at
-                ? t('agents.settings.approvedAt', {
-                    at: formatISODateTime(settings.processing_approved_at),
-                  })
-                : t('agents.settings.approvedHint')
-            }}
-          </small>
-        </label>
-        <ToggleSwitch
-          v-model="form.processing_approved"
-          input-id="agents-approved"
-          :disabled="!canWrite || form.approved_providers.trim() === ''"
-          data-testid="agents-approved"
-          @update:model-value="onApprovalChange"
-        />
-      </div>
-
-      <Divider />
-      <p class="section-label">{{ t('agents.settings.accessSection') }}</p>
-      <div class="field-row field-row--toggle">
-        <label for="agents-enabled">
-          {{ t('agents.settings.enabled') }}
-          <small class="hint">{{ t('agents.settings.enabledHint') }}</small>
-        </label>
-        <span v-tooltip.top="canEnable ? undefined : t('agents.settings.enableNeedsApproval')">
+        </div>
+        <div class="field-row">
+          <label for="agents-policy">
+            {{ t('agents.settings.policyUrl') }}
+            <small class="hint">{{ t('agents.settings.policyUrlHint') }}</small>
+          </label>
+          <InputText
+            id="agents-policy"
+            v-model="form.ai_policy_url"
+            placeholder="https://"
+            :disabled="!canWrite"
+          />
+        </div>
+        <div class="field-row field-row--toggle">
+          <label for="agents-approved">
+            {{ t('agents.settings.approved') }}
+            <small class="hint">
+              {{
+                settings?.processing_approved_at
+                  ? t('agents.settings.approvedAt', {
+                      at: formatISODateTime(settings.processing_approved_at),
+                    })
+                  : t('agents.settings.approvedHint')
+              }}
+            </small>
+          </label>
           <ToggleSwitch
-            v-model="form.enabled"
-            input-id="agents-enabled"
-            :disabled="!canWrite || !canEnable"
-            data-testid="agents-enabled"
+            v-model="form.processing_approved"
+            input-id="agents-approved"
+            :disabled="!canWrite || form.approved_providers.trim() === ''"
+            data-testid="agents-approved"
+            @update:model-value="onApprovalChange"
           />
-        </span>
-      </div>
-      <div class="field-row">
-        <label for="agents-origins">
-          {{ t('agents.settings.allowedOrigins') }}
-          <small class="hint">{{ t('agents.settings.allowedOriginsHint') }}</small>
-        </label>
-        <Textarea
-          id="agents-origins"
-          v-model="form.allowed_origins"
-          rows="3"
-          auto-resize
-          :disabled="!canWrite"
-        />
-      </div>
+        </div>
 
-      <Divider />
-      <p class="section-label">{{ t('agents.settings.tokensSection') }}</p>
-      <div class="field-row">
-        <label for="agents-lifetime">
-          {{ t('agents.settings.maxLifetime') }}
-          <small class="hint">{{ t('agents.settings.maxLifetimeHint') }}</small>
-        </label>
-        <InputNumber
-          v-model="form.token_max_lifetime_days"
-          input-id="agents-lifetime"
-          :min="1"
-          :max="365"
-          :use-grouping="false"
-          :disabled="!canWrite"
-        />
-      </div>
-      <div class="field-row">
-        <label for="agents-idle">
-          {{ t('agents.settings.idleRevoke') }}
-          <small class="hint">{{ t('agents.settings.idleRevokeHint') }}</small>
-        </label>
-        <InputNumber
-          v-model="form.token_idle_revoke_days"
-          input-id="agents-idle"
-          :min="1"
-          :max="365"
-          :use-grouping="false"
-          :disabled="!canWrite"
-        />
-      </div>
+        <Divider />
+        <p class="section-label">{{ t('agents.settings.accessSection') }}</p>
+        <div class="field-row field-row--toggle">
+          <label for="agents-enabled">
+            {{ t('agents.settings.enabled') }}
+            <small class="hint">{{ t('agents.settings.enabledHint') }}</small>
+          </label>
+          <span v-tooltip.top="canEnable ? undefined : t('agents.settings.enableNeedsApproval')">
+            <ToggleSwitch
+              v-model="form.enabled"
+              input-id="agents-enabled"
+              :disabled="!canWrite || !canEnable"
+              data-testid="agents-enabled"
+            />
+          </span>
+        </div>
+        <div class="field-row">
+          <label for="agents-origins">
+            {{ t('agents.settings.allowedOrigins') }}
+            <small class="hint">{{ t('agents.settings.allowedOriginsHint') }}</small>
+          </label>
+          <Textarea
+            id="agents-origins"
+            v-model="form.allowed_origins"
+            rows="3"
+            auto-resize
+            :disabled="!canWrite"
+          />
+        </div>
 
-      <Divider />
-      <p class="section-label">{{ t('agents.settings.resultsSection') }}</p>
-      <p class="hint">{{ t('agents.settings.resultsHint') }}</p>
-      <div class="field-row field-row--toggle">
-        <label for="agents-names">{{ t('agents.settings.includeNames') }}</label>
-        <ToggleSwitch
-          v-model="form.include_person_names"
-          input-id="agents-names"
-          :disabled="!canWrite"
-        />
-      </div>
-      <div class="field-row field-row--toggle">
-        <label for="agents-costs">{{ t('agents.settings.includeCosts') }}</label>
-        <ToggleSwitch v-model="form.include_costs" input-id="agents-costs" :disabled="!canWrite" />
-      </div>
-      <Message v-if="renewsConsent" severity="warn" :closable="false">
-        {{ t('agents.settings.renewWarning') }}
-      </Message>
+        <Divider />
+        <p class="section-label">{{ t('agents.settings.tokensSection') }}</p>
+        <div class="field-row">
+          <label for="agents-lifetime">
+            {{ t('agents.settings.maxLifetime') }}
+            <small class="hint">{{ t('agents.settings.maxLifetimeHint') }}</small>
+          </label>
+          <InputNumber
+            v-model="form.token_max_lifetime_days"
+            input-id="agents-lifetime"
+            :min="1"
+            :max="365"
+            :use-grouping="false"
+            :disabled="!canWrite"
+          />
+        </div>
+        <div class="field-row">
+          <label for="agents-idle">
+            {{ t('agents.settings.idleRevoke') }}
+            <small class="hint">{{ t('agents.settings.idleRevokeHint') }}</small>
+          </label>
+          <InputNumber
+            v-model="form.token_idle_revoke_days"
+            input-id="agents-idle"
+            :min="1"
+            :max="365"
+            :use-grouping="false"
+            :disabled="!canWrite"
+          />
+        </div>
 
-      <Divider />
-      <p class="section-label">{{ t('agents.settings.budgetsSection') }}</p>
-      <div class="field-row">
-        <label for="agents-calls">{{ t('agents.settings.callsPerMinute') }}</label>
-        <InputNumber
-          v-model="form.calls_per_minute"
-          input-id="agents-calls"
-          :min="1"
-          :max="10000"
-          :use-grouping="false"
-          :disabled="!canWrite"
-        />
+        <Divider />
+        <p class="section-label">{{ t('agents.settings.resultsSection') }}</p>
+        <p class="hint">{{ t('agents.settings.resultsHint') }}</p>
+        <div class="field-row field-row--toggle">
+          <label for="agents-names">{{ t('agents.settings.includeNames') }}</label>
+          <ToggleSwitch
+            v-model="form.include_person_names"
+            input-id="agents-names"
+            :disabled="!canWrite"
+          />
+        </div>
+        <div class="field-row field-row--toggle">
+          <label for="agents-costs">{{ t('agents.settings.includeCosts') }}</label>
+          <ToggleSwitch v-model="form.include_costs" input-id="agents-costs" :disabled="!canWrite" />
+        </div>
+        <Message v-if="renewsConsent" severity="warn" :closable="false">
+          {{ t('agents.settings.renewWarning') }}
+        </Message>
+
+        <Divider />
+        <p class="section-label">{{ t('agents.settings.budgetsSection') }}</p>
+        <div class="field-row">
+          <label for="agents-calls">{{ t('agents.settings.callsPerMinute') }}</label>
+          <InputNumber
+            v-model="form.calls_per_minute"
+            input-id="agents-calls"
+            :min="1"
+            :max="10000"
+            :use-grouping="false"
+            :disabled="!canWrite"
+          />
+        </div>
+        <div class="field-row">
+          <label for="agents-drafts">
+            {{ t('agents.settings.draftsPerHour') }}
+            <small class="hint">{{ t('agents.settings.draftsPerHourHint') }}</small>
+          </label>
+          <InputNumber
+            v-model="form.drafts_per_hour"
+            input-id="agents-drafts"
+            :min="0"
+            :max="1000"
+            :use-grouping="false"
+            :disabled="!canWrite"
+          />
+        </div>
       </div>
-      <div class="field-row">
-        <label for="agents-drafts">
-          {{ t('agents.settings.draftsPerHour') }}
-          <small class="hint">{{ t('agents.settings.draftsPerHourHint') }}</small>
-        </label>
-        <InputNumber
-          v-model="form.drafts_per_hour"
-          input-id="agents-drafts"
-          :min="0"
-          :max="1000"
-          :use-grouping="false"
-          :disabled="!canWrite"
-        />
-      </div>
-    </div>
-  </AdminSettingsTabShell>
+    </AdminSettingsTabShell>
+  </SettingsLoadGate>
 </template>

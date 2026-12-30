@@ -8,7 +8,7 @@ import { defineStore } from 'pinia'
 import { cancelDraftWrite, scheduleDraftWrite } from '@/core/stores/draftWrites'
 import { BOUGHT_ITEM_IMPORT_DRAFT_STORAGE_KEY } from '@/core/stores/resetOnLogout'
 import { safeStorage } from '@/core/utils/safeStorage'
-import { buildRowsFromMapping, readSpreadsheet } from '@/shared/spreadsheet-import'
+import { buildCheckedRows, readSpreadsheet } from '@/shared/spreadsheet-import'
 import { commitBoughtItemImport, validateBoughtItemImport } from '../api/boughtItemsImportApi'
 import {
   BOUGHT_ITEM_IMPORT_FIELDS,
@@ -17,7 +17,7 @@ import {
   isImportMappingComplete,
 } from '../utils/boughtItemsImportFields'
 
-import type { ColumnMapping } from '@/shared/spreadsheet-import'
+import type { ColumnMapping, ImportCellIssue } from '@/shared/spreadsheet-import'
 import type { BoughtItemImportField } from '../utils/boughtItemsImportFields'
 import type {
   BoughtItemImportResult,
@@ -29,6 +29,8 @@ export type BoughtItemImportStep = 'upload' | 'mapColumns' | 'review'
 export interface BoughtItemImportDraftRow {
   clientId: string
   data: BoughtItemImportRow
+  /** The cells of the row that could not be read without doubt. */
+  issues?: ImportCellIssue[]
 }
 
 interface PersistedState {
@@ -86,6 +88,10 @@ export const useBoughtItemsImportDraftStore = defineStore('boughtItemsImportDraf
   const isCommitting = ref(false)
 
   const hasDraft = computed(() => rows.value.length > 0 || step.value !== 'upload')
+  // Rows with a cell that is no number. Creating one would lose the value.
+  const unreadableCount = computed(
+    () => rows.value.filter((r) => r.issues?.some((i) => i.issue === 'invalid')).length,
+  )
   const readyCount = computed(() =>
     stale.value
       ? 0
@@ -112,10 +118,10 @@ export const useBoughtItemsImportDraftStore = defineStore('boughtItemsImportDraf
 
   function applyMapping(next: ColumnMapping<BoughtItemImportField>): void {
     mapping.value = next
-    rows.value = buildRowsFromMapping(rawRows.value, next, {
+    rows.value = buildCheckedRows(rawRows.value, next, {
       fields: BOUGHT_ITEM_IMPORT_FIELDS,
       buildRow: buildBoughtItemImportRow,
-    }).map((data) => ({ clientId: crypto.randomUUID(), data }))
+    }).map((row) => ({ clientId: crypto.randomUUID(), ...row }))
     results.value = {}
     stale.value = true
   }
@@ -144,6 +150,25 @@ export const useBoughtItemsImportDraftStore = defineStore('boughtItemsImportDraf
     if (!row) return
     row.data = { ...data }
     stale.value = true
+  }
+
+  /** The row as the user edited it, which settles its unclear cells. */
+  function editRow(clientId: string, data: BoughtItemImportRow): void {
+    updateRow(clientId, data)
+    const row = rows.value.find((r) => r.clientId === clientId)
+    if (row) row.issues = []
+  }
+
+  /** Takes `value` for a cell the import asked about. */
+  function resolveIssue(
+    clientId: string,
+    issue: ImportCellIssue,
+    value: string | number | null,
+  ): void {
+    const row = rows.value.find((r) => r.clientId === clientId)
+    if (!row) return
+    updateRow(clientId, { ...row.data, [issue.payloadKey]: value })
+    row.issues = row.issues?.filter((i) => i.payloadKey !== issue.payloadKey)
   }
 
   /** Pins the portal part the user picked for an ambiguous row. */
@@ -229,9 +254,12 @@ export const useBoughtItemsImportDraftStore = defineStore('boughtItemsImportDraf
     isCommitting,
     hasDraft,
     readyCount,
+    unreadableCount,
     loadFile,
     confirmMapping,
     updateRow,
+    editRow,
+    resolveIssue,
     pinPart,
     skipLookup,
     removeRow,

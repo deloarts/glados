@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The new guide [FIRST_STEPS.md](https://github.com/deloarts/glados/blob/main/docs/FIRST_STEPS.md) leads from the first sign-in to the first finished part, with a table of recommended groups.
 - **Backups are encrypted only when `ARK_AGE_RECIPIENT` is set.** The old backup refused to run without a key. The backups are on the server's own disk, so copy the `ark-backups-glados` volume to another machine and check it there every day, as [OPERATIONS.md section 3.4](https://github.com/deloarts/glados/blob/main/docs/OPERATIONS.md#34-copies-off-the-server) describes.
 - The backup warnings of `/ready` have new names: `backup:disabled` without Ark, and `backup:<code>` for each problem Ark reports, in place of `disabled`, `stored_on_host` and `encryption_key_missing`. The metrics `glados_backup_last_success_timestamp_seconds` and `glados_backup_last_failure_timestamp_seconds` keep their names and are updated once an hour.
 - The storage connection now comes from the env file. Set `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY`, `STORAGE__BUCKET_NAME` and `STORAGE__REGION` to the values Admin Settings → Storage shows **before** updating the stack: for the bundled SeaweedFS, `http://seaweedfs:8333`, the bucket `objects` and the values of `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY`. The bundled SeaweedFS now starts with `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` as well, so the `SEAWEEDFS_*` keys are no longer read and can be removed. The backend refuses to start while the database names the S3 provider and the env has no connection. The Storage and Backup tab shows the connection read-only and never the secret key. `LOCAL_STORAGE__BASE_DIR` is replaced by `STORAGE__LOCAL_DIR`, which the compose file sets to the `media` volume; `STORAGE__PROVIDER` picks the provider of a new database. See [OPERATIONS.md section 2](https://github.com/deloarts/glados/blob/main/docs/OPERATIONS.md#2-storage-providers) and [ADR 0015](https://github.com/deloarts/glados/blob/main/docs/adr/0015-storage-connection-in-the-env.md).
@@ -20,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The bundled Postgres is now version 18, on a new volume `glados_postgres18`. An external Postgres must be version 18 as well, and its user must be allowed to create roles and databases, because Ark needs both.
 - `v0.1.0` bundled Postgres 16 and has no upgrade path for its database, since it was never installed anywhere. Do not install `v0.1.0`; start on this release or later. How a future Postgres major upgrade carries existing data over is described in [ADR 0014](https://github.com/deloarts/glados/blob/main/docs/adr/0014-postgres-major-upgrade-by-copy-on-stack-update.md).
 
+- The spreadsheet import reads German and English numbers and dates by fixed rules. Where a cell has two readings, such as `1.234` or `03/04/2026`, the review says how it was read and offers the other one, and a cell that is no number or date blocks its row instead of being dropped. The review of a demand import shows the wanted date. Unfinished import drafts of an older version are discarded.
+- A request body over 2 MB is refused unless the route takes a file, and a validation error no longer repeats the whole request.
+- Postgres JIT is switched off, which slowed the search sharply once the order list grew.
+- The settings warn when Glados knows of no second copy of the backups.
 - Deactivating a person removes them from every shared account. Before, a shared account with a deactivated member could not save anything any more, not even its theme. Reactivating does not put the person back.
 - The dialog for the own password offers to remove the passkeys as well, and the dialogs that sign users out say what ends.
 - Someone failing to sign in as you from another place no longer slows you down where you usually sign in.
@@ -36,6 +41,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Only an administrator can rename a shared account, and while LDAP is on only an administrator can rename anyone. A new name typed at one terminal used to lock the shared account out everywhere.
 - The login page says when the server did not confirm a sign-out, because a reload would then sign the user back in.
 - Changing only one part of the look, or sending an empty field in a user update, no longer fails or resets the rest.
+- One machine that runs around the clock and whose crew has nobody on shift no longer stops the dates of the whole shop. Its orders show "No crew hours", every other order is dated. An order on such a machine now gives up after 60 working days without anyone on shift, as on every other machine.
+- A settings tab opens only once its values are loaded. Saving earlier, or after the loading had failed, overwrote them with defaults.
+- Creating a user no longer waits for the mail server, and no welcome mail is sent while mail is switched off. The mail follows from the new event `UserCreated`, which webhooks subscribed to all events receive as well.
+- The lots page works for the next person who signs in in the same tab.
+- A wanted date in a restored import draft no longer moves one day back.
 - An empty GTIN or VAT ID counts as none. A second item or company without one was refused before, also when it came from PDM.
 - A PDM card with the GTIN of another item is shown as a conflict instead of failing the import, and checking in an unchanged card no longer adds a changelog entry to the bought item.
 - A supplier with an unknown capability or article group is refused instead of being saved without it, and restoring a supplier whose Data Portal code is in use names the reason.

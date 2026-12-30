@@ -23,6 +23,10 @@ it, so a mail never goes out for a notification that was rolled back.
 Events are routed through the rule table keyed by event type; events
 without a rule produce no notifications.
 
+A new account gets a welcome mail and no notification. Without a row there is
+nothing to recognise a redelivered event by, so in the rare case that a worker
+stops between the mail and the acknowledgement the mail goes out twice.
+
 Some events (account_deactivated, permissions_changed, project_assigned,
 product_assigned) also fire an immediate system mail alongside the in-app
 row. `user_repo`, `mail_service` and `admin_settings_repo` are optional;
@@ -42,6 +46,7 @@ from src.modules.platform.domain.entities.email_notification import EmailNotific
 from src.modules.platform.domain.entities.notification import Notification
 from src.modules.platform.domain.entities.notification import make_notification
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.events.user_events import UserCreated
 from src.modules.platform.domain.events.user_events import UserDeactivated
 from src.modules.platform.domain.events.user_events import UserForcedLogout
 from src.modules.platform.domain.events.user_events import UserPermissionsChanged
@@ -62,6 +67,12 @@ from src.modules.platform.ports.outbound.repositories.user_repository import IUs
 from src.modules.platform.ports.outbound.repositories.user_repository import UserFilterDto
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.shared_kernel.domain.events.base import DomainEvent
+
+
+async def _on_user_created(
+    sender: NotificationSender, event: UserCreated, source_event_id: str
+) -> None:
+    await sender.mail_welcome(event.user_id, event.actor_id)
 
 
 async def _on_permissions_changed(
@@ -119,6 +130,7 @@ async def _on_forced_logout(
 
 
 _RULES: dict[type[DomainEvent], NotificationRule] = {
+    UserCreated: _on_user_created,
     UserPermissionsChanged: _on_permissions_changed,
     UserDeactivated: _on_user_deactivated,
     UserForcedLogout: _on_forced_logout,
@@ -252,6 +264,30 @@ class HandleEventNotifications:
             return
         await self.send_mail(kind, user, **extra_ctx)
 
+    async def mail_welcome(self, user_id: int, creator_id: int) -> None:
+        """Tells a new user that their account exists. It never carries the
+        password and names the creator instead, whom they ask for it. Only the
+        mail switch counts here, not the one for notification mails."""
+        if self._mail_service is None or self._admin_settings is None or self._users is None:
+            return
+        if not (await self._admin_settings.get_mail()).enabled:
+            return
+        user = await self._users.get_by_id(user_id)
+        creator = await self._users.get_by_id(creator_id)
+        if user is None:
+            return
+        try:
+            await self._mail_service.send_welcome(
+                email=user.email,
+                full_name=user.full_name,
+                username=user.username,
+                created_by_name=creator.full_name if creator else "",
+                created_by_email=creator.email if creator else "",
+                language=user.language,
+            )
+        except Exception:
+            log.exception("Failed to send the welcome mail to user id=%s.", user.id)
+
     async def send_mail(self, kind: MailTemplateKind, user: User, **extra_ctx: Any) -> None:
         assert self._mail_service is not None  # guaranteed by mail_enabled
         try:
@@ -265,6 +301,5 @@ class HandleEventNotifications:
         except Exception:
             # Never let a broken template or an SMTP hiccup break event
             # handling: the in-app row (already committed above) still
-            # stands, same "non-fatal, log and move on" contract as
-            # CreateUser's welcome-mail send.
+            # stands.
             log.exception("Failed to send %s mail to user id=%s.", kind.value, user.id)

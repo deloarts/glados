@@ -69,6 +69,31 @@ describe('resetOnLogout, storeResetPlugin + resetAllStores', () => {
     expect(store.count).toBe(0)
   })
 
+  // Became {} after a reset, so the lots page failed for the next person who
+  // signed in in the same tab.
+  it('restores a Map, a Set and a Date as what they are, and never the same one', () => {
+    freshPinia()
+    const useCollections = defineStore('__collections', () => ({
+      lots: ref(new Map<number, { name: string }>([[1, { name: 'first' }]])),
+      busy: ref(new Set<string>()),
+      since: ref(new Date(0)),
+    }))
+    const store = useCollections()
+
+    for (let round = 0; round < 2; round++) {
+      store.lots.set(2, { name: 'second' })
+      store.lots.get(1)!.name = 'changed'
+      store.busy.add('x')
+      store.since.setFullYear(2030)
+
+      resetAllStores([])
+
+      expect([...store.lots]).toEqual([[1, { name: 'first' }]])
+      expect(store.busy.size).toBe(0)
+      expect(store.since.getTime()).toBe(0)
+    }
+  })
+
   it('drops dictionary keys gained after registration rather than merging over them', () => {
     // This is the reason resetAllStores replaces each key wholesale inside
     // a $patch mutator instead of calling $patch(snapshot) directly:

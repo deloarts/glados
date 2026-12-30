@@ -132,6 +132,8 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 | pgAdmin | `PGADMIN_BIND` | Interface pgAdmin binds to; defaults to `127.0.0.1` (reach it through an SSH tunnel). Read [OPERATIONS.md, section 5.7](OPERATIONS.md#57-database-console-pgadmin) before setting `0.0.0.0` |
 | Cloudflare tunnel | `TUNNEL_TOKEN` | Tunnel token from the Cloudflare Zero Trust dashboard, only with the `cloudflare` profile and passed only to the `cloudflared` container |
 
+Once the server runs, [FIRST_STEPS.md](FIRST_STEPS.md) takes you from the first sign-in to the first finished part.
+
 ## 6 ssl termination
 
 The stack listens on `127.0.0.1:8080` over plain HTTP, and nothing in it serves TLS. TLS is terminated outside Docker: by a host nginx with Certbot as below, by a [Cloudflare Tunnel](#68-alternative-cloudflare-tunnel), or by something equivalent such as a cloud load balancer.

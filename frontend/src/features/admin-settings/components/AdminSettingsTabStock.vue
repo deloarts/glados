@@ -15,6 +15,7 @@ import { extractApiError, extractApiErrorCode } from '@/core/utils/errors'
 import { useAdminSettingsStore } from '../stores/adminSettingsStore'
 import type { AdminStockSettings, StockServiceTestResult } from '../types/adminSettingsTypes'
 import AdminSettingsTabShell from './AdminSettingsTabShell.vue'
+import SettingsLoadGate from './SettingsLoadGate.vue'
 
 const ERROR_KEYS: Readonly<Record<string, string>> = {
   StockServiceNotConfiguredError: 'adminSettings.stockService.errors.notConfigured',
@@ -108,98 +109,100 @@ async function onTest(): Promise<void> {
 </script>
 
 <template>
-  <AdminSettingsTabShell>
-    <template #controls>
-      <Toolbar>
-        <template #start>
-          <Button
-            :label="t('common.save')"
-            icon="mdi mdi-content-save"
-            text
-            severity="contrast"
-            :loading="saving"
-            :disabled="!canWrite"
-            data-testid="stock-service-save"
-            @click="onSave"
-          />
-          <Button
-            :label="t('adminSettings.stockService.testConnection')"
-            icon="mdi mdi-lan-connect"
-            text
-            severity="contrast"
-            :loading="testing"
-            :disabled="!canTest"
-            data-testid="stock-service-test"
-            @click="onTest"
-          />
-        </template>
-      </Toolbar>
-    </template>
-
-    <div class="settings-fields">
-      <p class="section-label">{{ t('adminSettings.stockService.serviceSection') }}</p>
-
-      <div class="field-row field-row--toggle">
-        <label for="stock-service-enabled">
-          {{ t('adminSettings.stockService.enabled') }}
-          <span class="hint">{{ t('adminSettings.stockService.enabledHint') }}</span>
-        </label>
-        <ToggleSwitch v-model="form.enabled" input-id="stock-service-enabled" :disabled="!canWrite" />
-      </div>
-
-      <div class="field-row">
-        <label for="stock-service-url">
-          {{ t('adminSettings.stockService.serviceUrl') }}
-          <span class="hint">{{ t('adminSettings.stockService.serviceUrlHint') }}</span>
-        </label>
-        <InputText
-          id="stock-service-url"
-          v-model="form.service_url"
-          :placeholder="t('adminSettings.stockService.serviceUrlPlaceholder')"
-          :disabled="!canWrite"
-          autocomplete="off"
-        />
-      </div>
-
-      <div class="field-row">
-        <label for="stock-service-api-key">
-          {{ t('adminSettings.stockService.apiKey') }}
-          <span class="hint">{{ t('adminSettings.stockService.apiKeyHint') }}</span>
-        </label>
-        <InputText
-          id="stock-service-api-key"
-          v-model="form.api_key"
-          type="password"
-          autocomplete="new-password"
-          :placeholder="
-            settings?.api_key_configured ? t('adminSettings.stockService.apiKeySaved') : ''
-          "
-          :disabled="!canWrite"
-        />
-      </div>
-
-      <template v-if="testResult">
-        <Divider />
-        <p class="section-label">{{ t('adminSettings.stockService.testSection') }}</p>
-        <dl class="test-result" data-testid="stock-service-test-result">
-          <dt>{{ t('adminSettings.stockService.testService') }}</dt>
-          <dd>{{ testResult.service }} {{ testResult.service_version }}</dd>
-          <dt>{{ t('adminSettings.stockService.testProvider') }}</dt>
-          <dd>{{ testResult.provider_label }} {{ testResult.server_version }}</dd>
-          <dt>{{ t('adminSettings.stockService.testContract') }}</dt>
-          <dd>{{ testResult.contract_version }}</dd>
-        </dl>
-        <Message
-          v-if="!testResult.contract_supported"
-          severity="warn"
-          :closable="false"
-          data-testid="stock-service-contract-unsupported"
-        >
-          {{ t('adminSettings.stockService.contractUnsupported') }}
-        </Message>
+  <SettingsLoadGate :loaded="store.stock !== null" :failed="store.stockFailed" @retry="store.fetchStock()">
+    <AdminSettingsTabShell>
+      <template #controls>
+        <Toolbar>
+          <template #start>
+            <Button
+              :label="t('common.save')"
+              icon="mdi mdi-content-save"
+              text
+              severity="contrast"
+              :loading="saving"
+              :disabled="!canWrite"
+              data-testid="stock-service-save"
+              @click="onSave"
+            />
+            <Button
+              :label="t('adminSettings.stockService.testConnection')"
+              icon="mdi mdi-lan-connect"
+              text
+              severity="contrast"
+              :loading="testing"
+              :disabled="!canTest"
+              data-testid="stock-service-test"
+              @click="onTest"
+            />
+          </template>
+        </Toolbar>
       </template>
-    </div>
-  </AdminSettingsTabShell>
+
+      <div class="settings-fields">
+        <p class="section-label">{{ t('adminSettings.stockService.serviceSection') }}</p>
+
+        <div class="field-row field-row--toggle">
+          <label for="stock-service-enabled">
+            {{ t('adminSettings.stockService.enabled') }}
+            <span class="hint">{{ t('adminSettings.stockService.enabledHint') }}</span>
+          </label>
+          <ToggleSwitch v-model="form.enabled" input-id="stock-service-enabled" :disabled="!canWrite" />
+        </div>
+
+        <div class="field-row">
+          <label for="stock-service-url">
+            {{ t('adminSettings.stockService.serviceUrl') }}
+            <span class="hint">{{ t('adminSettings.stockService.serviceUrlHint') }}</span>
+          </label>
+          <InputText
+            id="stock-service-url"
+            v-model="form.service_url"
+            :placeholder="t('adminSettings.stockService.serviceUrlPlaceholder')"
+            :disabled="!canWrite"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field-row">
+          <label for="stock-service-api-key">
+            {{ t('adminSettings.stockService.apiKey') }}
+            <span class="hint">{{ t('adminSettings.stockService.apiKeyHint') }}</span>
+          </label>
+          <InputText
+            id="stock-service-api-key"
+            v-model="form.api_key"
+            type="password"
+            autocomplete="new-password"
+            :placeholder="
+              settings?.api_key_configured ? t('adminSettings.stockService.apiKeySaved') : ''
+            "
+            :disabled="!canWrite"
+          />
+        </div>
+
+        <template v-if="testResult">
+          <Divider />
+          <p class="section-label">{{ t('adminSettings.stockService.testSection') }}</p>
+          <dl class="test-result" data-testid="stock-service-test-result">
+            <dt>{{ t('adminSettings.stockService.testService') }}</dt>
+            <dd>{{ testResult.service }} {{ testResult.service_version }}</dd>
+            <dt>{{ t('adminSettings.stockService.testProvider') }}</dt>
+            <dd>{{ testResult.provider_label }} {{ testResult.server_version }}</dd>
+            <dt>{{ t('adminSettings.stockService.testContract') }}</dt>
+            <dd>{{ testResult.contract_version }}</dd>
+          </dl>
+          <Message
+            v-if="!testResult.contract_supported"
+            severity="warn"
+            :closable="false"
+            data-testid="stock-service-contract-unsupported"
+          >
+            {{ t('adminSettings.stockService.contractUnsupported') }}
+          </Message>
+        </template>
+      </div>
+    </AdminSettingsTabShell>
+  </SettingsLoadGate>
 </template>
 
 <style scoped lang="scss">

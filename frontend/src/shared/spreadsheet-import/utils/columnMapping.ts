@@ -1,6 +1,13 @@
 import { normalizeColumnName } from './columnNames'
+import { localIsoDate, parseDate, parseNumber } from './parseCell'
 
-import type { ColumnMapping, DataImportProfile, ImportFieldSpec } from '../types/spreadsheetImport'
+import type {
+  ColumnMapping,
+  DataImportProfile,
+  ImportCellIssue,
+  ImportFieldSpec,
+} from '../types/spreadsheetImport'
+import type { ParsedCell } from './parseCell'
 
 /**
  * Maps each field to a header by the column names of the import profile. A
@@ -43,60 +50,72 @@ export function hasRequiredColumns<K extends string>(
 }
 
 export function toNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const n = typeof value === 'number' ? value : Number(String(value).trim().replace(',', '.'))
-  return Number.isFinite(n) ? n : null
+  return parseNumber(value).value
 }
 
 export function toText(value: unknown): string | null {
   if (value === null || value === undefined) return null
-  const text = value instanceof Date ? value.toISOString().slice(0, 10) : String(value).trim()
+  const text = value instanceof Date ? localIsoDate(value) : String(value).trim()
   return text.length > 0 ? text : null
 }
 
-// A Date cell is read in the calendar of the browser that parsed it, so its
-// local date is used rather than the UTC one, which can be a day earlier.
-function localIsoDate(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
 export function toDateString(value: unknown): string | null {
-  if (value === null || value === undefined || value === '') return null
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : localIsoDate(value)
-  }
-  const date = new Date(String(value))
-  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10)
+  return parseDate(value).value
 }
 
-function coerce(value: unknown, kind: ImportFieldSpec<string>['kind']): unknown {
+function read(value: unknown, kind: ImportFieldSpec<string>['kind']): ParsedCell<unknown> {
   switch (kind) {
     case 'number':
-      return toNumber(value)
+      return parseNumber(value)
     case 'date':
-      return toDateString(value)
+      return parseDate(value)
     default:
-      return toText(value)
+      return { value: toText(value), issue: null }
   }
 }
 
 /**
- * Coerces each sheet row's mapped cells by their field's `kind` and hands
- * the resulting {fieldKey: value} bag to the import's own buildRow(), the
- * one place where the import shapes its payload row.
+ * Reads each sheet row's mapped cells by their field's `kind` and hands the
+ * resulting {fieldKey: value} bag to the import's own buildRow(), the one
+ * place where the import shapes its payload row. A cell with two readings or
+ * none comes back as an issue next to the row.
  */
+export function buildCheckedRows<K extends string, TRow>(
+  rawRows: Record<string, unknown>[],
+  mapping: ColumnMapping<K>,
+  spec: { fields: ImportFieldSpec<K>[]; buildRow(values: Record<K, unknown>): TRow },
+): { data: TRow; issues: ImportCellIssue[] }[] {
+  return rawRows.map((raw) => {
+    const values = {} as Record<K, unknown>
+    const issues: ImportCellIssue[] = []
+    for (const field of spec.fields) {
+      const header = mapping[field.key]
+      const cell = header ? raw[header] : null
+      const parsed = read(cell, field.kind)
+      values[field.key] = parsed.value
+      if (!parsed.issue) continue
+      issues.push({
+        payloadKey: field.payloadKey,
+        fieldKey: field.key,
+        kind: field.kind === 'date' ? 'date' : 'number',
+        issue: parsed.issue,
+        raw: String(cell),
+        required: field.alwaysRequired === true,
+        value: parsed.value as string | number | null,
+        ...(parsed.alternative === undefined
+          ? {}
+          : { alternative: parsed.alternative as string | number }),
+      })
+    }
+    return { data: spec.buildRow(values), issues }
+  })
+}
+
+/** The rows of buildCheckedRows without their issues. */
 export function buildRowsFromMapping<K extends string, TRow>(
   rawRows: Record<string, unknown>[],
   mapping: ColumnMapping<K>,
   spec: { fields: ImportFieldSpec<K>[]; buildRow(values: Record<K, unknown>): TRow },
 ): TRow[] {
-  return rawRows.map((raw) => {
-    const values = {} as Record<K, unknown>
-    for (const field of spec.fields) {
-      const header = mapping[field.key]
-      values[field.key] = coerce(header ? raw[header] : null, field.kind)
-    }
-    return spec.buildRow(values)
-  })
+  return buildCheckedRows(rawRows, mapping, spec).map((row) => row.data)
 }

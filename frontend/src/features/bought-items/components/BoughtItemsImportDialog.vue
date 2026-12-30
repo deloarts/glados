@@ -240,7 +240,7 @@ function onDiscard(): void {
         />
         <Button
           :label="t('boughtItems.import.create', { count: store.readyCount })"
-          :disabled="store.readyCount === 0"
+          :disabled="store.readyCount === 0 || store.unreadableCount > 0"
           :loading="store.isCommitting"
           data-testid="bought-item-import-commit"
           @click="onCommit"
