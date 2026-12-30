@@ -92,4 +92,24 @@ describe('CrewFormDialog', () => {
     expect(removeButton('Lea Lead')?.disabled).toBe(false)
     wrapper.unmount()
   })
+
+  it('marks a deactivated member and keeps the crew saveable', async () => {
+    const wrapper = await openAs([Permission.WRITE_CREWS], 1)
+    const [lead, member] = crew().members
+    await wrapper.setProps({ visible: false })
+    await wrapper.setProps({ crew: crew({ members: [lead!, { ...member!, is_active: false }] }) })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    const rows = [...document.body.querySelectorAll('[data-testid="crew-members"] li')]
+    expect(rows.map((row) => row.textContent?.includes('Deactivated'))).toEqual([false, true])
+    expect(rows[1]!.textContent).toContain('does not count')
+
+    updateCrewMock.mockClear()
+    updateCrewMock.mockResolvedValue(crew())
+    document.body.querySelector<HTMLFormElement>('form.crew-form')?.requestSubmit()
+    await flushPromises()
+    expect(updateCrewMock.mock.calls[0]![1].members).toHaveLength(2)
+    wrapper.unmount()
+  })
 })

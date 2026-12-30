@@ -69,7 +69,10 @@ def _crew_to_entity(orm: CrewOrmModel) -> Crew:
         note=orm.note,
         members=[
             CrewMember(
-                user_id=m.user_id, is_lead=m.is_lead, full_name=m.user.full_name if m.user else ""
+                user_id=m.user_id,
+                is_lead=m.is_lead,
+                full_name=m.user.full_name if m.user else "",
+                is_active=m.user is not None and m.user.is_active,
             )
             for m in orm.members
         ],

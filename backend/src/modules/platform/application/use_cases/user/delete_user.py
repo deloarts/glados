@@ -11,6 +11,10 @@ from src.modules.platform.application.mappers.user_mapper import UserMapper
 from src.modules.platform.application.services.account_access import finish_deactivation
 from src.modules.platform.application.services.account_access import mark_inactive
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
+from src.modules.platform.application.services.schedule_recompute_port import (
+    recompute_schedule_after_commit,
+)
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import UserNotFoundError
@@ -45,7 +49,11 @@ class DeleteUser:
         uow: IUnitOfWork,
         time_tracking_credentials_repo: IUserHeldCredentials | None = None,
         audit: SecurityAudit | None = None,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
+        """`recompute_schedule` runs after the commit, since a deactivated
+        person's minutes no longer count for their crews."""
+        self._recompute = recompute_schedule
         self._repo = user_repo
         self._links = link_repo
         self._sessions = session_repo
@@ -81,6 +89,9 @@ class DeleteUser:
                 event_bus=self._bus,
             )
         await self._uow.commit()
+        await recompute_schedule_after_commit(
+            self._recompute, after="deactivating a user, which is committed."
+        )
 
         log.info(f"Deactivated user {target.username!r} (ID={target.id}).")
         return UserMapper.to_result(saved, await self._links.list_by_user(saved.id))

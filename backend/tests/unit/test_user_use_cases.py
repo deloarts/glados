@@ -52,6 +52,7 @@ from tests.factories import make_user
 from tests.unit.fakes import FakePasskeyRemovals
 from tests.unit.fakes import FakeUnitOfWork
 from tests.unit.fakes import UserRowWrites
+from tests.unit.production_lot.fakes import FakeRecomputeMachineSchedule
 
 # ── Helpers ───────────────────────────────────────────────────────────
 
@@ -544,6 +545,19 @@ class TestUpdateUser:
         cmd = UpdateUserCommand(full_name="Updated Name")
         result = await self.use_case.execute(actor=self.admin, target_id=self.normal.id, cmd=cmd)
         assert result.full_name == "Updated Name"
+
+    async def test_only_an_activation_change_requests_a_walk(self):
+        """A deactivated person's minutes no longer count for their crews."""
+        self.use_case._recompute = recompute = FakeRecomputeMachineSchedule()
+        for change, walks in (
+            ({"full_name": "New Name"}, 0),
+            ({"is_active": False}, 1),
+            ({"is_active": True}, 2),
+        ):
+            await self.use_case.execute(
+                actor=self.admin, target_id=self.normal.id, cmd=UpdateUserCommand(**change)
+            )
+            assert recompute.calls == walks
 
     async def test_user_can_update_self(self):
         cmd = UpdateUserCommand(full_name="My New Name")

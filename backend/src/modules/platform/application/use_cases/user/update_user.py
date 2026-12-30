@@ -43,6 +43,10 @@ from src.modules.platform.application.services.auth_settings import minimum_pass
 from src.modules.platform.application.services.login_identity import assert_email_free
 from src.modules.platform.application.services.login_identity import assert_username_free
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
+from src.modules.platform.application.services.schedule_recompute_port import (
+    recompute_schedule_after_commit,
+)
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.application.services.user_group_membership import validated_group_ids
 from src.modules.platform.application.use_cases.user.password_confirmation import (
@@ -105,7 +109,11 @@ class UpdateUser:
         pat_repo: IPatRepository | None = None,
         password_confirmation: PasswordConfirmation | None = None,
         audit: SecurityAudit | None = None,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
+        """`recompute_schedule` runs after a person was deactivated or
+        reactivated, since their minutes count for their crews."""
+        self._recompute = recompute_schedule
         self._repo = user_repo
         self._hash = hash_fn
         self._sessions = session_repo
@@ -212,10 +220,17 @@ class UpdateUser:
         if "permissions" in data or saved.group_ids != groups_before:
             await self._bus.publish(UserPermissionsChanged(user_id=saved.id, actor_id=actor.id))
         await self._uow.commit()
+        await self._recompute_after_activation(saved, was_active)
 
         log.info(f"Updated user {target.username!r} (ID={target.id}).")
 
         return UserMapper.to_result(saved, await self._links.list_by_user(saved.id))
+
+    async def _recompute_after_activation(self, saved: User, was_active: bool) -> None:
+        if saved.is_active != was_active:
+            await recompute_schedule_after_commit(
+                self._recompute, after="a user was activated or deactivated, which is committed."
+            )
 
     async def _load_for_update(
         self, actor: User, target_id: int, cmd: UpdateUserCommand, client_ip: str | None

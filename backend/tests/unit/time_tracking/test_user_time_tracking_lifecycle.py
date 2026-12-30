@@ -22,6 +22,7 @@ from tests.unit.fakes import FakeEventBus
 from tests.unit.fakes import FakePasskeyRemovals
 from tests.unit.fakes import FakeUnitOfWork
 from tests.unit.fakes import UserRowWrites
+from tests.unit.production_lot.fakes import FakeRecomputeMachineSchedule
 from tests.unit.time_tracking._helpers import make_credentials
 from tests.unit.time_tracking._helpers import make_user
 from tests.unit.time_tracking.fakes import FakeCredentialsRepo
@@ -158,6 +159,25 @@ async def test_deactivation_by_delete_deletes_the_credentials() -> None:
     ).execute(ADMIN, target.id)
 
     assert target.id not in credentials.rows
+
+
+async def test_deactivation_by_delete_requests_a_walk() -> None:
+    """The person's minutes no longer count for their crews."""
+    target = make_user()
+    recompute = FakeRecomputeMachineSchedule()
+
+    await DeleteUser(
+        FakeUsers(ADMIN, target),  # type: ignore[arg-type]
+        NoLinks(),  # type: ignore[arg-type]
+        Revocations(),  # type: ignore[arg-type]
+        Revocations(),  # type: ignore[arg-type]
+        Revocations(),  # type: ignore[arg-type]
+        event_bus=FakeEventBus(),
+        uow=FakeUnitOfWork(),
+        recompute_schedule=recompute,
+    ).execute(ADMIN, target.id)
+
+    assert recompute.calls == 1
 
 
 async def test_removing_another_users_credentials_needs_write_settings() -> None:

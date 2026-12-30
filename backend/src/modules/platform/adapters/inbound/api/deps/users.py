@@ -2,6 +2,7 @@
 
 from fastapi import Depends
 
+from src.modules.platform.adapters.inbound.api.deps.bindings import get_schedule_recompute
 from src.modules.platform.adapters.inbound.api.deps.bindings import get_user_held_credentials
 from src.modules.platform.adapters.inbound.api.deps.database import get_transactional_event_bus
 from src.modules.platform.adapters.inbound.api.deps.database import get_unit_of_work
@@ -20,6 +21,7 @@ from src.modules.platform.adapters.inbound.api.deps.services import get_login_at
 from src.modules.platform.adapters.inbound.api.deps.services import get_optional_ldap_authenticator
 from src.modules.platform.adapters.inbound.api.deps.services import get_optional_storage_adapter
 from src.modules.platform.adapters.inbound.api.deps.services import get_security_audit
+from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.application.use_cases.api_key.create_api_key import CreateApiKey
 from src.modules.platform.application.use_cases.api_key.get_api_key import GetApiKey
@@ -144,6 +146,7 @@ def get_update_user_use_case(
     audit: SecurityAudit = Depends(get_security_audit),
     settings_repo: IPlatformSettingsRepository = Depends(get_platform_settings_repo),
     passkey_repo: IPasskeyRepository = Depends(get_passkey_repo),
+    recompute: ScheduleRecompute = Depends(get_schedule_recompute),
 ) -> UpdateUser:
     return UpdateUser(
         user_repo=user_repo,
@@ -160,6 +163,7 @@ def get_update_user_use_case(
         audit=audit,
         settings_repo=settings_repo,
         passkey_repo=passkey_repo,
+        recompute_schedule=recompute,
     )
 
 
@@ -193,6 +197,7 @@ def get_delete_user_use_case(
     trusted_device_repo: ITrustedDeviceRepository = Depends(get_trusted_device_repo),
     pat_repo: IPatRepository = Depends(get_pat_repo),
     event_bus: IEventBus = Depends(get_transactional_event_bus),
+    recompute: ScheduleRecompute = Depends(get_schedule_recompute),
 ) -> DeleteUser:
     return DeleteUser(
         user_repo=user_repo,
@@ -204,6 +209,7 @@ def get_delete_user_use_case(
         trusted_device_repo=trusted_device_repo,
         pat_repo=pat_repo,
         event_bus=event_bus,
+        recompute_schedule=recompute,
     )
 
 

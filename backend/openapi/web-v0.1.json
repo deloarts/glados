@@ -12582,6 +12582,10 @@
             "title": "Full Name",
             "type": "string"
           },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
           "is_lead": {
             "title": "Is Lead",
             "type": "boolean"
@@ -12594,7 +12598,8 @@
         "required": [
           "user_id",
           "full_name",
-          "is_lead"
+          "is_lead",
+          "is_active"
         ],
         "title": "CrewMemberResponse",
         "type": "object"

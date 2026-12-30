@@ -15,7 +15,7 @@ The **Crews** tab under Resources records who works in the shop, which work they
 
 ## Setting up a crew {#crew}
 
-**New Crew** opens the crew dialog. **Name** is required and **Note** is optional. Under **Members** you add people one by one with **Add people…**. Only active personal accounts appear, never shared or service accounts. Tick **Lead** for the people who lead the crew.
+**New Crew** opens the crew dialog. **Name** is required and **Note** is optional. Under **Members** you add people one by one with **Add people…**. Only active personal accounts appear, never shared or service accounts. Tick **Lead** for the people who lead the crew. A member whose account is deactivated stays in the crew with the tag **Deactivated** and does not count towards its capacity until the account is active again.
 
 **Add Members From** is optional and appears once user groups exist. Pick a user group, and its people are copied into the member list once. Nothing stays linked, so a later change of the group does not reach the crew.
 

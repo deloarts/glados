@@ -15,7 +15,7 @@ Der Tab **Teams** unter Ressourcen hält fest, wer in der Werkstatt arbeitet, f�
 
 ## Ein Team anlegen {#crew}
 
-**Neues Team** öffnet den Teamdialog. **Name** ist Pflicht, **Notiz** ist optional. Unter **Mitglieder** fügst du mit **Personen hinzufügen…** eine Person nach der anderen hinzu. Es erscheinen nur aktive persönliche Konten, nie geteilte Konten oder Dienstkonten. Hak **Leitung** bei den Personen an, die das Team leiten.
+**Neues Team** öffnet den Teamdialog. **Name** ist Pflicht, **Notiz** ist optional. Unter **Mitglieder** fügst du mit **Personen hinzufügen…** eine Person nach der anderen hinzu. Es erscheinen nur aktive persönliche Konten, nie geteilte Konten oder Dienstkonten. Hak **Leitung** bei den Personen an, die das Team leiten. Ein Mitglied mit deaktiviertem Konto bleibt mit dem Tag **Deaktiviert** im Team und zählt nicht zu dessen Kapazität, bis das Konto wieder aktiv ist.
 
 **Mitglieder übernehmen aus** ist optional und erscheint, sobald es Benutzergruppen gibt. Wähl eine Benutzergruppe, und ihre Personen werden einmal in die Mitgliederliste kopiert. Danach bleibt nichts verknüpft, eine spätere Änderung der Gruppe erreicht das Team also nicht.
 

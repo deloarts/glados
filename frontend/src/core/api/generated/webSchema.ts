@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-30T11:55:57.822Z
+ * Generated: 2026-12-30T12:42:53.105Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -16583,6 +16583,8 @@ export interface components {
         CrewMemberResponse: {
             /** Full Name */
             full_name: string;
+            /** Is Active */
+            is_active: boolean;
             /** Is Lead */
             is_lead: boolean;
             /** User Id */

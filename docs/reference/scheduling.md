@@ -260,7 +260,8 @@ People are recorded so the crew load can show whether the crews keep up with the
 ### 10.1 crews, shifts and people
 
 - A crew (`crew_table`) has members, some of them leads (`crew_member_table`), and the fabrication and inspection methods its members are qualified for (`crew_fabrication_method_table`, `crew_inspection_method_table`). Crews link to methods only, never to machines: a step draws on the crews of its method whether it runs on a machine or not.
-- A member is an active personal account: not the system user, not a service account and not a shared account (`CrewRules.assert_valid_member`).
+- A new member is an active personal account: not the system user, not a service account and not a shared account (`CrewRules.assert_valid_member`). Members the crew already has are not judged again.
+- A person who is deactivated later stays a member without any minutes, so reactivating them restores the capacity. The crew stays the one its methods need, so work only they could do waits for people (`no_crew_hours`) instead of running without any.
 - A shift (`shift_table`) has working hours per weekday in the shape of a machine calendar (`_calendar_hours.py`, validated by `validate_weekly_hours`). Plant holidays close every shift, unless a person's shift exception opens the day for that person. Shifts are archived, never deleted, and the database refuses to delete a shift a shift exception names.
 - A person's planning row (`person_planning_table`, created on the first edit) holds the default shift, an optional daily maximum in minutes and the plannable share, default 70 percent. A person without a row reads as no default shift, no daily maximum and the default share. There is no history of the default shift.
 - An absence (`person_absence_table`) is one row per person and day: the whole day, or some minutes of it. Entering a second one on the same day changes the first.

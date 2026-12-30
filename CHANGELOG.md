@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The consent for AI agents now says that notes and other free text are sent as written, so everyone who uses an agent consents again.
 - A step for a supplier that is not ordered yet is planned from today on, never in the past, and keeps its dates when the steps before it are done. The same holds for a first step whose material came from stock. Its planned pickup moves by a day each day until it is ordered.
 - An archived machine no longer counts for its pools: they get no work through it, and it no longer limits what they can do. An archived pool takes no new work and keeps what it has.
+- A deactivated person no longer counts towards the capacity of their crews.
 - With a measuring machine as target, Manage Production in the lots list offers the open inspection steps.
 
 ### Removed
@@ -61,6 +62,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changes to customers are recorded in their change log.
 - Labels printed per completed quantity count the good pieces of that one booking. The second booking of an order printed labels for all pieces so far. The webhook event `ProductionOrderCompletionRecorded` carries the number as `quantity_accepted`.
 - Manage Production in the lots list counts only what it assigned, keeps the steps it could not assign and says why at each of them.
+- A crew with a deactivated member can be saved again.
 - The inspection report's history names the member who worked on a shared account, not the account.
 - The handbook drawer no longer fails to open a section whose anchor ends in a backslash.
 - Item pictures are processed in a fraction of the time, and meeting notes or SVG files with unusual content no longer stall the server. A picture whose background is too busy keeps it.

@@ -42,6 +42,7 @@ class CrewMemberResponse(ResponseModel):
     user_id: int
     full_name: str
     is_lead: bool
+    is_active: bool
 
 
 class CrewResponse(EntityResponse):
