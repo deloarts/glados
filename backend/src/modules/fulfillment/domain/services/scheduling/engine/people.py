@@ -318,15 +318,17 @@ def with_unattended_hours(
     calendar: MachineCalendar, unattended: Mapping[int, Sequence[WorkInterval]]
 ) -> MachineCalendar:
     """The machine's calendar together with its unattended hours on every
-    working day of the week, holidays and blocked spans included as they
-    are. Without unattended hours it is the calendar itself."""
+    day of the week, a weekday without hours included, since a machine may run
+    alone over the weekend. An exception day the calendar closes stays closed,
+    and holidays and blocked spans are included as they are. Without
+    unattended hours it is the calendar itself."""
     if not any(unattended.get(day) for day in range(7)):
         return calendar
     weekly = {
         day: _union(calendar.weekly.get(day, ()), unattended.get(day, ())) for day in range(7)
     }
     exceptions = {
-        day: _union(hours, unattended.get(day.weekday(), ()))
+        day: _union(hours, unattended.get(day.weekday(), ())) if hours else ()
         for day, hours in calendar.exceptions.items()
     }
     return MachineCalendar(

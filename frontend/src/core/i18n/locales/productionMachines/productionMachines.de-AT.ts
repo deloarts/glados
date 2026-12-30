@@ -88,6 +88,8 @@ export default {
     title: 'Kalender, {name}',
     workingHours: {
       title: 'Arbeitszeiten',
+      loadFailed:
+        'Die Arbeitszeiten der Firma konnten nicht geladen werden. Schließe den Dialog und versuche es noch einmal.',
       useDefault: 'Globalen Standard verwenden',
       useCustom: 'Eigene Überschreibung',
     },
@@ -137,6 +139,8 @@ export default {
         note: 'Notiz',
       },
       errors: {
+        alreadyDown: 'Diese Maschine ist schon als stillstehend gemeldet. Schließe den Dialog und sieh in der Liste nach.',
+        overlap: 'Diese Maschine hat in diesem Zeitraum schon einen Stillstand. Schließe den Dialog und sieh in der Liste nach.',
         required: 'Bitte alle Pflichtfelder ausfüllen.',
         unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
       },

@@ -63,6 +63,7 @@ A use case that changes facts or intents follows these steps in order.
 
 ### 2.4 locks after the lifecycle locks
 
+- Reporting, ending or changing a machine's downtime locks the machine row first and nothing of the lifecycle, so two overlapping reports for one machine are decided one after the other.
 - A number (order, lot, production order, part or document number) is drawn only after the lifecycle locks, because its counter row is a lock outside the lock order.
 - The project's time budget lock (`recompute_project_time_budgets`) is taken after the lifecycle locks too, and after the reconciler's run, for the same reason.
 - A structure edit writes step rows, which a recompute of another request writes too. It therefore takes the time budget lock before its first step write instead, once every row it writes is locked (`lock_structure_edit`), and commits its steps, the budgets and the duration snapshot of queued and paused orders together.

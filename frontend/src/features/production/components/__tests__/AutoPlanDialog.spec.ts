@@ -24,14 +24,12 @@ vi.mock('@/core/api', () => ({
   default: {
     // Blanket shape for every GET this dialog can trigger: machines/pools
     // (items/total, though those are normally served by the dedicated
-    // production-machines mock below), adminSettingsStore.fetch(), which
-    // the visible watcher actually reaches (see mountDialog) and reads
-    // `.production.response_time_days` off unconditionally, and the
-    // auto-plan run status endpoint (running/run), reached from
+    // production-machines mock below) and the auto-plan run status
+    // endpoint (running/run), reached from
     // runStore.run()'s 409 handling and from the observer poll,
     // idle by default, overridden per-test with mockResolvedValueOnce.
     get: vi.fn<() => Promise<unknown>>().mockResolvedValue({
-      data: { items: [], total: 0, production: { response_time_days: 1 }, running: false, run: null },
+      data: { items: [], total: 0, running: false, run: null },
     }),
     post: vi.fn<() => Promise<unknown>>().mockResolvedValue({ data: {} }),
   },
@@ -43,6 +41,10 @@ vi.mock('@/features/production-machines', () => ({
   getProductionMachines: vi.fn<() => Promise<unknown>>().mockResolvedValue({ items: [], total: 0 }),
   getMachinePools: vi.fn<() => Promise<unknown>>().mockResolvedValue({ items: [], total: 0 }),
 }))
+
+import { getProductionMachines } from '@/features/production-machines'
+
+const getProductionMachinesMock = () => vi.mocked(getProductionMachines as unknown as () => Promise<unknown>)
 
 type OnProgress = (ev: AutoPlanProgressEvent) => void
 
@@ -962,5 +964,28 @@ describe('AutoPlanDialog', () => {
 
       expect(footerButton('autoplan-confirm-draft').disabled).toBe(true)
     })
+  })
+
+  it('sends no response time unless one is typed', async () => {
+    streamAutoPlanScheduleMock.mockClear()
+    getProductionMachinesMock().mockResolvedValue({ items: [{ id: 1, internal_name: 'Mill', fabrication_methods: [] }], total: 1 })
+    const dialog = await mountDialog()
+    runButton().click()
+    await flushPromises()
+    expect(streamAutoPlanScheduleMock.mock.calls[0]![0].response_time_days).toBeNull()
+    dialog.unmount()
+
+    const second = await mountDialog()
+    second.findComponent({ name: 'InputNumber' }).vm.$emit('update:modelValue', 3)
+    await flushPromises()
+    runButton().click()
+    await flushPromises()
+    expect(streamAutoPlanScheduleMock.mock.calls[1]![0].response_time_days).toBe(3)
+  })
+
+  it('never reads the admin settings', async () => {
+    vi.mocked(api.get).mockClear()
+    await mountDialog()
+    expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).not.toContain('/admin/settings/')
   })
 })

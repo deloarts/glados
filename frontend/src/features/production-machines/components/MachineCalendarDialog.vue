@@ -12,12 +12,12 @@ import { toDateKey, toLocalDayStart } from '@/core/utils/dates'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
-import { useAdminSettingsStore } from '@/features/admin-settings'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { useClipboard } from '@/core/composables/useClipboard'
 import WeeklyHoursGrid from '@/shared/components/WeeklyHoursGrid.vue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 
+import { getDefaultWorkingHours } from '../api/defaultWorkingHours'
 import { getMachineWorkingHours } from '../api/getMachineWorkingHours'
 import { setMachineWorkingHours } from '../api/setMachineWorkingHours'
 import { deleteMachineWorkingHours } from '../api/deleteMachineWorkingHours'
@@ -50,7 +50,6 @@ const toast = useAppToast()
 const confirm = useConfirm()
 const { copyToClipboard } = useClipboard()
 const { hasPermission } = usePermissions()
-const adminSettingsStore = useAdminSettingsStore()
 
 const canWrite = computed(() => hasPermission(Permission.WRITE_MACHINES))
 // Without write:machines the exception controls stay visible but disabled.
@@ -67,9 +66,10 @@ const useOverride = ref(false)
 // the whole object on every edit, reactive() can't be reassigned this way.
 const hours = ref<WeeklyHours>(defaultWeeklyHours())
 
-const globalDefault = computed<WeeklyHours>(
-  () => adminSettingsStore.settings?.production?.default_weekly_hours ?? defaultWeeklyHours(),
-)
+// The company's week. Until it is here the grid may show a made-up one, which
+// must neither be offered as the default nor be saved for the machine.
+const globalDefault = ref<WeeklyHours | null>(null)
+const defaultFailed = ref(false)
 
 const exceptions = ref<MachineCalendarExceptionResponse[]>([])
 
@@ -104,16 +104,21 @@ function onErrorToast(e: unknown): void {
 async function load(): Promise<void> {
   if (!props.machine) return
   loading.value = true
+  globalDefault.value = null
+  defaultFailed.value = false
   try {
-    if (!adminSettingsStore.settings) {
-      await adminSettingsStore.fetch()
-    }
-    const [workingHours, exc] = await Promise.all([
+    const [workingHours, exc, companyHours] = await Promise.all([
       getMachineWorkingHours(props.machine.id),
       getMachineCalendarExceptions(props.machine.id),
+      // The machine's own hours and exceptions stay editable without it.
+      getDefaultWorkingHours().catch(() => null),
     ])
+    globalDefault.value = companyHours
+    defaultFailed.value = companyHours === null
     useOverride.value = workingHours !== null
-    hours.value = copyWeeklyHours(workingHours ? workingHours.weekly_hours : globalDefault.value)
+    hours.value = copyWeeklyHours(
+      workingHours?.weekly_hours ?? companyHours ?? defaultWeeklyHours(),
+    )
     exceptions.value = exc
   } catch (e) {
     onErrorToast(e)
@@ -130,7 +135,7 @@ watch(visible, (isVisible) => {
 })
 
 async function onToggleOverride(value: boolean): Promise<void> {
-  if (!props.machine) return
+  if (!props.machine || !globalDefault.value) return
   const previous = useOverride.value
   useOverride.value = value
   if (value) return
@@ -294,12 +299,22 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             ]"
             option-label="label"
             option-value="value"
-            :disabled="!canWrite || savingHours"
+            :disabled="!canWrite || savingHours || defaultFailed"
             @update:model-value="onToggleOverride"
           />
         </div>
 
+        <Message
+          v-if="defaultFailed"
+          severity="error"
+          :closable="false"
+          data-testid="machine-calendar-default-failed"
+        >
+          {{ t('productionMachines.calendar.workingHours.loadFailed') }}
+        </Message>
+
         <WeeklyHoursGrid
+          v-if="useOverride || !defaultFailed"
           v-model:hours="hours"
           :disabled="!canWrite || !useOverride || savingHours"
         />

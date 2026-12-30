@@ -18,6 +18,7 @@ from dataclasses import replace
 from datetime import UTC
 from datetime import date
 from datetime import datetime
+from datetime import timedelta
 
 from hypothesis import given
 from hypothesis import strategies as st
@@ -33,12 +34,14 @@ from src.modules.fulfillment.domain.services.scheduling.engine import validate_s
 from src.modules.fulfillment.domain.services.scheduling.engine.people import CREW_OVERLOAD
 from src.modules.fulfillment.domain.services.scheduling.engine.people import NO_CREW_HOURS
 from src.modules.fulfillment.domain.services.scheduling.engine.people import Draw
+from src.modules.fulfillment.domain.services.scheduling.engine.people import with_unattended_hours
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import MachinePlanningRow
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import OrderPlanning
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import StepTimes
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
+from tests.unit.scheduling_engine._instances import MONDAY
 from tests.unit.scheduling_engine._instances import NOW
 from tests.unit.scheduling_engine._instances import WEEK
 from tests.unit.scheduling_engine._instances import instances
@@ -297,6 +300,18 @@ def test_an_order_whose_people_push_it_into_a_pinned_window_starts_after_it() ->
     assert validate_schedule(snapshot, run.result, run.people) == []
 
 
+def test_a_crew_of_only_deactivated_people_leaves_the_order_undated() -> None:
+    """They stay members of the crew, but none of them is among the people."""
+    shop = _shop({1: [_order(1, 60)]}, {1: _step(60)}, (_person(1),))
+    assert shop.planning is not None
+    snapshot = replace(shop, planning=replace(shop.planning, people=()))
+
+    (scheduled,) = repair_schedule_with_people(snapshot).result.by_machine[1]
+
+    assert (scheduled.planned_start, scheduled.planned_end) == (None, None)
+    assert NO_CREW_HOURS in scheduled.conflicts
+
+
 def test_a_crew_without_minutes_leaves_the_order_undated() -> None:
     snapshot = _shop({1: [_order(1, 60)]}, {1: _step(60)}, (_person(1, share=0.0),))
 
@@ -413,3 +428,22 @@ def test_a_machine_that_never_pauses_waits_for_the_next_shift() -> None:
     assert end is not None
     assert start == _at(27, 10)
     assert end > start
+
+
+def test_unattended_hours_never_open_a_day_the_calendar_closes() -> None:
+    evening = {day: (WorkInterval(18 * 60, 240),) for day in range(7)}
+    closed, short, sunday = MONDAY, MONDAY + timedelta(days=1), MONDAY + timedelta(days=6)
+    morning = WorkInterval(8 * 60, 120)
+    calendar = build_machine_calendar(
+        {day: (morning,) if day < 5 else () for day in range(7)},
+        None,
+        {closed: (), short: (morning,)},
+        zone=UTC,
+        holidays=(),
+    )
+
+    merged = with_unattended_hours(calendar, evening)
+
+    assert merged.intervals_on(closed) == ()
+    assert merged.intervals_on(short) == (morning, evening[1][0])
+    assert merged.intervals_on(sunday) == evening[6]

@@ -27,7 +27,7 @@ const props = defineProps<{
 }>()
 
 const planningLevel = defineModel<AutoPlanPlanningLevel>('planningLevel', { required: true })
-const responseTimeDays = defineModel<number>('responseTimeDays', { required: true })
+const responseTimeDays = defineModel<number | null>('responseTimeDays', { required: true })
 const selectedMachines = defineModel<ProductionMachineResponse[]>('selectedMachines', {
   required: true,
 })
@@ -108,6 +108,7 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             id="autoplan-response-time-days"
             v-model="responseTimeDays"
             :min="0"
+            :placeholder="t('productionSchedule.autoPlan.responseTimeDaysDefault')"
             fluid
             v-tooltip.top="t('productionSchedule.autoPlan.responseTimeDaysHint')"
           />

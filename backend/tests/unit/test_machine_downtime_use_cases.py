@@ -7,6 +7,7 @@ HTTP, all dependencies replaced with in-memory fakes.
 
 from datetime import UTC
 from datetime import datetime
+from datetime import timedelta
 
 import pytest
 
@@ -98,12 +99,24 @@ def make_downtime(
     )
 
 
+# The row locks the use cases take, in order.
+LOCKS: list[str] = []
+
+
+@pytest.fixture(autouse=True)
+def _no_locks() -> None:
+    LOCKS.clear()
+
+
 class FakeProductionMachineRepository:
     def __init__(self, machines: list[ProductionMachine] | None = None):
         self._machines = {m.id: m for m in (machines or [])}
 
     async def get_by_id(self, id: int) -> ProductionMachine | None:
         return self._machines.get(id)
+
+    async def lock_for_update(self, id: int) -> None:
+        LOCKS.append(f"machine {id}")
 
     async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         found = [await self.get_by_id(i) for i in ids]
@@ -121,7 +134,19 @@ class FakeMachineDowntimeRepository:
 
     async def get_for_update(self, id: int) -> MachineDowntime | None:
         self.locked.append(id)
+        LOCKS.append(f"downtime {id}")
         return self._rows.get(id)
+
+    async def get_overlapping(
+        self, machine_ids: list[int], start: datetime, end: datetime
+    ) -> list[MachineDowntime]:
+        return [
+            r
+            for r in self._rows.values()
+            if r.machine_id in machine_ids
+            and r.started_at < end
+            and (r.ended_at is None or r.ended_at > start)
+        ]
 
     async def get_multi(
         self, filters: MachineDowntimeFilterDto
@@ -503,3 +528,31 @@ class TestGetMachineDowntimes:
         result = await GetMachineDowntimes(repo).execute(MachineDowntimeFilterDto(machine_id=1))
         assert result.total == 1
         assert result.items[0].machine_id == 1
+
+
+async def test_every_change_locks_the_machine_before_it_looks_at_downtimes():
+    """Two people who report one machine down at once queue up behind its row,
+    so the second meets the first one's downtime."""
+    actor = make_user(permissions=[Permission.WRITE_MACHINES])
+    start = datetime(2026, 1, 1, 8, 0, tzinfo=UTC)
+    machines = FakeProductionMachineRepository([make_machine(id=1)])
+    downtimes = FakeMachineDowntimeRepository()
+    parts = {"event_bus": FakeEventBus(), "uow": FakeUnitOfWork()}
+    reason = MachineDowntimeReason.BREAKDOWN
+
+    added = await AddMachineDowntime(downtimes, machines, **parts).execute(
+        actor, AddMachineDowntimeCommand(machine_id=1, started_at=start, reason=reason)
+    )
+    await EndMachineDowntime(downtimes, machines, **parts).execute(
+        actor, added.id, EndMachineDowntimeCommand(ended_at=start + timedelta(hours=1))
+    )
+    await UpdateMachineDowntime(downtimes, machines, **parts).execute(
+        actor,
+        added.id,
+        UpdateMachineDowntimeCommand(
+            started_at=start, ended_at=start + timedelta(hours=2), reason=reason
+        ),
+    )
+
+    row = f"downtime {added.id}"
+    assert ["machine 1", "machine 1", row, "machine 1", row] == LOCKS

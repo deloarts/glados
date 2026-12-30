@@ -408,7 +408,7 @@ class GetScheduleBoard:
         pool_results: list[ScheduleBoardPoolResult] = []
         for pool in pools:
             capacity_by_date: dict[date, list[int]] = {d: [0, 0] for d in dates}
-            for member_id in pool.machine_ids:
+            for member_id in pool.active_machine_ids:
                 for day in capacity_by_machine_id.get(member_id, []):
                     totals = capacity_by_date.setdefault(day.date, [0, 0])
                     totals[0] += day.booked_minutes
@@ -424,7 +424,7 @@ class GetScheduleBoard:
             ]
             pool_orders = [
                 order_result
-                for member_id in pool.machine_ids
+                for member_id in pool.active_machine_ids
                 for order_result in orders_by_machine_id.get(member_id, [])
                 if order_result.machine_pool_id == pool.id
             ] + [
@@ -436,7 +436,7 @@ class GetScheduleBoard:
                 ScheduleBoardPoolResult(
                     pool_id=pool.id,
                     pool_name=pool.name,
-                    machine_ids=pool.machine_ids,
+                    machine_ids=pool.active_machine_ids,
                     orders=pool_orders,
                     capacity=pool_capacity,
                 )

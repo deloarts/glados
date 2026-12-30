@@ -7,7 +7,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/services/scheduling/candidate_ordering.py
   - frontend/src/features/production/components/AutoPlanDialog.vue
   - backend/src/modules/fulfillment/application/use_cases/production_schedule/_redated.py
-lastVerified: 2026-12-15
+lastVerified: 2026-12-30
 ---
 
 Auto-Plan rebuilds the machine queues in one run. It takes the queued orders it may move in one fixed order and places each one on a machine or pool, around the orders it must leave alone. The rules it follows are on [How Auto-Plan places orders](/handbook/production/auto-plan-rules) and [When an order can start](/handbook/production/auto-plan-timing).
@@ -18,7 +18,7 @@ Every run ends in a draft. Nothing changes until you review the draft and confir
 
 ## Running it {#run}
 
-You open Auto-Plan with the **Auto-Plan** button on the Lots tab or the Capacity tab. The button needs **Write Production Orders** and shows disabled with a tooltip without it. In the dialog you pick the **Planning level**, and you untick any machine under **Machines to include** that the run should leave alone. **Allow assigning machines** is off by default, so an order only moves within the machine it already has. **Allow overwriting user-planned dates** is off by default, so pinned orders stay where they are. **Exclude today's planned items** is on by default, so today's queue on the shop floor is not reshuffled. **Response time for planned start (days)** is filled in from the admin setting, and a change here applies to this run only. It is added after a supplier's delivery and after the raw material arrives, not after a step done in house.
+You open Auto-Plan with the **Auto-Plan** button on the Lots tab or the Capacity tab. The button needs **Write Production Orders** and shows disabled with a tooltip without it. In the dialog you pick the **Planning level**, and you untick any machine under **Machines to include** that the run should leave alone. **Allow assigning machines** is off by default, so an order only moves within the machine it already has. **Allow overwriting user-planned dates** is off by default, so pinned orders stay where they are. **Exclude today's planned items** is on by default, so today's queue on the shop floor is not reshuffled. **Response time for planned start (days)** is empty, which applies the company's setting. A value here applies to this run only. It is added after a supplier's delivery and after the raw material arrives, not after a step done in house.
 
 Only one run can be in progress at a time. While someone else's run is going, the dialog shows who started it and when, and **Run Auto-Plan** stays disabled until that run has finished. If you close the dialog during your own run, the run continues in the background, and the button shows a spinning icon until it ends.
 

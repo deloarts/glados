@@ -133,8 +133,9 @@ export default {
     excludeTodaysPlannedHint:
       'Standardmäßig aktiviert: ein Auftrag, der bereits für heute geplant ist, bleibt unangetastet, auch wenn er noch nicht begonnen hat, so wird die Warteschlange der Werkstatt für heute nicht durcheinandergebracht. Deaktivieren, um auch die heutige Warteschlange neu zu planen.',
     responseTimeDays: 'Reaktionszeit für geplanten Start (Tage)',
+    responseTimeDaysDefault: 'Firmenvorgabe',
     responseTimeDaysHint:
-      'Puffer, der auf die Ankunft eines Fremdbearbeitungsschritts und von Rohmaterial aufgeschlagen wird, bevor eines davon den frühesten Start des nächsten Schritts einschränken kann. Wird aus der Admin-Einstellung vorbefüllt; eine Änderung hier gilt nur für diesen Durchlauf.',
+      'Puffer, der auf die Ankunft eines Fremdbearbeitungsschritts und von Rohmaterial aufgeschlagen wird, bevor eines davon den frühesten Start des nächsten Schritts einschränken kann. Leer gilt die Einstellung der Firma; ein Wert hier gilt nur für diesen Durchlauf.',
     run: 'Auto-Plan ausführen',
     before: 'Vorher',
     after: 'Nachher',

@@ -14,7 +14,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/crew/machine_planning.py
   - backend/src/modules/fulfillment/domain/entities/machine_planning.py
   - frontend/src/features/production-machines/components/MachinePlanningDialog.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Die Liste **Fertigungsmaschinen** enthält jede Maschine, auf der die Planung Arbeit einplanen kann. Eine Maschine sagt, welche Fertigungsmethoden sie kann, wann sie arbeitet und wann sie steht, und die Planung legt einen Auftrag nur auf eine Maschine, die alle seine Schritte kann und Arbeitszeit hat.
@@ -31,7 +31,7 @@ Die Spalte **Status** setzt Glados selbst. Eine Maschine zeigt Steht, solange ei
 
 **Standardkalender** in der Werkzeugleiste legt die Wochenstunden fest, die jede Maschine ohne eigene Zeiten verwendet, und auch Handarbeit wird darin geplant. Zum Speichern brauchst du die Berechtigung **Fertigungsmaschinen schreiben**.
 
-**Kalender verwalten** in einer Zeile öffnet den Kalender einer Maschine. Unter **Arbeitszeiten** folgt **Globalen Standard verwenden** dem Standardkalender, während **Eigene Überschreibung** der Maschine eigene Wochenschichten gibt. **Kalenderausnahmen** ändern ein einzelnes Datum, höchstens eine pro Datum: Hak **Geschlossen** für einen freien Tag an, oder setz einen **Beginn** und die verfügbaren Minuten, 0 bis 1440, für ein Wartungsfenster oder eine Zusatzschicht. Eine Ausnahme öffnet eine Maschine auch an einem Feiertag.
+**Kalender verwalten** in einer Zeile öffnet den Kalender einer Maschine. Unter **Arbeitszeiten** folgt **Globalen Standard verwenden** dem Standardkalender, während **Eigene Überschreibung** der Maschine eigene Wochenschichten gibt. **Kalenderausnahmen** ändern ein einzelnes Datum, höchstens eine pro Datum: Hak **Geschlossen** für einen freien Tag an, oder setz einen **Beginn** und die verfügbaren Minuten, 0 bis 1440, für ein Wartungsfenster oder eine Zusatzschicht. Eine Ausnahme öffnet eine Maschine auch an einem Feiertag. Ein Tag, den eine Ausnahme schließt, bleibt auch für Arbeit ohne Bedienung geschlossen.
 
 ## Stillstände {#downtimes}
 

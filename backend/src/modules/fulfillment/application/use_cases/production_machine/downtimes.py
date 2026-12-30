@@ -11,6 +11,7 @@ them cannot both find it open. Whatever opens or closes a window, an end or
 an edit, publishes MachineDowntimeStarted or MachineDowntimeEnded.
 """
 
+from datetime import UTC
 from datetime import datetime
 
 from src.modules.catalogue.domain.errors import ProductionMachineNotFoundError
@@ -48,13 +49,15 @@ from src.modules.platform.application.services.schedule_recompute_port import Sc
 from src.modules.platform.application.services.schedule_recompute_port import (
     recompute_schedule_after_commit,
 )
-from src.modules.platform.const import MAX_PAGE_SIZE
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.shared_kernel.domain.services.changelog_service import append_changelog
 from src.shared_kernel.domain.services.clock import now_utc
+
+# The end an open downtime is compared with.
+_OPEN_END = datetime.max.replace(tzinfo=UTC)
 
 
 class PaginatedMachineDowntimes:
@@ -98,13 +101,10 @@ class _MachineDowntimeBase:
         *,
         exclude_id: int | None = None,
     ) -> None:
-        """Every window is compared in Python, not SQL. See
-        machine_downtime_rules.windows_overlap. A single machine's
-        lifetime downtime history is always small enough to fetch in one
-        page (MAX_PAGE_SIZE), unlike the unbounded-table queries the KPI
-        repository has to guard against."""
-        _, existing = await self._downtimes.get_multi(
-            MachineDowntimeFilterDto(machine_id=machine_id, limit=MAX_PAGE_SIZE)
+        """Checked under the machine's row lock, so of two people who report
+        a downtime at once the second one meets the first one's."""
+        existing = await self._downtimes.get_overlapping(
+            [machine_id], started_at, ended_at or _OPEN_END
         )
         for row in existing:
             if row.id == exclude_id:
@@ -119,10 +119,25 @@ class _MachineDowntimeBase:
                     f"Machine #{machine_id} already has downtime #{row.id} overlapping {window}."
                 )
 
+    async def _lock_with_machine(self, downtime_id: int) -> MachineDowntime:
+        """The downtime, read under the lock of its machine and its own. The
+        machine comes first, as when a downtime is added."""
+        not_found = f"Downtime #{downtime_id} not found."
+        unlocked = found_or_raise(
+            await self._downtimes.get_by_id(downtime_id), MachineDowntimeNotFoundError, not_found
+        )
+        await self._machines.lock_for_update(unlocked.machine_id)
+        return found_or_raise(
+            await self._downtimes.get_for_update(downtime_id),
+            MachineDowntimeNotFoundError,
+            not_found,
+        )
+
 
 class AddMachineDowntime(_MachineDowntimeBase):
     async def execute(self, actor: User, cmd: AddMachineDowntimeCommand) -> MachineDowntimeResult:
         ProductionMachineRules.assert_can_update(actor)
+        await self._machines.lock_for_update(cmd.machine_id)
         if not await self._machines.get_by_id(cmd.machine_id):
             raise ProductionMachineNotFoundError(f"Production machine #{cmd.machine_id} not found.")
         if not is_valid_range(cmd.started_at, cmd.ended_at):
@@ -182,11 +197,7 @@ class EndMachineDowntime(_MachineDowntimeBase):
         self, actor: User, downtime_id: int, cmd: EndMachineDowntimeCommand
     ) -> MachineDowntimeResult:
         ProductionMachineRules.assert_can_update(actor)
-        downtime = found_or_raise(
-            await self._downtimes.get_for_update(downtime_id),
-            MachineDowntimeNotFoundError,
-            f"Downtime #{downtime_id} not found.",
-        )
+        downtime = await self._lock_with_machine(downtime_id)
         if downtime.ended_at is not None:
             raise MachineDowntimeAlreadyEndedError(
                 f"Downtime #{downtime_id} already ended at {downtime.ended_at.isoformat()}; "
@@ -227,11 +238,7 @@ class UpdateMachineDowntime(_MachineDowntimeBase):
         self, actor: User, downtime_id: int, cmd: UpdateMachineDowntimeCommand
     ) -> MachineDowntimeResult:
         ProductionMachineRules.assert_can_update(actor)
-        downtime = found_or_raise(
-            await self._downtimes.get_for_update(downtime_id),
-            MachineDowntimeNotFoundError,
-            f"Downtime #{downtime_id} not found.",
-        )
+        downtime = await self._lock_with_machine(downtime_id)
         if not is_valid_range(cmd.started_at, cmd.ended_at):
             raise InvalidDowntimeRangeError(
                 f"Downtime end ({cmd.ended_at}) must be after its start ({cmd.started_at})."
