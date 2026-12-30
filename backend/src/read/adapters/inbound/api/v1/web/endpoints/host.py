@@ -19,6 +19,7 @@ from src.modules.operations.application.facade.time_tracking_status import (
 )
 from src.modules.platform.adapters.inbound.api.auth_deps import get_current_active_user
 from src.modules.platform.adapters.inbound.api.schemas.base import ResponseModel
+from src.modules.platform.application.services.auth_settings import auth_settings_or_directory_off
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.const import NAME
 from src.modules.platform.const import VERSION
@@ -99,6 +100,9 @@ class FeatureFlags(ResponseModel):
 class ServerCapabilities(ResponseModel):
     storage_enabled: bool
     mail_enabled: bool
+    # Sign-in runs through the directory, so only an administrator changes
+    # usernames and the account page locks the field.
+    ldap_enabled: bool
     # The total size the attachments of one composed mail may reach, so a
     # compose dialog can leave out the files that would not fit before it
     # sends.
@@ -163,9 +167,11 @@ async def get_server_capabilities(
         agents = AdminAgentSettings(id=1)
     storage = await repo.get_storage()
     mail = await repo.get_mail()
+    auth = await auth_settings_or_directory_off(repo)
     return ServerCapabilities(
         storage_enabled=storage.enabled,
         mail_enabled=mail.enabled,
+        ldap_enabled=auth.ldap_enabled,
         mail_attachment_limit_mb=mail.attachment_limit_mb,
         features=FeatureFlags(
             production_planning=features.enable_production_planning,

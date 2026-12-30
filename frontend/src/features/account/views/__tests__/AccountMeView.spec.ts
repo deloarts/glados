@@ -6,6 +6,7 @@ import { mountWithApp } from '@/test-utils/mountWithApp'
 import { makeUserResponse } from '@/test-utils/factories'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { useHostStore } from '@/core/host/stores/hostStore'
+import type { UserResponse } from '@/core/types/userResponse'
 import { i18n } from '@/core/i18n'
 
 const putMock = vi.fn<(url: string, payload: unknown) => Promise<unknown>>()
@@ -65,6 +66,33 @@ describe('AccountMeView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain(t('accountMe.password.changeButton'))
+
+    wrapper.unmount()
+  })
+
+  // Shared accounts, and everyone while LDAP is on, get their username from an
+  // administrator. The floor signs in with one account on several terminals.
+  it.each<{ name: string; user: Partial<UserResponse>; ldap: boolean; locked: boolean }>([
+    { name: 'a local account', user: {}, ldap: false, locked: false },
+    { name: 'a shared account', user: { is_shared_account: true }, ldap: false, locked: true },
+    { name: 'anyone while LDAP is on', user: {}, ldap: true, locked: true },
+    {
+      name: 'an administrator while LDAP is on',
+      user: { permissions: ['write:settings'] },
+      ldap: true,
+      locked: false,
+    },
+  ])('locks the username for $name: $locked', async ({ user, ldap, locked }) => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useCurrentUserStore().user = makeUserResponse({ permissions: [], ...user })
+    useHostStore().ldapEnabled = ldap
+    const wrapper = mountWithApp(AccountMeView, { pinia })
+    await flushPromises()
+
+    const field = wrapper.find('input[id$="-username"]')
+    expect(field.attributes('disabled') !== undefined).toBe(locked)
+    expect(wrapper.text().includes(t('accountMe.profile.usernameLocked'))).toBe(locked)
 
     wrapper.unmount()
   })

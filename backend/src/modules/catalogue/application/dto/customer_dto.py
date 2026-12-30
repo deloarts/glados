@@ -6,6 +6,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from src.modules.catalogue.application.dto.optional_code import OptionalCode
 from src.modules.platform.application.dto.base import ResultBase
 from src.modules.platform.application.dto.user_dto import PublicUserResult
 
@@ -15,7 +16,7 @@ from src.modules.platform.application.dto.user_dto import PublicUserResult
 class CreateCustomerCommand(BaseModel):
     name: str
     legal_name: str | None = None
-    vat_id: str | None = None
+    vat_id: OptionalCode = None
     level: str = "B"
     street: str | None = None
     city: str | None = None
@@ -29,7 +30,7 @@ class CreateCustomerCommand(BaseModel):
 class UpdateCustomerCommand(BaseModel):
     name: str
     legal_name: str | None = None
-    vat_id: str | None = None
+    vat_id: OptionalCode = None
     level: str
     street: str | None = None
     city: str | None = None

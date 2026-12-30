@@ -28,6 +28,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Two accounts can no longer have a username or e-mail address that differs only in upper and lower case, or a username that is another account's address. Sign-in ignores case, so one of them could take over the login of the other. **The update renames accounts that differ only in case:** the oldest one, or the system account, keeps its name, the others get the suffix `dup` and their id, and the backend log names them.
+- Only an administrator can rename a shared account, and while LDAP is on only an administrator can rename anyone. A new name typed at one terminal used to lock the shared account out everywhere.
+- An empty GTIN or VAT ID counts as none. A second item or company without one was refused before, also when it came from PDM.
+- A PDM card with the GTIN of another item is shown as a conflict instead of failing the import, and checking in an unchanged card no longer adds a changelog entry to the bought item.
+- A supplier with an unknown capability or article group is refused instead of being saved without it, and restoring a supplier whose Data Portal code is in use names the reason.
+- Changes to customers are recorded in their change log.
 - The handbook drawer no longer fails to open a section whose anchor ends in a backslash.
 
 ### Security

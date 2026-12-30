@@ -4,6 +4,8 @@ No database, no HTTP, no mail server needed.
 All dependencies are replaced with in-memory fakes.
 """
 
+from types import SimpleNamespace
+
 import pytest
 
 from src.modules.platform.application.dto.user_dto import CreateUserCommand
@@ -66,6 +68,17 @@ class FakeUserRepository:
     async def get_by_email(self, email: str) -> User | None:
         return next((u for u in self._users.values() if u.email == email), None)
 
+    async def get_by_username_ci(self, username: str) -> User | None:
+        return next(
+            (u for u in self._users.values() if u.username.lower() == username.strip().lower()),
+            None,
+        )
+
+    async def get_by_email_ci(self, email: str) -> User | None:
+        return next(
+            (u for u in self._users.values() if u.email.lower() == email.strip().lower()), None
+        )
+
     async def get_by_username_or_email(self, identifier: str) -> User | None:
         needle = identifier.strip().lower()
         return next(
@@ -101,6 +114,14 @@ class FakeUserRepository:
 
     async def delete(self, user: User) -> None:
         self._users.pop(user.id, None)
+
+
+class _AuthSettingsRepository:
+    def __init__(self, *, ldap_enabled: bool):
+        self._ldap_enabled = ldap_enabled
+
+    async def get_auth(self):
+        return SimpleNamespace(ldap_enabled=self._ldap_enabled)
 
 
 class FakeMailService:
@@ -341,6 +362,26 @@ class TestCreateUser:
         result = await self.use_case.execute(actor=self.admin, cmd=self._cmd(permissions=perms))
         assert result.permissions == perms
 
+    @pytest.mark.parametrize(
+        ("field", "value", "error"),
+        [
+            ("username", "ALICE", UsernameAlreadyExistsError),
+            ("username", "Alice@Example.com", UsernameAlreadyExistsError),
+            ("email", "ALICE@example.com", EmailAlreadyExistsError),
+        ],
+    )
+    async def test_a_name_another_account_signs_in_with_is_refused(self, field, value, error):
+        """Sign-in takes the username or the e-mail and ignores case, so
+        neither may resolve to somebody else's account."""
+        await self.repo.save(make_user(id=2, username="alice", email="alice@example.com"))
+        with pytest.raises(error):
+            await self.use_case.execute(actor=self.admin, cmd=self._cmd(**{field: value}))
+
+    async def test_an_address_equal_to_another_username_is_refused(self):
+        await self.repo.save(make_user(id=2, username="pat@shop.example", email="p@example.com"))
+        with pytest.raises(EmailAlreadyExistsError):
+            await self.use_case.execute(actor=self.admin, cmd=self._cmd(email="Pat@shop.example"))
+
     async def test_duplicate_username_raises(self):
         await self.repo.save(make_user(id=2, username="newuser"))
         with pytest.raises(UsernameAlreadyExistsError):
@@ -536,6 +577,67 @@ class TestUpdateUser:
         cmd = UpdateUserCommand(full_name="My New Name")
         result = await self.use_case.execute(actor=self.normal, target_id=self.normal.id, cmd=cmd)
         assert result.full_name == "My New Name"
+
+    async def test_a_rename_to_another_login_name_in_other_case_is_refused(self):
+        with pytest.raises(UsernameAlreadyExistsError):
+            await self.use_case.execute(
+                actor=self.normal,
+                target_id=self.normal.id,
+                cmd=UpdateUserCommand(username="Admin"),
+            )
+        with pytest.raises(EmailAlreadyExistsError):
+            await self.use_case.execute(
+                actor=self.normal,
+                target_id=self.normal.id,
+                cmd=UpdateUserCommand(email=self.admin.email.upper()),
+            )
+
+    @pytest.mark.parametrize(
+        "case", ["shared account", "directory account", "local account while LDAP is on"]
+    )
+    async def test_only_an_administrator_renames_these_accounts(self, case):
+        """The directory is asked with the stored name, and a shared account
+        is signed in on several terminals, so a rename there locks people out."""
+        self.normal.is_shared_account = case == "shared account"
+        if case == "directory account":
+            self.normal.auth_provider = AuthProvider.LDAP
+        self.use_case._settings = _AuthSettingsRepository(ldap_enabled=case.endswith("is on"))
+        rename = UpdateUserCommand(username="floor2")
+
+        with pytest.raises(InsufficientPermissionsError):
+            await self.use_case.execute(actor=self.normal, target_id=self.normal.id, cmd=rename)
+        # The account page sends the unchanged name with every save.
+        kept = await self.use_case.execute(
+            actor=self.normal,
+            target_id=self.normal.id,
+            cmd=UpdateUserCommand(username="normaluser", full_name="Shop Floor"),
+        )
+        assert kept.full_name == "Shop Floor"
+
+        renamed = await self.use_case.execute(
+            actor=self.admin, target_id=self.normal.id, cmd=rename
+        )
+        assert renamed.username == "floor2"
+
+    async def test_a_user_may_change_the_case_of_their_own_name(self):
+        result = await self.use_case.execute(
+            actor=self.normal,
+            target_id=self.normal.id,
+            cmd=UpdateUserCommand(username="NormalUser"),
+        )
+        assert result.username == "NormalUser"
+
+    async def test_an_unchanged_name_is_not_judged_again(self):
+        """The account page sends the whole form back, so an old clash across
+        the two fields must not block saving a preference."""
+        await self.repo.save(make_user(id=3, username="x@example.com", email="y@example.com"))
+        self.normal.email = "x@example.com"
+        result = await self.use_case.execute(
+            actor=self.normal,
+            target_id=self.normal.id,
+            cmd=UpdateUserCommand(email="x@example.com", full_name="Renamed"),
+        )
+        assert result.full_name == "Renamed"
 
     async def test_preference_saves_with_a_stored_permission_set_that_breaks_a_rule(self):
         self.normal.permissions = [Permission.CONNECT_TERMINALS, Permission.WRITE_PAT]

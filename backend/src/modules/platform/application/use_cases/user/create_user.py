@@ -15,15 +15,15 @@ from collections.abc import Callable
 from src.modules.platform.application.dto.user_dto import CreateUserCommand
 from src.modules.platform.application.dto.user_dto import UserResult
 from src.modules.platform.application.mappers.user_mapper import UserMapper
+from src.modules.platform.application.services.login_identity import assert_email_free
+from src.modules.platform.application.services.login_identity import assert_username_free
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.application.services.user_group_membership import validated_group_ids
 from src.modules.platform.const import SERVER_DEFAULT_BUTTON_FLAT_STYLE
 from src.modules.platform.const import SERVER_DEFAULT_TABLE_GRIDLINES
 from src.modules.platform.const import SERVER_DEFAULT_TABLE_STRIPED_ROWS
 from src.modules.platform.domain.entities.user import User
-from src.modules.platform.domain.exceptions import EmailAlreadyExistsError
 from src.modules.platform.domain.exceptions import RfidAlreadyExistsError
-from src.modules.platform.domain.exceptions import UsernameAlreadyExistsError
 from src.modules.platform.domain.services.user_rules import UserRules
 from src.modules.platform.domain.value_objects.auth_provider import AuthProvider
 from src.modules.platform.domain.value_objects.security_event_type import SecurityEventType
@@ -78,12 +78,8 @@ class CreateUser:
 
         # 2. Uniqueness checks
         UserRules.assert_username_not_reserved(cmd.username)
-        if await self._repo.get_by_username(cmd.username):
-            raise UsernameAlreadyExistsError(
-                f"A user with username {cmd.username!r} already exists."
-            )
-        if await self._repo.get_by_email(cmd.email):
-            raise EmailAlreadyExistsError(f"A user with email {cmd.email!r} already exists.")
+        await assert_username_free(self._repo, cmd.username)
+        await assert_email_free(self._repo, cmd.email)
         if cmd.rfid and await self._repo.get_by_rfid(cmd.rfid):
             raise RfidAlreadyExistsError("The given RFID is already assigned to an account.")
 

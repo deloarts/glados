@@ -19,6 +19,7 @@ from src.modules.catalogue.domain.errors import BoughtItemGtinDuplicateError
 from src.modules.catalogue.domain.errors import BoughtItemPartNumberDuplicateError
 from src.modules.catalogue.domain.errors import PartNumberInUseError
 from src.modules.catalogue.domain.events.bought_item_events import BoughtItemEdpPictureRequested
+from src.modules.catalogue.domain.policies.optional_code import optional_code
 from src.modules.catalogue.domain.value_objects.bought_item_status import BoughtItemCatalogueStatus
 from src.modules.catalogue.domain.value_objects.data_source import DataSource
 from src.modules.catalogue.ports.outbound.catalogue_queries import ISupplierQueries
@@ -73,6 +74,11 @@ _BOUGHT_VERBATIM_FIELDS: tuple[str, ...] = (
 )
 
 
+# Of these, the fields every item has. The others are optional, and an empty
+# value on the card clears them to None, as an empty field in the web form does.
+_BOUGHT_REQUIRED_FIELDS = frozenset({"article_name", "order_code_1"})
+
+
 def _claim_changelog_note(payload: PdmFilePayload, count: int, *, claim_registry: bool) -> str:
     if claim_registry:
         return (
@@ -98,6 +104,16 @@ def _reactivate_bought(item: BoughtItem) -> tuple[int, bool]:
     return count, successor_cleared
 
 
+def _mapped_text(mapped: dict[str, str], field: str) -> str | None:
+    """A verbatim field's value as the item stores it."""
+    value = mapped.get(field)
+    if field == "gtin":
+        return optional_code(value)
+    if field in _BOUGHT_REQUIRED_FIELDS or (value and value.strip()):
+        return value
+    return None
+
+
 def _bought_create_command(
     mapped: dict[str, str],
     part_number: str,
@@ -106,18 +122,18 @@ def _bought_create_command(
 ) -> CreateBoughtItemCommand:
     return CreateBoughtItemCommand(
         order_code_1=(mapped.get("order_code_1") or "").strip(),
-        order_code_2=mapped.get("order_code_2"),
-        gtin=mapped.get("gtin"),
-        ean=mapped.get("ean"),
-        tariff_number=mapped.get("tariff_number"),
+        order_code_2=_mapped_text(mapped, "order_code_2"),
+        gtin=_mapped_text(mapped, "gtin"),
+        ean=_mapped_text(mapped, "ean"),
+        tariff_number=_mapped_text(mapped, "tariff_number"),
         article_name=(mapped.get("article_name") or "").strip(),
         article_group_ids=article_group_ids,
         data_source=DataSource.CAD.value,
         status=BoughtItemCatalogueStatus.ACTIVE.value,
         part_number=part_number,
         mass=parse_mass(mapped.get("mass")),
-        note=mapped.get("note"),
-        weblink=mapped.get("weblink"),
+        note=_mapped_text(mapped, "note"),
+        weblink=_mapped_text(mapped, "weblink"),
         manufacturer_id=manufacturer_id,
     )
 
@@ -205,6 +221,10 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
         article_group_ids, warning = await self._resolve_article_group_ids(mapped)
 
         if existing is not None:
+            if taken := await self._gtin_in_use(mapped, existing):
+                return await self._conflict(
+                    payload, part_number, revision, taken, mapped, item=existing
+                )
             return await self._bought_update_in_place(
                 payload,
                 mapped,
@@ -262,6 +282,10 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
                     mapped,
                     item=by_part_number,
                 )
+            if taken := await self._gtin_in_use(mapped, by_part_number):
+                return await self._conflict(
+                    payload, part_number, revision, taken, mapped, item=by_part_number
+                )
             return await self._bought_claim(
                 payload,
                 mapped,
@@ -276,7 +300,7 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
             )
 
         candidate = await self._bought_items.find_claim_candidate(
-            gtin=mapped.get("gtin") or None,
+            gtin=_mapped_text(mapped, "gtin"),
             manufacturer_id=manufacturer_id,
             order_code_1=mapped.get("order_code_1") or None,
         )
@@ -303,6 +327,18 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
             warning,
             pdm_settings,
         )
+
+    async def _gtin_in_use(self, mapped: dict[str, str], item: BoughtItem) -> str | None:
+        """The reason of a conflict when the card's GTIN belongs to another
+        live item, which happens when a file is copied. Creating a row checks
+        this itself; an existing row would otherwise fail on the index."""
+        gtin = _mapped_text(mapped, "gtin")
+        if gtin is None or gtin == item.gtin:
+            return None
+        holder = await self._bought_items.get_by_gtin(gtin)
+        if holder is None or holder.id == item.id:
+            return None
+        return f"GTIN {gtin!r} is already in use."
 
     async def _resolve_manufacturer(self, mapped: dict[str, str]) -> tuple[int | None, bool]:
         """Delegates to application.services.pdm_field_resolution.
@@ -630,23 +666,25 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
         manufacturer_id: int | None,
         article_group_ids: list[int],
     ) -> int:
-        count = 0
-        for field in _BOUGHT_VERBATIM_FIELDS:
-            if field in mapped:
-                setattr(item, field, mapped[field])
-                count += 1
+        """Writes the mapped fields that differ from the item and returns how
+        many did, so an unchanged card neither touches the row nor adds a
+        changelog line."""
+        values: dict[str, object] = {
+            field: _mapped_text(mapped, field)
+            for field in _BOUGHT_VERBATIM_FIELDS
+            if field in mapped
+        }
         if "mass" in mapped:
-            item.mass = parse_mass(mapped["mass"])
-            count += 1
-        if "article_group_ids" in mapped:
-            item.article_group_ids = article_group_ids
-            count += 1
+            values["mass"] = parse_mass(mapped["mass"])
+        if "article_group_ids" in mapped and set(article_group_ids) != set(item.article_group_ids):
+            values["article_group_ids"] = article_group_ids
         if "manufacturer_id" in mapped and manufacturer_id is not None:
-            item.manufacturer_id = manufacturer_id
-            count += 1
+            values["manufacturer_id"] = manufacturer_id
         if "revision" in mapped:
             # "" means "no revision on the card", stored the same way a
             # never-linked bought item's revision is (see is_revision_required).
-            item.revision = mapped["revision"] or None
-            count += 1
-        return count
+            values["revision"] = mapped["revision"] or None
+        changed = {name: value for name, value in values.items() if getattr(item, name) != value}
+        for name, value in changed.items():
+            setattr(item, name, value)
+        return len(changed)

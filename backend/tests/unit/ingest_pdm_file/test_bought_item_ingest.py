@@ -336,6 +336,71 @@ class TestBoughtUpdateInPlace:
         assert rig.uow.commits == 1
 
 
+def _linked_item(item_id: int, **overrides):
+    return make_bought_item(
+        item_id,
+        part_number="CAD-2001",
+        data_source=DataSource.CAD,
+        vault_id="V1",
+        pdm_file_id=200,
+        pdm_file_version=1,
+        **overrides,
+    )
+
+
+async def _ingest(rig: Rig, *, version: int = 2, file_id: int = 200, **variables: str):
+    return await rig.use_case.execute(
+        make_payload(
+            kind="bought",
+            file_id=file_id,
+            file_version=version,
+            variables={**BOUGHT_VARIABLES, **variables},
+        )
+    )
+
+
+class TestBoughtGtin:
+    async def test_two_cards_with_an_empty_gtin_both_create_an_item(self):
+        rig = Rig()
+        for file_id, number in ((200, "CAD-1"), (201, "CAD-2")):
+            card = {"PDM.PartNumber": number, "Glados.OrderCode1": number, "Glados.Gtin": " "}
+            outcome = await _ingest(rig, file_id=file_id, **card)
+            assert outcome.action == "created"
+            assert (await rig.bought_item_repo.get_by_id(outcome.item_id)).gtin is None
+
+    async def test_an_empty_gtin_on_the_card_clears_it(self):
+        rig = Rig(bought_items=[_linked_item(1, gtin="4012")])
+        outcome = await _ingest(rig, **{"Glados.Gtin": ""})
+        assert outcome.action == "updated"
+        assert (await rig.bought_item_repo.get_by_id(1)).gtin is None
+
+    async def test_a_gtin_of_another_item_is_a_conflict(self):
+        """A copied file carries the GTIN of its original. Without the check
+        the save would fail on the unique index."""
+        other = make_bought_item(2, part_number="CAD-9", data_source=DataSource.WEB, gtin="4012")
+        rig = Rig(bought_items=[_linked_item(1, gtin=None), other])
+        outcome = await _ingest(rig, **{"Glados.Gtin": "4012"})
+        assert outcome.action == "conflict"
+        assert "4012" in outcome.message
+        assert (await rig.bought_item_repo.get_by_id(1)).gtin is None
+
+
+class TestBoughtUnchangedCard:
+    async def test_a_second_ingest_of_the_same_values_changes_nothing(self):
+        rig = Rig(bought_items=[_linked_item(1)])
+        await _ingest(rig, version=2)
+        stored = await rig.bought_item_repo.get_by_id(1)
+        entries, changed = list(stored.changes), stored.changed
+
+        outcome = await _ingest(rig, version=3)
+
+        assert "Updated 0 field(s)." in outcome.message
+        stored = await rig.bought_item_repo.get_by_id(1)
+        assert stored.pdm_file_version == 3
+        assert stored.changes == entries
+        assert stored.changed == changed
+
+
 class TestBoughtPartNumberFollowsPdm:
     async def test_in_sync_file_renumbers_its_item(self):
         existing = make_bought_item(

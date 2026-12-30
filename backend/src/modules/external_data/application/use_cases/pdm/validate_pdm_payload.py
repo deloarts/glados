@@ -15,6 +15,7 @@ import re
 from src.modules.catalogue.domain.entities.admin_settings.made_items import AdminMadeItemSettings
 from src.modules.catalogue.domain.entities.admin_settings.orders import AdminOrderSettings
 from src.modules.catalogue.domain.policies.made_item_rules import newest_of
+from src.modules.catalogue.domain.policies.optional_code import optional_code
 from src.modules.catalogue.ports.outbound.cad_item_store_port import IBoughtItemCadStore
 from src.modules.catalogue.ports.outbound.cad_item_store_port import IMadeItemCadStore
 from src.modules.catalogue.ports.outbound.cad_item_store_port import IPartNumberRegistryCadStore
@@ -349,7 +350,12 @@ class ValidatePdmPayload:
 
         # A pending part number can never match an existing row.
         existing = await self._bought_items.get_by_part_number(part_number) if part_number else None
+        gtin = optional_code(mapped.get("gtin"))
+        holder = await self._bought_items.get_by_gtin(gtin) if gtin else None
+        gtin_in_use = f"GTIN {gtin!r} is already in use."
         if existing is not None:
+            if holder is not None and holder.id != existing.id:
+                reasons.append(gtin_in_use)
             if manufacturer_unresolved:
                 reasons.append("manufacturer unresolved")
             if existing.pdm_file_id is None:
@@ -369,8 +375,10 @@ class ValidatePdmPayload:
             reasons.append("manufacturer unresolved")
 
         candidate = await self._bought_items.find_claim_candidate(
-            gtin=mapped.get("gtin") or None,
+            gtin=gtin,
             manufacturer_id=manufacturer_id,
             order_code_1=mapped.get("order_code_1") or None,
         )
+        if candidate is None and holder is not None:
+            reasons.append(gtin_in_use)
         return ("claimed" if candidate is not None else "created"), reasons, notes

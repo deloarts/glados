@@ -3,6 +3,7 @@
 from src.modules.catalogue.application.dto.supplier_dto import SupplierResult
 from src.modules.catalogue.application.dto.supplier_dto import UpdateSupplierCommand
 from src.modules.catalogue.application.mappers.supplier_mapper import SupplierMapper
+from src.modules.catalogue.application.services.supplier_references import SupplierReferences
 from src.modules.catalogue.domain.errors import SupplierAlreadyExistsError
 from src.modules.catalogue.domain.errors import SupplierEdpCodeInUseError
 from src.modules.catalogue.domain.errors import SupplierNotFoundError
@@ -33,10 +34,14 @@ class UpdateSupplier:
         *,
         uow: IUnitOfWork,
         recompute_schedule: ScheduleRecompute | None = None,
+        # None only for unit tests that predate the check; the deps factory
+        # always passes it.
+        references: SupplierReferences | None = None,
     ) -> None:
         self._suppliers = supplier_repo
         self._uow = uow
         self._recompute = recompute_schedule
+        self._references = references
 
     async def execute(
         self, actor: User, supplier_id: int, cmd: UpdateSupplierCommand
@@ -65,6 +70,8 @@ class UpdateSupplier:
                 raise SupplierEdpCodeInUseError(
                     f"Another supplier already has the Data Portal code {cmd.edp_code!r}."
                 )
+        if self._references is not None:
+            await self._references.assert_exist(cmd.capability_ids, cmd.article_group_ids)
         changelog_entry = diff_command(supplier, cmd)
 
         supplier.name = cmd.name

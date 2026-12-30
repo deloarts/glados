@@ -50,6 +50,9 @@ export const useHostStore = defineStore('host', () => {
   const supplierLevels = ref<string[]>([])
   const storageEnabled = ref(false)
   const mailEnabled = ref(false)
+  // Off by default. The backend refuses a rename anyway, so a late answer only
+  // means the field was editable for a moment.
+  const ldapEnabled = ref(false)
   // The total size of a composed mail's attachments, the backend default
   // until the capabilities arrive.
   const mailAttachmentLimitMb = ref(10)
@@ -139,6 +142,7 @@ export const useHostStore = defineStore('host', () => {
       startPages.value = values.start_pages ?? []
       storageEnabled.value = caps.storage_enabled
       mailEnabled.value = caps.mail_enabled
+      ldapEnabled.value = caps.ldap_enabled
       mailAttachmentLimitMb.value = caps.mail_attachment_limit_mb
       officeLauncherEnabled.value = caps.office_launcher_enabled
       officeSharepointUrl.value = caps.office_sharepoint_url
@@ -195,6 +199,7 @@ export const useHostStore = defineStore('host', () => {
     supplierLevels,
     storageEnabled,
     mailEnabled,
+    ldapEnabled,
     mailAttachmentLimitMb,
     officeLauncherEnabled,
     officeSharepointUrl,

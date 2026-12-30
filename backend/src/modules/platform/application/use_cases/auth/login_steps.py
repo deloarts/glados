@@ -9,6 +9,7 @@ sequencing to the use cases.
 
 from src.modules.platform.application.dto.login_dto import SessionIssued
 from src.modules.platform.application.dto.login_dto import TrustedDeviceGrant
+from src.modules.platform.application.services.auth_settings import auth_settings_or_directory_off
 from src.modules.platform.application.services.login_session import issue_session_token
 from src.modules.platform.application.services.login_session import read_session_limits
 from src.modules.platform.application.services.login_session import session_cookie_max_age
@@ -32,31 +33,6 @@ from src.modules.platform.ports.outbound.repositories.user_session_repository im
     IUserSessionRepository,
 )
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
-
-
-async def auth_settings_or_directory_off(
-    settings: IPlatformSettingsRepository,
-) -> AdminAuthSettings:
-    """Auth settings, defaulting to LDAP-off if the row was never seeded.
-
-    Login is public and unauthenticated: a missing settings row must degrade
-    to "no directory" rather than 500 the way in for everyone. Password
-    confirmations on the caller's own account follow the same rule.
-    """
-    try:
-        return await settings.get_auth()
-    except RuntimeError:
-        return AdminAuthSettings(
-            id=1,
-            ldap_enabled=False,
-            ldap_host="",
-            ldap_port=636,
-            ldap_use_ssl=True,
-            ldap_start_tls=False,
-            ldap_verify_certificate=True,
-            ldap_domain="",
-            ldap_timeout_seconds=5,
-        )
 
 
 class LoginSteps:

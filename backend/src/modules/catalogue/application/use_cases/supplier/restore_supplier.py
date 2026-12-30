@@ -1,7 +1,8 @@
 """
 Restores an archived supplier. Raises SupplierAlreadyExistsError (409) if
-another live supplier already holds this one's VAT id (the live-row
-uniqueness `uq_supplier_vat_id_active` would otherwise be violated).
+another live supplier already holds this one's VAT id, and
+SupplierEdpCodeInUseError (409) if one holds its Data Portal code. Both are
+unique among live rows, so the save would otherwise fail on the index.
 Idempotent: restoring an already-live supplier is not an error.
 """
 
@@ -9,6 +10,7 @@ from src.modules.catalogue.application.dto.supplier_dto import SupplierResult
 from src.modules.catalogue.application.mappers.supplier_mapper import SupplierMapper
 from src.modules.catalogue.domain.entities.supplier import Supplier
 from src.modules.catalogue.domain.errors import SupplierAlreadyExistsError
+from src.modules.catalogue.domain.errors import SupplierEdpCodeInUseError
 from src.modules.catalogue.domain.errors import SupplierNotFoundError
 from src.modules.catalogue.domain.services.supplier_rules import SupplierRules
 from src.modules.catalogue.ports.outbound.repositories.supplier_repository import (
@@ -41,6 +43,12 @@ class RestoreSupplier:
                 if conflict and conflict.id != supplier.id:
                     raise SupplierAlreadyExistsError(
                         f"A supplier with VAT ID {supplier.vat_id!r} already exists."
+                    )
+            if supplier.archived and supplier.edp_code:
+                holder = await self._suppliers.get_by_edp_code(supplier.edp_code)
+                if holder and holder.id != supplier.id:
+                    raise SupplierEdpCodeInUseError(
+                        f"Another supplier already has the Data Portal code {supplier.edp_code!r}."
                     )
 
             supplier.changed = now_utc()

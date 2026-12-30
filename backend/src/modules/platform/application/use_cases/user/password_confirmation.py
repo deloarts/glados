@@ -14,11 +14,9 @@ it locked, and committed before the refusal is raised.
 from collections.abc import Awaitable
 from collections.abc import Callable
 
+from src.modules.platform.application.services.auth_settings import auth_settings_or_directory_off
 from src.modules.platform.application.services.login_throttle import LoginThrottle
 from src.modules.platform.application.services.security_audit import SecurityAudit
-from src.modules.platform.application.use_cases.auth.login_steps import (
-    auth_settings_or_directory_off,
-)
 from src.modules.platform.application.use_cases.user.authenticate_user import AuthenticateUser
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import CredentialsUnverifiableError

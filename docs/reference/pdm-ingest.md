@@ -109,6 +109,9 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 - Failing a part-number match, an exact match among unclaimed items (`gtin`, or `manufacturer_id` plus `order_code_1`) is claimed: `data_source` flips to `CAD`, the part number is replaced by PDM's (the old number released from the registry if now unused), and a changelog line records the file and the number of fields overwritten.
 - With no match at all, a new row is created.
 - All three paths (part-number claim, gtin or order-code claim, create) first check required fields and `skip` if one is missing.
+- An empty optional value on the card clears the field to NULL. An empty `gtin` in particular means none, because the unique index on live rows exempts only NULL.
+- A `gtin` that belongs to another live item is a `conflict`, on create as well as on a linked or claimed row. Copying a file in the vault copies its GTIN.
+- The in-place update and the claim write only the values that differ, so a check-in that changed no mapped value adds no changelog line.
 - A resolved `manufacturer_id` is separately required to reach any of the three paths, and an unresolved value is a `conflict` there, while an in-place update simply leaves the field untouched.
 - Because the target status here is always `active`, the in-place update and the claim path also reactivate a row left `inactive` or `replaced` and clear a stale successor.
 - All three writes apply `edp_part_id` under its dual-owned shadow rule (`pdm_edp_part_id`), so the CAD value wins only when it moved since the last sync.

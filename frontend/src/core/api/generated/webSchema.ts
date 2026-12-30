@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-28T11:45:53.692Z
+ * Generated: 2026-12-30T08:22:35.502Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -29597,6 +29597,8 @@ export interface components {
             /** Empty Value Placeholder */
             empty_value_placeholder: string;
             features: components["schemas"]["FeatureFlags"];
+            /** Ldap Enabled */
+            ldap_enabled: boolean;
             /** Mail Attachment Limit Mb */
             mail_attachment_limit_mb: number;
             /** Mail Enabled */

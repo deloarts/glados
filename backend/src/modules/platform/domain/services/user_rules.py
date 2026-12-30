@@ -84,6 +84,21 @@ class UserRules:
         if target.username != SYSTEM_USER:
             UserRules.assert_username_not_reserved(new_username)
 
+    @staticmethod
+    def assert_can_change_username(actor: User, target: User, *, ldap_enabled: bool) -> None:
+        """People may rename themselves, with two exceptions that need
+        write:settings. A shared account is signed in on several terminals,
+        and a new name would lock all of them out. While LDAP is on, usernames
+        are issued by an administrator, and a directory account is looked up
+        by the stored one."""
+        if actor.has_permission(Permission.WRITE_SETTINGS):
+            return
+        if target.is_shared_account or ldap_enabled or target.auth_provider == AuthProvider.LDAP:
+            raise InsufficientPermissionsError(
+                "Only an administrator can change this username. It is a shared account, "
+                "or sign-in runs through the company directory."
+            )
+
     # ------------------------------------------------------------------
     # Update rules
     # ------------------------------------------------------------------

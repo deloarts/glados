@@ -38,6 +38,16 @@ class FakeUsers:
     async def get_by_email(self, email: str) -> User | None:
         return next((u for u in self.users.values() if u.email == email), None)
 
+    async def get_by_username_ci(self, username: str) -> User | None:
+        return next(
+            (u for u in self.users.values() if u.username.lower() == username.strip().lower()), None
+        )
+
+    async def get_by_email_ci(self, email: str) -> User | None:
+        return next(
+            (u for u in self.users.values() if u.email.lower() == email.strip().lower()), None
+        )
+
     async def save(self, user: User) -> User:
         self.users[user.id] = user
         return user

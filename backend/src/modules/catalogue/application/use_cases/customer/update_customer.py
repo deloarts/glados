@@ -13,11 +13,13 @@ from src.modules.catalogue.domain.value_objects.customer_level import CustomerLe
 from src.modules.catalogue.ports.outbound.repositories.customer_repository import (
     ICustomerRepository,
 )
+from src.modules.platform.application.services.command_changelog import diff_command
 from src.modules.platform.application.services.lookup import found_or_raise
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.services.edit_version import assert_edit_version
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
+from src.shared_kernel.domain.services.changelog_service import append_changelog
 from src.shared_kernel.domain.services.clock import now_utc
 
 
@@ -51,6 +53,8 @@ class UpdateCustomer:
                     f"A customer with VAT ID {cmd.vat_id!r} already exists."
                 )
 
+        changelog_entry = diff_command(customer, cmd)
+
         customer.name = cmd.name
         customer.legal_name = cmd.legal_name
         customer.vat_id = cmd.vat_id
@@ -63,6 +67,7 @@ class UpdateCustomer:
         customer.phone = cmd.phone
         customer.weblink = cmd.weblink
         customer.changed = now_utc()
+        customer.changes = append_changelog(customer.changes, actor.full_name, changelog_entry)
 
         saved = await self._customers.save(customer)
         await self._uow.commit()

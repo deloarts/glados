@@ -4,6 +4,8 @@ import type { ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { usePhoneLayout } from '@/core/composables/usePhoneLayout'
+import { usePermissions } from '@/core/composables/usePermissions'
+import { Permission } from '@/core/auth/permissions'
 
 import { storeToRefs } from 'pinia'
 import { APERTURE_PRESET, APERTURE_PRIMARY, useEasterEggs } from '@/core/composables/useEasterEggs'
@@ -204,6 +206,17 @@ async function saveProfile() {
 
 // ── Password dialog ───────────────────────────────────────────────────────────
 
+// The backend rule (UserRules.assert_can_change_username): shared accounts,
+// and everyone while LDAP is on, get their username from an administrator.
+const { hasPermission } = usePermissions()
+const usernameLocked = computed(
+  () =>
+    !hasPermission(Permission.WRITE_SETTINGS) &&
+    (hostStore.ldapEnabled ||
+      userStore.user?.is_shared_account === true ||
+      userStore.user?.auth_provider === 'ldap'),
+)
+
 /**
  * A directory account has no local password, so the button is hidden.
  */
@@ -359,7 +372,18 @@ function getInitials(): string {
         </div>
         <div class="field-row">
           <label :for="`${uid}-username`">{{ t('accountMe.profile.username') }}</label>
-          <InputText v-model="form.username" :id="`${uid}-username`" />
+          <div class="regional-field">
+            <InputText
+              v-model="form.username"
+              :id="`${uid}-username`"
+              :disabled="usernameLocked"
+              :aria-describedby="usernameLocked ? `${uid}-username-hint` : undefined"
+              fluid
+            />
+            <small v-if="usernameLocked" :id="`${uid}-username-hint`" class="regional-hint">
+              {{ t('accountMe.profile.usernameLocked') }}
+            </small>
+          </div>
         </div>
         <div class="field-row">
           <label :for="`${uid}-email`">{{ t('accountMe.profile.email') }}</label>

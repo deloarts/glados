@@ -164,3 +164,98 @@ def test_the_booking_details_migration_round_trips_on_sqlite(
         command.upgrade(config, "head")
     finally:
         engine.dispose()
+
+
+def test_the_unique_login_names_migration_round_trips_on_sqlite(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Accounts that differ only in case get free names, the system account
+    keeps its own even when a twin is older, blank VAT IDs become NULL, and the
+    indexes refuse a new twin. The downgrade takes the indexes away again and a
+    second upgrade changes nothing more."""
+    db_path = tmp_path / "alembic_login_names_test.db"
+    monkeypatch.setattr(cfg.database, "url", f"sqlite:///{db_path}")
+    config = _alembic_config()
+    command.upgrade(config, "7c1f0a94be35")
+    engine = create_engine(f"sqlite:///{db_path}")
+    insert_user = text(
+        "INSERT INTO user_table (id, created, username, full_name, email, hashed_password, "
+        "is_active, is_systemuser, public_id) VALUES (:id, '2026-03-02 08:00:00', :username, "
+        "'Someone', :email, 'x', 1, :system, :public_id)"
+    )
+    accounts = [
+        (1, "SYSTEM", "a@example.com", False),
+        (2, "system", "system@example.com", True),
+        (3, "alice", "Alice@example.com", False),
+        (4, "Alice", "alice@example.com", False),
+        (5, "alice-DUP4", "alice+dup4@example.com", False),
+        (6, "bob", "no address", False),
+        (7, "carol", "No Address", False),
+    ]
+    insert_supplier = text(
+        "INSERT INTO supplier_table (id, created, changed, changes, archived, name, level, "
+        "vat_id, creator_id, public_id) VALUES (:id, '2026-03-02 08:00:00', '2026-03-02 08:00:00', '[]', "
+        "0, 'Steel', 'B', :vat_id, 2, :public_id)"
+    )
+
+    def _names() -> dict[int, tuple[str, str]]:
+        with engine.connect() as connection:
+            rows = connection.execute(text("SELECT id, username, email FROM user_table")).all()
+        return {row.id: (row.username, row.email) for row in rows}
+
+    try:
+        with engine.begin() as connection:
+            for user_id, username, email, system in accounts:
+                connection.execute(
+                    insert_user,
+                    {
+                        "id": user_id,
+                        "username": username,
+                        "email": email,
+                        "system": system,
+                        "public_id": uuid4().hex,
+                    },
+                )
+            for supplier_id, vat_id in ((1, "  "), (2, " ATU1 ")):
+                connection.execute(
+                    insert_supplier,
+                    {"id": supplier_id, "vat_id": vat_id, "public_id": uuid4().hex},
+                )
+        engine.dispose()
+        command.upgrade(config, "head")
+
+        expected = {
+            1: ("SYSTEM-dup1", "a@example.com"),
+            2: ("system", "system@example.com"),
+            3: ("alice", "Alice@example.com"),
+            4: ("Alice-dup4-2", "alice+dup4-2@example.com"),
+            5: ("alice-DUP4", "alice+dup4@example.com"),
+            6: ("bob", "no address"),
+            7: ("carol", "No Address+dup7"),
+        }
+        assert _names() == expected
+        with engine.connect() as connection:
+            vat_ids = connection.execute(text("SELECT vat_id FROM supplier_table ORDER BY id"))
+            assert list(vat_ids.scalars()) == [None, " ATU1 "]
+        twin = {
+            "id": 8,
+            "username": "ALICE",
+            "email": "new@example.com",
+            "system": False,
+            "public_id": uuid4().hex,
+        }
+        with pytest.raises(IntegrityError), engine.begin() as connection:
+            connection.execute(insert_user, twin)
+
+        engine.dispose()
+        command.downgrade(config, "7c1f0a94be35")
+        assert _names() == expected
+        with engine.begin() as connection:
+            connection.execute(insert_user, twin)
+            connection.execute(text("DELETE FROM user_table WHERE id = 8"))
+
+        engine.dispose()
+        command.upgrade(config, "head")
+        assert _names() == expected
+    finally:
+        engine.dispose()

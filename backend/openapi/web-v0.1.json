@@ -54104,6 +54104,10 @@
           "features": {
             "$ref": "#/components/schemas/FeatureFlags"
           },
+          "ldap_enabled": {
+            "title": "Ldap Enabled",
+            "type": "boolean"
+          },
           "mail_attachment_limit_mb": {
             "title": "Mail Attachment Limit Mb",
             "type": "integer"
@@ -54154,6 +54158,7 @@
         "required": [
           "storage_enabled",
           "mail_enabled",
+          "ldap_enabled",
           "mail_attachment_limit_mb",
           "features",
           "empty_value_placeholder",

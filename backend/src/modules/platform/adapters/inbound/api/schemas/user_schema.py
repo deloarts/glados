@@ -59,6 +59,13 @@ class UserCreateRequest(BaseModel):
     table_gridlines: bool | None = None
     table_striped_rows: bool | None = None
 
+    @field_validator("username", mode="before")
+    @classmethod
+    def strip_username(cls, v: object) -> object:
+        """Sign-in strips what was typed, so a name with a blank around it
+        could never be used."""
+        return v.strip() if isinstance(v, str) else v
+
     @field_validator(
         "language",
         "date_format",
@@ -122,6 +129,13 @@ class UserUpdateRequest(BaseModel):
     button_flat_style: bool | None = None
     table_gridlines: bool | None = None
     table_striped_rows: bool | None = None
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def strip_username(cls, v: object) -> object:
+        """Sign-in strips what was typed, so a name with a blank around it
+        could never be used."""
+        return v.strip() if isinstance(v, str) else v
 
     @field_validator(
         "language",

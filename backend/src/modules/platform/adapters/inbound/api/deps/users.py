@@ -143,6 +143,7 @@ def get_update_user_use_case(
     pat_repo: IPatRepository = Depends(get_pat_repo),
     password_confirmation: PasswordConfirmation = Depends(get_password_confirmation),
     audit: SecurityAudit = Depends(get_security_audit),
+    settings_repo: IPlatformSettingsRepository = Depends(get_platform_settings_repo),
 ) -> UpdateUser:
     return UpdateUser(
         user_repo=user_repo,
@@ -158,6 +159,7 @@ def get_update_user_use_case(
         pat_repo=pat_repo,
         password_confirmation=password_confirmation,
         audit=audit,
+        settings_repo=settings_repo,
     )
 
 

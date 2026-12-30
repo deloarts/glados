@@ -27,6 +27,9 @@ from typing import Any
 from src.modules.platform.application.dto.user_dto import UpdateUserCommand
 from src.modules.platform.application.dto.user_dto import UserResult
 from src.modules.platform.application.mappers.user_mapper import UserMapper
+from src.modules.platform.application.services.auth_settings import auth_settings_or_directory_off
+from src.modules.platform.application.services.login_identity import assert_email_free
+from src.modules.platform.application.services.login_identity import assert_username_free
 from src.modules.platform.application.services.lookup import found_or_raise
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.application.services.user_group_membership import validated_group_ids
@@ -37,10 +40,8 @@ from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.events.user_events import UserDeactivated
 from src.modules.platform.domain.events.user_events import UserPermissionsChanged
 from src.modules.platform.domain.exceptions import CurrentPasswordRequiredError
-from src.modules.platform.domain.exceptions import EmailAlreadyExistsError
 from src.modules.platform.domain.exceptions import PasswordCriteriaError
 from src.modules.platform.domain.exceptions import RfidAlreadyExistsError
-from src.modules.platform.domain.exceptions import UsernameAlreadyExistsError
 from src.modules.platform.domain.exceptions import UserNotFoundError
 from src.modules.platform.domain.services.user_rules import UserRules
 from src.modules.platform.domain.value_objects.auth_provider import AuthProvider
@@ -51,6 +52,9 @@ from src.modules.platform.infrastructure.security.hashing import is_unusable_has
 from src.modules.platform.infrastructure.security.hashing import unusable_password_hash
 from src.modules.platform.infrastructure.security.rfid import rfid_lookup
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
+from src.modules.platform.ports.outbound.platform_settings_repository import (
+    IPlatformSettingsRepository,
+)
 from src.modules.platform.ports.outbound.repositories.pat_repository import IPatRepository
 from src.modules.platform.ports.outbound.repositories.trusted_device_repository import (
     ITrustedDeviceRepository,
@@ -86,6 +90,9 @@ class UpdateUser:
         pat_repo: IPatRepository | None = None,
         password_confirmation: PasswordConfirmation | None = None,
         audit: SecurityAudit | None = None,
+        # None only for unit tests without LDAP; the deps factory always
+        # passes it.
+        settings_repo: IPlatformSettingsRepository | None = None,
     ) -> None:
         self._repo = user_repo
         self._min_pw_len = min_password_length
@@ -100,6 +107,7 @@ class UpdateUser:
         self._pats = pat_repo
         self._password_confirmation = password_confirmation
         self._audit = audit or SecurityAudit.disabled()
+        self._settings = settings_repo
 
     async def execute(
         self,
@@ -128,7 +136,7 @@ class UpdateUser:
         data = cmd.model_dump(exclude_unset=True)
         data.pop("current_password", None)
 
-        await self._assert_username_available(target, data)
+        await self._assert_username_available(actor, target, data)
         await self._assert_email_available(target, data)
         await self._apply_rfid(target, data)
 
@@ -242,20 +250,26 @@ class UpdateUser:
             has_credentials=await self._time_tracking_credentials.exists_for_user(target.id),
         )
 
-    async def _assert_username_available(self, target: User, data: dict[str, Any]) -> None:
+    async def _assert_username_available(
+        self, actor: User, target: User, data: dict[str, Any]
+    ) -> None:
         if "username" not in data:
             return
         UserRules.assert_can_rename(target, data["username"])
-        existing = await self._repo.get_by_username(data["username"])
-        if existing and existing.id != target.id:
-            raise UsernameAlreadyExistsError(f"Username {data['username']!r} is already taken.")
+        # The own account page sends the whole form back, so an unchanged name
+        # is not judged again.
+        if data["username"] != target.username:
+            auth = await auth_settings_or_directory_off(self._settings) if self._settings else None
+            UserRules.assert_can_change_username(
+                actor, target, ldap_enabled=auth is not None and auth.ldap_enabled
+            )
+            await assert_username_free(self._repo, data["username"], own_id=target.id)
 
     async def _assert_email_available(self, target: User, data: dict[str, Any]) -> None:
         if "email" not in data:
             return
-        existing = await self._repo.get_by_email(data["email"])
-        if existing and existing.id != target.id:
-            raise EmailAlreadyExistsError(f"Email {data['email']!r} is already taken.")
+        if data["email"] != target.email:
+            await assert_email_free(self._repo, data["email"], own_id=target.id)
 
     async def _apply_rfid(self, target: User, data: dict[str, Any]) -> None:
         if "rfid" not in data:

@@ -150,3 +150,53 @@ def test_migration_chain_upgrades_cleanly_and_matches_orm_metadata() -> None:
                 _drop_everything(connection)
     finally:
         engine.dispose()
+
+
+def test_the_unique_login_names_migration_renames_twins_on_postgres() -> None:
+    """The SQLite twin of this test covers every kind of name. Here it is the
+    Postgres side, whose lower() also folds umlauts."""
+    engine = create_engine(_PG_URL)
+    insert = text(
+        "INSERT INTO user_table (id, created, username, full_name, email, hashed_password, "
+        "is_active, is_systemuser, public_id) VALUES (:id, now(), :username, 'Someone', :email, "
+        "'x', true, :system, gen_random_uuid())"
+    )
+    accounts = [
+        (1, "SYSTEM", "a@example.com", False),
+        (2, "system", "system@example.com", True),
+        (3, "Ärger", "Alice@example.com", False),
+        (4, "ärger", "alice@example.com", False),
+        (5, "ärger-dup4", "alice+dup4@example.com", False),
+    ]
+    expected = [
+        ("SYSTEM-dup1", "a@example.com"),
+        ("system", "system@example.com"),
+        ("Ärger", "Alice@example.com"),
+        ("ärger-dup4-2", "alice+dup4-2@example.com"),
+        ("ärger-dup4", "alice+dup4@example.com"),
+    ]
+    try:
+        with engine.connect() as connection:
+            _assert_database_is_empty(connection)
+            config = _alembic_config(connection)
+            try:
+                command.upgrade(config, "7c1f0a94be35")
+                for user_id, username, email, system in accounts:
+                    connection.execute(
+                        insert,
+                        {"id": user_id, "username": username, "email": email, "system": system},
+                    )
+                connection.commit()
+                for step in ("up", "down", "up"):
+                    if step == "up":
+                        command.upgrade(config, "head")
+                    else:
+                        command.downgrade(config, "7c1f0a94be35")
+                    rows = connection.execute(
+                        text("SELECT username, email FROM user_table ORDER BY id")
+                    ).all()
+                    assert [tuple(row) for row in rows] == expected
+            finally:
+                _drop_everything(connection)
+    finally:
+        engine.dispose()

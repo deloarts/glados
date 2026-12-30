@@ -146,10 +146,9 @@ class SqlAlchemyUserRepository(IUserRepository):
         case-insensitive, so an exact match would reject a user whose
         directory login works as "Mock" before we ever reach the DC.
 
-        Both columns are unique, so at most one row matches either predicate;
-        only a case-variant collision (both `Alice` and `alice` exist, which
-        Postgres' case-sensitive unique index permits) or one user's username
-        equalling another's e-mail could return two. The ordering makes which
+        Both columns are unique without regard to case, so only one user's
+        username equalling another's e-mail could return two rows, which
+        login_identity.py refuses for every new name. The ordering makes which
         one wins deterministic rather than dependent on the query plan.
         """
         value = identifier.strip().lower()

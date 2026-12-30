@@ -8,6 +8,7 @@ export default {
     title: 'Profile',
     fullName: 'Full Name',
     username: 'Username',
+    usernameLocked: 'Only an administrator can change this username.',
     email: 'Email',
   },
   avatar: {
