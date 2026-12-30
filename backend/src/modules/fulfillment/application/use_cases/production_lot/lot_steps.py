@@ -156,7 +156,7 @@ class AddLotStep:
     ) -> None:
         """The production orders are the queued and paused ones of the
         project, whose duration the time budget recompute snapshots again;
-        the schedule walk runs after the commit when one changed."""
+        the schedule walk runs after the commit."""
         self._lots = lot_repo
         self._fabrication_methods = fabrication_method_repo
         self._inspection_methods = inspection_method_repo
@@ -259,19 +259,17 @@ class AddLotStep:
         )
         self._reconciler.touch_lots([lot_id])
         await self._reconciler.run(actor, now)
-        touched_machine_ids: set[int | None] = set()
         if self._projects is not None:
-            touched_machine_ids = await recompute_project_time_budgets(
+            await recompute_project_time_budgets(
                 lot.project_id,
                 self._projects,
                 self._lots,
                 BudgetOrders(self._orders, self._reconciler.lock_plan),
             )
         await self._uow.commit()
-        if touched_machine_ids:
-            await recompute_schedule_after_commit(
-                self._recompute, after="adding a lot step; the step itself is committed."
-            )
+        await recompute_schedule_after_commit(
+            self._recompute, after="adding a lot step; the step itself is committed."
+        )
         log.info(f"Added step #{saved.id} to lot #{lot_id}.")
         return LotStepMapper.to_result(saved)
 
@@ -344,6 +342,15 @@ class UpdateLotStep:
             or cmd.estimated_minutes_per_piece != step.estimated_minutes_per_piece
         )
 
+        # A method brings its wait, its lead days and whether the work is
+        # usually outsourced.
+        plan_inputs_changed = (
+            duration_inputs_changed
+            or cmd.fabrication_method_id != step.fabrication_method_id
+            or cmd.inspection_method_id != step.inspection_method_id
+            or cmd.unattended_share != step.unattended_share
+        )
+
         await self._lock_for_write(lot, position, duration_inputs_changed)
         if new_inspection_method is not None:
             event = inspection_method_changed_event(actor, step, new_inspection_method)
@@ -379,7 +386,7 @@ class UpdateLotStep:
         )
         await self._uow.commit()
 
-        if touched_machine_ids:
+        if touched_machine_ids or plan_inputs_changed:
             await recompute_schedule_after_commit(
                 self._recompute,
                 after=f"updating step #{step_id}; the update itself is committed.",

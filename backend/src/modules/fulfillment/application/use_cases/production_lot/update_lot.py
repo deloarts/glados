@@ -187,7 +187,9 @@ class UpdateLot:
                 BudgetOrders(self._orders, self._reconciler.lock_plan),
             )
         await self._uow.commit()
-        if touched_machine_ids:
+        # The priority orders the queues and the date is the promise's target.
+        planning = ("priority", "required_delivery_date")
+        if touched_machine_ids or any(old[key] != new[key] for key in planning):
             await recompute_schedule_after_commit(
                 self._recompute, after=f"updating lot #{lot_id}; the update itself is committed."
             )

@@ -148,17 +148,12 @@ class UpdateOrder:
 
         await self._uow.commit()
 
-        # A bulk expected_delivery_date change on every item is the same
-        # material-readiness input UpdateOrderItem's own single-item edit
-        # feeds into resolve_material_ready_at, so it needs the same
-        # post-commit recompute, but only when that branch actually ran.
-        if dated:
+        # The dates of the lines say when material and external work arrive,
+        # and the supplier brings the lead days of the lines without a date.
+        if dated or moved_lines:
             await recompute_schedule_after_commit(
                 self._recompute,
-                after=(
-                    f"updating order #{order_id}'s items' "
-                    f"delivery dates; the update itself is committed."
-                ),
+                after=f"updating order #{order_id}; the update itself is committed.",
             )
 
         return OrderMapper.to_result(saved)

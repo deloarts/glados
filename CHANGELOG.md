@@ -63,6 +63,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changes to customers are recorded in their change log.
 - Labels printed per completed quantity count the good pieces of that one booking. The second booking of an order printed labels for all pieces so far. The webhook event `ProductionOrderCompletionRecorded` carries the number as `quantity_accepted`.
 - Manage Production in the lots list counts only what it assigned, keeps the steps it could not assign and says why at each of them.
+- A new priority or delivery date of a lot, a new date of a project, a changed step and a new supplier of an order are planned at once.
 - A crew with a deactivated member can be saved again.
 - The machine calendar and Auto-Plan no longer need the right to read the settings. Without it, the calendar offered made-up working hours and Auto-Plan ignored the company's response time.
 - Two people who report the same machine down at the same moment no longer get a server error.

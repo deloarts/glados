@@ -121,6 +121,24 @@ class TestLotSteps:
         assert result.sequence == 3
         assert result.source_process_id is None
 
+    async def test_adding_a_step_requests_a_walk(self):
+        recompute = FakeRecomputeMachineSchedule()
+        use_case = AddLotStep(
+            self.lot_repo,
+            self.fabrication_methods,
+            self.inspection_methods,
+            order_repo=FakeProductionOrderRepository(),
+            uow=FakeUnitOfWork(),
+            reconciler=lot_reconciler(self.lot_repo),
+            recompute_schedule=recompute,
+        )
+        await use_case.execute(
+            self.actor,
+            self.lot.id,
+            AddLotStepCommand(position_id=self.position.id, fabrication_method_id=1),
+        )
+        assert recompute.calls == 1
+
     async def test_add_step_requires_write_lots(self):
         permissionless = make_user(permissions=[])
         use_case = AddLotStep(
@@ -759,7 +777,7 @@ class TestUpdateLotStep:
         )
         untouched_order = (await self.order_repo.get_by_lot_position_id(self.position.id))[0]
         assert untouched_order.estimated_duration_minutes == 30
-        assert self.recompute.calls == 0
+        assert self.recompute.calls == 1
 
     async def test_unchanged_time_estimate_does_not_trigger_recompute(self):
         await self.order_repo.save(
@@ -778,6 +796,20 @@ class TestUpdateLotStep:
             ),
         )
         assert self.recompute.calls == 0
+
+    async def test_a_new_unattended_share_requests_a_walk(self):
+        await self.use_case.execute(
+            self.actor,
+            self.step.id,
+            UpdateLotStepCommand(
+                fabrication_method_id=1,
+                note=None,
+                estimated_setup_minutes=10,
+                estimated_minutes_per_piece=2,
+                unattended_share=50,
+            ),
+        )
+        assert self.recompute.calls == 1
 
     async def _booked_inspection(self, *quantities: float) -> LotStep:
         """An inspection step on the assigned position, whose order has one

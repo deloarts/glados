@@ -150,21 +150,20 @@ class ReplaceLotStructure:
             actor, lot, submitted, current_steps, current_positions, preserved_by_index
         )
         # Before the resnapshot, which reads the time budget.
-        touched_machine_ids: set[int | None] = set()
         if self._projects is not None:
-            touched_machine_ids = await recompute_project_time_budgets(
+            await recompute_project_time_budgets(
                 lot.project_id,
                 self._projects,
                 self._lots,
                 BudgetOrders(self._orders, self._reconciler.lock_plan),
             )
-        touched_machine_ids |= await self._resnapshot_sibling_orders(durations_changed)
+        await self._resnapshot_sibling_orders(durations_changed)
         await self._uow.commit()
-        if touched_machine_ids:
-            await recompute_schedule_after_commit(
-                self._recompute,
-                after="replacing a lot structure; the replacement itself is committed.",
-            )
+        # Methods, waits and lead days count for the plan, not only durations.
+        await recompute_schedule_after_commit(
+            self._recompute,
+            after="replacing a lot structure; the replacement itself is committed.",
+        )
 
         log.info(f"Saved the step structure of lot #{lot_id}.")
         return [LotPositionMapper.to_result(p) for p in await self._lots.get_positions(lot_id)]

@@ -132,6 +132,19 @@ class TestUpdateLot:
         events = await self.lot_repo.get_events(self.lot.id)
         assert events[-1].summary == "No changes."
 
+    @pytest.mark.parametrize(
+        ("change", "walks"),
+        [
+            ({"priority": UrgencyClass.CRITICAL}, 1),
+            ({"required_delivery_date": date(2027, 3, 1)}, 1),
+            ({"note": "Call first"}, 0),
+        ],
+    )
+    async def test_only_a_planning_field_requests_a_walk(self, change, walks):
+        self.use_case._recompute = recompute = FakeRecomputeMachineSchedule()
+        await self.use_case.execute(self.actor, self.lot.id, UpdateLotCommand(**change))
+        assert recompute.calls == walks
+
 
 class TestSwitchLotMaterialSource:
     def setup_method(self):

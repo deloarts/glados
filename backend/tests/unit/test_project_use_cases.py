@@ -39,6 +39,7 @@ from src.modules.workspace.domain.value_objects.project_live_work import Project
 from src.modules.workspace.domain.value_objects.project_status import ProjectStatus
 from src.modules.workspace.ports.outbound.workspace_queries import ProjectFilterDto
 from tests.factories import make_user
+from tests.unit.production_lot.fakes import FakeRecomputeMachineSchedule
 from tests.unit.production_order.fakes import FakeLockPlan
 from tests.unit.production_order.fakes import FakeProductionOrderRepository
 
@@ -503,6 +504,15 @@ class TestUpdateProject:
         )
         defaults.update(kwargs)
         return UpdateProjectCommand(**defaults)
+
+    async def test_a_new_delivery_date_of_the_made_work_requests_a_walk(self):
+        self.use_case._recompute = recompute = FakeRecomputeMachineSchedule()
+        for change, walks in (
+            ({"description": "Another description"}, 0),
+            ({"required_delivery_date_made": date(2027, 5, 1)}, 1),
+        ):
+            await self.use_case.execute(actor=self.manager, project_id=1, cmd=self._cmd(**change))
+            assert recompute.calls == walks
 
     async def test_manager_can_update(self):
         result = await self.use_case.execute(

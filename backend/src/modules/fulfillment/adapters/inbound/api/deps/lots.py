@@ -459,6 +459,7 @@ def get_append_lot_position_use_case(
     inspection_method_repo: IInspectionMethodQueries = Depends(get_inspection_method_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
     reconciler: LifecycleReconciler = Depends(get_lifecycle_reconciler),
+    recompute: RecomputeMachineSchedule = Depends(get_recompute_machine_schedule_use_case),
 ) -> AppendLotPosition:
     return AppendLotPosition(
         lot_repo=lot_repo,
@@ -466,6 +467,7 @@ def get_append_lot_position_use_case(
         inspection_method_repo=inspection_method_repo,
         uow=uow,
         reconciler=reconciler,
+        recompute_schedule=recompute,
     )
 
 

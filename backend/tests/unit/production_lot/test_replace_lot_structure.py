@@ -48,6 +48,7 @@ from tests.unit.production_lot.fakes import FakeInspectionMethodRepository
 from tests.unit.production_lot.fakes import FakeOrderItemRepository
 from tests.unit.production_lot.fakes import FakeProductionLotRepository
 from tests.unit.production_lot.fakes import FakeProductionOrderRepository
+from tests.unit.production_lot.fakes import FakeRecomputeMachineSchedule
 from tests.unit.production_lot.fakes import FakeUnitOfWork
 from tests.unit.production_lot.fakes import lot_reconciler
 
@@ -160,6 +161,22 @@ class TestReplaceLotStructure:
         assert [len(p.steps) for p in result] == [1, 1]
         assert {s.id for s in await self.lot_repo.get_steps(self.lot.id)} == set(self.step_ids)
         assert self.uow.committed
+
+    async def test_every_replacement_requests_a_walk(self):
+        """Methods, waits and lead days count for the plan, not only the
+        durations of queued orders."""
+        self.use_case._recompute = recompute = FakeRecomputeMachineSchedule()
+        await self.use_case.execute(
+            self.actor,
+            self.lot.id,
+            ReplaceLotStructureCommand(
+                positions=[
+                    ReplaceLotStructurePositionInput(steps=[self._step(self.step_ids[0])]),
+                    ReplaceLotStructurePositionInput(steps=[self._step(self.step_ids[1])]),
+                ]
+            ),
+        )
+        assert recompute.calls == 1
 
     async def test_replace_requires_write_lots(self):
         permissionless = make_user(permissions=[])

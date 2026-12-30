@@ -263,7 +263,11 @@ class AppendLotPosition:
         *,
         uow: IUnitOfWork,
         reconciler: LifecycleReconciler,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
+        """`recompute_schedule` runs after the commit, since the walk dates the
+        new position and the promise of the lot counts it."""
+        self._recompute = recompute_schedule
         self._lots = lot_repo
         self._fabrication_methods = fabrication_method_repo
         self._inspection_methods = inspection_method_repo
@@ -380,6 +384,9 @@ class AppendLotPosition:
         self._reconciler.touch_lots([lot_id])
         await self._reconciler.run(actor, now)
         await self._uow.commit()
+        await recompute_schedule_after_commit(
+            self._recompute, after="appending a lot position; the position itself is committed."
+        )
         log.info(f"Appended a position to lot #{lot_id}.")
         refreshed = found_or_raise(
             await self._lots.get_position_by_id(saved_position.id),
