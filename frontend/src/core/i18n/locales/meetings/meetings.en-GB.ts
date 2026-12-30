@@ -597,5 +597,7 @@ export default {
     notFound: 'The meeting does not exist or was deleted.',
     load: 'The meeting could not be loaded.',
     listLoad: 'The meetings could not be loaded.',
+    contactReadRequired:
+      'Adding a contact needs the permission Read Contacts. Add the person as a guest, or ask someone who may read contacts.',
   },
 }

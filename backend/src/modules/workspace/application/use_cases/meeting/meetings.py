@@ -126,7 +126,7 @@ class CreateMeeting(MeetingUseCase):
             product_id=cmd.product_id,
         )
         apply_meeting_fields(meeting, cmd)
-        meeting.attendees = await resolve_attendees(self._ports, cmd.attendees, [])
+        meeting.attendees = await resolve_attendees(self._ports, actor, cmd.attendees, [])
         return await _create(self._ports, actor, meeting)
 
 
@@ -167,7 +167,7 @@ class CreateFollowUpMeeting(MeetingUseCase):
             if a.anonymised_at is None
         ]
         # A contact archived since keeps its place on the follow-up.
-        meeting.attendees = await resolve_attendees(self._ports, inputs, source.attendees)
+        meeting.attendees = await resolve_attendees(self._ports, actor, inputs, source.attendees)
         for attendee in meeting.attendees:
             attendee.id = 0
         return await _create(self._ports, actor, meeting)
@@ -185,7 +185,9 @@ class UpdateMeeting(MeetingUseCase):
             meeting, cmd.expected_edit_version, what=f"Meeting {meeting.meeting_number}"
         )
         apply_meeting_fields(meeting, cmd)
-        meeting.attendees = await resolve_attendees(self._ports, cmd.attendees, meeting.attendees)
+        meeting.attendees = await resolve_attendees(
+            self._ports, actor, cmd.attendees, meeting.attendees
+        )
         meeting.changed = now_utc()
         saved = await self._meetings.save(meeting)
         await record(self._ports, saved.id, MeetingEventKind.EDITED, actor, at=meeting.changed)

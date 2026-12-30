@@ -7,9 +7,9 @@ import { usePermissions } from '@/core/composables/usePermissions'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { instantToPickerDate, pickerDateToInstant, toLocalDayStart } from '@/core/utils/dates'
-import { extractApiError } from '@/core/utils/errors'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { createMeeting, updateMeeting } from '../api/meetingsApi'
+import { meetingErrorMessage } from '../utils/meetingErrors'
 import { attendeeKey, attendeeRequest, draftFromAttendee } from '../utils/attendees'
 import type { AttendeeDraft } from '../utils/attendees'
 import { TAG_MAX, TAGS_MAX } from '../utils/meetingTags'
@@ -190,7 +190,7 @@ async function onSave(): Promise<void> {
     visible.value = false
     emit('saved', saved)
   } catch (err) {
-    errorMessage.value = extractApiError(err) ?? t('meetings.errors.unknown')
+    errorMessage.value = meetingErrorMessage(err, t)
   } finally {
     saving.value = false
   }

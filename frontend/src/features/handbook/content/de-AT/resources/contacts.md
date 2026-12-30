@@ -8,7 +8,7 @@ sourceRefs:
   - backend/src/modules/catalogue/domain/services/contact_rules.py
   - backend/src/modules/catalogue/application/use_cases/contact/anonymise_contact.py
   - backend/src/modules/workspace/domain/services/contact_link_rules.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Ein Kontakt ist eine Person, mit der du zu tun hast: die Projektleiterin eines Kunden, der Verkäufer eines Lieferanten oder jemand Unabhängiges wie ein Prüfer. Ressourcen, **Kontakte** listet sie alle mit Name und Rolle, E-Mail, Telefon, Organisation und wo sie verwendet werden. Kontakte sind personenbezogene Daten, darum brauchst du zum Lesen die Berechtigung **Kontakte lesen** und zum Ändern **Kontakte schreiben**. Ohne das Recht zum Ändern bleiben die Schaltflächen sichtbar, aber deaktiviert.
@@ -25,7 +25,7 @@ Bei einem Kontakt eines Lieferanten lassen sich **Erhält Anfrage-Mails** und **
 
 ## Produkte, Projekte und die Besprechungsprotokolle
 
-Die Übersicht eines Produkts und eines Projekts hat einen Abschnitt **Kontakte**. **Kontakt verknüpfen** fügt einen hinzu, wobei die Kontakte des Kunden des Eintrags zuerst angeboten werden, und **Besprechungsprotokolle** sagt, ob der Kontakt die Besprechungsprotokolle erhält, die der Versand dann vorschlägt und anhakt. Jedes Projekt eines Produkts übernimmt die Kontakte des Produkts. Ein Projekt kann einen übernommenen Kontakt nicht lösen, aber für sich den Haken bei **Besprechungsprotokolle** entfernen, das schaltet den Kontakt nur für dieses Projekt stumm. Das Verknüpfen folgt dem Recht, das Produkt oder Projekt zu bearbeiten.
+Die Übersicht eines Produkts und eines Projekts hat einen Abschnitt **Kontakte**. **Kontakt verknüpfen** fügt einen hinzu, wobei die Kontakte des Kunden des Eintrags zuerst angeboten werden, und **Besprechungsprotokolle** sagt, ob der Kontakt die Besprechungsprotokolle erhält, die der Versand dann vorschlägt und anhakt. Jedes Projekt eines Produkts übernimmt die Kontakte des Produkts. Ein Projekt kann einen übernommenen Kontakt nicht lösen, aber für sich den Haken bei **Besprechungsprotokolle** entfernen, das schaltet den Kontakt nur für dieses Projekt stumm. Zum Verknüpfen, Lösen und Ändern des Häkchens brauchst du **Kontakte lesen** und das Recht, das Produkt oder Projekt zu bearbeiten.
 
 ## Archivieren und anonymisieren
 

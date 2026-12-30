@@ -6,8 +6,8 @@ import { useConfirm } from 'openvue/useconfirm'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { formatISODate, todayKey } from '@/core/utils/dates'
-import { extractApiError } from '@/core/utils/errors'
 import { createMeetingTodo, deleteMeetingTodo, setMeetingTodoDone, updateMeetingTodo } from '../api/meetingsApi'
+import { meetingErrorMessage } from '../utils/meetingErrors'
 import { ownedOnlyByContacts } from '../utils/todoOwners'
 import type { TodoOwnerOption } from '../utils/todoOwners'
 import MeetingTodoForm from './MeetingTodoForm.vue'
@@ -70,7 +70,7 @@ async function run(label: string, action: () => Promise<unknown>): Promise<boole
     emit('changed')
     return true
   } catch (err) {
-    toast.error(label, extractApiError(err) ?? t('meetings.errors.unknown'))
+    toast.error(label, meetingErrorMessage(err, t))
     return false
   }
 }

@@ -3,8 +3,9 @@ The contacts of a project: its product's links, which it inherits, and its
 own. A project sets the meeting notes flag of an inherited contact for
 itself through a project link of its own, which is how it mutes one; it
 cannot unlink an inherited contact, since that link is the product's.
-Reading needs read:contacts and every change write:contacts; each change
-answers the project's list as it is afterwards.
+Reading needs read:contacts, and so does every change, since each one
+answers the project's list as it is afterwards. A change also needs the
+right to edit the project.
 """
 
 from src.modules.catalogue.ports.outbound.catalogue_queries import IContactQueries
@@ -77,6 +78,7 @@ class LinkProjectContact(_ProjectContactUseCase):
     async def execute(
         self, actor: User, project_id: int, cmd: LinkContactCommand
     ) -> list[ProjectContactResult]:
+        ContactLinkRules.assert_can_read(actor)
         project = await load_project(self._projects, project_id)
         ProjectRules.assert_can_update(actor, project)
         await linkable_contact(self._contacts, cmd.contact_id)
@@ -104,6 +106,7 @@ class SetProjectContactMeetingNotes(_ProjectContactUseCase):
         """For an inherited contact, a flag that matches the product's drops
         the project's override, so the project follows the product again;
         any other flag is kept as the override."""
+        ContactLinkRules.assert_can_read(actor)
         project = await load_project(self._projects, project_id)
         ProjectRules.assert_can_update(actor, project)
         inherited = await self._inherited(project, contact_id)
@@ -130,6 +133,7 @@ class UnlinkProjectContact(_ProjectContactUseCase):
     async def execute(
         self, actor: User, project_id: int, contact_id: int
     ) -> list[ProjectContactResult]:
+        ContactLinkRules.assert_can_read(actor)
         project = await load_project(self._projects, project_id)
         ProjectRules.assert_can_update(actor, project)
         if await self._inherited(project, contact_id) is not None:

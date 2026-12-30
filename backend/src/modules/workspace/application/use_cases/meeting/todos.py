@@ -121,7 +121,7 @@ class CreateMeetingTodo(MeetingUseCase):
             creator_id=actor.id,
         )
         _apply_todo(todo, cmd)
-        todo.owners = await resolve_todo_owners(self._ports, cmd.owners, [])
+        todo.owners = await resolve_todo_owners(self._ports, actor, meeting, cmd.owners, [])
         saved = await self._cards.save_todo(todo)
         await record(
             self._ports,
@@ -150,7 +150,9 @@ class UpdateMeetingTodo(MeetingUseCase):
         todo = await load_todo(self._ports, meeting, todo_id)
         before = todo.owner_user_ids
         _apply_todo(todo, cmd)
-        todo.owners = await resolve_todo_owners(self._ports, cmd.owners, todo.owners)
+        todo.owners = await resolve_todo_owners(
+            self._ports, actor, meeting, cmd.owners, todo.owners
+        )
         todo.changed = now_utc()
         saved = await self._cards.save_todo(todo)
         await queue_notifications(

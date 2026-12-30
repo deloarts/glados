@@ -11,14 +11,14 @@ sourceRefs:
   - backend/src/modules/workspace/application/use_cases/meeting/meetings.py
   - backend/src/modules/workspace/domain/services/meeting_rules.py
   - backend/src/modules/workspace/domain/services/meeting_tags.py
-lastVerified: 2026-11-11
+lastVerified: 2026-12-30
 ---
 
 Die Seite einer Besprechung hält ihr Protokoll. Die Leiste oben zeigt die Nummer, ob die Besprechung gültig ist, ihren Namen, Datum, Uhrzeit und Ort, das Projekt oder Produkt, zu dem sie gehört, **Gesendet** und **Gedruckt**, sobald das Protokoll hinausging, und die Schlagwörter der Besprechung. Links stehen die Karten mit den Notizen, erklärt unter [Besprechungskarten](/handbook/workspace/meeting-cards). Rechts stehen die Karte **Besprechung** mit den Teilnehmenden, die **Dokumente** und die **Verteilung**, die [Besprechungsprotokolle drucken und senden](/handbook/workspace/meeting-distribution) erklärt. **Zurück zu den Besprechungsprotokollen** führt zum Tab zurück.
 
 ## Teilnehmende und ihr Status
 
-**Besprechung bearbeiten** öffnet das Formular mit **Name**, **Datum**, **Beginn**, **Ende**, **Ort** und **Schlagwörter**, die unter [Besprechungsprotokolle](/handbook/workspace/meeting-notes) erklärt sind. Unter **Teilnehmende** tippst du einen Namen und wählst einen Glados-Benutzer, einen Kontakt oder, für alle anderen, **„…“ als Gast hinzufügen** mit einer optionalen E-Mail-Adresse. Einen Gast behältst du mit **„…“ als neuen Kontakt speichern**. Alle Teilnehmenden sind **Anwesend**, **Entschuldigt** oder **Verteiler**, das heißt, die Person erhält das Protokoll, ohne teilzunehmen. Für Kontakte brauchst du die Berechtigung **Kontakte lesen**.
+**Besprechung bearbeiten** öffnet das Formular mit **Name**, **Datum**, **Beginn**, **Ende**, **Ort** und **Schlagwörter**, die unter [Besprechungsprotokolle](/handbook/workspace/meeting-notes) erklärt sind. Unter **Teilnehmende** tippst du einen Namen und wählst einen Glados-Benutzer, einen Kontakt oder, für alle anderen, **„…“ als Gast hinzufügen** mit einer optionalen E-Mail-Adresse. Einen Gast behältst du mit **„…“ als neuen Kontakt speichern**. Alle Teilnehmenden sind **Anwesend**, **Entschuldigt** oder **Verteiler**, das heißt, die Person erhält das Protokoll, ohne teilzunehmen. Für Kontakte brauchst du die Berechtigung **Kontakte lesen**. Einen Kontakt, der noch nicht auf der Besprechung steht, kannst du nur mit **Kontakte lesen** hinzufügen, weil das Protokoll allen seinen Namen und seine Adresse zeigt; für einen Gast brauchst du keine eigene Berechtigung.
 
 Einen Gast, der vergessen werden möchte, entfernst du mit **Gast anonymisieren** auf der Karte **Besprechung**, dafür brauchst du **Besprechungen verwalten**.
 

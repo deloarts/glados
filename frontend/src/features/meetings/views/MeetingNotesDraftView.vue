@@ -23,6 +23,7 @@ import {
   discardMeetingNotesDraft,
   getMeetingNotesDraft,
 } from '../api/meetingNotesDraftsApi'
+import { meetingErrorMessage } from '../utils/meetingErrors'
 import { formatMeetingWhen, formatNextMeeting } from '../utils/meetingDates'
 import { applyRequest, initialReview } from '../utils/meetingNotesDraft'
 import type { MeetingNotesReviewState, PersonChoice } from '../utils/meetingNotesDraft'
@@ -139,7 +140,7 @@ async function apply(): Promise<void> {
     toast.success(result.meeting.meeting_number, t('meetings.drafts.applied', { count: keptCards.value }))
     await router.push(meetingPath(result.meeting))
   } catch (err) {
-    toast.error(title.value, extractApiError(err) ?? t('meetings.errors.unknown'))
+    toast.error(title.value, meetingErrorMessage(err, t))
   } finally {
     busy.value = false
   }

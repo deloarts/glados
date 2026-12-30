@@ -6,6 +6,7 @@ the class name as its `code`, which clients and translations match on, so
 an error keeps its name once it has shipped."""
 
 from src.modules.platform.domain.exceptions import ConflictError
+from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.domain.exceptions import InvalidInputError
 from src.modules.platform.domain.exceptions import NotFoundError
 from src.modules.platform.domain.exceptions import PayloadTooLargeError
@@ -175,6 +176,12 @@ class ProductFileTooLargeError(PayloadTooLargeError):
 class ContactLinkInvalidError(InvalidInputError):
     """A link names a contact that does not exist, or an archived contact,
     which is no longer offered for new links."""
+
+
+class ContactReadRequiredError(InsufficientPermissionsError):
+    """Someone without read:contacts named a contact as a new attendee of a
+    meeting or as the owner of a todo. That copies the contact's name and
+    address to where everyone reads them."""
 
 
 class ContactAlreadyLinkedError(ConflictError):

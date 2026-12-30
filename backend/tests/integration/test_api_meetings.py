@@ -974,6 +974,100 @@ class TestFiles:
         assert (await db.scalars(select(MeetingOrmModel))).all() == []
 
 
+# ── Contacts without read:contacts ────────────────────────────────────
+
+
+class TestContactsWithoutReadContacts:
+    """The writer may write meetings but not read contacts."""
+
+    async def _with_contact(self, manager):
+        project = await _project(manager)
+        contact = await _contact(manager)
+        meeting = await _meeting(
+            manager,
+            project_id=project["id"],
+            attendees=[{"kind": "contact", "contact_id": contact["id"]}],
+        )
+        return meeting, contact
+
+    async def test_a_new_contact_attendee_needs_read_contacts(self, manager, writer):
+        project = await _project(manager)
+        contact = await _contact(manager)
+
+        refused = await writer.post(
+            BASE,
+            json={
+                "name": "Design Review",
+                **_times(),
+                "project_id": project["id"],
+                "attendees": [{"kind": "contact", "contact_id": contact["id"]}],
+            },
+        )
+
+        assert refused.status_code == 403
+        assert refused.json()["code"] == "ContactReadRequiredError"
+        assert contact["name"] not in refused.text
+
+    async def test_a_meeting_with_contacts_still_saves(self, manager, writer):
+        meeting, contact = await self._with_contact(manager)
+
+        saved = await writer.put(
+            f"{BASE}{meeting['id']}",
+            json={
+                "name": "Renamed",
+                "starts_at": meeting["starts_at"],
+                "ends_at": meeting["ends_at"],
+                "attendees": [{"kind": "contact", "contact_id": contact["id"]}],
+                "expected_edit_version": meeting["edit_version"],
+            },
+        )
+
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["attendees"][0]["name"] == contact["name"]
+
+    async def test_a_follow_up_keeps_its_contacts(self, manager, writer):
+        meeting, contact = await self._with_contact(manager)
+
+        follow_up = await writer.post(f"{BASE}{meeting['id']}/follow-up")
+
+        assert follow_up.status_code == 201, follow_up.text
+        assert follow_up.json()["attendees"][0]["contact_id"] == contact["id"]
+
+    async def test_a_todo_can_go_to_a_contact_of_the_meeting_and_to_no_other(self, manager, writer):
+        meeting, contact = await self._with_contact(manager)
+        stranger = await _contact(manager, "Sabine Fremd", "s.f@example.com")
+        card = await _card(manager, meeting["id"])
+        url = f"{BASE}{meeting['id']}/cards/{card['id']}/todos"
+
+        given = await writer.post(
+            url, json={"title": "Confirm", "owners": [{"contact_id": contact["id"]}]}
+        )
+        refused = await writer.post(
+            url, json={"title": "Confirm", "owners": [{"contact_id": stranger["id"]}]}
+        )
+
+        assert given.status_code == 201, given.text
+        assert refused.json()["code"] == "ContactReadRequiredError"
+
+    async def test_a_todo_keeps_the_contact_someone_else_gave_it(self, manager, writer):
+        meeting, _ = await self._with_contact(manager)
+        stranger = await _contact(manager, "Sabine Fremd", "s.f@example.com")
+        card = await _card(manager, meeting["id"])
+        owners = [{"contact_id": stranger["id"]}]
+        todo = (
+            await manager.post(
+                f"{BASE}{meeting['id']}/cards/{card['id']}/todos",
+                json={"title": "Confirm", "owners": owners},
+            )
+        ).json()
+
+        saved = await writer.put(
+            f"{BASE}{meeting['id']}/todos/{todo['id']}", json={"title": "Check", "owners": owners}
+        )
+
+        assert saved.status_code == 200, saved.text
+
+
 # ── Contacts, anonymising ─────────────────────────────────────────────
 
 

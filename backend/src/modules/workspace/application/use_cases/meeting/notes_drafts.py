@@ -278,7 +278,7 @@ class ApplyMeetingNotesDraft(_NotesDraftUseCase):
             raise MeetingInvalidInputError(f"A draft has at most {CARDS_MAX} cards.")
         ports = self._ports.meeting
         if draft.meeting_id is not None:
-            meeting = await self._existing_meeting(draft.meeting_id, cmd)
+            meeting = await self._existing_meeting(actor, draft.meeting_id, cmd)
         else:
             meeting = await self._new_meeting(actor, draft, cmd)
 
@@ -335,7 +335,9 @@ class ApplyMeetingNotesDraft(_NotesDraftUseCase):
                     created=now_utc(),
                     creator_id=actor.id,
                 )
-                todo.owners = await resolve_todo_owners(ports, todo_input.owners, [])
+                todo.owners = await resolve_todo_owners(
+                    ports, actor, meeting, todo_input.owners, []
+                )
                 saved_todo = await ports.cards.save_todo(todo)
                 for user_id in saved_todo.owner_user_ids:
                     assigned[user_id] = assigned.get(user_id, 0) + 1
@@ -364,7 +366,7 @@ class ApplyMeetingNotesDraft(_NotesDraftUseCase):
         return ApplyMeetingNotesDraftResult(meeting=await meeting_result(ports, meeting))
 
     async def _existing_meeting(
-        self, meeting_id: int, cmd: ApplyMeetingNotesDraftCommand
+        self, actor: User, meeting_id: int, cmd: ApplyMeetingNotesDraftCommand
     ) -> Meeting:
         """Adds the attendees the form lists that are not on the meeting yet,
         and the next meeting when the meeting has none."""
@@ -375,7 +377,9 @@ class ApplyMeetingNotesDraft(_NotesDraftUseCase):
         ports = self._ports.meeting
         meeting = await load_meeting(ports, meeting_id)
         MeetingRules.assert_editable(meeting)
-        resolved = await resolve_attendees(ports, _distinct(cmd.attendees), meeting.attendees)
+        resolved = await resolve_attendees(
+            ports, actor, _distinct(cmd.attendees), meeting.attendees
+        )
         added = [a for a in resolved if a.id == 0]
         if len(meeting.attendees) + len(added) > ATTENDEES_MAX:
             raise MeetingInvalidInputError(f"A meeting has at most {ATTENDEES_MAX} attendees.")
@@ -427,7 +431,7 @@ class ApplyMeetingNotesDraft(_NotesDraftUseCase):
             product_id=draft.product_id,
         )
         apply_meeting_fields(meeting, fields)
-        meeting.attendees = await resolve_attendees(ports, _distinct(cmd.attendees), [])
+        meeting.attendees = await resolve_attendees(ports, actor, _distinct(cmd.attendees), [])
         template = (await ports.settings.get_made_items()).meeting_number_format
         # The number is drawn last, after every other read of the meeting.
         meeting.meeting_number = await ports.meetings.next_number(template)

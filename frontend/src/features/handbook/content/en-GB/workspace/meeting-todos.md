@@ -7,14 +7,14 @@ sourceRefs:
   - frontend/src/features/todo/composables/useTodoTasks.ts
   - backend/src/modules/fulfillment/application/use_cases/todo/get_todo_sources.py
   - backend/src/modules/workspace/domain/services/meeting_rules.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 A todo written on a card of a meeting lands on the todo page of every Glados user who owns it, under the category **Meetings**. Everything else on the todo page Glados works out itself each time the page opens, from open orders, demands and lots: an order still to submit, a delivery to chase, a lot to plan. A meeting todo is different, because someone wrote it down and gave it to you. How todos are written is explained in [Meeting Cards](/handbook/workspace/meeting-cards).
 
 ## Which todos show
 
-A meeting todo shows on your todo page while it is open, you are one of its owners and the meeting is valid. It needs no permission, since it is yours. When a meeting is marked invalid, its open todos leave the todo pages until a manager restores it. A todo owned only by contacts, such as the customer confirming a colour, reaches no todo page at all. The task names the todo, the meeting number and name, and the scope of its card.
+A meeting todo shows on your todo page while it is open, you are one of its owners and the meeting is valid. It needs no permission, since it is yours. When a meeting is marked invalid, its open todos leave the todo pages until a manager restores it. A todo owned only by contacts, such as the customer confirming a colour, reaches no todo page at all. The task names the todo, the meeting number and name, and the scope of its card. Every contact who attends the meeting can be given a todo; naming another contact needs **Read Contacts**.
 
 ## The four columns
 
