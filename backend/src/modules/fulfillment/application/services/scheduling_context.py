@@ -411,7 +411,8 @@ async def _describe_open_positions(
     at its end plus the position's wait, and the completed orders of a
     position hold it until their wait is over too. An outsourced UNASSIGNED
     position carries the lead days of its steps, since it has no order line
-    yet."""
+    yet. The first position of a lot without a raw material demand, or whose
+    material came from stock and so has no day, is ready `today`."""
     described: list[PredecessorPosition] = []
     for earlier in positions:
         wait = position_wait_after_minutes(earlier.kind, step_waits(earlier.steps))
@@ -462,6 +463,10 @@ async def _describe_open_positions(
             material_ready_at = await resolve_material_ready_at(
                 lot, repos, material_ready_at_cache, zone=zone, today=today
             )
+            if material_ready_at is None and (
+                lot.input_demand_id is None or lot.raw_material_fulfilled
+            ):
+                material_ready_at = today
         described.append(
             PredecessorPosition(
                 position_id=earlier.id,
@@ -484,6 +489,7 @@ async def _describe_open_positions(
                 completed=closed,
                 order_item_id=order_item_id,
                 arrival_late=arrival_late,
+                forecast_floor=today,
             )
         )
     return tuple(described)

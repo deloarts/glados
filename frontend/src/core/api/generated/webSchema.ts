@@ -16862,7 +16862,7 @@ export interface components {
          * @description One line of a date's explanation.
          * @enum {string}
          */
-        DateTermKind: "after_step" | "raw_material" | "late_arrival" | "response_time" | "target_lot" | "target_demand" | "safety_margin" | "later_step" | "wait_after" | "back_by" | "lead_time" | "latest_pickup" | "supplier_date" | "result";
+        DateTermKind: "after_step" | "raw_material" | "late_arrival" | "ready_now" | "response_time" | "target_lot" | "target_demand" | "safety_margin" | "later_step" | "wait_after" | "back_by" | "lead_time" | "latest_pickup" | "supplier_date" | "result";
         /**
          * DateTermResult
          * @description One line of how a date comes about (external_work_explanation).

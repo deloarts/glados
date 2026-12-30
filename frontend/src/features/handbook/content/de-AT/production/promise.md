@@ -9,14 +9,14 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_promise/send_promise_digest.py
   - frontend/src/shared/promise/PromiseStatusTag.vue
   - frontend/src/features/workspace/components/ProjectOverviewTab.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Jedes offene Los hat eine Terminzusage: eine Prognose, wann die Teile seines letzten Schritts fertig sind, gemessen an seinem Zieltermin. Sie baut auf den Terminen der Planung auf, schätzt, was diese offen lassen, und folgt jeder Änderung am Plan. Sie liest den Plan nur und verschiebt nie einen Auftrag.
 
 ## Was die Farben bedeuten {#statuses}
 
-Der Zieltermin ist der eigene Termin des Loses unter **Gewünschte Lieferung**, sonst der früheste Termin seiner Bedarfe, sonst der **Liefertermin (Eigenfertigung)** seines Projekts. **Sicher** wird mindestens die Sicherheitsreserve an Arbeitstagen vor dem Zieltermin fertig, **Knapp** innerhalb dieser Reserve und **Gefährdet** erst nach dem Zieltermin. **Unbekannt** heißt, dass ein Schritt keine Grundlage für eine Prognose hat. **Kein Zieltermin** heißt, dass es keinen Zieltermin gibt.
+Der Zieltermin ist der eigene Termin des Loses unter **Gewünschte Lieferung**, sonst der früheste Termin seiner Bedarfe, sonst der **Liefertermin (Eigenfertigung)** seines Projekts. **Sicher** wird mindestens die Sicherheitsreserve an Arbeitstagen vor dem Zieltermin fertig, **Knapp** innerhalb dieser Reserve und **Gefährdet** erst nach dem Zieltermin. **Unbekannt** heißt, dass ein Schritt keine Grundlage für eine Prognose hat. Ein Lieferantenschritt, den noch niemand bestellt hat, zählt frühestens ab heute. Ist er an der Reihe, rückt sein Termin also jeden Tag um einen Tag weiter, bis er bestellt ist. **Kein Zieltermin** heißt, dass es keinen Zieltermin gibt.
 
 ## Wo du sie siehst {#where}
 

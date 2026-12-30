@@ -85,6 +85,9 @@ class PredecessorPosition:
     # today; both only name the arrival to a planner.
     order_item_id: int | None = None
     arrival_late: bool = False
+    # The day the walk runs on. A forecast never counts from an earlier day,
+    # since nobody can send pieces off in the past. None sets no floor.
+    forecast_floor: date | None = None
 
 
 LeadDaysSource = Literal["supplier", "method", "default"]
@@ -144,9 +147,11 @@ def resolve_external_forecast(
     pred: PredecessorPosition, chain_end_before: date | None, response_time_days: int
 ) -> ExternalForecast:
     """Pickup is the ready date of the chain before the position (raw
-    material for sequence 1) plus the response-time buffer; delivery is
-    pickup plus the lead days."""
+    material for sequence 1), but never before the forecast floor, plus the
+    response-time buffer; delivery is pickup plus the lead days."""
     base = pred.material_ready_at if pred.sequence <= 1 else chain_end_before
+    if base is not None and pred.forecast_floor is not None:
+        base = max(base, pred.forecast_floor)
     pickup = base + timedelta(days=response_time_days) if base is not None else None
     delivery = (
         pickup + timedelta(days=pred.lead_days)
@@ -409,14 +414,19 @@ def _walk_predecessor_positions(
     time added to every arrival (buffered_ready_day), whether any
     predecessor contributed nothing, and the forecasts by position id. The
     chain a forecast builds on is unbuffered, since the forecast pickup adds
-    the response time itself."""
+    the response time itself. A later position with nothing open before it
+    has pieces that are ready now, so its forecast builds on the floor."""
     contributed: list[date] = []
     chain_unknown = False
     chain_end_so_far: date | None = None
     forecasts: dict[int, ExternalForecast] = {}
     for pred in sorted(predecessor_positions, key=lambda p: p.sequence):
+        nothing_open_before = chain_end_so_far is None and not chain_unknown
         external_ready_at, internal_ready_at, forecast = _predecessor_shares_with_forecast(
-            pred, placed_end_by_position, chain_end_so_far, response_time_days
+            pred,
+            placed_end_by_position,
+            pred.forecast_floor if nothing_open_before else chain_end_so_far,
+            response_time_days,
         )
         if forecast is not None:
             forecasts[pred.position_id] = forecast

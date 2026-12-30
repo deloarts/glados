@@ -36,6 +36,8 @@ export function externalWorkDateTooltip(
         return t(`${KEY}.rawMaterial`, { date })
       case 'late_arrival':
         return t(`${KEY}.lateArrival`, { date })
+      case 'ready_now':
+        return t(`${KEY}.readyNow`, { date })
       case 'response_time':
         return t(`${KEY}.responseTime`, { days }, days)
       case 'target_lot':

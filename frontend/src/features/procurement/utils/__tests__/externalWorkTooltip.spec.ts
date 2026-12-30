@@ -98,4 +98,16 @@ describe('externalWorkDateTooltip', () => {
   it('shows nothing for a date without terms', () => {
     expect(externalWorkDateTooltip([], { t, localize, leadTimeSign: '+', stale: false })).toBeUndefined()
   })
+
+  it('counts from today once nothing before the step is open', () => {
+    const tooltip = externalWorkDateTooltip(
+      [term('ready_now', { date: '2026-11-25' }), term('result', { date: '2026-11-25' })],
+      { t, localize, leadTimeSign: '+', stale: false },
+    )
+
+    expect(tooltip?.split('\n')).toEqual([
+      'Ready to go, counts from today 2026-11-25',
+      '= 2026-11-25',
+    ])
+  })
 })

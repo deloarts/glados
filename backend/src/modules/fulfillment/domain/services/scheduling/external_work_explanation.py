@@ -25,7 +25,6 @@ from src.modules.fulfillment.domain.policies.wait_after import step_waits
 from src.modules.fulfillment.domain.policies.wait_after import wait_days
 from src.modules.fulfillment.domain.services.scheduling._shared import as_day
 from src.modules.fulfillment.domain.services.scheduling.candidate_ordering import position_lead_days
-from src.modules.fulfillment.domain.services.scheduling.earliest_start import expected_arrival_day
 from src.modules.fulfillment.domain.services.scheduling.earliest_start import (
     resolve_external_predecessor_ready_at,
 )
@@ -66,6 +65,8 @@ class DateTermKind(StrValueEnum):
     RAW_MATERIAL = "raw_material"
     # The expected arrival above has passed, so it counts as today, `date`.
     LATE_ARRIVAL = "late_arrival"
+    # The pieces are there already, so the count starts today, `date`.
+    READY_NOW = "ready_now"
     RESPONSE_TIME = "response_time"
     # The lot's own target date, or the desired date of demand `reference`.
     TARGET_LOT = "target_lot"
@@ -248,14 +249,20 @@ def _explain_ready_from(
     ]
     base: DateTerm | None = None
     ready: date | None = None
+    from_today = DateTerm(DateTermKind.READY_NOW, date=inputs.today)
+    counts_from = DateTerm(DateTermKind.LATE_ARRIVAL, date=inputs.today)
     if position.sequence <= 1:
         delivered = as_day(lot.source_delivery_date, inputs.zone)
         material = delivered or lot.source_expected_delivery_date
         if material is not None:
             base = DateTerm(DateTermKind.RAW_MATERIAL, date=material)
-            ready = (
-                material if delivered is not None else expected_arrival_day(material, inputs.today)
-            )
+            ready = material
+            if delivered is not None:
+                counts_from = from_today
+        elif lot.input_demand_id is None or lot.raw_material_fulfilled:
+            base, ready = from_today, inputs.today
+    elif not earlier:
+        base, ready = from_today, inputs.today
     else:
         dated = [(days, p) for p in earlier if (days := _ready_at(p, inputs)) is not None]
         if dated:
@@ -263,7 +270,12 @@ def _explain_ready_from(
             base = DateTerm(DateTermKind.AFTER_STEP, date=shown, methods=_methods(source))
     if base is None or ready is None:
         return ()
-    late = [DateTerm(DateTermKind.LATE_ARRIVAL, date=ready)] if base.date != ready else []
+    late = []
+    if ready < inputs.today:
+        ready = inputs.today
+        late = [counts_from]
+    elif base.date != ready:
+        late = [DateTerm(DateTermKind.LATE_ARRIVAL, date=ready)]
     return (
         base,
         *late,

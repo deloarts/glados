@@ -34,6 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Deleting a measurement report appears in the history of its lot. Deleting an order file or a delivery picture is written to the change log stored with the order, which no page shows yet.
 - A time estimate is at most one year. Label previews draw at most 5000 dots per side, and a docket page is at most 420 mm wide and high.
 - The consent for AI agents now says that notes and other free text are sent as written, so everyone who uses an agent consents again.
+- A step for a supplier that is not ordered yet is planned from today on, never in the past, and keeps its dates when the steps before it are done. The same holds for a first step whose material came from stock. Its planned pickup moves by a day each day until it is ordered.
 
 ### Removed
 

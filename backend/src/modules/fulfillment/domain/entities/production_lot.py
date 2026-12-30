@@ -154,3 +154,9 @@ class ProductionLot(Entity):
     def is_alteration(self) -> bool:
         """True when this lot reworks an existing made item."""
         return self.source_made_item_id is not None
+
+    @property
+    def raw_material_fulfilled(self) -> bool:
+        """True when the raw material demand is covered and all of it is
+        there, from stock or delivered. Material from stock has no day."""
+        return self.demand_status == SourceItemDemandStatus.FULFILLED

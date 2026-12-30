@@ -13487,6 +13487,7 @@
           "after_step",
           "raw_material",
           "late_arrival",
+          "ready_now",
           "response_time",
           "target_lot",
           "target_demand",

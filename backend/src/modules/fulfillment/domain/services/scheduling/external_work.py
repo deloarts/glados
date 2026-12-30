@@ -146,9 +146,9 @@ def forecast_external_work(
 def inputs_ready(position: LotPosition, lot: ProductionLot) -> bool:
     """Whether the pieces of the position are already there to go out:
     every earlier position of the lot is closed, or for the first position
-    the raw material has arrived."""
+    the raw material has arrived or came from stock."""
     if position.sequence <= 1:
-        return lot.source_delivery_date is not None
+        return lot.source_delivery_date is not None or lot.raw_material_fulfilled
     return all(
         earlier.status in _CLOSED_POSITION_STATUSES
         for earlier in lot.positions

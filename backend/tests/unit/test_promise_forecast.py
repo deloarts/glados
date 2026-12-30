@@ -36,6 +36,7 @@ from src.modules.fulfillment.domain.services.promise import promise_status
 from src.modules.fulfillment.domain.services.scheduling.machine_calendar import (
     build_machine_calendar,
 )
+from src.modules.fulfillment.domain.services.scheduling.walk_context import PredecessorPosition
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
@@ -270,6 +271,49 @@ def test_a_completed_position_counts_from_its_actual_end() -> None:
     forecast = forecast_lot(_input(_lot([position]), [done]), _env())
     assert forecast.finish == NOW - timedelta(days=1)
     assert forecast.reason == PromiseReason.COMPLETED
+
+
+def _unordered_external(sequence: int) -> dict[int, PredecessorPosition]:
+    """The chain of a supplier step nobody has ordered yet, as the walk describes it today."""
+    return {
+        sequence: PredecessorPosition(
+            position_id=sequence,
+            sequence=sequence,
+            kind=LotPositionKind.EXTERNAL.value,
+            external_ready_at=None,
+            stored_internal_ready_at=None,
+            lead_days=5,
+            forecast_floor=NOW.date(),
+        )
+    }
+
+
+def _forecast_day(data: LotForecastInput) -> date:
+    forecast = forecast_lot(data, replace(_env(), response_time_days=2))
+    assert forecast.reason == PromiseReason.EXTERNAL_FORECAST
+    assert forecast.finish is not None
+    return forecast.finish.astimezone(VIENNA).date()
+
+
+def test_an_unordered_external_step_after_finished_work_counts_from_today() -> None:
+    done = replace(
+        _order(11, 1, ProductionOrderStatus.COMPLETED), actual_end=NOW - timedelta(days=30)
+    )
+    lot = _lot(
+        [
+            _position(1, status=LotPositionStatus.COMPLETED),
+            _position(2, LotPositionKind.EXTERNAL),
+        ]
+    )
+    data = replace(_input(lot, [done]), chain=_unordered_external(2))
+    assert _forecast_day(data) == date(2026, 3, 9)
+
+
+def test_an_unordered_first_step_counts_from_today_when_the_material_came_earlier() -> None:
+    material = replace(MATERIAL_READY, day=date(2026, 1, 15))
+    lot = _lot([_position(1, LotPositionKind.EXTERNAL)])
+    data = replace(_input(lot, [], material), chain=_unordered_external(1))
+    assert _forecast_day(data) == date(2026, 3, 9)
 
 
 def test_the_margin_counts_working_days_back_over_a_weekend() -> None:
