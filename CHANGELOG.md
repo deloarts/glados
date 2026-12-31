@@ -98,6 +98,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The step diagram of a flow sequence ignored a second action on the same device.
 - Opening and saving a raw document printer switched it to IPP on port 631.
 - A meeting todo being edited lost its text on a refresh, and a new todo lost it when saving failed.
+- An answer ticked while a checklist was being saved was lost, and so was a step added while a flow sequence was being saved.
+- Uploading a logo or avatar discarded what was typed beside it.
 
 ### Security
 

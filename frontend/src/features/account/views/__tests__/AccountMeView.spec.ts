@@ -102,6 +102,24 @@ describe('AccountMeView', () => {
     wrapper.unmount()
   })
 
+  it('keeps a typed name when the avatar is uploaded', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useCurrentUserStore()
+    store.user = makeUserResponse()
+    const wrapper = mountWithApp(AccountMeView, { pinia })
+    await flushPromises()
+    const field = wrapper.get<HTMLInputElement>('input[id$="-full-name"]')
+    await field.setValue('Typed Name')
+
+    // An upload hands the store a fresh copy of the user.
+    store.user = makeUserResponse()
+    await flushPromises()
+
+    expect(field.element.value).toBe('Typed Name')
+    wrapper.unmount()
+  })
+
   async function mountPasswordDialog(passkeys: { name: string }[]) {
     const pinia = createPinia()
     setActivePinia(pinia)

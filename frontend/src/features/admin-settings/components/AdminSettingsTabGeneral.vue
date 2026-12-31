@@ -7,6 +7,7 @@ import { useAdminSettingsStore } from '../stores/adminSettingsStore'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
+import { createFormSeed } from '@/shared/utils/formSeed'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { localeEndonym } from '@/core/i18n/localeMessages'
 import { formatPrice, setDisplayCurrency } from '@/core/utils/currency'
@@ -72,24 +73,27 @@ const form = reactive<Form>({
   currency: 'EUR',
 })
 
+const seed = createFormSeed(form)
 watch(
   () => store.settings?.general,
   (s) => {
     if (!s) return
-    form.company_name = s.company_name ?? ''
-    form.company_legal_name = s.company_legal_name ?? ''
-    form.contact_email = s.contact_email ?? ''
-    form.imprint_url = s.imprint_url ?? ''
-    form.privacy_url = s.privacy_url ?? ''
-    form.support_url = s.support_url ?? ''
-    form.allow_headless_projects = s.allow_headless_projects
-    form.empty_value_placeholder = s.empty_value_placeholder
-    form.office_launcher_enabled = s.office_launcher_enabled
-    form.office_sharepoint_url = s.office_sharepoint_url
-    form.default_language = s.default_language
-    form.default_timezone = s.default_timezone
-    form.default_date_format = s.default_date_format
-    form.currency = s.currency
+    seed({
+      company_name: s.company_name ?? '',
+      company_legal_name: s.company_legal_name ?? '',
+      contact_email: s.contact_email ?? '',
+      imprint_url: s.imprint_url ?? '',
+      privacy_url: s.privacy_url ?? '',
+      support_url: s.support_url ?? '',
+      allow_headless_projects: s.allow_headless_projects,
+      empty_value_placeholder: s.empty_value_placeholder,
+      office_launcher_enabled: s.office_launcher_enabled,
+      office_sharepoint_url: s.office_sharepoint_url,
+      default_language: s.default_language,
+      default_timezone: s.default_timezone,
+      default_date_format: s.default_date_format,
+      currency: s.currency,
+    })
   },
   { immediate: true },
 )
