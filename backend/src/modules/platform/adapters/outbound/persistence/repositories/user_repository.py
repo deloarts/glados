@@ -131,26 +131,28 @@ class SqlAlchemyUserRepository(IUserRepository):
         return _to_entity(orm) if orm else None
 
     async def get_by_username_ci(self, username: str) -> User | None:
-        value = username.strip().lower()
+        # The database lowers both sides, as its unique index does, because
+        # Python lowers a few letters differently.
+        value = username.strip()
         if not value:
             return None
         orm = await self._db.scalar(
             select(UserOrmModel)
             .options(*_user_options())
-            .where(func.lower(UserOrmModel.username) == value)
+            .where(func.lower(UserOrmModel.username) == func.lower(value))
             .order_by(UserOrmModel.id)
             .limit(1)
         )
         return _to_entity(orm) if orm else None
 
     async def get_by_email_ci(self, email: str) -> User | None:
-        value = email.strip().lower()
+        value = email.strip()
         if not value:
             return None
         orm = await self._db.scalar(
             select(UserOrmModel)
             .options(*_user_options())
-            .where(func.lower(UserOrmModel.email) == value)
+            .where(func.lower(UserOrmModel.email) == func.lower(value))
             .order_by(UserOrmModel.id)
             .limit(1)
         )
@@ -168,7 +170,7 @@ class SqlAlchemyUserRepository(IUserRepository):
         login_identity.py refuses for every new name. The ordering makes which
         one wins deterministic rather than dependent on the query plan.
         """
-        value = identifier.strip().lower()
+        value = identifier.strip()
         if not value:
             return None
         orm = await self._db.scalar(
@@ -176,8 +178,8 @@ class SqlAlchemyUserRepository(IUserRepository):
             .options(*_user_options())
             .where(
                 or_(
-                    func.lower(UserOrmModel.username) == value,
-                    func.lower(UserOrmModel.email) == value,
+                    func.lower(UserOrmModel.username) == func.lower(value),
+                    func.lower(UserOrmModel.email) == func.lower(value),
                 )
             )
             .order_by(UserOrmModel.id)

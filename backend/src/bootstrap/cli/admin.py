@@ -156,6 +156,11 @@ async def reset_totp(args: argparse.Namespace) -> int:
             print(f"{args.username!r} has no 2FA enrolled, nothing to do.", flush=True)
             return 0
 
+        # Read again under a lock, so a change saved meanwhile is kept.
+        user = await repo.get_for_update(user.id)
+        if user is None:
+            print(f"No user named {args.username!r}.", file=sys.stderr, flush=True)
+            return 1
         user.totp_secret = None
         user.totp_enabled = False
         await repo.save(user)

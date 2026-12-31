@@ -210,7 +210,7 @@ export default {
         'Beliebige Fertigungsaufträge bearbeiten, umplanen oder stornieren und eine falsche Fertigmeldung mit einem Grund stornieren, der erhalten bleibt.',
       write_production_plan:
         'Fertigung planen: eine Benachrichtigung bekommen, wenn die Terminzusage eines Loses oder Projekts die Farbe wechselt, und die Morgenübersicht der Terminzusagen.',
-      write_inspections: 'Rückmeldungen auf Prüfpositionen erfassen und ihre Nachweisdateien verwalten.',
+      write_inspections: 'Rückmeldungen auf Prüfpositionen erfassen, dort Teile verschrotten, ein Prüfergebnis stornieren und die Nachweisdateien verwalten. Die Berechtigung für die Aktion selbst ist zusätzlich nötig.',
       read_machines: 'Fertigungsmaschinen anzeigen.',
       read_crews: 'Teams, Schichten, Personen, Abwesenheiten und die Teamauslastung anzeigen.',
       write_crews:

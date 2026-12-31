@@ -208,7 +208,7 @@ export default {
         'Update, reschedule or cancel any production order, and reverse a mistaken completion with a reason that stays on record.',
       write_production_plan:
         'Plan production: receive a notification when a lot or project promise changes colour, and the morning digest of the promises.',
-      write_inspections: 'Record completions on inspection positions and manage their evidence files.',
+      write_inspections: 'Record completions on inspection positions, scrap pieces there, reverse an inspection result and manage the evidence files. Needs the permission of the action itself as well.',
       read_machines: 'View production machines.',
       read_crews: 'View crews, shifts, people, absences and the crew load.',
       write_crews:

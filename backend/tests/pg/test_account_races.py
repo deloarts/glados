@@ -216,3 +216,23 @@ async def test_two_terminals_sign_in_to_one_account_at_the_same_time(
     results = await outcomes(start(_login(engine_a, "a")), start(_login(engine_b, "b")))
     assert all(isinstance(r, SessionIssued) for r in results)
     assert (await _read(watcher, worker.id))[1] == 2
+
+
+async def test_a_name_is_looked_up_as_the_unique_index_compares_it(floor: Floor) -> None:
+    """Python lowers this capital I with a dot to two characters, Postgres to
+    a plain i. Whatever the index refuses, the lookup finds, so the person
+    reads that the name is taken."""
+    repo = SqlAlchemyUserRepository(floor.db)
+    saved = await repo.save(
+        make_user(id=0, username="ibrahim", email="ibrahim@example.com", permissions=[])
+    )
+    await floor.db.commit()
+
+    spelled = "\u0130brahim"
+    assert await floor.db.scalar(select(func.lower(spelled))) == "ibrahim"
+    by_name = await repo.get_by_username_ci(spelled)
+    by_email = await repo.get_by_email_ci(f"{spelled}@example.com")
+    by_login = await repo.get_by_username_or_email(f" {spelled} ")
+    assert by_name is not None and by_name.id == saved.id
+    assert by_email is not None and by_email.id == saved.id
+    assert by_login is not None and by_login.id == saved.id
