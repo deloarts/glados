@@ -52,6 +52,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A flow sequence with very many branches shows its worst case as "at least".
 - The PLC tag export fills the data type from the address, and two tags on one address are marked.
 - The meeting form cannot be saved when someone else changed the meeting after it was opened. The form says so.
+- A browser tab that was open during an update reloads itself at the next page change.
 
 ### Removed
 
@@ -100,6 +101,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A meeting todo being edited lost its text on a refresh, and a new todo lost it when saving failed.
 - An answer ticked while a checklist was being saved was lost, and so was a step added while a flow sequence was being saved.
 - Uploading a logo or avatar discarded what was typed beside it.
+- The page of an order, quote request, project or lot kept the old record after a scan or a link to another one.
 
 ### Security
 

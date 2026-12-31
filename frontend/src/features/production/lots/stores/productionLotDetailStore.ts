@@ -54,25 +54,40 @@ export const useProductionLotDetailStore = defineStore('productionLotDetail', ()
   const completions = ref<LotPositionCompletionResponse[]>([])
   const events = ref<LotEventResponse[]>([])
 
+  // The lot fetched last. The store is shared by the page and the dialog, so
+  // the record of a lot that was left meanwhile must not land on the next one.
+  let openLotId: number | null = null
+  const isOpen = (lotId: number): boolean => openLotId === null || openLotId === lotId
+
   async function fetch(lotId: number): Promise<void> {
+    // The record of the lot before must not stand under this one, not even when loading its own fails.
+    if (openLotId !== lotId) {
+      changelog.value = []
+      completions.value = []
+      events.value = []
+    }
+    openLotId = lotId
     const result = await run(lotId)
     if (result) lot.value = result
   }
 
   async function fetchChangelog(lotId: number): Promise<void> {
-    changelog.value = await getLotChangelog(lotId)
+    const loaded = await getLotChangelog(lotId)
+    if (isOpen(lotId)) changelog.value = loaded
   }
 
   async function fetchCompletions(lotId: number): Promise<void> {
-    completions.value = await getLotCompletions(lotId)
+    const loaded = await getLotCompletions(lotId)
+    if (isOpen(lotId)) completions.value = loaded
   }
 
   async function fetchEvents(lotId: number): Promise<void> {
-    events.value = await getLotEvents(lotId)
+    const loaded = await getLotEvents(lotId)
+    if (isOpen(lotId)) events.value = loaded
   }
 
   async function refetch(): Promise<void> {
-    if (lot.value) await fetch(lot.value.id)
+    if (lot.value) await fetch(openLotId ?? lot.value.id)
   }
 
   function clear(): void {

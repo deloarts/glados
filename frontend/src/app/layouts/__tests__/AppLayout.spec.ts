@@ -230,3 +230,65 @@ describe('AppLayout, acknowledgement dialog', () => {
     wrapper.unmount()
   })
 })
+
+describe('AppLayout, pages with a key of their own', () => {
+  async function mountPages() {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const mounted = vi.fn<() => void>()
+    const page = { template: '<p class="page">{{ $route.fullPath }}</p>', mounted }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/records/:id/:tab?', component: page, meta: { phone: true, keyBy: 'id' } },
+        { path: '/plain/:id', component: page, meta: { phone: true } },
+      ],
+    })
+    await router.push('/records/1')
+    await router.isReady()
+    const wrapper = mountWithApp(AppLayout, {
+      pinia,
+      global: {
+        plugins: [router],
+        stubs: { AppSidebar: true, AppHeader: true, AppFooter: true, LotDetailDialog: true },
+      },
+    })
+    await flushPromises()
+    const go = async (path: string) => {
+      await router.push(path)
+      await flushPromises()
+      expect(wrapper.get('.page').text()).toBe(path)
+    }
+    return { wrapper, mounted, go }
+  }
+
+  it('remounts a keyed page when its id changes', async () => {
+    const { wrapper, mounted, go } = await mountPages()
+    expect(mounted).toHaveBeenCalledTimes(1)
+
+    await go('/records/2')
+    expect(mounted).toHaveBeenCalledTimes(2)
+
+    wrapper.unmount()
+  })
+
+  it('keeps a page mounted when only its tab changes', async () => {
+    const { wrapper, mounted, go } = await mountPages()
+
+    await go('/records/1/files')
+    expect(mounted).toHaveBeenCalledTimes(1)
+
+    wrapper.unmount()
+  })
+
+  it('keeps a page without a key mounted', async () => {
+    const { wrapper, mounted, go } = await mountPages()
+    await go('/plain/1')
+    const before = mounted.mock.calls.length
+
+    await go('/plain/2')
+    expect(mounted).toHaveBeenCalledTimes(before)
+
+    wrapper.unmount()
+  })
+})

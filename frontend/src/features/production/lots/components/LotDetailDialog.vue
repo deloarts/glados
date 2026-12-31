@@ -108,7 +108,7 @@ function closeAndNavigate(navigate: (event: MouseEvent) => void, event: MouseEve
       />
     </template>
 
-    <LotDetailContent v-if="visible && lotId !== null" :lot-id="lotId" />
+    <LotDetailContent v-if="visible && lotId !== null" :key="lotId" :lot-id="lotId" />
   </Dialog>
 
   <HelpDrawer v-model:visible="explainVisible" slug="production/lots" />

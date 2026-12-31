@@ -200,6 +200,7 @@ const stateSignals = computed(() =>
 )
 
 async function load(): Promise<void> {
+  if (!Number.isInteger(props.lotId)) return
   await detailStore.fetch(props.lotId)
   // Loaded once for all cards that resolve user names.
   void usersStore.ensureLoaded()
