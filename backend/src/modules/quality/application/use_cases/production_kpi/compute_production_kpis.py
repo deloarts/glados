@@ -210,7 +210,9 @@ class ComputeProductionKpis:
     ) -> list[kpi_rules.LotRow]:
         if not completed_lots:
             return []
-        lots = await self._repos.lots.get_by_ids([row.lot_id for row in completed_lots])
+        lots = await self._repos.lots.get_by_ids(
+            [row.lot_id for row in completed_lots], facts_only=True
+        )
         target_dates = await describe_lot_target_dates(lots, self._repos)
         return [
             kpi_rules.LotRow(

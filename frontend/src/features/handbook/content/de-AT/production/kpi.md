@@ -17,7 +17,7 @@ Der Reiter **KPIs** unter Produktion misst, wie gut die Fertigung ihre Termine g
 
 ## Zeitraum und Umfang wählen {#filters}
 
-**Zeitraum** wählt **Diese Woche**, **Letzte Woche**, **Dieser Monat**, **Letzter Monat**, **Letzte 90 Tage** oder **Benutzerdefiniert**, und der Reiter öffnet mit Dieser Monat. **Maschine / Pool** grenzt die Zahlen auf eine Maschine oder einen Pool ein, **Projekt** und **Kunde** auf ein Projekt oder einen Kunden. **Zurücksetzen** kehrt zu Dieser Monat ohne Eingrenzung zurück, und **Synchronisieren** lädt die Zahlen neu.
+**Zeitraum** wählt **Diese Woche**, **Letzte Woche**, **Dieser Monat**, **Letzter Monat**, **Letzte 90 Tage** oder **Benutzerdefiniert**, und der Reiter öffnet mit Dieser Monat. **Maschine / Pool** grenzt die Zahlen auf eine Maschine oder einen Pool ein, **Projekt** und **Kunde** auf ein Projekt oder einen Kunden. **Zurücksetzen** kehrt zu Dieser Monat ohne Eingrenzung zurück, und **Synchronisieren** lädt die Zahlen neu. Ein benutzerdefinierter Zeitraum umfasst höchstens zwei Jahre. Meldet die Seite, dass der Zeitraum zu lang ist, wähle einen kürzeren.
 
 ## Eine Kachel lesen {#tiles}
 

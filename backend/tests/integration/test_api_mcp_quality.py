@@ -137,6 +137,20 @@ async def test_production_kpis_refuses_a_period_that_ends_before_it_starts(
     assert "date_to" in result["content"][0]["text"]
 
 
+@pytest.mark.usefixtures("agents_on")
+async def test_the_kpi_tool_refuses_a_period_longer_than_two_years(
+    client: httpx.AsyncClient, mint: Callable[..., Awaitable[str]]
+) -> None:
+    token = await mint([Permission.USE_MCP])
+
+    result = await call_tool(
+        client, token, "production_kpis", {"date_from": "2020-01-01", "date_to": "2026-01-01"}
+    )
+
+    assert result["isError"] is True
+    assert "two years" in result["content"][0]["text"]
+
+
 # ── report_journal ────────────────────────────────────────────────────
 
 

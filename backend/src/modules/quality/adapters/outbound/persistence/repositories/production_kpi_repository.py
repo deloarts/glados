@@ -155,7 +155,16 @@ class SqlAlchemyProductionKpiRepository:
         self, period: KpiPeriod, scope: KpiScope
     ) -> list[CompletedOrderRow]:
         q = (
-            select(ProductionOrderOrmModel, LotPositionOrmModel.lot_id)
+            select(
+                ProductionOrderOrmModel.id,
+                ProductionOrderOrmModel.machine_id,
+                ProductionOrderOrmModel.lot_position_id,
+                ProductionOrderOrmModel.actual_start,
+                ProductionOrderOrmModel.actual_end,
+                ProductionOrderOrmModel.planned_end_at_start,
+                ProductionOrderOrmModel.estimated_duration_minutes,
+                LotPositionOrmModel.lot_id,
+            )
             .join(
                 LotPositionOrmModel,
                 ProductionOrderOrmModel.lot_position_id == LotPositionOrmModel.id,
@@ -177,11 +186,10 @@ class SqlAlchemyProductionKpiRepository:
         if scope.customer_id is not None:
             q = q.join(ProjectOrmModel, ProductionLotOrmModel.project_id == ProjectOrmModel.id)
             q = q.where(ProjectOrmModel.customer_id == scope.customer_id)
-        rows = (await self._db.execute(q)).all()
-        if not rows:
+        orders = (await self._db.execute(q)).all()
+        if not orders:
             return []
 
-        orders = [order for order, _lot_id in rows]
         order_ids = [order.id for order in orders]
         position_ids = {order.lot_position_id for order in orders}
 
@@ -218,7 +226,7 @@ class SqlAlchemyProductionKpiRepository:
             CompletedOrderRow(
                 order_id=order.id,
                 machine_id=order.machine_id,
-                lot_id=lot_id,
+                lot_id=order.lot_id,
                 actual_start=order.actual_start,
                 actual_end=order.actual_end,
                 planned_end_at_start=order.planned_end_at_start,
@@ -231,7 +239,7 @@ class SqlAlchemyProductionKpiRepository:
                     ).items()
                 ),
             )
-            for order, lot_id in rows
+            for order in orders
         ]
 
     async def get_completions(self, period: KpiPeriod, scope: KpiScope) -> list[CompletionRow]:

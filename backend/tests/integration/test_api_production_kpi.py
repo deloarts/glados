@@ -164,6 +164,7 @@ from src.modules.workspace.adapters.outbound.persistence.repositories.project_re
     SqlAlchemyProjectRepository,
 )
 from src.modules.workspace.domain.entities.project import Project
+from tests.integration import _lifecycle_seed as seed
 from tests.integration.conftest import auth_headers
 
 KPI_BASE = "/api/v1/web/production-kpi"
@@ -905,3 +906,49 @@ class TestQualityByItem:
         assert item_b_row["rework"] == 0.0
         assert item_b_row["scrap"] == 2.0
         assert item_b_row["yield_ratio"]["value"] == pytest.approx(6 / 8)
+
+
+class TestPeriodLimit:
+    async def test_a_period_longer_than_two_years_is_refused_with_the_next_step(
+        self, client, viewer: User
+    ) -> None:
+        response = await client.get(
+            f"{KPI_BASE}/summary",
+            params={"date_from": "2024-01-01", "date_to": "2026-01-01"},
+            headers=await auth_headers(viewer),
+        )
+        assert response.status_code == 422
+        assert "Choose a shorter period" in response.json()["detail"]
+
+    async def test_two_calendar_years_with_a_leap_day_are_accepted(
+        self, client, viewer: User
+    ) -> None:
+        response = await client.get(
+            f"{KPI_BASE}/summary",
+            params={"date_from": "2024-01-01", "date_to": "2025-12-31"},
+            headers=await auth_headers(viewer),
+        )
+        assert response.status_code == 200
+
+
+class TestTargetDateOfADemand:
+    @pytest.mark.usefixtures("allow_lifecycle_drift")
+    async def test_a_lot_without_a_date_of_its_own_counts_by_its_demand(
+        self, client, db: Session, viewer: User, seeded: dict
+    ) -> None:
+        for day, done in ((1, 2), (5, 4)):
+            lot = await seed.lot(
+                db, "completed", completed_at=datetime(2026, 7, done, 12, 0, tzinfo=UTC)
+            )
+            demand = await seed.made_demand(db, "fulfilled", lot, 10.0)
+            demand.desired_delivery_date = date(2026, 7, day)
+        await db.commit()
+
+        response = await client.get(
+            f"{KPI_BASE}/summary",
+            params={"date_from": "2026-07-01", "date_to": "2026-07-31"},
+            headers=await auth_headers(viewer),
+        )
+
+        on_time = response.json()["on_time_delivery"]
+        assert (on_time["numerator"], on_time["denominator"]) == (1, 2)

@@ -17,7 +17,7 @@ The **KPIs** tab under Production measures how well production kept its dates, u
 
 ## Choosing the period and scope {#filters}
 
-**Period** picks **This Week**, **Last Week**, **This Month**, **Last Month**, **Last 90 Days** or a **Custom Range**, and the tab opens on This Month. **Machine / Pool** narrows the figures to one machine or one pool, and **Project** and **Customer** narrow them to one project or customer. **Clear** goes back to This Month with no scope, and **Sync** loads the figures again.
+**Period** picks **This Week**, **Last Week**, **This Month**, **Last Month**, **Last 90 Days** or a **Custom Range**, and the tab opens on This Month. **Machine / Pool** narrows the figures to one machine or one pool, and **Project** and **Customer** narrow them to one project or customer. **Clear** goes back to This Month with no scope, and **Sync** loads the figures again. A custom range covers at most two years. When the page says the period is too long, choose a shorter one.
 
 ## Reading a tile {#tiles}
 
