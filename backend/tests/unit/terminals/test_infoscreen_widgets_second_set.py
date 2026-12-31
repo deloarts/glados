@@ -2,6 +2,7 @@
 option of the deliveries widget, the signed drawing links, and the weather
 service adapter with its cache."""
 
+import asyncio
 from datetime import UTC
 from datetime import date
 from datetime import datetime
@@ -327,4 +328,57 @@ async def test_the_place_search_asks_for_towns_spaced_and_keeps_the_answer(
     await service.search_places("Kaprun", "AT", "de", _CONTACT)
     assert len(seen) == 2
     assert slept and slept[0] > 50
+    await service.aclose()
+
+
+async def test_a_failed_forecast_is_not_asked_again_within_a_minute(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = _Clock()
+    monkeypatch.setattr(weather_service, "now_utc", clock)
+    calls: list[httpx.Request] = []
+    failing = {"on": False}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        if failing["on"]:
+            raise httpx.ConnectTimeout("no answer", request=request)
+        return httpx.Response(200, json=_FORECAST_BODY)
+
+    service = WeatherService(transport=httpx.MockTransport(handler))
+    first = await service.forecast(47.32, 12.8, 1, "Europe/Vienna", _CONTACT)
+    clock.now += timedelta(minutes=20)
+    failing["on"] = True
+
+    # Ten screens refreshing together cost one request, and so does a town
+    # that has no earlier forecast to fall back on.
+    answers = await asyncio.gather(
+        *(service.forecast(47.32, 12.8, 1, "Europe/Vienna", _CONTACT) for _ in range(10))
+    )
+    assert all(answer is first for answer in answers)
+    assert len(calls) == 2
+    for _ in range(2):
+        with pytest.raises(WeatherUnavailableError):
+            await service.forecast(47.0, 15.0, 1, "Europe/Vienna", _CONTACT)
+    assert len(calls) == 3
+
+    clock.now += timedelta(seconds=61)
+    failing["on"] = False
+    renewed = await service.forecast(47.32, 12.8, 1, "Europe/Vienna", _CONTACT)
+    assert renewed is not first and len(calls) == 4
+    await service.aclose()
+
+
+async def test_only_the_forecast_has_the_short_timeout() -> None:
+    timeouts: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        timeouts.append(request.extensions["timeout"]["read"])
+        return httpx.Response(200, json=_FORECAST_BODY if len(timeouts) == 1 else [])
+
+    service = WeatherService(transport=httpx.MockTransport(handler), search_spacing_seconds=0)
+    await service.forecast(47.32, 12.8, 1, "Europe/Vienna", _CONTACT)
+    await service.search_places("Zell", "AT", "de", _CONTACT)
+
+    assert timeouts == [3.0, 10.0]
     await service.aclose()
