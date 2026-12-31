@@ -8,10 +8,12 @@ line, a replacement line, a line taken back) share-locks that project
 before the request and checks it is active, as every use case creating
 work on a project does, so a project being completed or archived counts
 the line or refuses it. Lines, suppliers and offers change while the request is DRAFT or
-SENT. A change to the request's own note or deadline checks and moves its
-edit version; a line, supplier or offer write is serialized by the lock and
-takes no version, so two people can record the offers of two suppliers side
-by side. After every write the change is noted in the request's changelog
+SENT. Every write but the creation moves the edit version of the request, so
+an award prepared on prices that changed since is refused. Only a change of
+the note or the deadline, a close, a cancel and a reopen ask for the version
+the user read; a line, supplier or offer write is serialized by the lock and
+takes none, so two people can record the offers of two suppliers side by
+side. After every write the change is noted in the request's changelog
 and the lifecycle reconciler derives the request's status again. A dropped
 line can also be taken back while the request is CLOSED only because every
 line was dropped. A request someone closed is reopened when an award on it
@@ -153,13 +155,12 @@ class _QuoteRequestWriter:
         request_id: int,
         change: str,
         *,
-        bump: bool = False,
         created: bool = False,
     ) -> QuoteRequestResult:
-        """Notes `change` in the request's changelog, moves its edit version
-        when `bump`, lets the reconciler derive the status of the request as
-        written, and commits. `created` marks a request this transaction
-        inserted."""
+        """Notes `change` in the request's changelog, moves its edit version,
+        lets the reconciler derive the status of the request as written, and
+        commits. `created` marks a request this transaction inserted, which
+        starts at its first version."""
         request = found_or_raise(
             await self._requests.get_by_id(request_id),
             QuoteRequestNotFoundError,
@@ -168,7 +169,7 @@ class _QuoteRequestWriter:
         now = now_utc()
         request.changes = append_changelog(request.changes, actor.full_name, change)
         request.changed = now
-        if bump:
+        if not created:
             bump_edit_version(request)
         await self._requests.save(request)
         self._reconciler.touch_quote_requests([request_id], created=created)
@@ -310,7 +311,7 @@ class UpdateQuoteRequest(_QuoteRequestWriter):
         if "deadline" in provided:
             request.deadline = cmd.deadline
         await self._requests.save(request)
-        return await self._finish(actor, request.id, "Note or deadline changed.", bump=True)
+        return await self._finish(actor, request.id, "Note or deadline changed.")
 
 
 class UpdateQuoteRequestLine(_QuoteRequestWriter):
@@ -745,7 +746,7 @@ class EndQuoteRequest(_QuoteRequestWriter):
             request.canceled_at = now
         await self._requests.save(request)
         verb = "closed" if action is LifecycleAction.CLOSE else "canceled"
-        return await self._finish(actor, request.id, f"Quote request {verb}.", bump=True)
+        return await self._finish(actor, request.id, f"Quote request {verb}.")
 
 
 class ReopenQuoteRequest(_QuoteRequestWriter):
@@ -767,4 +768,4 @@ class ReopenQuoteRequest(_QuoteRequestWriter):
         )
         request.closed_at = None
         await self._requests.save(request)
-        return await self._finish(actor, request.id, "Quote request reopened.", bump=True)
+        return await self._finish(actor, request.id, "Quote request reopened.")

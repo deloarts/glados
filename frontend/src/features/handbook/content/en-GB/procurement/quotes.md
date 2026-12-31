@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/quote_request/edit_quote_request.py
   - backend/src/modules/fulfillment/application/use_cases/quote_request/award_quote_request.py
   - backend/src/modules/fulfillment/application/use_cases/quote_request/_lines.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 <script setup lang="ts">
@@ -25,11 +25,13 @@ Every status change with its cause is listed in [Quote Request Transitions](/han
 
 ## Entering offers {#offers}
 
-**Enter Offer** records what a supplier quoted: a **Unit price**, **Lead time in days** and **Minimum quantity** per line, or **No offer** for a line it skips. **Offer Alternative** records another item the supplier offers instead. **Extra Costs**, **Documents**, **Valid until** and **Note** cover the whole offer, and **The supplier declined to quote** marks a refusal. The table marks the cheapest price per line and the **Cheapest overall** offer.
+**Enter Offer** records what a supplier quoted: a **Unit price**, **Lead time in days** and **Minimum quantity** per line, or **No offer** for a line it skips. **Offer Alternative** records another item the supplier offers instead. **Extra Costs**, **Documents**, **Valid until** and **Note** cover the whole offer, and **The supplier declined to quote** marks a refusal. The table marks the cheapest price per line and the **Cheapest overall** offer; the costs of a dropped line do not count. Deleting a document is noted in the change log of the request.
 
 ## Awarding {#award}
 
 Click an offer cell to choose that supplier for a line, or use **Choose Cheapest**. **Award Selected** awards the chosen lines, and **Award All To** gives every open line to one supplier. The **Award Lines** dialog names an **Order** per winning supplier, either a **New draft order** or one of its draft or partly ordered orders, and the **Extra costs on the order**, filled in from the offer. Each line goes onto that order with the demands it was asked for, cut to what each demand still needs.
+
+A second award to the same supplier leaves out the costs of the whole offer, such as the freight, because the first one booked them, and a hint says so. Add them again if the order needs them. When a colleague changes the request while the dialog is open, **Award** shows disabled: close the dialog, check the prices and award again.
 
 ## Closing, canceling and dropping {#close}
 

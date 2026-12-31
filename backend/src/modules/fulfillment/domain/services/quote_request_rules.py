@@ -24,6 +24,7 @@ from collections.abc import Iterable
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from src.modules.fulfillment.domain.entities.quote_request import QuoteExtraCost
 from src.modules.fulfillment.domain.entities.quote_request import QuoteRequest
 from src.modules.fulfillment.domain.entities.quote_request import QuoteRequestLine
 from src.modules.fulfillment.domain.entities.quote_request import QuoteRequestSupplier
@@ -202,10 +203,26 @@ def _live_lines(request: QuoteRequest) -> list[QuoteRequestLine]:
     return [line for line in request.lines if line.state is not QuoteRequestLineState.DROPPED]
 
 
+def proposed_extra_costs(request: QuoteRequest, row: QuoteRequestSupplier) -> list[QuoteExtraCost]:
+    """The offer's extra costs an award to `row` books unless told
+    otherwise. Costs of the whole offer, such as the freight, are left out
+    once the supplier holds a line of this request, since its first award
+    booked them."""
+    holds_a_line = any(
+        line.state is QuoteRequestLineState.AWARDED and line.awarded_supplier_id == row.id
+        for line in request.lines
+    )
+    return [c for c in row.extra_costs if c.line_id is not None or not holds_a_line]
+
+
 def offer_totals(request: QuoteRequest, row: QuoteRequestSupplier) -> SupplierOfferTotals:
+    """What the supplier's offer comes to over the live lines. The costs of
+    a dropped line count no more than its price."""
     priced = 0
     total = 0.0
-    for line in _live_lines(request):
+    live = _live_lines(request)
+    counted = {None, *(line.id for line in live)}
+    for line in live:
         quote = row.quote_for(line.id)
         if quote is None or quote.no_offer or quote.unit_price is None:
             continue
@@ -213,7 +230,9 @@ def offer_totals(request: QuoteRequest, row: QuoteRequestSupplier) -> SupplierOf
         total += quote.unit_price * line.quantity
     return SupplierOfferTotals(
         lines_total=round(total),
-        extra_costs_total=extra_costs_total((c.kind, c.amount) for c in row.extra_costs),
+        extra_costs_total=extra_costs_total(
+            (c.kind, c.amount) for c in row.extra_costs if c.line_id in counted
+        ),
         priced_lines=priced,
     )
 

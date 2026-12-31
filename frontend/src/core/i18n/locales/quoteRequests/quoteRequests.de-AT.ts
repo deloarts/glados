@@ -163,6 +163,10 @@ export default {
     created: 'Neu',
     added: 'Ergänzt',
     withAlternative: '{line} als {item}',
+    stale:
+      'Diese Anfrage wurde geändert, nachdem du den Dialog geöffnet hast, ein Angebot kann jetzt anders sein. Schließ den Dialog, prüf die Preise und vergib erneut.',
+    costsAlreadyBooked:
+      '{supplier} hat bereits eine Position dieser Anfrage gewonnen, deshalb fehlen die Kosten für das ganze Angebot. Füg sie wieder hinzu, wenn diese Bestellung sie braucht.',
     errors: {
       unknown: 'Die Vergabe hat nicht geklappt. Bitte versuch es noch einmal.',
     },
@@ -182,6 +186,7 @@ export default {
   },
   edit: {
     title: 'Angebotsanfrage bearbeiten',
+    stale: 'Diese Anfrage wurde geändert, nachdem du den Dialog geöffnet hast. Schließ ihn und öffne ihn erneut.',
     errors: {
       unknown: 'Die Angebotsanfrage konnte nicht gespeichert werden. Bitte versuch es noch einmal.',
     },

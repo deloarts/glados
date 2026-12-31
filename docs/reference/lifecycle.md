@@ -121,6 +121,7 @@ A use case that changes facts or intents follows these steps in order.
 - Orders, order lines, lots, production orders and projects carry an `edit_version` (`domain/services/edit_version.py`).
 - It moves on a user edit of an editable field and on an irreversible action: cancel, force-complete, close short, reopen, scrap, delivery correction, the merge of production orders, a lot source's approval, rejection or switch, and a project's status move.
 - It also moves on a split of a production order and a move of a line, which rewrite the row a client may hold without asking for its version.
+- A quote request carries one as well. Every write but its creation moves it, and only the note and deadline, the close, the cancel, the reopen and the award ask for the version read, so two people can record offers side by side.
 - It never moves on a derived status or a planned date.
 - Responses carry it, and the web edit routes and those actions require `expected_edit_version`, the version of the row as the client shows it. So do the removal of an order line and the deletion of a project, as query parameters.
 - A request without it answers 422, and a row that moved since answers 409. The general rule for routes is in [backend-conventions.md section 4](backend-conventions.md#4-dtos-and-schemas).

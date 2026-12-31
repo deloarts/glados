@@ -418,9 +418,19 @@ function onMailSent(): void {
 
   <Menu ref="awardAllMenu" :model="awardAllItems" popup />
   <QuoteOfferDialog ref="offerDialog" @saved="replace" />
-  <QuoteAwardDialog ref="awardDialog" @awarded="onAwarded" />
+  <QuoteAwardDialog
+    ref="awardDialog"
+    :current="request"
+    @awarded="onAwarded"
+    @failed="reload({ quiet: true })"
+  />
   <QuoteLineSubstituteDialog ref="substituteDialog" @saved="replace" />
-  <QuoteRequestEditDialog ref="editDialog" @saved="replace" />
+  <QuoteRequestEditDialog
+    ref="editDialog"
+    :current="request"
+    @saved="replace"
+    @failed="reload({ quiet: true })"
+  />
   <QuoteRequestSuppliersDialog ref="suppliersDialog" @saved="replace" />
   <MailComposeDialog
     v-model:visible="mailVisible"
