@@ -22,6 +22,7 @@ from anyio import to_thread
 
 from src.modules.platform.adapters.outbound.external.storage.chunked_read import CHUNK_SIZE
 from src.modules.platform.adapters.outbound.external.storage.chunked_read import iterate_in_thread
+from src.modules.platform.adapters.outbound.external.storage.missing_file import missing_file
 from src.modules.platform.domain.services.content_types import content_disposition
 from src.modules.platform.domain.services.content_types import content_type_for
 from src.modules.platform.domain.services.content_types import is_inline_safe
@@ -32,6 +33,9 @@ from src.modules.platform.ports.outbound.storage_port import StoredObjectStream
 _CONNECT_TIMEOUT_SECONDS = 5
 _READ_TIMEOUT_SECONDS = 30
 _MAX_ATTEMPTS = 3
+
+# S3 names the missing key; some compatible servers send the bare status.
+_MISSING_KEY_CODES = frozenset({"NoSuchKey", "404"})
 
 
 class S3StorageAdapter:
@@ -93,21 +97,31 @@ class S3StorageAdapter:
         )
         log.debug("S3: upload complete for %r.", key)
 
+    def _get_object(self, key: str) -> Any:
+        from botocore.exceptions import ClientError
+
+        try:
+            return self._client.get_object(Bucket=self._bucket, Key=key)
+        except ClientError as exc:
+            # A missing bucket answers 404 as well, but with a code of its
+            # own, and stays a fault of the configuration.
+            if exc.response.get("Error", {}).get("Code") in _MISSING_KEY_CODES:
+                raise missing_file(key) from exc
+            raise
+
     async def download(self, key: str) -> tuple[bytes, str]:
         return await to_thread.run_sync(self._download_blocking, key)
 
     def _download_blocking(self, key: str) -> tuple[bytes, str]:
         log.debug("S3: downloading %r from bucket %r.", key, self._bucket)
-        response = self._client.get_object(Bucket=self._bucket, Key=key)
+        response = self._get_object(key)
         data: bytes = response["Body"].read()
         content_type: str = response.get("ContentType", "application/octet-stream")
         log.debug("S3: downloaded %r (%s bytes).", key, len(data))
         return data, content_type
 
     async def open_stream(self, key: str) -> StoredObjectStream:
-        response = await to_thread.run_sync(
-            lambda: self._client.get_object(Bucket=self._bucket, Key=key)
-        )
+        response = await to_thread.run_sync(self._get_object, key)
         body = response["Body"]
         return StoredObjectStream(
             content_type=response.get("ContentType", "application/octet-stream"),

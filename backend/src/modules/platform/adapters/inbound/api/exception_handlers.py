@@ -35,6 +35,7 @@ from src.modules.platform.domain.exceptions import SmtpDeliveryError
 from src.modules.platform.domain.exceptions import StorageConnectionError
 from src.modules.platform.domain.exceptions import StorageMigrationError
 from src.modules.platform.domain.exceptions import StoragePathError
+from src.modules.platform.domain.exceptions import StoredFileNotFoundError
 from src.modules.platform.domain.exceptions import UnsupportedFileTypeError
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import ConstraintViolationError
@@ -77,7 +78,9 @@ _LOG_ERROR: frozenset[type[DomainError]] = frozenset(
 # Types whose every raise site already logs a better line, so the handler
 # skips its own. This is keyed by type, so add a type only if no raise
 # site relies on the handler's log.
-_SELF_LOGGED: frozenset[type[DomainError]] = frozenset({MailRateLimitedError, SmtpDeliveryError})
+_SELF_LOGGED: frozenset[type[DomainError]] = frozenset(
+    {MailRateLimitedError, SmtpDeliveryError, StoredFileNotFoundError}
+)
 
 
 def mapped_domain_status(exc: Exception) -> int | None:

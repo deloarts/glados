@@ -7,12 +7,14 @@ handle whether the consumer reads to the end or stops early.
 from types import SimpleNamespace
 
 import pytest
+from botocore.exceptions import ClientError
 
 from src.modules.platform.adapters.outbound.external.storage.local_storage import (
     LocalStorageAdapter,
 )
 from src.modules.platform.adapters.outbound.external.storage.s3_storage import S3StorageAdapter
 from src.modules.platform.domain.exceptions import StoragePathError
+from src.modules.platform.domain.exceptions import StoredFileNotFoundError
 
 
 @pytest.fixture(autouse=True)
@@ -44,8 +46,20 @@ async def test_local_stream_yields_chunks_with_size_and_type(tmp_path) -> None:
 async def test_local_stream_of_a_missing_key_raises_before_streaming(tmp_path) -> None:
     adapter = LocalStorageAdapter(base_dir=str(tmp_path))
 
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(StoredFileNotFoundError):
         await adapter.open_stream("db/missing.sql.gz")
+
+
+async def test_local_download_of_a_missing_key_names_it_in_the_log_only(
+    tmp_path, glados_caplog: pytest.LogCaptureFixture
+) -> None:
+    adapter = LocalStorageAdapter(base_dir=str(tmp_path))
+
+    with pytest.raises(StoredFileNotFoundError) as raised:
+        await adapter.download("public/missing.png")
+
+    assert "public/missing.png" not in str(raised.value)
+    assert "public/missing.png" in glados_caplog.text
 
 
 async def test_local_stream_keeps_path_containment(tmp_path) -> None:
@@ -100,3 +114,25 @@ async def test_s3_stream_closes_the_body_when_the_consumer_stops_early() -> None
     await stream.chunks.aclose()  # type: ignore[attr-defined]
 
     assert body.closed
+
+
+def _refusing_s3_adapter(code: str) -> S3StorageAdapter:
+    def get_object(Bucket: str, Key: str) -> None:
+        raise ClientError({"Error": {"Code": code, "Message": ""}}, "GetObject")
+
+    adapter = object.__new__(S3StorageAdapter)
+    adapter._bucket = "bucket"  # type: ignore[attr-defined]
+    adapter._client = SimpleNamespace(get_object=get_object)  # type: ignore[attr-defined]
+    return adapter
+
+
+@pytest.mark.parametrize("method", ["download", "open_stream"])
+async def test_s3_reports_a_missing_key_as_a_missing_file(method: str) -> None:
+    with pytest.raises(StoredFileNotFoundError):
+        await getattr(_refusing_s3_adapter("NoSuchKey"), method)("db/x.gz")
+
+
+@pytest.mark.parametrize("code", ["NoSuchBucket", "AccessDenied"])
+async def test_s3_keeps_every_other_refusal(code: str) -> None:
+    with pytest.raises(ClientError):
+        await _refusing_s3_adapter(code).download("db/x.gz")
