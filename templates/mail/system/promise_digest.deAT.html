@@ -36,7 +36,7 @@
       <ul>{% for lot in unknown_lots %}<li>{{ lot }}</li>{% endfor %}</ul>
       {% endif %}
       {% if not red_lots and not yellow_lots and not unknown_lots %}
-      <p>Alle offenen Lose liegen im Plan.</p>
+      <p>Alle offenen Lose sind sicher.</p>
       {% endif %}
       {% if turned_red %}
       <p>Seit gestern rot: {{ turned_red | join(", ") }}.</p>

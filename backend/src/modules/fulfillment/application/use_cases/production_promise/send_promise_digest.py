@@ -9,7 +9,9 @@ tenant. The marker that it ran is the notification itself: each recipient's
 row carries the day in its source event id, and the notification table
 holds that pair once, so a second worker, a retry or a later tick on the
 same day adds nothing. A tick after the digest finds those rows and stops,
-so a planner added later that day gets the next one. A day without open
+so a planner added later that day gets the next one. A planner can delete
+the row, so the day is also claimed in Redis just before the commit, and a
+tick that finds the day claimed takes its rows back. A day without open
 lots or without a planner leaves no row, and each tick looks again. The
 digest exists in the app every day; it is also mailed when the planning
 settings turn that on and mail is enabled globally, and only to the
@@ -42,6 +44,7 @@ from src.modules.platform.domain.value_objects.notification_type import Notifica
 from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.mail_service_port import IMailService
+from src.modules.platform.ports.outbound.replay_guard_port import IReplayGuard
 from src.modules.platform.ports.outbound.repositories.notification_repository import (
     INotificationRepository,
 )
@@ -53,6 +56,10 @@ from src.shared_kernel.domain.services.clock import now_utc
 
 # How many lot numbers a digest names per colour before it only counts.
 _NAMED_LOTS = 20
+
+# How long a day stays claimed. The key names the tenant's day, which is over
+# well before that.
+_CLAIM_SECONDS = 36 * 60 * 60
 
 
 def digest_source_event_id(day: date) -> str:
@@ -104,6 +111,7 @@ class SendPromiseDigest:
         users: IUserRepository,
         notifications: INotificationRepository,
         mail: IMailService | None,
+        replay_guard: IReplayGuard,
         *,
         uow: IUnitOfWork,
     ) -> None:
@@ -113,6 +121,7 @@ class SendPromiseDigest:
         self._users = users
         self._notifications = notifications
         self._mail = mail
+        self._replay_guard = replay_guard
         self._uow = uow
 
     async def execute(self, now: datetime | None = None) -> int:
@@ -146,6 +155,14 @@ class SendPromiseDigest:
             )
             if inserted:
                 received.append(user)
+        if received and not await self._replay_guard.consume_once(
+            digest_source_event_id(digest.day), _CLAIM_SECONDS
+        ):
+            # Every planner deleted today's row, so it did go out already. A
+            # commit that failed after the claim ends here too: the job has
+            # logged that error, and the digest of the day is lost.
+            await self._uow.rollback()
+            return 0
         await self._uow.commit()
         if received and planning.digest_mail_enabled and await self._mail_enabled():
             for user in received:

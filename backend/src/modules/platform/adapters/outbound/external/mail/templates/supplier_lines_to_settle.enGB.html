@@ -24,7 +24,7 @@
       <p>Hi {{ full_name }},</p>
       <p>Lot <strong>{{ lot_number }}</strong> was {% if ended == "canceled" %}canceled{% elif ended == "scrapped" %}scrapped to nothing{% else %}force-completed{% endif %}, and supplier lines of its work or raw material are left to settle with the supplier.</p>
       {% if open_lines %}
-      <p>Still open, the supplier was ordered and nothing more is needed; cancel them with the supplier. A raw material line can stay on order for other demands:</p>
+      <p>Still open, ordered from the supplier and no longer needed; cancel them with the supplier. A raw material line can stay on order for other demands:</p>
       <ul>{% for line in open_lines %}<li>{{ line }}</li>{% endfor %}</ul>
       {% endif %}
       {% if canceled_lines %}

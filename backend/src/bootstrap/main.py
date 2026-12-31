@@ -347,7 +347,9 @@ async def _handle_notification_event(event: DomainEvent, message_id: str) -> Non
             email_notification_repo=SqlAlchemyEmailNotificationRepository(db),
             user_repo=SqlAlchemyUserRepository(db),
             mail_service=SmtpMailService(
-                await settings_repo.get_mail(), settings_repo=settings_repo
+                await settings_repo.get_mail(),
+                settings_repo=settings_repo,
+                uow=SqlAlchemyUnitOfWork(db),
             ),
             admin_settings_repo=settings_repo,
             uow=SqlAlchemyUnitOfWork(db),
@@ -511,7 +513,9 @@ async def _send_promise_digest() -> None:
                     settings_repo=settings_repo,
                     uow=SqlAlchemyUnitOfWork(db),
                 )
-                await build_send_promise_digest(db, mail).execute()
+                await build_send_promise_digest(
+                    db, mail, RedisReplayGuard(get_async_redis_client())
+                ).execute()
     except Exception:
         log.exception("Promise digest job failed.")
 

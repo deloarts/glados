@@ -16,6 +16,7 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
+from sqlalchemy import delete
 from sqlalchemy import select
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,6 +48,7 @@ from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.workspace.adapters.outbound.persistence.models.project_model import ProjectOrmModel
 from src.shared_kernel.domain.services.clock import as_utc
 from tests.integration import _lifecycle_seed as seed
+from tests.integration.fakes import FakeReplayGuard
 
 ZONE = ZoneInfo(SERVER_DEFAULT_TIMEZONE)
 # Monday 2 March 2026, 09:00 in the tenant's zone.
@@ -252,6 +254,7 @@ async def test_a_project_without_a_promise_reads_null(db: AsyncSession, auth_cli
 
 
 async def test_the_digest_reaches_the_planners_once_a_day(db: AsyncSession, create_user) -> None:
+    guard = FakeReplayGuard()
     project = await _project(db)
     _lot_id, order_id = await _lot_with_order(db, project, target=date(2026, 3, 1))
     await build_refresh_promises(db).execute(_outcome(order_id, MONDAY + timedelta(hours=2)))
@@ -264,9 +267,9 @@ async def test_the_digest_reaches_the_planners_once_a_day(db: AsyncSession, crea
     early = datetime(2026, 3, 2, 5, 30, tzinfo=ZONE)
     morning = datetime(2026, 3, 2, 6, 5, tzinfo=ZONE)
 
-    assert await build_send_promise_digest(db, None).execute(now=early) == 0
-    assert await build_send_promise_digest(db, None).execute(now=morning) == 1
-    assert await build_send_promise_digest(db, None).execute(now=morning) == 0
+    assert await build_send_promise_digest(db, None, guard).execute(now=early) == 0
+    assert await build_send_promise_digest(db, None, guard).execute(now=morning) == 1
+    assert await build_send_promise_digest(db, None, guard).execute(now=morning) == 0
 
     rows = (
         await db.scalars(
@@ -280,6 +283,7 @@ async def test_the_digest_reaches_the_planners_once_a_day(db: AsyncSession, crea
 async def test_a_tick_after_the_digest_reads_no_lot(
     db: AsyncSession, create_user, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    guard = FakeReplayGuard()
     project = await _project(db)
     lot_id, order_id = await _lot_with_order(db, project, target=date(2026, 3, 1))
     await build_refresh_promises(db).execute(_outcome(order_id, MONDAY + timedelta(hours=2)))
@@ -300,7 +304,7 @@ async def test_a_tick_after_the_digest_reads_no_lot(
 
     monkeypatch.setattr(SqlAlchemyProductionLotRepository, "get_by_ids", recording)
 
-    assert await build_send_promise_digest(db, None).execute(now=morning) == 1
+    assert await build_send_promise_digest(db, None, guard).execute(now=morning) == 1
     assert reads == [([lot_id], {"facts_only": True})]
     lot_number = await db.scalar(
         select(ProductionLotOrmModel.lot_number).where(ProductionLotOrmModel.id == lot_id)
@@ -311,26 +315,55 @@ async def test_a_tick_after_the_digest_reads_no_lot(
     assert lot_number and message and lot_number in message
 
     later = morning + timedelta(minutes=5)
-    assert await build_send_promise_digest(db, None).execute(now=later) == 0
+    assert await build_send_promise_digest(db, None, guard).execute(now=later) == 0
     assert len(reads) == 1
+
+
+async def test_clearing_the_notifications_does_not_bring_the_digest_back(
+    db: AsyncSession, create_user
+) -> None:
+    guard = FakeReplayGuard()
+    project = await _project(db)
+    _lot_id, order_id = await _lot_with_order(db, project, target=date(2026, 3, 1))
+    await build_refresh_promises(db).execute(_outcome(order_id, MONDAY + timedelta(hours=2)))
+    await create_user(
+        username="planner",
+        email="planner@example.com",
+        permissions=[Permission.WRITE_PRODUCTION_PLAN],
+    )
+    morning = datetime(2026, 3, 2, 6, 5, tzinfo=ZONE)
+    assert await build_send_promise_digest(db, None, guard).execute(now=morning) == 1
+
+    await db.execute(delete(NotificationOrmModel))
+    await db.commit()
+
+    later = morning + timedelta(minutes=5)
+    assert await build_send_promise_digest(db, None, guard).execute(now=later) == 0
+    assert (await db.scalars(select(NotificationOrmModel))).all() == []
+    next_day = morning + timedelta(days=1)
+    assert await build_send_promise_digest(db, None, guard).execute(now=next_day) == 1
 
 
 async def test_a_planner_added_after_the_digest_gets_the_next_one(
     db: AsyncSession, create_user
 ) -> None:
+    guard = FakeReplayGuard()
     project = await _project(db)
     _lot_id, order_id = await _lot_with_order(db, project, target=date(2026, 3, 1))
     await build_refresh_promises(db).execute(_outcome(order_id, MONDAY + timedelta(hours=2)))
     planner = [Permission.WRITE_PRODUCTION_PLAN]
     await create_user(username="first", email="first@example.com", permissions=planner)
     morning = datetime(2026, 3, 2, 6, 5, tzinfo=ZONE)
-    assert await build_send_promise_digest(db, None).execute(now=morning) == 1
+    assert await build_send_promise_digest(db, None, guard).execute(now=morning) == 1
 
     await create_user(username="second", email="second@example.com", permissions=planner)
 
     later = morning + timedelta(hours=1)
-    assert await build_send_promise_digest(db, None).execute(now=later) == 0
-    assert await build_send_promise_digest(db, None).execute(now=morning + timedelta(days=1)) == 2
+    assert await build_send_promise_digest(db, None, guard).execute(now=later) == 0
+    assert (
+        await build_send_promise_digest(db, None, guard).execute(now=morning + timedelta(days=1))
+        == 2
+    )
 
 
 async def _events(db: AsyncSession, event_type: str) -> list[EventOutboxOrmModel]:

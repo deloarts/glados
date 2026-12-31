@@ -50,7 +50,9 @@ def _no_mail(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         main_module, "SqlAlchemyAdminSettingsRepository", _MailOffSettingsRepository
     )
-    monkeypatch.setattr(main_module, "SmtpMailService", lambda settings, settings_repo=None: None)
+    monkeypatch.setattr(
+        main_module, "SmtpMailService", lambda settings, settings_repo=None, uow=None: None
+    )
 
 
 async def test_event_handler_commits_the_in_app_notification(

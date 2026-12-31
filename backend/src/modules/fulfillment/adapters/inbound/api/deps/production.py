@@ -337,6 +337,7 @@ from src.modules.platform.adapters.outbound.persistence.lost_race import lost_ra
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.mail_service_port import IMailService
+from src.modules.platform.ports.outbound.replay_guard_port import IReplayGuard
 from src.modules.platform.ports.outbound.repositories.user_repository import IUserRepository
 from src.modules.platform.ports.outbound.storage_port import IStoragePort
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -1484,7 +1485,9 @@ def build_record_plan_baseline(db: AsyncSession) -> RecordPlanBaseline:
     )
 
 
-def build_send_promise_digest(db: AsyncSession, mail: IMailService | None) -> SendPromiseDigest:
+def build_send_promise_digest(
+    db: AsyncSession, mail: IMailService | None, replay_guard: IReplayGuard
+) -> SendPromiseDigest:
     """The morning digest of the promises on one session, for the background
     job that sends it."""
     return SendPromiseDigest(
@@ -1494,6 +1497,7 @@ def build_send_promise_digest(db: AsyncSession, mail: IMailService | None) -> Se
         get_user_repo(db),
         get_inapp_notification_repo(db),
         mail,
+        replay_guard,
         uow=get_unit_of_work(db),
     )
 

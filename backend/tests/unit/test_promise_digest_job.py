@@ -39,7 +39,7 @@ async def test_the_digest_job_gives_the_mail_service_its_unit_of_work(monkeypatc
     monkeypatch.setattr(main_module, "SmtpMailService", mail_service)
     sessions: list[object] = []
 
-    def digest(db: object, _mail: object) -> FakeDigest:
+    def digest(db: object, _mail: object, _replay_guard: object) -> FakeDigest:
         sessions.append(db)
         return FakeDigest()
 
