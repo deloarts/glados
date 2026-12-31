@@ -164,6 +164,23 @@ describe('MadeItemDemandCancelDialog', () => {
     expect(text).toContain('stays open')
   })
 
+  it('shows the reason on a supplier line of a canceled lot that stays open', async () => {
+    const lot = makeImpact().lots![0]!
+    const line = {
+      ...lot.order_items![0]!,
+      will_cancel: false,
+      keep_reason: 'ordered, stays open until purchasing settles it with the supplier',
+    }
+    getCancelImpact.mockResolvedValue(makeImpact({ lots: [{ ...lot, order_items: [line] }] }))
+    wrapper = mountDialog()
+    await flushPromises()
+
+    const row = [...document.body.querySelectorAll('.impact-row')].find((r) =>
+      r.textContent!.includes('ORD-2'),
+    )
+    expect(row!.textContent).toContain('stays open until purchasing settles it')
+  })
+
   it('separates a lot that survives, with its reason', async () => {
     getCancelImpact.mockResolvedValue(
       makeImpact({

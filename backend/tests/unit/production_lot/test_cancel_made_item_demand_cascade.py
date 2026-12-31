@@ -205,6 +205,7 @@ class TestCancelMadeItemDemandCascade:
             order_item_repo=self.order_item_repo,
             source_item_demand_repo=self.source_item_demand_repo,
             source_item_allocation_repo=self.source_item_allocation_repo,
+            bought_item_allocation_repo=FakeBoughtItemAllocationRepository(),
         )
         # The cancel and the lot cancel it drives share one reconciler, as
         # they share the request's in the app.
@@ -265,7 +266,9 @@ class TestCancelMadeItemDemandCascade:
         assert lot_impact.production_orders[0].will_cancel is True
 
         assert [(i.order_number, i.position) for i in lot_impact.order_items] == [("ORD-1", 3)]
-        assert lot_impact.order_items[0].will_cancel is True
+        # The supplier was ordered, so the line stays open for purchasing.
+        assert lot_impact.order_items[0].will_cancel is False
+        assert "stays open" in (lot_impact.order_items[0].keep_reason or "")
         assert lot_impact.order_items[0].supplier_name == self.order_item.supplier_name
 
         assert lot_impact.source_item_demand is not None
@@ -274,6 +277,54 @@ class TestCancelMadeItemDemandCascade:
         # The raw material already on order is reported but never canceled.
         assert [i.order_number for i in lot_impact.source_item_demand.order_items] == ["ORD-1"]
         assert lot_impact.source_item_demand.order_items[0].will_cancel is False
+
+    async def test_preview_and_cancel_agree_line_by_line(self):
+        impact = await PreviewCancelMadeItemDemand(self.demand_repo, self.collector).execute(
+            self.actor, self.demand.id
+        )
+        await self.use_case.execute(self.actor, self.demand.id)
+
+        [lot_impact] = impact.lots
+        for shown in lot_impact.order_items:
+            line = await self.order_item_repo.get_by_id(shown.order_item_id)
+            assert line is not None
+            assert (line.canceled_at is not None) is shown.will_cancel
+        assert lot_impact.source_item_demand is not None
+        input_demand = await self.source_item_demand_repo.get_by_id(50)
+        assert input_demand is not None
+        assert (input_demand.canceled_at is not None) is lot_impact.source_item_demand.will_cancel
+
+    async def test_preview_cancels_a_line_not_yet_ordered(self):
+        self.order_item.status = OrderItemStatus.PENDING
+        impact = await PreviewCancelMadeItemDemand(self.demand_repo, self.collector).execute(
+            self.actor, self.demand.id
+        )
+        assert impact.lots[0].order_items[0].will_cancel is True
+
+    async def test_preview_keeps_a_partly_arrived_material_demand(self):
+        self.order_item.quantity_delivered = 4.0
+        self.order_item.status = OrderItemStatus.PARTIALLY_DELIVERED
+        impact = await PreviewCancelMadeItemDemand(self.demand_repo, self.collector).execute(
+            self.actor, self.demand.id
+        )
+        shown = impact.lots[0].source_item_demand
+        assert shown is not None and shown.will_cancel is False
+        assert "kept at the 4 " in (shown.keep_reason or "")
+
+    async def test_a_sibling_with_a_share_of_zero_does_not_keep_the_lot(self):
+        """Scrapped pieces cut the other demand's share to zero, so the lot
+        is owed to nobody once this demand is canceled."""
+        await self.demand_repo.save(
+            make_demand(id=10, quantity=5.0, status=MadeItemDemandStatus.ORDERED)
+        )
+        await self.made_item_allocation_repo.save(
+            MadeItemDemandAllocation(demand_item_id=10, lot_id=self.lot.id, quantity=0.0)
+        )
+
+        await self.use_case.execute(self.actor, self.demand.id)
+
+        lot = await self.lot_repo.get_by_id(self.lot.id)
+        assert lot is not None and lot.status == "canceled"
 
     async def test_preview_changes_nothing(self):
         await PreviewCancelMadeItemDemand(self.demand_repo, self.collector).execute(
@@ -308,13 +359,13 @@ class TestCancelMadeItemDemandCascade:
         assert result.status == "canceled"
         assert (await self.lot_repo.get_by_id(self.lot.id)).status == "canceled"
         assert self.production_order_repo.orders[1].status == ProductionOrderStatus.CANCELED.value
-        # The supplier was ordered, so its line stays open for purchasing,
-        # and the ordered raw material is fulfilled short instead of
-        # canceled behind the supplier's back.
+        # The supplier was ordered, so its line stays open for purchasing;
+        # nothing of the raw material arrived, so its demand is canceled.
         assert (await self.order_item_repo.get_by_id(1)).status == "ordered"
         input_demand = await self.source_item_demand_repo.get_by_id(50)
         assert input_demand is not None
-        assert (input_demand.status, input_demand.canceled_at) == ("fulfilled", None)
+        assert input_demand.status == "canceled"
+        assert input_demand.fulfilled_manually_at is None
         assert (
             await self.lot_repo.get_position_by_id(self.internal_position.id)
         ).status == "canceled"
@@ -453,20 +504,17 @@ class TestCancelMadeItemDemandCascade:
         assert demand is not None and demand.canceled_at is not None
 
     async def test_cancel_of_the_lot_frees_the_open_line_of_its_ordered_input_demand(self):
-        """The lot's raw material was ordered, so its demand is fulfilled at
-        what arrived, nothing here, and gives up the share of the order line
-        that has not arrived, which the changelog notes; the line is free
-        capacity for purchasing to settle with the supplier."""
+        """The lot's raw material was ordered and nothing of it arrived, so
+        its demand is canceled and gives up its share of the order line,
+        which is free capacity for purchasing to settle with the supplier."""
         await self.use_case.execute(self.actor, self.demand.id)
 
         input_demand = await self.source_item_demand_repo.get_by_id(50)
         assert input_demand is not None
-        assert input_demand.fulfilled_manually_at is not None
+        assert input_demand.fulfilled_manually_at is None
+        assert input_demand.canceled_at is not None
         assert await self.source_item_allocation_repo.get_by_demand_item_id(50) == []
-        assert any(
-            "Fulfilled short at 0.000 of" in entry and "order line(s) #1" in entry
-            for entry in input_demand.changes
-        )
+        assert any("nothing of it arrived" in entry for entry in input_demand.changes)
 
     async def test_status_use_case_delegates_cancel_to_the_cascade(self):
         status_use_case = UpdateMadeItemDemandStatus(

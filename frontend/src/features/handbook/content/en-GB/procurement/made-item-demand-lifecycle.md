@@ -7,7 +7,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/services/demand_status_rules.py
   - backend/src/modules/fulfillment/application/use_cases/made_item_demand/cancel_demand.py
   - backend/src/modules/fulfillment/application/use_cases/made_item_demand/update_demand_item_status.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 <script setup lang="ts">
@@ -30,7 +30,7 @@ When one lot covers several demands, the pieces it completes go to them in a fix
 
 You set only two statuses by hand, **Fulfilled** and **Canceled**, through **Set Status** in the row menu or the status buttons in the demand dialog. Both need **Write Demand Items** and **Manage Demand Items**; without them the buttons show disabled and the tooltip names the missing permission. Marking a demand fulfilled leaves its lots as they are, so they keep producing and their pieces stay allocated to it.
 
-Canceling first shows what goes with it: the lots built only for this demand are canceled with their production orders, supplier lines and raw material demands, a lot shared with other demands only loses this demand's share, and the stock allocation is released. When lots cover the demand, this also needs **Manage Production Lots**. A lot built only for this demand that already has good pieces is not canceled, so the cancel is refused: force-complete that lot with **Complete Lot** first, see [Lot Lifecycle](/handbook/production/lot-lifecycle), and then cancel the demand. A fulfilled or canceled demand takes neither action again and can no longer be edited. Every action is listed in [Made Item Demand Transitions](/handbook/procurement/made-item-demand-transitions).
+Canceling first shows what goes with it: the lots built only for this demand are canceled with their production orders, supplier lines and raw material demands, a lot shared with other demands only loses this demand's share, and the stock allocation is released. The dialog marks what stays: a supplier line already ordered stays open for purchasing to settle, and a raw material demand keeps what arrived. When lots cover the demand, this also needs **Manage Production Lots**. A lot built only for this demand that already has good pieces is not canceled, so the cancel is refused: force-complete that lot with **Complete Lot** first, see [Lot Lifecycle](/handbook/production/lot-lifecycle), and then cancel the demand. A fulfilled or canceled demand takes neither action again and can no longer be edited. Every action is listed in [Made Item Demand Transitions](/handbook/procurement/made-item-demand-transitions).
 
 ## Examples
 

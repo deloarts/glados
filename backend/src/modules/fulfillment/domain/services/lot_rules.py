@@ -421,6 +421,32 @@ def line_end_action(line: OrderItem, order_status: str) -> LifecycleAction | Non
     return None
 
 
+class LineEnd(Enum):
+    """What a cascade over a lot's live work does with a supplier line."""
+
+    CANCELED = "canceled"
+    CLOSED_SHORT = "closed_short"
+    LEFT_OPEN = "left_open"
+
+
+def cascade_line_end(
+    line: OrderItem, order_status: str, *, keep_ordered_lines: bool
+) -> LineEnd | None:
+    """line_end_action, except that with `keep_ordered_lines` a line the
+    supplier was ordered to deliver is left open for purchasing instead of
+    canceled behind the supplier's back. The cancel of a lot and the preview
+    of a demand cancel both decide by it, so they cannot disagree. None for a
+    line that already ended."""
+    action = line_end_action(line, order_status)
+    if action is LifecycleAction.CLOSE_SHORT:
+        return LineEnd.CLOSED_SHORT
+    if action is not LifecycleAction.CANCEL:
+        return None
+    if keep_ordered_lines and line.status == OrderItemStatus.ORDERED:
+        return LineEnd.LEFT_OPEN
+    return LineEnd.CANCELED
+
+
 @dataclass(frozen=True)
 class Commitment:
     """One live commitment of a position: one of its production orders or

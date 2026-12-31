@@ -14,14 +14,18 @@ from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.errors import LotPositionGroupingInvalidError
 from src.modules.fulfillment.domain.errors import LotStructureLockedError
+from src.modules.fulfillment.domain.services.lot_rules import LineEnd
 from src.modules.fulfillment.domain.services.lot_rules import LotRules
 from src.modules.fulfillment.domain.services.lot_rules import assert_valid_step_role
+from src.modules.fulfillment.domain.services.lot_rules import cascade_line_end
 from src.modules.fulfillment.domain.services.lot_rules import validate_position_grouping
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
+from src.modules.fulfillment.domain.value_objects.order_status import OrderItemStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.domain.value_objects.permission import Permission
 from tests.factories import make_user
+from tests.unit.test_order_item_quantity_edit import make_line
 
 # ── assert_valid_step_role / validate_position_grouping (QA inspection) ─
 
@@ -184,3 +188,28 @@ class TestAssertCanAppendPosition:
         actor = make_user(permissions=[Permission.WRITE_LOTS])
         with pytest.raises(LotStructureLockedError):
             LotRules.assert_can_append_position(actor, _make_lot(LotStatus.COMPLETED))
+
+
+# ── cascade_line_end ──────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("status", "delivered", "keep_ordered_lines", "end"),
+    [
+        (OrderItemStatus.PENDING, 0.0, True, LineEnd.CANCELED),
+        (OrderItemStatus.ORDERED, 0.0, True, LineEnd.LEFT_OPEN),
+        (OrderItemStatus.ORDERED, 0.0, False, LineEnd.CANCELED),
+        (OrderItemStatus.PARTIALLY_DELIVERED, 4.0, True, LineEnd.CLOSED_SHORT),
+        (OrderItemStatus.DELIVERED, 10.0, True, None),
+        (OrderItemStatus.CANCELED, 0.0, True, None),
+    ],
+)
+def test_a_cascade_leaves_only_ordered_lines_open(
+    status: OrderItemStatus, delivered: float, keep_ordered_lines: bool, end: LineEnd | None
+) -> None:
+    """A line the supplier was ordered to deliver is purchasing's to settle,
+    so the cancel of a lot leaves it open. Every other line ends as its own
+    intent table says."""
+    line = make_line(status=status, delivered=delivered)
+
+    assert cascade_line_end(line, "ordered", keep_ordered_lines=keep_ordered_lines) is end

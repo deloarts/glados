@@ -53,6 +53,7 @@ from src.modules.fulfillment.application.mappers.made_item_demand_mapper import 
 )
 from src.modules.fulfillment.application.services.lifecycle_loader import AggregateIds
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
+from src.modules.fulfillment.application.services.lot_cascades import plan_input_settlement
 from src.modules.fulfillment.application.use_cases._demand_family.spec import CANCEL_REASON
 from src.modules.fulfillment.application.use_cases.production_lot.lot_lifecycle import CancelLot
 from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
@@ -72,7 +73,8 @@ from src.modules.fulfillment.domain.services.demand_status_rules import (
     assert_can_change_demand_status,
 )
 from src.modules.fulfillment.domain.services.demand_status_rules import assert_demand_intent
-from src.modules.fulfillment.domain.services.lot_rules import line_end_action
+from src.modules.fulfillment.domain.services.lot_rules import LineEnd
+from src.modules.fulfillment.domain.services.lot_rules import cascade_line_end
 from src.modules.fulfillment.domain.services.lot_rules import lot_context
 from src.modules.fulfillment.domain.value_objects.lifecycle_aggregate import LifecycleAggregate
 from src.modules.fulfillment.domain.value_objects.lot_status import TERMINAL_LOT_STATUSES
@@ -82,6 +84,9 @@ from src.modules.fulfillment.domain.value_objects.production_status import (
 )
 from src.modules.fulfillment.domain.value_objects.source_item_demand_status import (
     SourceItemDemandStatus,
+)
+from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repository import (
+    IBoughtItemAllocationRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.made_item_demand_repository import (
     IMadeItemAllocationRepository,
@@ -111,6 +116,7 @@ from src.modules.platform.application.services.schedule_recompute_port import (
 )
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import ConcurrentModificationError
+from src.modules.platform.domain.services.quantities import quantity_gt
 from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
@@ -132,8 +138,9 @@ def _material_label(demand: SourceItemDemandItem, lot: ProductionLot) -> str:
 
 class CancelImpactCollector:
     """Builds the impact tree for canceling one made-item demand. Read-only,
-    shared verbatim by the preview and the cancel so the two can never
-     disagree."""
+    shared verbatim by the preview and the cancel. How a supplier line and
+    the raw material demand end is decided by the functions the lot cancel
+    uses, so the two can never disagree."""
 
     def __init__(
         self,
@@ -145,6 +152,7 @@ class CancelImpactCollector:
         order_item_repo: IOrderItemRepository,
         source_item_demand_repo: ISourceItemDemandRepository,
         source_item_allocation_repo: ISourceItemAllocationRepository,
+        bought_item_allocation_repo: IBoughtItemAllocationRepository,
     ) -> None:
         self._demands = demand_repo
         self._allocations = allocation_repo
@@ -154,6 +162,7 @@ class CancelImpactCollector:
         self._order_items = order_item_repo
         self._source_item_demands = source_item_demand_repo
         self._source_item_allocations = source_item_allocation_repo
+        self._bought_item_allocations = bought_item_allocation_repo
 
     async def collect(
         self, actor: User, demand: MadeItemDemandItem
@@ -229,11 +238,12 @@ class CancelImpactCollector:
     async def _live_sibling_demand_ids(self, lot_id: int, demand_id: int) -> list[int]:
         """Other demands this lot is allocated to. Demands that are
         themselves already canceled don't count, their allocation is
-        stale bookkeeping, not a live claim on the lot's output."""
+        stale bookkeeping, not a live claim on the lot's output. Neither
+        does a share that scrapped pieces cut to zero."""
         sibling_ids = {
             a.demand_item_id
             for a in await self._allocations.get_by_lot_id(lot_id)
-            if a.demand_item_id != demand_id
+            if a.demand_item_id != demand_id and quantity_gt(a.quantity, 0.0)
         }
         live: list[int] = []
         for sibling_id in sorted(sibling_ids):
@@ -262,6 +272,17 @@ class CancelImpactCollector:
         elif demand.status == SourceItemDemandStatus.FULFILLED:
             will_cancel = False
             keep_reason = "material has already been delivered"
+        else:
+            plan = await plan_input_settlement(
+                lot,
+                source_item_demands=self._source_item_demands,
+                source_allocations=self._source_item_allocations,
+                bought_allocations=self._bought_item_allocations,
+                order_item_repo=self._order_items,
+            )
+            if plan is not None and quantity_gt(plan.arrived, 0.0):
+                will_cancel = False
+                keep_reason = f"kept at the {plan.arrived:g} {demand.unit} that arrived"
 
         return CancelImpactSourceItemDemandResult(
             demand_id=demand.id,
@@ -343,11 +364,14 @@ class CancelImpactCollector:
                 will_cancel = False
                 keep_reason = "its lot is not being canceled"
             else:
-                action = await self._line_end_action(item)
-                if action is LifecycleAction.CLOSE_SHORT:
+                end = await self._line_end(item)
+                if end is LineEnd.CLOSED_SHORT:
                     will_cancel = False
                     keep_reason = "closed short at the pieces already received"
-                elif action is not LifecycleAction.CANCEL:
+                elif end is LineEnd.LEFT_OPEN:
+                    will_cancel = False
+                    keep_reason = "ordered with the supplier, stays open for purchasing"
+                elif end is None:
                     will_cancel = False
                     keep_reason = f"already {item.status.value}"
 
@@ -362,12 +386,12 @@ class CancelImpactCollector:
             )
         return results
 
-    async def _line_end_action(self, item: OrderItem) -> LifecycleAction | None:
-        """How the lot cancel cascade ends the line, by the same rule
-        (lot_rules.line_end_action): canceled when nothing was delivered or
-        lost on it, closed short when some pieces were."""
+    async def _line_end(self, item: OrderItem) -> LineEnd | None:
+        """How the lot cancel ends the line, by the same rule."""
         order = await self._orders.get_by_id(item.order_id)
-        return line_end_action(item, order.status) if order is not None else None
+        if order is None:
+            return None
+        return cascade_line_end(item, order.status, keep_ordered_lines=True)
 
     async def _order_item_result(
         self,

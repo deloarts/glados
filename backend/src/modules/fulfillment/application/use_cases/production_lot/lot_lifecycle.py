@@ -20,7 +20,7 @@ settle with the supplier, and deletes the allocations to the made-item
 demands the lot was built for, because coverage counts raw allocation rows
 and would otherwise leave those demands allocated forever. It settles the
 lot's raw material demand (lot_cascades.settle_input_demand): canceled when
-nothing of it is placed or arrived, otherwise fulfilled at what arrived with
+nothing of it arrived, otherwise fulfilled at what arrived, either way with
 the open rest of its supplier lines released. The demands that lost an
 allocation and the raw material demand are registered with the reconciler,
 which derives their statuses too.

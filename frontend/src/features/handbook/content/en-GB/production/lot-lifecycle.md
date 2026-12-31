@@ -35,7 +35,7 @@ A new lot starts in **Draft** and moves through **Partially Planned** and **Plan
 
 ## What happens to the raw material {#material}
 
-Both actions settle the lot's raw material demand. If nothing of it was ordered or taken from stock, it is canceled. Otherwise it is fulfilled at what arrived, and the part of its supplier lines that has not arrived is released. Everyone with **Write Orders** gets a notification, and a mail when mail is set up, naming the supplier lines left to settle.
+Both actions settle the lot's raw material demand. If nothing of it arrived, it is canceled, even when it was already ordered. Otherwise it is fulfilled at what arrived. Either way the part of its supplier lines that has not arrived is released, so another demand can take it. Everyone with **Write Orders** gets a notification, and a mail when mail is set up, naming the supplier lines left to settle: cancel them with the supplier. A raw material line can also stay on order for other demands.
 
 ## Scrapped lots {#scrapped}
 

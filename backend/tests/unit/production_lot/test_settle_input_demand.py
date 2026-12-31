@@ -1,8 +1,8 @@
 """
 How a canceled or force-completed lot settles its raw material demand
-(lot_cascades.settle_input_demand): a demand nothing of which is placed or
-arrived is canceled and gives up its allocations; any other is fulfilled by
-hand at what arrived, and its allocations on supplier lines that still wait
+(lot_cascades.settle_input_demand): a demand nothing of which arrived is
+canceled and gives up its allocations; any other is fulfilled by hand at what
+arrived, and its allocations on supplier lines that still wait
 for pieces are cut to what reached them, so the rest of those lines is free
 capacity. A settled demand is left alone.
 """
@@ -11,6 +11,7 @@ from datetime import UTC
 from datetime import datetime
 from types import SimpleNamespace
 
+from src.modules.fulfillment.application.services.lot_cascades import plan_input_settlement
 from src.modules.fulfillment.application.services.lot_cascades import settle_input_demand
 from src.modules.fulfillment.domain.entities.source_item_allocation import (
     SourceItemDemandAllocation,
@@ -153,3 +154,68 @@ async def test_a_settled_demand_is_left_alone() -> None:
     assert demand is not None
     assert (demand.fulfilled_manually_at, demand.canceled_at) == (None, None)
     assert released == [] and case.touches.demands == []
+
+
+async def test_a_placed_demand_nothing_of_which_arrived_is_canceled_and_its_line_is_named() -> None:
+    case = _Case([_line(1, OrderItemStatus.ORDERED)], [_on(1, 10.0)])
+
+    settled = await case.settle()
+
+    demand = await case.stored()
+    assert demand is not None
+    assert (demand.canceled_at, demand.fulfilled_manually_at) == (NOW, None)
+    assert "nothing of it arrived" in demand.changes[-1]
+    assert case.allocations.allocations == []
+    assert [line.id for line in settled.open_lines] == [1]
+    assert settled.fulfilled is False
+
+
+async def test_a_line_whose_pieces_went_to_demands_ahead_counts_as_not_arrived() -> None:
+    """Demand #40 is served first on the shared line and took all four pieces."""
+    case = _Case(
+        [_line(1, OrderItemStatus.PARTIALLY_DELIVERED, delivered=4.0, quantity=14.0)],
+        [
+            SourceItemDemandAllocation(demand_item_id=40, order_item_id=1, quantity=4.0),
+            _on(1, 10.0),
+        ],
+    )
+
+    settled = await case.settle()
+
+    demand = await case.stored()
+    assert demand is not None and demand.canceled_at == NOW
+    assert [a.demand_item_id for a in case.allocations.allocations] == [40]
+    assert [line.id for line in settled.open_lines] == [1]
+
+
+async def test_the_changelog_counts_every_released_allocation() -> None:
+    case = _Case(
+        [_line(1, OrderItemStatus.ORDERED), _line(2, OrderItemStatus.PENDING)],
+        [_on(1, 6.0), _on(2, 4.0)],
+    )
+
+    await case.settle()
+
+    demand = await case.stored()
+    assert demand is not None
+    assert any("2 allocation" in entry for entry in demand.changes), demand.changes
+
+
+async def test_the_plan_writes_nothing() -> None:
+    case = _Case([_line(1, OrderItemStatus.PARTIALLY_DELIVERED, delivered=4.0)], [_on(1, 10.0)])
+
+    plan = await plan_input_settlement(
+        case.lot,  # type: ignore[arg-type]
+        source_item_demands=case.demands,
+        source_allocations=case.allocations,
+        bought_allocations=FakeBoughtItemAllocationRepository(),
+        order_item_repo=case.lines,
+    )
+
+    assert plan is not None
+    assert (plan.arrived, plan.reached) == (4.0, {1: 4.0})
+    assert [line.id for line in plan.open_lines] == [1]
+    demand = await case.stored()
+    assert demand is not None
+    assert (demand.canceled_at, demand.fulfilled_manually_at) == (None, None)
+    assert [a.quantity for a in case.allocations.allocations] == [10.0]

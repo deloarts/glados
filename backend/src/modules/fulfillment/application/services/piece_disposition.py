@@ -13,7 +13,8 @@ position still needs (lot_rules.plan_commitment_cuts): production orders
 that have not started first, then running ones, newest first and never
 below what they processed, then a line not yet ordered; a cut that leaves
 nothing done cancels the order or the line. A lot left with nothing to
-produce instead cancels all of its live work and its raw material demand.
+produce instead cancels its live work and settles its raw material demand
+(lot_cascades.settle_input_demand).
 
 A rework lot (inspection only) and, unless opted out, a replacement lot are
 spawned, and the origin lot's demand coverage moves onto them
@@ -32,7 +33,6 @@ from src.modules.catalogue.domain.value_objects.made_item_status import MadeItem
 from src.modules.fulfillment.application.dto.production_lot_dto import CreateLotCommand
 from src.modules.fulfillment.application.dto.production_order_dto import CreatedLotResult
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
-from src.modules.fulfillment.application.services.lot_cascades import cancel_input_demand
 from src.modules.fulfillment.application.services.lot_cascades import cancel_line
 from src.modules.fulfillment.application.services.lot_cascades import cancel_live_work
 from src.modules.fulfillment.application.services.lot_cascades import cancel_production_order
@@ -154,10 +154,8 @@ class DispositionRepositories:
     interruptions: IProductionOrderInterruptionRepository
     source_item_demands: ISourceItemDemandRepository
     source_item_allocations: ISourceItemAllocationRepository
+    bought_allocations: IBoughtItemAllocationRepository
     reconciler: LifecycleReconciler
-    # Settles the raw material demand of a lot that reaches zero as a lot
-    # cancel does; without it the demand is canceled.
-    bought_allocations: IBoughtItemAllocationRepository | None = None
 
 
 async def apply_disposition(
@@ -216,31 +214,18 @@ async def apply_disposition(
             reconciler=work.reconciler,
             keep_ordered_lines=True,
         )
-        if work.bought_allocations is not None:
-            # As a lot cancel does: a demand whose material was placed or
-            # arrived is fulfilled at what arrived, its open lines named.
-            settled = await settle_input_demand(
-                lot,
-                actor,
-                now,
-                reason=reason,
-                source_item_demands=work.source_item_demands,
-                source_allocations=work.source_item_allocations,
-                bought_allocations=work.bought_allocations,
-                order_item_repo=work.order_items,
-                reconciler=work.reconciler,
-            )
-            left_open = [*left_open, *settled.open_lines]
-        else:
-            await cancel_input_demand(
-                work.source_item_demands,
-                work.source_item_allocations,
-                work.reconciler,
-                actor,
-                lot,
-                now,
-                reason=reason,
-            )
+        settled = await settle_input_demand(
+            lot,
+            actor,
+            now,
+            reason=reason,
+            source_item_demands=work.source_item_demands,
+            source_allocations=work.source_item_allocations,
+            bought_allocations=work.bought_allocations,
+            order_item_repo=work.order_items,
+            reconciler=work.reconciler,
+        )
+        left_open = [*left_open, *settled.open_lines]
         settle_event = await lines_to_settle_event(
             work.orders, lot, actor, ended="scrapped", open_lines=left_open, canceled_lines=[]
         )

@@ -650,6 +650,7 @@ def get_made_item_cancel_impact_collector(
     source_item_allocation_repo: ISourceItemAllocationRepository = Depends(
         get_source_item_allocation_repo
     ),
+    bought_item_allocation_repo: IBoughtItemAllocationRepository = Depends(get_allocation_repo),
 ) -> CancelImpactCollector:
     return CancelImpactCollector(
         demand_repo=demand_repo,
@@ -660,6 +661,7 @@ def get_made_item_cancel_impact_collector(
         order_item_repo=order_item_repo,
         source_item_demand_repo=source_item_demand_repo,
         source_item_allocation_repo=source_item_allocation_repo,
+        bought_item_allocation_repo=bought_item_allocation_repo,
     )
 
 

@@ -35,7 +35,7 @@ Ein neues Los startet als **Entwurf** und wandert über **Teilweise geplant** un
 
 ## Was mit dem Rohmaterial passiert {#material}
 
-Beide Aktionen rechnen den Rohmaterialbedarf des Loses ab. Wurde davon nichts bestellt oder aus dem Lager genommen, wird er storniert. Sonst gilt er beim Eingetroffenen als erfüllt, und der noch nicht eingetroffene Teil seiner Lieferantenpositionen wird freigegeben. Alle mit **Bestellungen schreiben** bekommen eine Benachrichtigung, und eine Mail, wenn Mail eingerichtet ist, mit den Lieferantenpositionen, die noch zu klären sind.
+Beide Aktionen rechnen den Rohmaterialbedarf des Loses ab. Ist davon nichts eingetroffen, wird er storniert, auch wenn schon bestellt wurde. Sonst gilt er beim Eingetroffenen als erfüllt. In beiden Fällen wird der noch nicht eingetroffene Teil seiner Lieferantenpositionen freigegeben, ein anderer Bedarf kann ihn also nehmen. Alle mit **Bestellungen schreiben** bekommen eine Benachrichtigung, und eine Mail, wenn Mail eingerichtet ist, mit den Lieferantenpositionen, die noch zu klären sind: Storniere sie beim Lieferanten. Eine Position für Rohmaterial kann auch für andere Bedarfe bestellt bleiben.
 
 ## Verschrottete Lose {#scrapped}
 

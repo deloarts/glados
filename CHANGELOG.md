@@ -40,6 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unattended hours no longer open a day the machine's calendar closes.
 - With a measuring machine as target, Manage Production in the lots list offers the open inspection steps.
 - The production orders list tells two kinds of late apart. Delivery Late marks every open order of a lot that will miss its target date, Committed Day Late a committed order that will not start on the day the floor was told. Each has its own filter, and Late First sorts by the target date. The marks also show on the queue cards and the planning board. Starting an order or committing it again clears the committed mark.
+- A lot that is canceled, completed early or scrapped to nothing cancels its raw material demand when nothing of it arrived, also when it was already ordered. Purchasing is still told which order lines became free, and the notice says what to do with them.
+- The dialog for canceling a made item demand shows what the cancel does: an ordered supplier line stays open for purchasing, and raw material that arrived is kept.
 
 ### Removed
 

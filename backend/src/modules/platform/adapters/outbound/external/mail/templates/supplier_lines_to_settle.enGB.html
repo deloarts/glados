@@ -24,14 +24,14 @@
       <p>Hi {{ full_name }},</p>
       <p>Lot <strong>{{ lot_number }}</strong> was {% if ended == "canceled" %}canceled{% elif ended == "scrapped" %}scrapped to nothing{% else %}force-completed{% endif %}, and supplier lines of its work or raw material are left to settle with the supplier.</p>
       {% if open_lines %}
-      <p>Still open, the supplier was ordered and nothing more is needed:</p>
+      <p>Still open, the supplier was ordered and nothing more is needed; cancel them with the supplier. A raw material line can stay on order for other demands:</p>
       <ul>{% for line in open_lines %}<li>{{ line }}</li>{% endfor %}</ul>
       {% endif %}
       {% if canceled_lines %}
       <p>Canceled although they were ordered:</p>
       <ul>{% for line in canceled_lines %}<li>{{ line }}</li>{% endfor %}</ul>
       {% endif %}
-      <p>Please tell the suppliers and cancel or close the open lines once that is settled.</p>
+      <p>Please tell the suppliers and cancel or close the lines you do not keep once that is settled.</p>
       <p>
         <a class="cta" href="{{ domain }}">Open Glados</a>
       </p>
