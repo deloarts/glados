@@ -45,6 +45,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A quote request that changed after the dialog was opened is neither awarded nor saved from it, because the prices shown may be old. The dialog says so.
 - A second award to the same supplier no longer proposes the costs of the whole offer again, and the total of an offer leaves out the costs of dropped lines.
 - The order page shows the change log of the order.
+- The bill of materials of a project shows one row per item and unit.
+- Assigning a step to an order on the lot page starts with pieces as the unit, like everywhere else.
 
 ### Removed
 

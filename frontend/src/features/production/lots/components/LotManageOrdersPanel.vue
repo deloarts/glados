@@ -15,7 +15,7 @@ import { sortedSteps, stepMethodLabel } from '../../utils/lotStepDisplay'
 
 import type { OrderResponse } from '@/features/orders'
 import type { LotPositionResponse } from '../../types/productionLotsResponse'
-import { BOUGHT_ITEM_UNIT_CODES } from '@/shared/utils/units'
+import { BOUGHT_ITEM_UNIT_CODES, DEFAULT_UNIT } from '@/shared/utils/units'
 import { bySequence } from '../../utils/sequence'
 import EmptyState from '@/shared/components/EmptyState.vue'
 
@@ -70,7 +70,7 @@ interface AssignForm {
 function createEmptyForm(quantity: number): AssignForm {
   return {
     quantity,
-    unit: '',
+    unit: DEFAULT_UNIT,
     items_per_unit: 1,
     price: null,
     expected_delivery_date: null,
@@ -78,7 +78,9 @@ function createEmptyForm(quantity: number): AssignForm {
   }
 }
 
-const unitOptions = BOUGHT_ITEM_UNIT_CODES.map((code) => ({ value: code, code }))
+const unitOptions = computed(() =>
+  BOUGHT_ITEM_UNIT_CODES.map((code) => ({ value: code, label: t(`boughtItems.units.${code}`) })),
+)
 
 const expandedPositionId = ref<number | null>(null)
 const form = reactive(createEmptyForm(0))
@@ -243,7 +245,7 @@ async function onConfirm(position: LotPositionResponse): Promise<void> {
                   :input-id="`${uid}-unit-${position.id}`"
                   :aria-labelledby="`${uid}-unit-label-${position.id}`"
                   :options="unitOptions"
-                  option-label="code"
+                  option-label="label"
                   option-value="value"
                   size="small"
                   fluid

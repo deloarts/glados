@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
+import { DEFAULT_UNIT } from '@/shared/utils/units'
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import { makeOrderResponse } from '@/test-utils/factories'
 import { useProductionLotDetailStore } from '../../stores/productionLotDetailStore'
@@ -180,5 +181,23 @@ describe('LotManageOrdersPanel', () => {
 
     const createForm = wrapper.findComponent({ name: 'OrderCreateForm' })
     expect(createForm.props('presetSupplierId')).toBe(7)
+  })
+
+  it('starts with pieces and shows unit names', async () => {
+    const { wrapper, detailStore } = mountPanel()
+    detailStore.lot = makeLot([makePosition({ id: 1 })])
+    await flushPromises()
+    await wrapper
+      .findComponent({ name: 'OrderSelect' })
+      .vm.$emit('update:modelValue', makeOrderResponse({ id: 9 }))
+    await flushPromises()
+    await wrapper.get('.row-header').trigger('click')
+    await flushPromises()
+
+    const unit = wrapper.get('.row-form').findComponent({ name: 'Select' })
+    expect(unit.props('modelValue')).toBe(DEFAULT_UNIT)
+    const names = (unit.props('options') as { value: string; label: string }[]).map((o) => o.label)
+    expect(names).not.toContain('PCS')
+    expect(names.every((name) => !name.includes('.units.'))).toBe(true)
   })
 })

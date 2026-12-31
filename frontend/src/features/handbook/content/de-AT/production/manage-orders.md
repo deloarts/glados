@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_lot/record_lot_position_provision.py
   - backend/src/modules/fulfillment/domain/services/lifecycle/intents.py
   - frontend/src/features/production/lots/components/LotsListManageOrdersPanel.vue
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Mit „Bestellungen verwalten“ vergibst du einen Fertigungsschritt nach außen. Du wählst eine Bestellung, klickst die Schritte an, die zu ihrem Lieferanten gehen sollen, über beliebig viele Lose hinweg, und vergibst sie in einem Zug. Jeder Schritt wird eine Position dieser Bestellung, der Lieferant kommt also aus der Bestellung. Was der Schritt danach zeigt, steht unter [Status einer Losposition](/handbook/production/lot-position-lifecycle).
@@ -15,7 +15,7 @@ Mit „Bestellungen verwalten“ vergibst du einen Fertigungsschritt nach außen
 
 Klick in der Steuerleiste des Tabs Lose auf **Bestellungen verwalten**. Der Button braucht **Fertigungslose schreiben** und **Bestellungen schreiben** und ist ohne diese Berechtigungen deaktiviert, mit einem Tooltip. Wähl die Bestellung unter **Bestellung auswählen**, oder klick auf **Neue Bestellung erstellen**, das den bevorzugten Lieferanten des ersten ausgewählten Schritts vorbefüllt. Der **Smart-Filter** im Menü **Filter** zeigt dann nur Lose, bei denen noch etwas nach außen zu vergeben ist.
 
-Für ein einzelnes Los klickst du auf der Losseite auf **Verwalten** und öffnest dort **Bestellungen verwalten**, oder du klickst bei einer Position auf **Extern vergeben**. Dieses Formular fragt zusätzlich nach **Einheit** und **Stück pro Einheit**. Die Schrittliste bietet einen dritten Weg, beschrieben unter [Produktion verwalten](/handbook/production/manage-production#step-list).
+Für ein einzelnes Los klickst du auf der Losseite auf **Verwalten** und öffnest dort **Bestellungen verwalten**, oder du klickst bei einer Position auf **Extern vergeben**. Dieses Formular fragt zusätzlich nach **Einheit**, vorbelegt mit Stück, und **Stück pro Einheit**. Die Schrittliste bietet einen dritten Weg, beschrieben unter [Produktion verwalten](/handbook/production/manage-production#step-list).
 
 ## Welche Schritte du anklicken kannst {#steps}
 
