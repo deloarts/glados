@@ -24,7 +24,7 @@ Standardmäßig zeigt die Seite nur Dringendes: was überfällig ist, heute fäl
 
 ## Kategorien
 
-Die Ansichtsleiste hat einen Schalter pro Kategorie: **Beschaffung** für Bestellungen und Bedarfe, **Fertigung** für Fertigungsaufträge, **Planung** für Lose und Konflikte im Plan und **Besprechungen** für die Aufgaben aus Besprechungen. Jeder zeigt, wie viele Aufgaben er hält, und **Alle Kategorien** schaltet wieder jede Kategorie ein. Eine Aufgabe der ersten drei Kategorien siehst du nur, wenn du die Berechtigung hast, sie zu erledigen, etwa **Bestellungen schreiben** zum Abschicken einer Bestellung.
+Die Ansichtsleiste hat einen Schalter pro Kategorie: **Beschaffung** für Bestellungen und Bedarfe, **Fertigung** für Fertigungsaufträge, **Planung** für Lose und Konflikte im Plan und **Besprechungen** für die Aufgaben aus Besprechungen. Jeder zeigt, wie viele Aufgaben er hält, und **Alle Kategorien** schaltet wieder jede Kategorie ein. Eine Aufgabe der ersten drei Kategorien siehst du nur, wenn du die Berechtigung hast, sie zu erledigen, etwa **Bestellungen schreiben** zum Abschicken einer Bestellung. Offene Bedarfe für Kaufteile und Rohmaterial gehen an Personen mit **Bestellungen schreiben**, offene Bedarfe für Fertigungsteile, die ein Los brauchen, an Personen mit **Fertigungslose schreiben**.
 
 ## Eine Aufgabe abhaken
 

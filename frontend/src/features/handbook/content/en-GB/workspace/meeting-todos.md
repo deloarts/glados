@@ -24,7 +24,7 @@ By default the page shows only what is urgent: what is overdue, due today, of hi
 
 ## Categories
 
-The views bar has one toggle per category: **Procurement** for orders and demands, **Shop Floor** for production orders, **Planning** for lots and schedule conflicts, and **Meetings** for the todos of meetings. Each shows how many tasks it holds, and **All Categories** turns every category on again. You see a task of the first three categories only when you hold the permission to act on it, such as **Write Orders** for submitting an order.
+The views bar has one toggle per category: **Procurement** for orders and demands, **Shop Floor** for production orders, **Planning** for lots and schedule conflicts, and **Meetings** for the todos of meetings. Each shows how many tasks it holds, and **All Categories** turns every category on again. You see a task of the first three categories only when you hold the permission to act on it, such as **Write Orders** for submitting an order. Open demands for bought items and raw material go to people with **Write Orders**, and open demands for made items, which need a lot, to people with **Write Production Lots**.
 
 ## Ticking a todo off
 

@@ -4,6 +4,7 @@ import { buildTodoTasks, sortTodoTasks } from '../buildTodoTasks'
 import type { OrderResponse } from '@/features/orders'
 import type { ProductionOrderResponse } from '@/features/production'
 import type { LotSummaryResponse } from '@/features/production'
+import { Permission } from '@/core/auth/permissions'
 
 const NOW = new Date(2026, 7, 3)
 
@@ -289,5 +290,28 @@ describe('buildTodoTasks', () => {
     const sorted = sortTodoTasks(tasks)
     expect(sorted[0]?.bucket).toBe('overdue')
     expect(sorted[1]?.bucket).toBe('today')
+  })
+})
+
+describe('open demands', () => {
+  const demand = {
+    id: 5,
+    status: 'open',
+    item_article_name: 'Bracket',
+    project_number: 'P1',
+    quantity: 2,
+    desired_delivery_date: null,
+    high_priority: false,
+  }
+
+  it.each([
+    ['boughtDemands', Permission.WRITE_ORDERS, 'todo.tasks.orderDemand.title'],
+    ['sourceDemands', Permission.WRITE_ORDERS, 'todo.tasks.orderDemand.title'],
+    ['madeDemands', Permission.WRITE_LOTS, 'todo.tasks.planDemand.title'],
+  ])('asks those who can settle one of the %s', (list, permission, titleKey) => {
+    const tasks = buildTodoTasks({ ...EMPTY, [list]: [demand] })
+
+    expect(tasks).toHaveLength(1)
+    expect(tasks[0]).toMatchObject({ kind: 'order_demand', permission, titleKey })
   })
 })

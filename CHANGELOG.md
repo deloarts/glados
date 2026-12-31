@@ -55,6 +55,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A project or product is edited by its designated user also without Write Projects, as the server always allowed. The tooltip of the disabled button names the rule.
 - A browser tab that was open during an update reloads itself at the next page change.
 - The disk space warning also measures the folder of the uploaded files when they are stored locally, and names the fuller folder.
+- To-dos about open demands go to those who can settle them: bought items and raw material to people with Write Orders, made items to people with Write Production Lots.
 - The notifications page opens the meeting or project of an entry, as the bell does.
 
 ### Removed
