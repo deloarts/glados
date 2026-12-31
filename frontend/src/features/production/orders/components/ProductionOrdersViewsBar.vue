@@ -31,7 +31,8 @@ const { search, sortBy, groupBy, showActions } = storeToRefs(filtersStore)
 const QUICK_FILTERS: { field: ProductionOrderQuickFilter; icon: string; testId: string }[] = [
   { field: 'showCompleted', icon: 'mdi mdi-check-circle-outline', testId: 'orders-views-show-completed' },
   { field: 'showCanceled', icon: 'mdi mdi-close-circle-outline', testId: 'orders-views-show-canceled' },
-  { field: 'lateOnly', icon: 'mdi mdi-clock-alert-outline', testId: 'orders-views-late-only' },
+  { field: 'lateDelivery', icon: 'mdi mdi-clock-alert-outline', testId: 'orders-views-late-delivery' },
+  { field: 'lateCommitted', icon: 'mdi mdi-calendar-alert', testId: 'orders-views-late-committed' },
   { field: 'hideNotReady', icon: 'mdi mdi-timer-sand', testId: 'orders-views-hide-not-ready' },
   { field: 'inspectionsOnly', icon: 'mdi mdi-clipboard-check-outline', testId: 'orders-views-inspections-only' },
 ]

@@ -180,6 +180,7 @@ export function movedOrder(order: ScheduleBoardOrderResponse, lane: BoardLane, d
     ...order,
     pinned: true,
     committed_day: day,
+    committed_day_late: false,
     is_floating: false,
     trial_machine_id: null,
     machine_pool_id: lane.machineId === null ? null : order.machine_pool_id,

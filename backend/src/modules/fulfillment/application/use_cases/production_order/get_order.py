@@ -1,10 +1,5 @@
 """Use cases for retrieving production orders with conflict computation against the schedule."""
 
-from dataclasses import replace
-from datetime import UTC
-from datetime import datetime
-from datetime import time
-
 from src.modules.fulfillment.application.dto.production_order_dto import ProductionOrderResult
 from src.modules.fulfillment.application.mappers.production_order_mapper import (
     ProductionOrderMapper,
@@ -26,9 +21,7 @@ from src.modules.fulfillment.ports.outbound.repositories.production_order_reposi
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     ProductionOrderFilterDto,
 )
-from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.domain.entities.user import User
-from src.shared_kernel.domain.services.clock import now_utc
 
 
 class GetProductionOrder:
@@ -76,10 +69,7 @@ class GetProductionOrders:
         self, filters: ProductionOrderFilterDto, actor: User | None = None
     ) -> tuple[int, list[ProductionOrderResult]]:
         """A page of orders with their conflicts, and with an actor their
-        actions. A filter or sort by lateness is judged against the start of
-        the tenant's today."""
-        if filters.late_only or filters.order_by == "late":
-            filters = replace(filters, late_before=await self._start_of_today())
+        actions."""
         total, orders = await self._orders.get_multi(filters)
         conflicts_by_id = await compute_conflicts_for_orders(
             orders, self._repos, self._machines, pool_repo=self._pools, actor=actor
@@ -87,9 +77,3 @@ class GetProductionOrders:
         return total, [
             ProductionOrderMapper.to_result(o, conflicts=conflicts_by_id[o.id]) for o in orders
         ]
-
-    async def _start_of_today(self) -> datetime:
-        """The first instant of today in the tenant's timezone, as UTC."""
-        zone = await tenant_zone(self._repos.settings)
-        today = now_utc().astimezone(zone).date()
-        return datetime.combine(today, time.min, tzinfo=zone).astimezone(UTC)

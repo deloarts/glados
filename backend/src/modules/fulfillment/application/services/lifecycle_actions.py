@@ -288,8 +288,9 @@ class LifecycleActions:
     async def production_orders(
         self, results: Sequence[ProductionOrderResult], actor: User
     ) -> None:
-        """The actions and can_start of production orders, from the same
-        scheduling context the read paths compute."""
+        """The actions, can_start and lateness of production orders, from the
+        same scheduling context the read paths compute. The lateness is read
+        again because the write may have ended it, as a start does."""
         if not results:
             return
         if self._production_orders is None or self._scheduling is None or self._machines is None:
@@ -309,6 +310,10 @@ class LifecycleActions:
                 continue
             result.actions = list(order.actions)
             result.can_start = order.can_start
+            result.delivery_late = order.delivery_late
+            result.committed_day_late = order.committed_day_late
+            result.delivery_target_date = order.delivery_target_date
+            result.delivery_days_late = order.delivery_days_late
 
     async def _lot_statuses(self, lot_ids: Iterable[int | None]) -> dict[int, str]:
         ids = sorted({i for i in lot_ids if i is not None})

@@ -251,4 +251,5 @@ async def test_shop_floor_now_lists_the_open_production_orders(
     assert order["production_order_number"] == "PO-1"
     assert (order["lot_number"], order["machine_internal_name"]) == ("L-1", "MILL-1")
     assert order["status"] == "in_progress"
+    assert (order["delivery_late"], order["committed_day_late"]) == (False, False)
     assert data["qa_tasks"] == {"total": 0, "items": []}

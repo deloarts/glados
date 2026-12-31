@@ -132,6 +132,10 @@ class ProductionOrderMapper:
                 for i in entity.interruptions
             ],
             waiting_on_raw_material=entity.waiting_on_raw_material,
+            delivery_late=entity.delivery_late,
+            committed_day_late=entity.committed_day_late,
+            delivery_target_date=entity.delivery_target_date,
+            delivery_days_late=entity.delivery_days_late,
             can_start=entity.can_start,
             actions=list(entity.actions),
             conflicts=conflicts or [],

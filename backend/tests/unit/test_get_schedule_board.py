@@ -24,6 +24,7 @@ import dataclasses
 from datetime import UTC
 from datetime import date
 from datetime import datetime
+from datetime import timedelta
 from types import SimpleNamespace
 
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
@@ -643,3 +644,23 @@ async def test_a_board_order_carries_its_estimated_duration():
     result = await board.execute(MONDAY, MONDAY)
 
     assert result.unassigned[0].estimated_duration_minutes == 45
+
+
+async def test_a_board_order_is_judged_late_by_the_start_the_board_shows(monkeypatch):
+    """The stored start still lies on the committed day, the board dates it a day later."""
+    pin_scheduling_clock(
+        monkeypatch, datetime(MONDAY.year, MONDAY.month, MONDAY.day, 6, tzinfo=UTC)
+    )
+    tuesday = MONDAY + timedelta(days=1)
+    order = dataclasses.replace(
+        make_order(1, lot_id=1, duration_minutes=45, queue_sequence=1, not_before=tuesday),
+        planned_start=datetime(MONDAY.year, MONDAY.month, MONDAY.day, 8, tzinfo=UTC),
+        committed_plan_id=1,
+        committed_day=MONDAY,
+        delivery_late=True,
+    )
+    board = _build_board(ClampingFakeMachineRepo([]), orders=[order], lots=[make_manual_lot(1)])
+
+    [row] = (await board.execute(MONDAY, tuesday)).unassigned
+
+    assert (row.committed_day_late, row.delivery_late) == (True, True)

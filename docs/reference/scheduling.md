@@ -46,6 +46,7 @@ The exact behaviour of the scheduler and of Auto-Plan: how an order's window is 
   - [13.4 where it stands](#134-where-it-stands)
   - [13.5 where the floor sees it](#135-where-the-floor-sees-it)
   - [13.6 the planning board](#136-the-planning-board)
+  - [13.7 late orders](#137-late-orders)
 - [14 the release of lots](#14-the-release-of-lots)
   - [14.1 when a lot is released](#141-when-a-lot-is-released)
   - [14.2 what release changes](#142-what-release-changes)
@@ -420,18 +421,30 @@ A planner commits the floor's next working days, so the floor works from a fixed
 ### 13.5 where the floor sees it
 
 - The machine page's dispatch list shows every queued order of the machine numbered in the order the floor works it: the orders of released lots first, then by planned start, then queue sequence, the undated orders last. Around a pinned window, where other orders fill the time before it, the two orders differ; without pins they agree. The queue board lists every column the same way (`compareByPlannedStart`). An order past the first `dispatch_tolerance` entries offers Start Out Of Sequence, which asks for a confirmation and then starts as usual; starting is never blocked. The pool backlog below keeps the overdue and today rule.
-- A committed order shows its committed day on the queue card, the production orders list, the order's page and the infoscreen order cards (`committed_day` on the order and on the feed's order and QA rows). The mark turns late once the forecast start falls after that day.
+- A committed order shows its committed day on the queue card, the production orders list, the order's page and the infoscreen order cards (`committed_day` on the order and on the feed's order and QA rows). The infoscreen cards name the day as text and never mark it late. Everywhere else the mark follows the order's `committed_day_late` (section 13.7).
 
 ### 13.6 the planning board
 
 - The planning board on the Planning tab reads the schedule board and the overview: one lane per machine, each pool with its floating orders above its members, the manual work, crew over-hours per week and the open external steps.
-- A block shows the order's project, its part and its total time (`estimated_duration_minutes`, setup included) with its machine, for a floating order the member it likely runs on. Committed blocks are green and provisional ones grey, a block whose forecast lies past its committed day is orange, an overdue one carries a red bar and a crew over its hours is purple. The committed band names the last committed day and the horizon, a line marks the end of the horizon, and the legend names the newest commit.
+- A block shows the order's project, its part and its total time (`estimated_duration_minutes`, setup included) with its machine, for a floating order the member it likely runs on. Committed blocks are green and provisional ones grey, a queued block that misses its committed day is orange, a block whose delivery is late carries a clock mark, an overdue one carries a red bar and a crew over its hours is purple. The committed band names the last committed day and the horizon, a line marks the end of the horizon, and the legend names the newest commit.
 - A planner drags a queued block onto a day of a machine or the manual lane, or onto a pool's lane, or picks the target in Move To. `PUT /production-orders/{id}/placement` saves it (`place_production_order.py`) and needs `write:production_orders`, `manage:production_orders` and `write:production_plan`.
 - A drop is binding, since the planner may know a deadline Glados does not. On a machine or the manual lane the order moves there, its window starts on the day's first working moment, or now for today, it is pinned and it is committed for that day as an amendment. A drop on a day releases the order's lot if it was not released yet (section 14.3), and the toast says so; Undo keeps the release. On a pool's lane it is unpinned, its machine and window are cleared and a committed order keeps its committed day, so the walk picks the member and the day again.
 - A day that has passed or has no working time left, a machine without the capability and machine work on the manual lane are refused, and only a queued order moves.
 - An order joining another queue goes to its end, unless the request names a `queue_sequence` no live order of that queue holds (`next_queue_sequence` with `preferred`).
 - The board shows a move at once and reads itself again once the server answers; a refusal puts the block back. The toast's Undo puts the order back on its lane and back to its day, pin and commitment, and asks for its old `queue_sequence`, so it gets its place back unless another order took it meanwhile. A drop on a pool's lane takes no place along, because it hands the order back to the scheduler.
 - Show Stale keeps only the lanes of the stale resources (section 13.4). Highlight marks the orders that match every picked project, customer, lot, item, priority and conflict and fades the others; the customer matches by the name the lot's project carries.
+
+### 13.7 late orders
+
+An order can be late in two ways. The server decides both, and every view reads the fields of the order (`delivery_late`, `committed_day_late`, `delivery_target_date`, `delivery_days_late`) instead of comparing dates itself.
+
+- **Delivery late** (`is_delivery_late` in `domain/services/order_lateness.py`): the order is queued, running or paused, its lot has a target date, and the lot's promise is red or that date is before the local today. It marks every open order of the lot, also a first step that is itself on time. A lot without a promise row is not late until the next walk gives it one.
+- A date that has passed marks the orders at once. Before that the mark follows the promise's status, so it appears and clears only after the hold time and the walk that follows it (section 9.2). `delivery_days_late` counts from the later of today and the forecast, and is empty while a held red has a forecast back in time.
+- **Committed day late** (`is_committed_day_late` in `domain/services/commitment_rules.py`): the order is committed and still queued, and its day has passed or its forecast start falls on a later local day. Starting the order, or committing it again, clears it.
+- `production_order_repository.py` filters (`late_kinds`) and sorts (`order_by=late`) by the same rules in SQL. A planned start is compared with the first instant after each committed day, one pair per day in use, because the database does not know the tenant's days. `test_late_filters_agree_with_the_marks_row_by_row` keeps the SQL and the functions equal, so change both together.
+- The late sort puts delivery late orders first, by target date, then the committed day late ones, then the rest by planned start.
+- The planning board dates its orders itself, so it judges the committed day by its own start and not by the stored one.
+- Three other marks answer other questions: the conflict `past_target_date` (this order's own pieces against the lot's date, section 1.1), **Overdue** on the queue board and the dashboard (work planned before today) and the red bar on the planning board (work that should have ended before today).
 
 ## 14 the release of lots
 

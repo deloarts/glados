@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-30T12:42:53.105Z
+ * Generated: 2026-12-30T14:20:13.328Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -27374,6 +27374,11 @@ export interface components {
             committed: boolean;
             /** Committed Day */
             committed_day: string | null;
+            /**
+             * Committed Day Late
+             * @default false
+             */
+            committed_day_late: boolean;
             /** Completions */
             completions: components["schemas"]["ProductionOrderCompletionResponse"][];
             /** Conflicts */
@@ -27388,6 +27393,15 @@ export interface components {
             creator: components["schemas"]["PublicUserResponse"] | null;
             /** Creator Id */
             creator_id: number;
+            /** Delivery Days Late */
+            delivery_days_late: number | null;
+            /**
+             * Delivery Late
+             * @default false
+             */
+            delivery_late: boolean;
+            /** Delivery Target Date */
+            delivery_target_date: string | null;
             /**
              * Edit Version
              * @default 0
@@ -28970,8 +28984,22 @@ export interface components {
         ScheduleBoardOrderResponse: {
             /** Committed Day */
             committed_day: string | null;
+            /**
+             * Committed Day Late
+             * @default false
+             */
+            committed_day_late: boolean;
             /** Conflicts */
             conflicts: components["schemas"]["ScheduleConflictReason"][];
+            /** Delivery Days Late */
+            delivery_days_late: number | null;
+            /**
+             * Delivery Late
+             * @default false
+             */
+            delivery_late: boolean;
+            /** Delivery Target Date */
+            delivery_target_date: string | null;
             /** Edit Version */
             edit_version: number;
             /** Estimated Duration Minutes */
@@ -51328,7 +51356,7 @@ export interface operations {
                 estimated_minutes_max?: number | null;
                 planned_end_from?: string | null;
                 planned_end_to?: string | null;
-                late_only?: boolean;
+                late_kinds?: ("delivery" | "committed_day")[] | null;
                 hide_not_ready?: boolean;
                 group_by?: ("lot" | "project" | "customer" | "item" | "machine" | "pool" | "priority" | "status" | "planned" | "ready") | null;
                 order_by?: ("id" | "production_order_number" | "created" | "queue_sequence" | "planned_start" | "priority" | "lot_number" | "late") | null;

@@ -303,10 +303,12 @@ class ProductionOrderFilterParams(PageParams):
     estimated_minutes_max: int | None = Query(default=None, ge=0)
     planned_end_from: date | None = Query(default=None)
     planned_end_to: date | None = Query(default=None)
-    # Late is the queue board's Overdue: a queued order planned to start
-    # before today, or a paused one that last began running (or, never
-    # started, was planned to start) before today, in the tenant's timezone.
-    late_only: bool = Query(default=False)
+    # Keeps the orders late in any of the given ways: "delivery" when the lot
+    # will miss its target date, "committed_day" when a committed order will
+    # not start on its day.
+    late_kinds: list[Literal["delivery", "committed_day"]] | None = Query(
+        default=None, max_length=2
+    )
     # Leaves out the queued and paused orders that the stored readiness says
     # Start would refuse.
     hide_not_ready: bool = Query(default=False)
@@ -488,6 +490,13 @@ class ProductionOrderResponse(EntityResponse):
     completions: list[ProductionOrderCompletionResponse] = Field(default_factory=list)
     interruptions: list[ProductionOrderInterruptionResponse] = Field(default_factory=list)
     waiting_on_raw_material: bool = False
+    # Delivery late: the order is open and its lot will miss its target date,
+    # by the lot's promise. Committed day late: the order is committed, has
+    # not started and will not start on that day.
+    delivery_late: bool = False
+    committed_day_late: bool = False
+    delivery_target_date: date | None = None
+    delivery_days_late: int | None = None
     can_start: bool = False
     conflicts: list[ScheduleConflictReason] = Field(default_factory=list)
     assessment: ManufacturingAssessmentResponse | None = None

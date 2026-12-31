@@ -82,6 +82,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - What happens to a piece at an inspection is a quality decision: recording there, scrapping there and reversing a result need `write:inspections` on top of the permission of the action (`inspection_step_for` in `production_order_rules.py`).
 - An inspection step keeps its method while a booking stands that was not reversed, a scrap included (`assert_inspection_method_changeable`), because the method decides what the result means and which evidence it needed.
 - The last measurement report of an inspection with a standing booking that requires evidence cannot be deleted. Every deleted report is a lot event with the file's name and fingerprint.
+- **Delivery late** is a production order whose lot will miss its target date, **committed day late** a committed one that will not start on the day the floor was told, and **overdue** is work planned before today. The three are independent, the rules are in `scheduling.md` section 13.7.
 
 ## 4 supplier orders
 

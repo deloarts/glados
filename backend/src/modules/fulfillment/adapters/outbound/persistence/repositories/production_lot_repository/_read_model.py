@@ -39,6 +39,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_de
     SourceItemDemandItemOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
+    enrich_order_lateness,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
     interruption_orm_to_entity,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
@@ -258,6 +261,10 @@ class LotReadModelMixin:
             for order in orders:
                 order.interruptions = interruptions_by_order_id.get(order.id, [])
             position.production_orders = orders
+        if not facts_only:
+            await enrich_order_lateness(
+                self._db, [o for position in positions for o in position.production_orders]
+            )
 
     async def _interruptions_by_order_id(
         self, order_ids: list[int], *, refresh: bool = False

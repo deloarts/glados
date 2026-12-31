@@ -20,7 +20,8 @@ export interface ProductionOrderListFilterState {
   search: string
   showCompleted: boolean
   showCanceled: boolean
-  lateOnly: boolean
+  lateDelivery: boolean
+  lateCommitted: boolean
   hideNotReady: boolean
   inspectionsOnly: boolean
   statuses: ProductionOrderStatus[]
@@ -77,6 +78,17 @@ function statusParam(filters: ProductionOrderListFilterState): ProductionOrderSt
   ]
 }
 
+// Both toggles on show the orders late in either way.
+function lateKindsParam(
+  filters: ProductionOrderListFilterState,
+): ProductionOrderFilterParams['late_kinds'] {
+  const kinds = [
+    ...(filters.lateDelivery ? (['delivery'] as const) : []),
+    ...(filters.lateCommitted ? (['committed_day'] as const) : []),
+  ]
+  return kinds.length > 0 ? kinds : undefined
+}
+
 /**
  * The filter half of a GET /production-orders request: everything but the
  * page and the sort, so the live refetch of single rows applies the same
@@ -114,7 +126,7 @@ export function buildProductionOrderFilterParams(
     source_dimension: filters.sourceDimension || undefined,
     source_type: filters.sourceType || undefined,
     note: filters.note || undefined,
-    late_only: filters.lateOnly || undefined,
+    late_kinds: lateKindsParam(filters),
     hide_not_ready: filters.hideNotReady || undefined,
     step_role: filters.inspectionsOnly ? 'inspection' : undefined,
   }

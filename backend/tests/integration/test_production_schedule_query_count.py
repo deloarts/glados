@@ -137,23 +137,24 @@ _seq = itertools.count(1)
 # Fixed round-trip budgets for the seeded schedule, the same for every
 # lot count. A per-lot lookup creeping back in makes the larger
 # parametrization exceed them. The board and the recompute each read the
-# planning settings once too, for the engine's planning inputs.
+# planning settings once too, for the engine's planning inputs. Every read of
+# whole orders adds two for their lateness, the timezone and the promises.
 _WALK_INPUT_STATEMENTS = 45
-_BOARD_STATEMENTS = 73
+_BOARD_STATEMENTS = 75
 # The recompute, and a confirmed Auto-Plan draft through it, also reads the
 # ids of the lots with external work; their rows come with the batch reads.
 # Before dating it releases the lots the release mode releases, reading the
 # committed horizon, the material of the unreleased ones in one batch and
 # stamping them at once.
-_RECOMPUTE_STATEMENTS = 87
+_RECOMPUTE_STATEMENTS = 89
 # An Auto-Plan run places the candidates and dates its draft in memory,
 # reading the inputs once for the placement and once for the dating, plus
 # the open orders before and after it and the lots of the orders it re-dated.
 # It writes nothing.
-_AUTO_PLAN_EXECUTE_STATEMENTS = 151
+_AUTO_PLAN_EXECUTE_STATEMENTS = 157
 # The confirm locks and reads the draft's queues again, writes the
 # placements in one batch and then runs the recompute.
-_AUTO_PLAN_CONFIRM_STATEMENTS = 130
+_AUTO_PLAN_CONFIRM_STATEMENTS = 136
 
 
 @pytest.fixture(autouse=True)

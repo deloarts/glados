@@ -46643,6 +46643,11 @@
             ],
             "title": "Committed Day"
           },
+          "committed_day_late": {
+            "default": false,
+            "title": "Committed Day Late",
+            "type": "boolean"
+          },
           "completions": {
             "items": {
               "$ref": "#/components/schemas/ProductionOrderCompletionResponse"
@@ -46682,6 +46687,34 @@
           "creator_id": {
             "title": "Creator Id",
             "type": "integer"
+          },
+          "delivery_days_late": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Late"
+          },
+          "delivery_late": {
+            "default": false,
+            "title": "Delivery Late",
+            "type": "boolean"
+          },
+          "delivery_target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Target Date"
           },
           "edit_version": {
             "default": 0,
@@ -47034,6 +47067,10 @@
           "completions",
           "interruptions",
           "waiting_on_raw_material",
+          "delivery_late",
+          "committed_day_late",
+          "delivery_target_date",
+          "delivery_days_late",
           "can_start",
           "conflicts",
           "assessment",
@@ -51880,12 +51917,45 @@
             ],
             "title": "Committed Day"
           },
+          "committed_day_late": {
+            "default": false,
+            "title": "Committed Day Late",
+            "type": "boolean"
+          },
           "conflicts": {
             "items": {
               "$ref": "#/components/schemas/ScheduleConflictReason"
             },
             "title": "Conflicts",
             "type": "array"
+          },
+          "delivery_days_late": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Late"
+          },
+          "delivery_late": {
+            "default": false,
+            "title": "Delivery Late",
+            "type": "boolean"
+          },
+          "delivery_target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Target Date"
           },
           "edit_version": {
             "title": "Edit Version",
@@ -52030,6 +52100,10 @@
           "is_floating",
           "trial_machine_id",
           "committed_day",
+          "delivery_late",
+          "committed_day_late",
+          "delivery_target_date",
+          "delivery_days_late",
           "lot_released",
           "edit_version"
         ],
@@ -102782,12 +102856,26 @@
           },
           {
             "in": "query",
-            "name": "late_only",
+            "name": "late_kinds",
             "required": false,
             "schema": {
-              "default": false,
-              "title": "Late Only",
-              "type": "boolean"
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "delivery",
+                      "committed_day"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 2,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Late Kinds"
             }
           },
           {

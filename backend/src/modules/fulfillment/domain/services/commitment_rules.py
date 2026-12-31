@@ -25,6 +25,7 @@ from src.modules.fulfillment.domain.services.scheduling.machine_calendar import 
 from src.modules.fulfillment.domain.value_objects.production_status import (
     TERMINAL_PRODUCTION_ORDER_STATUSES,
 )
+from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.shared_kernel.domain.services.clock import as_utc
 
 # A resource: (machine_id, machine_pool_id), both None for manual work.
@@ -72,6 +73,22 @@ def redated_days(orders: Iterable[ProductionOrder], zone: tzinfo) -> dict[int, d
         and order.planned_start is not None
         and day_of(order.planned_start, zone) != order.committed_day
     }
+
+
+def is_committed_day_late(
+    order: ProductionOrder, planned_start: datetime | None, today: date, zone: tzinfo
+) -> bool:
+    """Whether the committed order has not started and will not start on the
+    day the floor was told: the day has passed, or the forecast is after it.
+    `planned_start` is passed on its own, since the planning board dates the
+    orders itself."""
+    if order.status != ProductionOrderStatus.QUEUED or order.committed_plan_id is None:
+        return False
+    if order.committed_day is None:
+        return False
+    return order.committed_day < today or (
+        planned_start is not None and day_of(planned_start, zone) > order.committed_day
+    )
 
 
 def working_days_after(start: date, end: date, calendar: MachineCalendar) -> int:

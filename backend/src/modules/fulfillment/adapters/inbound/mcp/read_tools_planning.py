@@ -131,6 +131,9 @@ _PRODUCTION_ORDER_FIELDS = (
     "quantity_completed",
     "planned_start",
     "planned_end",
+    "delivery_late",
+    "delivery_target_date",
+    "committed_day_late",
     "machine_internal_name",
     "machine_pool_name",
     "lot_number",
@@ -426,10 +429,11 @@ SHOP_FLOOR_NOW = AgentTool(
     name="shop_floor_now",
     title="Shop floor now",
     description=(
-        "What is in production right now: the open production orders, late ones first and "
-        "then by planned start, each with its lot, part, machine or pool, quantities, planned "
-        "window and conflicts, and the open inspections among them as qa_tasks with the same "
-        "fields."
+        "What is in production right now: the open production orders, each with its lot, part, "
+        "machine or pool, quantities, planned window and conflicts, and the open inspections "
+        "among them as qa_tasks with the same fields. First come the orders whose lot will miss "
+        "its target date (delivery_late), by that date, then the committed orders that will not "
+        "start on the day the floor was told (committed_day_late), then the rest by planned start."
     ),
     input_model=ShopFloorInput,
     handler=_shop_floor_now,

@@ -37,8 +37,11 @@ export default {
     showCompletedTooltip: 'Zeigt auch die fertiggestellten Aufträge',
     showCanceled: 'Stornierte zeigen',
     showCanceledTooltip: 'Zeigt auch die stornierten Aufträge',
-    lateOnly: 'Nur verspätete',
-    lateOnlyTooltip: 'Zeigt nur die Aufträge, die das Board unter Überfällig führt',
+    lateDelivery: 'Lieferung verspätet',
+    lateDeliveryTooltip: 'Zeigt nur Aufträge, deren Los seinen Zieltermin nicht hält',
+    lateCommitted: 'Zugesagter Tag verpasst',
+    lateCommittedTooltip:
+      'Zeigt nur zugesagte Aufträge, die nicht an dem Tag starten, der der Fertigung zugesagt wurde',
     hideNotReady: 'Nicht bereite ausblenden',
     hideNotReadyTooltip:
       'Blendet wartende Aufträge aus, die noch nicht starten können, etwa weil Material oder ein früherer Schritt fehlt',

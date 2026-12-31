@@ -37,12 +37,14 @@ describe('ProductionOrdersViewsBar', () => {
     const { wrapper } = await mountBar(false)
     const store = useProductionOrdersFiltersStore()
 
-    await wrapper.find('[data-testid="orders-views-late-only"]').trigger('click')
+    await wrapper.find('[data-testid="orders-views-late-delivery"]').trigger('click')
+    await wrapper.find('[data-testid="orders-views-late-committed"]').trigger('click')
     await wrapper.find('[data-testid="orders-views-hide-not-ready"]').trigger('click')
     await wrapper.find('[data-testid="orders-views-show-completed"]').trigger('click')
     await wrapper.find('[data-testid="orders-views-inspections-only"]').trigger('click')
 
-    expect(store.lateOnly).toBe(true)
+    expect(store.lateDelivery).toBe(true)
+    expect(store.lateCommitted).toBe(true)
     expect(store.hideNotReady).toBe(true)
     expect(store.inspectionsOnly).toBe(true)
     expect(store.showCompleted).toBe(true)
@@ -56,13 +58,13 @@ describe('ProductionOrdersViewsBar', () => {
       .findAllComponents({ name: 'SplitButton' })
       .find((b) => b.attributes('data-testid') === 'orders-views-quick-filters')!
 
-    run(split.props('model') as MenuItem[], label('lateOnly'))
+    run(split.props('model') as MenuItem[], label('lateCommitted'))
     run(split.props('model') as MenuItem[], label('showCanceled'))
     await wrapper.vm.$nextTick()
     expect(split.props('label')).toBe(i18n.global.t('productionOrders.views.quickFiltersCount', { n: 2 }))
 
     split.vm.$emit('click', new MouseEvent('click'))
-    expect(store.lateOnly).toBe(false)
+    expect(store.lateCommitted).toBe(false)
     expect(store.showCanceled).toBe(false)
   })
 

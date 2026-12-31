@@ -37,8 +37,11 @@ export default {
     showCompletedTooltip: 'Also shows the completed orders',
     showCanceled: 'Show Canceled',
     showCanceledTooltip: 'Also shows the canceled orders',
-    lateOnly: 'Late Only',
-    lateOnlyTooltip: 'Only shows the orders the board puts under Overdue',
+    lateDelivery: 'Delivery Late',
+    lateDeliveryTooltip: 'Only shows orders whose lot will miss its target date',
+    lateCommitted: 'Committed Day Late',
+    lateCommittedTooltip:
+      'Only shows committed orders that will not start on the day the floor was told',
     hideNotReady: 'Hide Not Ready',
     hideNotReadyTooltip:
       'Hides the waiting orders that cannot start yet, for example while material or an earlier step is missing',

@@ -49,6 +49,7 @@ from src.modules.fulfillment.domain.entities.admin_settings.production import (
 from src.modules.fulfillment.domain.entities.machine_pool import MachinePool
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
+from src.modules.fulfillment.domain.services.commitment_rules import is_committed_day_late
 from src.modules.fulfillment.domain.services.scheduling import OrderSchedulingContext
 from src.modules.fulfillment.domain.services.scheduling import ScheduledOrder
 from src.modules.fulfillment.domain.services.scheduling import ScheduleWalkResult
@@ -89,6 +90,7 @@ class BoardDating:
     failure when the stored dates stood in for it."""
 
     now: datetime
+    zone: tzinfo
     machines: list[ProductionMachine]
     pools: list[MachinePool]
     inputs: ScheduleWalkInputs
@@ -132,7 +134,11 @@ def stored_dates(inputs: ScheduleWalkInputs, now: datetime) -> ScheduleWalkResul
     )
 
 
-def _to_order_result(scheduled: ScheduledOrder, order: ProductionOrder) -> ScheduleBoardOrderResult:
+def _to_order_result(
+    scheduled: ScheduledOrder, order: ProductionOrder, dating: BoardDating
+) -> ScheduleBoardOrderResult:
+    """The committed day is judged by the start the board shows, which the
+    stored one may lag."""
     return ScheduleBoardOrderResult(
         order_id=order.id,
         production_order_number=order.production_order_number,
@@ -156,6 +162,12 @@ def _to_order_result(scheduled: ScheduledOrder, order: ProductionOrder) -> Sched
         is_floating=order.machine_id is None and order.machine_pool_id is not None,
         trial_machine_id=scheduled.trial_machine_id,
         committed_day=order.committed_day,
+        delivery_late=order.delivery_late,
+        committed_day_late=is_committed_day_late(
+            order, scheduled.planned_start, dating.now.astimezone(dating.zone).date(), dating.zone
+        ),
+        delivery_target_date=order.delivery_target_date,
+        delivery_days_late=order.delivery_days_late,
         lot_released=order.lot_released,
         edit_version=order.edit_version,
     )
@@ -192,11 +204,11 @@ class GetScheduleBoard:
         now, pools, active_machines = dating.now, dating.pools, dating.machines
         result, inputs = dating.result, dating.inputs
 
-        machine_results = self._build_machine_results(active_machines, result, inputs, dates)
+        machine_results = self._build_machine_results(active_machines, result, dating, dates)
         unassigned_results = self._build_unassigned_results(
-            result, inputs, {pool.id for pool in pools}
+            result, dating, {pool.id for pool in pools}
         )
-        pool_results = self._build_pool_results(pools, machine_results, result, inputs, dates)
+        pool_results = self._build_pool_results(pools, machine_results, result, dating, dates)
 
         return ScheduleBoardResult(
             machines=machine_results,
@@ -262,13 +274,15 @@ class GetScheduleBoard:
             min(float(planning.engine_time_budget_seconds), BOARD_ENGINE_BUDGET_SECONDS),
         )
         if engine_run.result is not None:
-            return BoardDating(now, machines, pools, inputs, engine_run.result, None), crew_sources
+            return BoardDating(
+                now, zone, machines, pools, inputs, engine_run.result, None
+            ), crew_sources
         failure = engine_run.failure
         log.warning(
             f"The engine could not date the schedule board "
             f"({failure.kind if failure else 'error'}); it shows the stored dates instead."
         )
-        dating = BoardDating(now, machines, pools, inputs, stored_dates(inputs, now), failure)
+        dating = BoardDating(now, zone, machines, pools, inputs, stored_dates(inputs, now), failure)
         return dating, crew_sources
 
     async def _stale_since(self) -> datetime | None:
@@ -324,12 +338,13 @@ class GetScheduleBoard:
         self,
         active_machines: list[ProductionMachine],
         result: ScheduleWalkResult,
-        inputs: ScheduleWalkInputs,
+        dating: BoardDating,
         dates: list[date],
     ) -> list[ScheduleBoardMachineResult]:
         """Per-machine capacity and orders. Capacity counts floating pool
         orders placed on the machine, but `orders` lists only
         machine-assigned ones, since the pool's machine choice is deferred."""
+        inputs = dating.inputs
         orders_by_id = inputs.orders_by_id
         machine_results = []
         for machine in active_machines:
@@ -349,7 +364,7 @@ class GetScheduleBoard:
                     machine_id=machine.id,
                     machine_internal_name=machine.internal_name,
                     orders=[
-                        _to_order_result(s, orders_by_id[s.order_id])
+                        _to_order_result(s, orders_by_id[s.order_id], dating)
                         for s in machine_scheduled
                         if s.order_id in orders_by_id
                     ],
@@ -369,15 +384,16 @@ class GetScheduleBoard:
     def _build_unassigned_results(
         self,
         result: ScheduleWalkResult,
-        inputs: ScheduleWalkInputs,
+        dating: BoardDating,
         shown_pool_ids: set[int],
     ) -> list[ScheduleBoardOrderResult]:
         """The unassigned and manual buckets, plus the floating orders of
         pools the board has no row for, pools without members and archived
         ones, whose orders would otherwise be dropped."""
+        inputs = dating.inputs
         orders_by_id = inputs.orders_by_id
         unassigned_results = [
-            _to_order_result(s, orders_by_id[s.order_id])
+            _to_order_result(s, orders_by_id[s.order_id], dating)
             for s in result.unassigned + result.manual
             if s.order_id in orders_by_id
         ]
@@ -385,7 +401,7 @@ class GetScheduleBoard:
             if pool_id in inputs.pool_members and pool_id in shown_pool_ids:
                 continue
             unassigned_results = unassigned_results + [
-                _to_order_result(s, orders_by_id[s.order_id])
+                _to_order_result(s, orders_by_id[s.order_id], dating)
                 for s in pool_scheduled
                 if s.order_id in orders_by_id
             ]
@@ -396,12 +412,13 @@ class GetScheduleBoard:
         pools: list[MachinePool],
         machine_results: list[ScheduleBoardMachineResult],
         result: ScheduleWalkResult,
-        inputs: ScheduleWalkInputs,
+        dating: BoardDating,
         dates: list[date],
     ) -> list[ScheduleBoardPoolResult]:
         """A pool's capacity is the per-date sum of its members' capacity."""
         if self._pools is None:
             return []
+        inputs = dating.inputs
         orders_by_id = inputs.orders_by_id
         capacity_by_machine_id = {m.machine_id: m.capacity for m in machine_results}
         orders_by_machine_id = {m.machine_id: m.orders for m in machine_results}
@@ -428,7 +445,7 @@ class GetScheduleBoard:
                 for order_result in orders_by_machine_id.get(member_id, [])
                 if order_result.machine_pool_id == pool.id
             ] + [
-                _to_order_result(s, orders_by_id[s.order_id])
+                _to_order_result(s, orders_by_id[s.order_id], dating)
                 for s in result.by_pool.get(pool.id, [])
                 if s.order_id in orders_by_id
             ]
