@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 
 import type { PageResponse } from '@/core/api/types'
+import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import { createMasterDataStore, useToggleGroupBy } from '../createMasterDataStore'
 
 interface Thing {
@@ -104,7 +105,7 @@ describe('createMasterDataStore', () => {
 
     await store.refresh()
 
-    expect(listMock).toHaveBeenCalledWith({ include_archived: true })
+    expect(listMock).toHaveBeenCalledWith({ include_archived: true, skip: 0, limit: API_MAX_PAGE_SIZE })
     expect(store.items).toHaveLength(1)
     expect(store.tableItems).toEqual([])
   })
@@ -115,7 +116,27 @@ describe('createMasterDataStore', () => {
 
     await store.refresh({ name: 'b', include_archived: false })
 
-    expect(listMock).toHaveBeenCalledWith({ name: 'b', include_archived: true })
+    expect(listMock).toHaveBeenCalledWith({
+      name: 'b',
+      include_archived: true,
+      skip: 0,
+      limit: API_MAX_PAGE_SIZE,
+    })
+  })
+
+  it('refresh reads every page, whatever window the caller names', async () => {
+    const all = Array.from({ length: 2 * API_MAX_PAGE_SIZE + 5 }, (_, i) => thing({ id: i + 1 }))
+    listMock.mockImplementation((params) => {
+      const { skip = 0, limit = 0 } = params ?? {}
+      return Promise.resolve(page(all.slice(skip, skip + limit), all.length))
+    })
+    const store = makeStore()
+
+    await store.refresh({ skip: 10, limit: 3 })
+
+    expect(store.items).toHaveLength(all.length)
+    expect(store.getById(all.length)).toBeDefined()
+    expect(listMock).toHaveBeenCalledTimes(3)
   })
 
   it('refreshTable sends search, filters, date ranges, archived, sort and paging', async () => {

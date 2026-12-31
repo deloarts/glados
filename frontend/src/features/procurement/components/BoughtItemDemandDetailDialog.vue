@@ -163,7 +163,7 @@ async function onAutoAllocate(): Promise<void> {
       })
     }
     if (result.demand_status_changed_to) {
-      void demandsStore.refresh()
+      demandsStore.triggerRefresh()
     }
   } catch (e) {
     errorMessage.value = extractApiError(e) ?? t('boughtItems.demands.detail.errors.unknown')
@@ -194,7 +194,7 @@ async function onFulfillFromStock(): Promise<void> {
     })
     fulfillQuantity.value = null
     if (result.demand_status_changed_to) {
-      void demandsStore.refresh()
+      demandsStore.triggerRefresh()
     }
   } catch (e) {
     errorMessage.value = extractApiError(e) ?? t('boughtItems.demands.detail.errors.unknown')
@@ -206,7 +206,7 @@ async function onFulfillFromStock(): Promise<void> {
 async function onAllocationsChanged(): Promise<void> {
   if (!props.demand) return
   await allocationsStore.fetchSummaries([props.demand.id])
-  void demandsStore.refresh()
+  demandsStore.triggerRefresh()
 }
 </script>
 

@@ -42,7 +42,7 @@ describe('ordersStore.refresh, concurrency', () => {
     getOrdersMock.mockResolvedValue(page([makeOrderResponse()]))
     const store = useOrdersStore()
 
-    await store.refresh()
+    await store.refresh({})
 
     expect(store.items).toHaveLength(1)
     expect(store.total).toBe(1)

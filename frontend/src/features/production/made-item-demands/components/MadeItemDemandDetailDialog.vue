@@ -235,7 +235,7 @@ async function onFulfillFromStock(): Promise<void> {
     fulfillQuantity.value = null
     stockAllocationQuantity.value = currentStockAllocation.value?.quantity ?? null
     if (result.demand_status_changed_to) {
-      void demandsStore.refresh()
+      demandsStore.triggerRefresh()
     }
   } catch (e) {
     errorMessage.value = extractApiError(e) ?? t('madeItems.demands.detail.errors.unknown')
@@ -252,7 +252,7 @@ async function onSaveStockAllocation(): Promise<void> {
 
   try {
     await allocationsStore.updateStockAllocation(props.demand.id, stockAllocationQuantity.value)
-    void demandsStore.refresh()
+    demandsStore.triggerRefresh()
   } catch (e) {
     errorMessage.value = extractApiError(e) ?? t('madeItems.demands.detail.errors.unknown')
   } finally {
@@ -269,7 +269,7 @@ async function onClearStockAllocation(): Promise<void> {
   try {
     await allocationsStore.deleteStockAllocation(props.demand.id)
     stockAllocationQuantity.value = null
-    void demandsStore.refresh()
+    demandsStore.triggerRefresh()
   } catch (e) {
     errorMessage.value = extractApiError(e) ?? t('madeItems.demands.detail.errors.unknown')
   } finally {

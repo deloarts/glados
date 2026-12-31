@@ -80,7 +80,7 @@ describe('useBoughtItemsStore', () => {
     getBoughtItemsMock.mockRejectedValue(axiosError)
     const store = useBoughtItemsStore()
 
-    await store.refresh()
+    await store.refresh({})
 
     expect(store.items).toEqual([])
     expect(store.error).toBe('Internal Server Error')
@@ -89,7 +89,7 @@ describe('useBoughtItemsStore', () => {
   it('clear resets items and total', async () => {
     getBoughtItemsMock.mockResolvedValue(page([makeItem()], 1))
     const store = useBoughtItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     store.clear()
 
@@ -100,7 +100,7 @@ describe('useBoughtItemsStore', () => {
   it('getById finds a cached item by id', async () => {
     getBoughtItemsMock.mockResolvedValue(page([makeItem({ id: 7 })], 1))
     const store = useBoughtItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     expect(store.getById(7)?.id).toBe(7)
     expect(store.getById(999)).toBeUndefined()
@@ -141,7 +141,7 @@ describe('useBoughtItemsStore', () => {
       page([makeItem({ id: 1, article_name: 'Source' }), makeItem({ id: 2, article_name: 'Target' })], 2),
     )
     const store = useBoughtItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     const merged = makeItem({ id: 2, article_name: 'Merged' })
     mergeBoughtItemMock.mockResolvedValue(merged)
@@ -159,7 +159,7 @@ describe('useBoughtItemsStore', () => {
   it('merge is a no-op on local state when the target is not present in the cached list', async () => {
     getBoughtItemsMock.mockResolvedValue(page([makeItem({ id: 1 })], 1))
     const store = useBoughtItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     const merged = makeItem({ id: 99 })
     mergeBoughtItemMock.mockResolvedValue(merged)
@@ -173,7 +173,7 @@ describe('useBoughtItemsStore', () => {
   it('archive calls the API, updates the item in place, and triggers a refetch', async () => {
     getBoughtItemsMock.mockResolvedValue(page([makeItem({ id: 1 }), makeItem({ id: 2 })], 2))
     const store = useBoughtItemsStore()
-    await store.refresh()
+    await store.refresh({})
     const archived = makeItem({ id: 1 })
     archiveBoughtItemMock.mockResolvedValue(archived)
     const before = store.refreshTrigger
@@ -189,7 +189,7 @@ describe('useBoughtItemsStore', () => {
   it('restore calls the API, updates the item in place, and triggers a refetch', async () => {
     getBoughtItemsMock.mockResolvedValue(page([makeItem({ id: 1 })], 1))
     const store = useBoughtItemsStore()
-    await store.refresh()
+    await store.refresh({})
     const restored = makeItem({ id: 1 })
     restoreBoughtItemMock.mockResolvedValue(restored)
     const before = store.refreshTrigger
@@ -207,7 +207,7 @@ describe('useBoughtItemsStore', () => {
       page([makeItem({ id: 1, article_name: 'A' }), makeItem({ id: 2, article_name: 'B' })], 2),
     )
     const store = useBoughtItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     store.replaceItems([makeItem({ id: 2, article_name: 'B-updated' }), makeItem({ id: 999, article_name: 'Ghost' })])
 

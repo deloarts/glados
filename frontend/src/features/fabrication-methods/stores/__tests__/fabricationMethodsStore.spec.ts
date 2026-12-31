@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import type { PageResponse } from '@/core/api/types'
+import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import type { FabricationMethodFilterParams } from '../../types/fabricationMethodRequest'
 import type { FabricationMethodResponse } from '../../types/fabricationMethodResponse'
 
@@ -96,14 +97,14 @@ describe('fabricationMethodsStore pagination', () => {
     )
   })
 
-  it('keeps the picker-facing refresh() unpaginated and separate from tableItems', async () => {
+  it('keeps the picker-facing refresh() separate from tableItems and off its window', async () => {
     getFabricationMethodsMock.mockResolvedValue(page([makeMethod({ id: 9 })], 1))
     const store = useFabricationMethodsStore()
 
     await store.refresh()
 
     expect(getFabricationMethodsMock).toHaveBeenCalledWith(
-      expect.not.objectContaining({ skip: expect.anything() }),
+      expect.objectContaining({ skip: 0, limit: API_MAX_PAGE_SIZE }),
     )
     expect(store.items).toHaveLength(1)
     expect(store.tableItems).toHaveLength(0)

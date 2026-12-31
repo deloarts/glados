@@ -74,6 +74,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A time estimate from a PDM card that is negative, endless or absurdly large is ignored. Before, it broke the plan or the check-in.
 - A database password with special characters no longer stops the migrations at the start.
 - Sorted lists no longer skip or repeat rows between pages.
+- Selection lists show every entry, not only the first 100, and the Bill of Material, Orders and Costs tabs of a product read everything.
+- A table keeps its filters, its sort and its page after a change in a dialog.
 - The dashboard picks its least complete lots from all lots in work, and the infoscreen of due lots no longer drops the most overdue ones.
 - The import of demands finds a short part, supplier or project number that many longer ones contain.
 - The planning exceptions keep an old order line that fell short while its demand is still open.

@@ -20,7 +20,7 @@ const canWrite = computed(() => hasPermission(Permission.WRITE_SOURCE_ITEMS))
 const { missing } = useMissingPermission()
 
 function onItemCreated(): void {
-  void sourceItemsStore.refresh()
+  sourceItemsStore.triggerRefresh()
 }
 </script>
 

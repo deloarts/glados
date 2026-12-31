@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import type { PageResponse } from '@/core/api/types'
+import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import type { SupplierFilterParams } from '../../types/supplierRequest'
 import type { SupplierResponse } from '../../types/supplierResponse'
 
@@ -91,13 +92,13 @@ describe('suppliersStore pagination', () => {
     )
   })
 
-  it('keeps the picker-facing refresh() unpaginated and separate from tableItems', async () => {
+  it('keeps the picker-facing refresh() separate from tableItems and off its window', async () => {
     getSuppliersMock.mockResolvedValue(page([makeSupplier({ id: 9 })], 1))
     const store = useSuppliersStore()
 
     await store.refresh()
 
-    expect(getSuppliersMock).toHaveBeenCalledWith(expect.not.objectContaining({ skip: expect.anything() }))
+    expect(getSuppliersMock).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, limit: API_MAX_PAGE_SIZE }))
     expect(store.items).toHaveLength(1)
     expect(store.tableItems).toHaveLength(0)
   })
@@ -176,7 +177,11 @@ describe('suppliersStore archived state', () => {
 
     await store.refresh()
 
-    expect(getSuppliersMock).toHaveBeenCalledWith({ include_archived: true })
+    expect(getSuppliersMock).toHaveBeenCalledWith({
+      include_archived: true,
+      skip: 0,
+      limit: API_MAX_PAGE_SIZE,
+    })
   })
 })
 

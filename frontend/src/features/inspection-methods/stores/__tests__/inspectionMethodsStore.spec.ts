@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import type { PageResponse } from '@/core/api/types'
+import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import type { InspectionMethodFilterParams } from '../../types/inspectionMethodRequest'
 import type { InspectionMethodResponse } from '../../types/inspectionMethodResponse'
 
@@ -98,14 +99,14 @@ describe('inspectionMethodsStore pagination', () => {
     )
   })
 
-  it('keeps the picker-facing refresh() unpaginated and separate from tableItems', async () => {
+  it('keeps the picker-facing refresh() separate from tableItems and off its window', async () => {
     getInspectionMethodsMock.mockResolvedValue(page([makeInspectionMethod({ id: 9 })], 1))
     const store = useInspectionMethodsStore()
 
     await store.refresh()
 
     expect(getInspectionMethodsMock).toHaveBeenCalledWith(
-      expect.not.objectContaining({ skip: expect.anything() }),
+      expect.objectContaining({ skip: 0, limit: API_MAX_PAGE_SIZE }),
     )
     expect(store.items).toHaveLength(1)
     expect(store.tableItems).toHaveLength(0)

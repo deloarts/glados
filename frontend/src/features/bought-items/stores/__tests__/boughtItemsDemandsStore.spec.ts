@@ -75,11 +75,11 @@ describe('useBoughtItemsDemandsStore', () => {
   it('a failed refresh surfaces through error without throwing, leaving items untouched', async () => {
     getMock.mockResolvedValue(page([makeDemand({ id: 1 })], 1))
     const store = useBoughtItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
 
     getMock.mockRejectedValueOnce(new Error('network error'))
 
-    await store.refresh()
+    await store.refresh({})
     expect(store.loading).toBe(false)
     expect(store.items).toHaveLength(1)
   })
@@ -93,7 +93,7 @@ describe('useBoughtItemsDemandsStore', () => {
   it('clear resets items and total', async () => {
     getMock.mockResolvedValue(page([makeDemand()], 1))
     const store = useBoughtItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
 
     store.clear()
 
@@ -126,7 +126,7 @@ describe('useBoughtItemsDemandsStore', () => {
   it('update replaces the matching item in place and returns the updated demand', async () => {
     getMock.mockResolvedValue(page([makeDemand({ id: 1, quantity: 5 })], 1))
     const store = useBoughtItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
     const updated = makeDemand({ id: 1, quantity: 8 })
     updateMock.mockResolvedValue(updated)
 
@@ -148,7 +148,7 @@ describe('useBoughtItemsDemandsStore', () => {
   it('updateStatus replaces the matching item in place', async () => {
     getMock.mockResolvedValue(page([makeDemand({ id: 1, status: 'open' })], 1))
     const store = useBoughtItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
     const updated = makeDemand({ id: 1, status: 'fulfilled' })
     updateStatusMock.mockResolvedValue(updated)
 
@@ -169,7 +169,7 @@ describe('useBoughtItemsDemandsStore', () => {
   it('setBucket replaces the matching item in place with the new bucket_id', async () => {
     getMock.mockResolvedValue(page([makeDemand({ id: 1, bucket_id: null } as never)], 1))
     const store = useBoughtItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
     const updated = makeDemand({ id: 1, bucket_id: 3 } as never)
     setBucketMock.mockResolvedValue(updated)
 
@@ -190,7 +190,7 @@ describe('useBoughtItemsDemandsStore', () => {
   it('remove deletes via the API and drops the item from local state, clamping total at zero', async () => {
     getMock.mockResolvedValue(page([makeDemand({ id: 1 })], 1))
     const store = useBoughtItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
     deleteMock.mockResolvedValue(makeDemand({ id: 1 }))
 
     await store.remove(1)
@@ -203,7 +203,7 @@ describe('useBoughtItemsDemandsStore', () => {
   it('remove is a no-op on local state when the id is not in the cached list', async () => {
     getMock.mockResolvedValue(page([makeDemand({ id: 1 })], 1))
     const store = useBoughtItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
     deleteMock.mockResolvedValue(makeDemand({ id: 999 }))
 
     await store.remove(999)
@@ -216,7 +216,7 @@ describe('useBoughtItemsDemandsStore', () => {
   it('remove propagates a rejection from the API and leaves local state untouched', async () => {
     getMock.mockResolvedValue(page([makeDemand({ id: 1 })], 1))
     const store = useBoughtItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
     deleteMock.mockRejectedValue(new Error('in use'))
 
     await expect(store.remove(1)).rejects.toThrow('in use')

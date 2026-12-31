@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { AxiosError, AxiosHeaders } from 'axios'
 
 import type { PageResponse } from '@/core/api/types'
+import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import type { UserCreateRequest, UserFilterDto, UserUpdateRequest } from '@/core/types/userRequest'
 import type { UserResponse } from '@/core/types/userResponse'
 
@@ -121,7 +122,7 @@ describe('userManagementStore pagination', () => {
     )
   })
 
-  it('keeps the picker-facing refresh() unpaginated and separate from tableItems', async () => {
+  it('keeps the picker-facing refresh() separate from tableItems and off its window', async () => {
     getUsersMock.mockResolvedValue(page([makeUserResponse({ id: 9 })], 1))
     const store = useUserManagementStore()
     const lookup = useUsersStore()
@@ -129,7 +130,7 @@ describe('userManagementStore pagination', () => {
     await lookup.refresh()
 
     expect(getUsersMock).toHaveBeenCalledWith(
-      expect.not.objectContaining({ skip: expect.anything() }),
+      expect.objectContaining({ skip: 0, limit: API_MAX_PAGE_SIZE }),
     )
     expect(lookup.users).toHaveLength(1)
     expect(store.tableItems).toHaveLength(0)
@@ -148,7 +149,7 @@ describe('userManagementStore pagination', () => {
     await lookup.refresh()
 
     expect(getUsersMock).toHaveBeenCalledTimes(1)
-    expect(getUsersMock).toHaveBeenCalledWith({})
+    expect(getUsersMock).toHaveBeenCalledWith({ skip: 0, limit: API_MAX_PAGE_SIZE })
     expect(lookup.users).toHaveLength(2)
   })
 

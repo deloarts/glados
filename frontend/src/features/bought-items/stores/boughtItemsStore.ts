@@ -23,7 +23,9 @@ export const useBoughtItemsStore = defineStore('boughtItems', () => {
   const total = ref(0)
   const refreshTrigger = ref(0)
 
-  async function refresh(params?: BoughtItemFilterParams): Promise<void> {
+  // Takes the table's params, since the page replaces what the table shows.
+  // Everything else asks for a refetch with triggerRefresh().
+  async function refresh(params: BoughtItemFilterParams): Promise<void> {
     const response = await run(params)
     if (!response) return
 
