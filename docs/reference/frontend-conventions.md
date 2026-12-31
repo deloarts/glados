@@ -121,6 +121,11 @@ The rules for frontend code: code style, styling, promises, API calls and types,
 - The import drafts write through `core/stores/draftWrites.ts`, which debounces the write of a whole sheet.
 - List stores use `useSequencedFetch` with a `bumpFetchEpoch` guard, so a stale response never overwrites a newer one.
 - `storeResetPlugin` (`src/core/stores/resetOnLogout.ts`) resets every store on logout except the ids in `DEFAULT_EXCLUDED_STORE_IDS`. A new singleton store must be added there.
+- A store that caches something outside its returned state, in a closure or a ref it does not return, registers a reset with `onLogoutReset(storeId, reset)`, or the next person who signs in in the same browser tab sees it.
+- A detail route whose view reads its id once carries `meta.keyBy` with the name of that param. The layout then mounts the page anew for another record and keeps it when only a tab param changes.
+- A form filled from a prop or a store slice that can change while the form is open remembers the record's version when it opens, sends that version and blocks Save with a notice once the record has moved on (`MeetingFormDialog.vue`).
+- A settings form beside an upload fills through `createFormSeed` (`shared/utils/formSeed.ts`), which copies only the fields the server changed and so keeps what is typed but not saved.
+- A route or tab whose built file is gone after an update reloads the page once, at most once a minute (`core/utils/chunkReload.ts`). A new lazy tab gets this through `asyncTab`.
 
 ## 9 shared components and OpenVue pitfalls
 

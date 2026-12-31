@@ -12,7 +12,7 @@ sourceRefs:
   - backend/src/modules/workspace/application/use_cases/meeting/cards.py
   - backend/src/modules/workspace/application/use_cases/meeting/todos.py
   - backend/src/modules/workspace/domain/services/meeting_markdown.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Das Protokoll einer Besprechung besteht aus Karten, eine pro Thema. **Karte hinzufügen** fügt eine hinzu, und ein Klick auf eine Karte öffnet sie zum Bearbeiten. Jede Karte speichert für sich mit **Karte speichern**, so können mehrere Leute gleichzeitig an verschiedenen Karten derselben Besprechung schreiben.
@@ -31,7 +31,7 @@ Der Editor hat zwei Modi über demselben Text. **Visuell** zeigt die Formatierun
 
 **Beschluss hinzufügen** hält fest, was die Besprechung beschlossen hat. Das PDF druckt die Beschlüsse bei ihrer Karte und wiederholt sie in einem Überblick.
 
-**Aufgabe hinzufügen** hält eine Aufgabe fest, mit **Zuständig**, einem optionalen Datum unter **Fällig** und einer optionalen **Notiz**. Zuständig sind Glados-Benutzer oder Kontakte der Besprechung. Wer für eine offene Aufgabe zuständig ist, findet sie auf der eigenen Aufgabenseite unter Besprechungen, siehe [Besprechungsaufgaben](/handbook/workspace/meeting-todos). Eine Aufgabe, für die nur Kontakte zuständig sind, etwa dass die Kundschaft eine Farbe bestätigt, trägt **Auf keiner Aufgabenseite** und benachrichtigt niemanden. Hakst du eine Aufgabe ab, ist sie für alle erledigt. Wer **Besprechungen schreiben** hat, hakt jede Aufgabe ab, und wer zuständig ist, die eigene.
+**Aufgabe hinzufügen** hält eine Aufgabe fest, mit **Zuständig**, einem optionalen Datum unter **Fällig** und einer optionalen **Notiz**. Zuständig sind Glados-Benutzer oder Kontakte der Besprechung. Wer für eine offene Aufgabe zuständig ist, findet sie auf der eigenen Aufgabenseite unter Besprechungen, siehe [Besprechungsaufgaben](/handbook/workspace/meeting-todos). Eine Aufgabe, für die nur Kontakte zuständig sind, etwa dass die Kundschaft eine Farbe bestätigt, trägt **Auf keiner Aufgabenseite** und benachrichtigt niemanden. Hakst du eine Aufgabe ab, ist sie für alle erledigt. Wer **Besprechungen schreiben** hat, hakt jede Aufgabe ab, und wer zuständig ist, die eigene. Eine Aufgabe, die du gerade bearbeitest, behält deinen Text, auch wenn inzwischen jemand anderes die Besprechung ändert. Bearbeiten zwei Personen dieselbe Aufgabe, gilt, was zuletzt gespeichert wurde.
 
 ## Gleichzeitig schreiben
 

@@ -92,6 +92,8 @@ export default {
   form: {
     newTitle: 'New Meeting',
     editTitle: 'Edit Meeting',
+    stale:
+      'Someone changed this meeting after you opened the form. Close it, open Edit Meeting again and repeat your changes.',
     sections: {
       meeting: 'Meeting',
       attendees: 'Attendees',

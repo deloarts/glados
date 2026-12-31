@@ -92,6 +92,8 @@ export default {
   form: {
     newTitle: 'Neue Besprechung',
     editTitle: 'Besprechung bearbeiten',
+    stale:
+      'Jemand hat diese Besprechung geändert, nachdem du das Formular geöffnet hast. Schließ es, öffne „Besprechung bearbeiten“ erneut und trag deine Änderungen noch einmal ein.',
     sections: {
       meeting: 'Besprechung',
       attendees: 'Teilnehmende',

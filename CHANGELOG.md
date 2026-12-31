@@ -51,6 +51,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Availability counts only the downtime inside the working time of the machine. OEE's performance and the estimate accuracy count the work inside working time and leave out orders without an estimate. The figures rise where machines stood or orders ran over nights and weekends.
 - A flow sequence with very many branches shows its worst case as "at least".
 - The PLC tag export fills the data type from the address, and two tags on one address are marked.
+- The meeting form cannot be saved when someone else changed the meeting after it was opened. The form says so.
 
 ### Removed
 
@@ -96,6 +97,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On a docket, a long part number ran into the next column, and some transparent pictures printed black.
 - The step diagram of a flow sequence ignored a second action on the same device.
 - Opening and saving a raw document printer switched it to IPP on port 631.
+- A meeting todo being edited lost its text on a refresh, and a new todo lost it when saving failed.
 
 ### Security
 

@@ -7,6 +7,7 @@ import { usePermissions } from '@/core/composables/usePermissions'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { instantToPickerDate, pickerDateToInstant, toLocalDayStart } from '@/core/utils/dates'
+import { apiErrorStatus } from '@/core/utils/errors'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { createMeeting, updateMeeting } from '../api/meetingsApi'
 import { meetingErrorMessage } from '../utils/meetingErrors'
@@ -82,10 +83,23 @@ function wallTime(value: string): Date {
   return clock(hours ?? 0, minutes ?? 0)
 }
 
+// The version the fields were filled from. The page replaces the meeting on
+// every live change, so the version of the prop may be newer than the fields.
+const baseVersion = ref<number | null>(null)
+const stale = computed(
+  () =>
+    visible.value &&
+    !saving.value &&
+    !!props.meeting &&
+    baseVersion.value !== null &&
+    props.meeting.edit_version !== baseVersion.value,
+)
+
 function reset(): void {
   submitted.value = false
   errorMessage.value = ''
   const meeting = props.meeting
+  baseVersion.value = meeting?.edit_version ?? null
   if (meeting) {
     const starts = instantToPickerDate(meeting.starts_at)
     form.name = meeting.name
@@ -181,7 +195,7 @@ async function onSave(): Promise<void> {
   }
   try {
     const saved = props.meeting
-      ? await updateMeeting(props.meeting.id, { ...fields, expected_edit_version: props.meeting.edit_version })
+      ? await updateMeeting(props.meeting.id, { ...fields, expected_edit_version: baseVersion.value ?? props.meeting.edit_version })
       : await createMeeting({
           ...fields,
           ...(props.ownerKind === 'product' ? { product_id: props.ownerId } : { project_id: props.ownerId }),
@@ -190,7 +204,7 @@ async function onSave(): Promise<void> {
     visible.value = false
     emit('saved', saved)
   } catch (err) {
-    errorMessage.value = meetingErrorMessage(err, t)
+    errorMessage.value = apiErrorStatus(err) === 409 ? t('meetings.form.stale') : meetingErrorMessage(err, t)
   } finally {
     saving.value = false
   }
@@ -202,6 +216,9 @@ const header = computed(() => (isEdit.value ? t('meetings.form.editTitle') : t('
 <template>
   <Dialog v-model:visible="visible" modal :header="header" :style="{ width: 'var(--dialog-width-md)' }">
     <div class="dialog-body">
+      <Message v-if="stale" severity="warn" :closable="false" data-testid="meeting-form-stale">
+        {{ t('meetings.form.stale') }}
+      </Message>
       <fieldset class="dialog-section">
         <legend>{{ t('meetings.form.sections.meeting') }}</legend>
         <div class="field">
@@ -304,13 +321,13 @@ const header = computed(() => (isEdit.value ? t('meetings.form.editTitle') : t('
         :disabled="saving"
         @click="visible = false"
       />
-      <span v-tooltip.top="missing(Permission.WRITE_MEETINGS) || undefined">
+      <span v-tooltip.top="missing(Permission.WRITE_MEETINGS) || (stale ? t('meetings.form.stale') : undefined)">
         <Button
           type="button"
           :label="isEdit ? t('meetings.form.save') : t('meetings.form.create')"
           :icon="isEdit ? 'mdi mdi-check' : 'mdi mdi-plus'"
           :loading="saving"
-          :disabled="!canWrite"
+          :disabled="!canWrite || stale"
           data-testid="meeting-form-save"
           @click="onSave"
         />

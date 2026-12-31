@@ -39,7 +39,12 @@ function reset(): void {
   form.note = todo?.note ?? ''
 }
 
-watch(() => props.todo, reset, { immediate: true })
+// Every refresh of the page brings a new object for the same todo, which must
+// not replace what is being typed.
+watch(() => props.todo?.id, reset, { immediate: true })
+
+// The form of a new todo keeps its text until the card has saved it.
+defineExpose({ reset })
 
 const groupedOptions = computed(() => {
   const groups = [
@@ -55,6 +60,7 @@ function dateKey(day: Date): string {
 }
 
 function submit(): void {
+  if (props.saving) return
   const title = form.title.trim()
   if (!title) return
   emit('submit', {
@@ -65,7 +71,6 @@ function submit(): void {
       value.startsWith('u:') ? { user_id: Number(value.slice(2)) } : { contact_id: Number(value.slice(2)) },
     ),
   })
-  if (!props.todo) reset()
 }
 </script>
 

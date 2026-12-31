@@ -12,7 +12,7 @@ sourceRefs:
   - backend/src/modules/workspace/application/use_cases/meeting/cards.py
   - backend/src/modules/workspace/application/use_cases/meeting/todos.py
   - backend/src/modules/workspace/domain/services/meeting_markdown.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 The notes of a meeting are cards, one per topic. **Add Card** adds one, and a click on a card opens it for editing. Each card saves on its own with **Save Card**, so several people can write different cards of the same meeting at once.
@@ -31,7 +31,7 @@ The editor has two modes over the same text. **Visual** shows the formatting as 
 
 **Add Decision** records what the meeting decided. The PDF prints the decisions with their card and repeats them in a summary.
 
-**Add Todo** records a task with **Owners**, an optional **Due** date and an optional **Note**. Owners are Glados users or contacts of the meeting. A user who owns an open todo finds it on their todo page under Meetings, see [Meeting Todos](/handbook/workspace/meeting-todos). A todo owned only by contacts, such as the customer confirming a colour, is tagged **Not on a Todo Page** and notifies nobody. Ticking a todo off marks it done for everyone. Anyone with **Write Meetings** ticks off any todo, and an owner ticks off their own.
+**Add Todo** records a task with **Owners**, an optional **Due** date and an optional **Note**. Owners are Glados users or contacts of the meeting. A user who owns an open todo finds it on their todo page under Meetings, see [Meeting Todos](/handbook/workspace/meeting-todos). A todo owned only by contacts, such as the customer confirming a colour, is tagged **Not on a Todo Page** and notifies nobody. Ticking a todo off marks it done for everyone. Anyone with **Write Meetings** ticks off any todo, and an owner ticks off their own. A todo you are editing keeps what you typed when a colleague changes the meeting meanwhile, and when two people edit the same todo, the last save counts.
 
 ## Writing at the same time
 
