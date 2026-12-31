@@ -61,6 +61,7 @@ class PollDispatch(PollRunLog):
     """The per-file dispatch; PollPdmVault sets every attribute declared here."""
 
     _worker_factory: Callable[[], AbstractAsyncContextManager["PollDispatch"]] | None
+    _max_parallel_ingests: int | None
     _file_lock: IPdmFileLock | None
     _session: PdmSessionService
     _snapshots: IPdmFileSnapshotRepository
@@ -192,6 +193,7 @@ class PollDispatch(PollRunLog):
         file counts towards the run's live progress."""
         if not items:
             return
+        concurrency = min(concurrency, self._max_parallel_ingests or concurrency)
         run.phase = _PHASE_INGESTING
         run.files_queued += len(items)
         await self._save_progress(run, summary, force=True)

@@ -126,7 +126,7 @@ The exact behaviour of the two paths that discover a change in the PDM vault, th
 
 ### 3.4 parallel ingest
 
-- After a folder's diff is stored, its changed files are ingested by up to `ingest_concurrency` workers at once.
+- After a folder's diff is stored, its changed files are ingested by up to `ingest_concurrency` workers at once, and never more than the database connections of the process allow ([pdm-settings.md section 7](pdm-settings.md#7-sync-pacing)).
 - Each worker runs the same per-file stack (variables read, ingest, write-back, thumbnail, run entry) on its own database session, built by the scheduler's worker factory, since one session cannot serve concurrent requests.
 - Workers drain a shared list of the folder's files and hold each file's lock while working on it, so the trigger path never ingests the same file at the same time.
 - With `ingest_concurrency` at 1, or a folder with a single changed file, the poller ingests on its own session.

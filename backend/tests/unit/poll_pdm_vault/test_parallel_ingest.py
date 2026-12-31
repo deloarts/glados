@@ -13,6 +13,7 @@ from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
 
+from src.bootstrap.workers.pdm_schedule import parallel_ingest_limit
 from src.modules.external_data.application.dto.pdm_dto import IngestOutcome
 from src.modules.external_data.application.dto.pdm_dto import PdmFilePayload
 from src.modules.external_data.application.use_cases.pdm.poll_pdm_vault import PollPdmVault
@@ -61,7 +62,9 @@ class _RecordingLock:
             self.held.discard(file_id)
 
 
-def _parallel_rig(*, concurrency: int, files: int) -> tuple[Rig, _SlowIngest, _RecordingLock, list]:
+def _parallel_rig(
+    *, concurrency: int, files: int, limit: int | None = None
+) -> tuple[Rig, _SlowIngest, _RecordingLock, list]:
     ingest = _SlowIngest()
     rig = Rig(settings=make_pdm_settings(ingest_concurrency=concurrency), ingest=ingest)
     rig.gateway.folders[MADE_FOLDER_ID] = [
@@ -106,6 +109,7 @@ def _parallel_rig(*, concurrency: int, files: int) -> tuple[Rig, _SlowIngest, _R
         uow=rig.uow,
         worker_factory=worker_factory,
         file_lock=lock,  # type: ignore[arg-type]
+        max_parallel_ingests=limit,
     )
     return rig, ingest, lock, workers
 
@@ -133,6 +137,21 @@ class TestParallelIngest:
         assert workers == []
         assert ingest.max_in_flight == 1
         assert sorted(lock.acquired) == [1, 2, 3, 4]
+
+    async def test_no_more_workers_than_the_limit_allows(self, glados_caplog) -> None:
+        rig, ingest, _lock, workers = _parallel_rig(concurrency=8, files=9, limit=2)
+
+        summary = await rig.use_case.execute()
+
+        assert summary.ingested == 9
+        assert len(workers) == 2
+        assert ingest.max_in_flight == 2
+        assert "2 files at once instead of the 8 set" in glados_caplog.text
+
+    def test_the_limit_leaves_two_connections_and_halves_the_rest(self) -> None:
+        assert parallel_ingest_limit(5, 5) == 4
+        assert parallel_ingest_limit(10, 11) == 9
+        assert parallel_ingest_limit(1, 0) == 1
 
 
 class TestChangedFileIsQueuedAsPending:

@@ -99,6 +99,7 @@ The rules behind every setting of the SolidWorks PDM integration: what each one 
 - `cold_folder_max_multiplier` caps the cold-folder backoff at `poll_interval_minutes` times this value ([pdm-sync.md section 3.10](pdm-sync.md#310-cold-folder-cadence)); it defaults to 8 and is editable from 1 to 64, where 1 disables backoff because every folder then stays at the base interval.
 - `ingest_concurrency` is how many changed files a poll run ingests at once ([pdm-sync.md section 3.4](pdm-sync.md#34-parallel-ingest)); it defaults to 4 and is editable from 1 to 16, where 1 ingests one file after another.
 - More concurrency is faster, but every parallel ingest is another stream of Web API calls against the PDM server.
+- An ingest also holds two database connections, its session and the lock of its file, and the poll holds two more. A process therefore runs at most (`DATABASE__POOL_SIZE` + `DATABASE__MAX_OVERFLOW` - 2) / 2 at once, which is 4 with the defaults, whatever the setting says (`parallel_ingest_limit` in `pdm_schedule.py`), and the run logs when it stays below the setting. At the limit the process that polls has no connection left for its requests until the changed files are done. When requests time out during a large poll, lower the setting or raise the pool.
 
 ## 8 other switches
 

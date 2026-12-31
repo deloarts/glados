@@ -1141,7 +1141,7 @@ export default {
         pollIntervalMinutes: 'Poll-Intervall (min)',
         ingestConcurrency: 'Parallele Übernahmen',
         ingestConcurrencyHint:
-          'Wie viele geänderte Dateien eine Synchronisation gleichzeitig verarbeitet. Mehr ist schneller, belastet aber den PDM-Server stärker.',
+          'Wie viele geänderte Dateien eine Synchronisation gleichzeitig verarbeitet. Mehr ist schneller, belastet aber den PDM-Server stärker. Glados nutzt höchstens so viele, wie seine Datenbankverbindungen zulassen, mit den Standardeinstellungen vier.',
         coldFolderMaxMultiplier: 'Rückstufung kalter Ordner (x)',
         coldFolderMaxMultiplierHint:
           'Ein überwachter Ordner ohne Änderungen bei aufeinanderfolgenden Abfragen wird seltener geprüft, bis maximal zu diesem Vielfachen des Poll-Intervalls.',

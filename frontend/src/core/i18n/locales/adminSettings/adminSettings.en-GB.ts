@@ -1119,7 +1119,7 @@ export default {
         pollIntervalMinutes: 'Poll Interval (min)',
         ingestConcurrency: 'Parallel Ingests',
         ingestConcurrencyHint:
-          'How many changed files a synchronisation processes at once. More is faster but puts more load on the PDM server.',
+          'How many changed files a synchronisation processes at once. More is faster but puts more load on the PDM server. Glados uses at most as many as its database connections allow, four with the default settings.',
         coldFolderMaxMultiplier: 'Cold Folder Backoff (x)',
         coldFolderMaxMultiplierHint:
           'A watched folder with no changes across consecutive polls is checked less often, up to this many times the poll interval.',
