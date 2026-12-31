@@ -99,6 +99,15 @@ describe('MachineCalendarDialog', () => {
     wrapper.unmount()
   })
 
+  it('closes when the hours of the machine cannot be loaded', async () => {
+    const { getMachineWorkingHours } = await import('../../api/getMachineWorkingHours')
+    vi.mocked(getMachineWorkingHours).mockRejectedValueOnce(new Error('offline'))
+    const wrapper = await mountDialog([Permission.WRITE_MACHINES])
+
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+    wrapper.unmount()
+  })
+
   it('offers no hours to save when the default cannot be read', async () => {
     getDefaultWorkingHoursMock.mockRejectedValueOnce(new Error('offline'))
     const wrapper = await mountDialog([Permission.WRITE_MACHINES])
@@ -106,6 +115,21 @@ describe('MachineCalendarDialog', () => {
     expect(document.body.textContent).toContain("The company's working hours could not be loaded.")
     expect(wrapper.findComponent({ name: 'WeeklyHoursGrid' }).exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'SelectButton' }).props('disabled')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('ignores the answer of a machine that is no longer open', async () => {
+    let answerFirst: (week: WeeklyHours) => void = () => {}
+    getDefaultWorkingHoursMock.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+    const wrapper = await mountDialog([Permission.WRITE_MACHINES])
+    await wrapper.setProps({ visible: false })
+    await wrapper.setProps({ machine: { id: 2 } as ProductionMachineResponse, visible: true })
+    await flushPromises()
+
+    answerFirst(Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((day) => [day, []])))
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'WeeklyHoursGrid' }).props('hours')).toEqual(companyWeek)
     wrapper.unmount()
   })
 })

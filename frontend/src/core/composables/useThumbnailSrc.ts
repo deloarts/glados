@@ -39,6 +39,10 @@ export function useThumbnailSrc<TFile extends ThumbnailFile>(opts: {
 
   const imgSrc = ref<string | null>(null)
   let ownedBlobUrl: string | null = null
+  let shownItemId: number | null = null
+  // Counts the pictures asked for, so an answer that arrives after the row
+  // moved on to another item, or after unmount, is dropped.
+  let latest = 0
 
   // Idempotent, the store skips items already loaded or in flight, and
   // coalesces whatever is left into one bulk request per tick, so a table of
@@ -53,6 +57,7 @@ export function useThumbnailSrc<TFile extends ThumbnailFile>(opts: {
       // A reload of the files hands over equal records as new objects; the
       // picture shown is still the right one.
       if (file && ownedBlobUrl && file.id === previous?.id) return
+      const run = ++latest
       if (ownedBlobUrl) {
         URL.revokeObjectURL(ownedBlobUrl)
         ownedBlobUrl = null
@@ -61,18 +66,24 @@ export function useThumbnailSrc<TFile extends ThumbnailFile>(opts: {
         imgSrc.value = null
         return
       }
+      const itemId = opts.itemId()
+      // A new picture of the same item replaces the old one once it is here.
+      if (itemId !== shownItemId) imgSrc.value = null
+      shownItemId = itemId
       try {
-        const blob = await opts.fetchBlob(opts.itemId(), file.id)
+        const blob = await opts.fetchBlob(itemId, file.id)
+        if (run !== latest) return
         ownedBlobUrl = URL.createObjectURL(blob)
         imgSrc.value = ownedBlobUrl
       } catch {
-        imgSrc.value = null
+        if (run === latest) imgSrc.value = null
       }
     },
     { immediate: true },
   )
 
   onUnmounted(() => {
+    latest += 1
     if (ownedBlobUrl) URL.revokeObjectURL(ownedBlobUrl)
   })
 

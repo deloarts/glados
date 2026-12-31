@@ -21,6 +21,9 @@ let scanner: QrScanner | null = null
 // Guards against firing resolve() repeatedly while the same code is still
 // in frame, qr-scanner keeps decoding every frame, not just on change.
 let processing = false
+// A code that led nowhere stays in view, so it is asked for again only after a pause.
+const RETRY_AFTER_MS = 3000
+let lastFailed: { id: string; at: number } | null = null
 
 watch(visible, async (open) => {
   if (open) await start()
@@ -29,10 +32,18 @@ watch(visible, async (open) => {
 
 onUnmounted(stop)
 
+// Counts the starts, so an earlier one still waiting for the camera gives way.
+let latestStart = 0
+
 async function start(): Promise<void> {
+  stop()
+  const run = ++latestStart
   error.value = null
 
-  if (!(await QrScanner.hasCamera())) {
+  const hasCamera = await QrScanner.hasCamera()
+  // Closed or started again while the camera was looked for.
+  if (!visible.value || run !== latestStart) return
+  if (!hasCamera) {
     error.value = t('scan.errors.noCamera')
     return
   }
@@ -46,8 +57,10 @@ async function start(): Promise<void> {
   try {
     await scanner.start()
   } catch {
-    error.value = t('scan.errors.permissionDenied')
+    if (run === latestStart) error.value = t('scan.errors.permissionDenied')
   }
+  // Closed while the camera was starting.
+  if (!visible.value) stop()
 }
 
 function stop(): void {
@@ -62,6 +75,7 @@ async function onDecode(result: { data: string }): Promise<void> {
 
   const publicId = publicIdFromCode(result.data)
   if (!publicId) return // not a recognized code, keep scanning
+  if (lastFailed?.id === publicId && Date.now() - lastFailed.at < RETRY_AFTER_MS) return
 
   processing = true
   try {
@@ -77,6 +91,7 @@ async function onDecode(result: { data: string }): Promise<void> {
     }
   } catch {
     toast.error(t('scan.errors.notFound'))
+    lastFailed = { id: publicId, at: Date.now() }
     processing = false // let them try another code without closing the dialog
   }
 }

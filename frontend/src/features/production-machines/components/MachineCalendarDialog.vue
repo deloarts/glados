@@ -103,16 +103,20 @@ function onErrorToast(e: unknown): void {
 
 async function load(): Promise<void> {
   if (!props.machine) return
+  const { id } = props.machine
+  // The answer for a machine that was closed meanwhile must not fill the dialog of the next one.
+  const isOpen = () => visible.value && props.machine?.id === id
   loading.value = true
   globalDefault.value = null
   defaultFailed.value = false
   try {
     const [workingHours, exc, companyHours] = await Promise.all([
-      getMachineWorkingHours(props.machine.id),
-      getMachineCalendarExceptions(props.machine.id),
+      getMachineWorkingHours(id),
+      getMachineCalendarExceptions(id),
       // The machine's own hours and exceptions stay editable without it.
       getDefaultWorkingHours().catch(() => null),
     ])
+    if (!isOpen()) return
     globalDefault.value = companyHours
     defaultFailed.value = companyHours === null
     useOverride.value = workingHours !== null
@@ -121,9 +125,12 @@ async function load(): Promise<void> {
     )
     exceptions.value = exc
   } catch (e) {
+    if (!isOpen()) return
+    // The form still holds the hours of the machine before, which Save would write to this one.
     onErrorToast(e)
+    visible.value = false
   } finally {
-    loading.value = false
+    if (props.machine?.id === id) loading.value = false
   }
 }
 

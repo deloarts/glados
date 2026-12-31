@@ -107,10 +107,12 @@ async function loadIntegrations(): Promise<void> {
   }
 }
 
-onMounted(async () => {
+// The timer starts before the first answer, so leaving the tab meanwhile finds
+// and stops it.
+onMounted(() => {
   void loadIntegrations()
-  await refresh()
   timer = setInterval(() => void refresh(), REFRESH_INTERVAL_MS)
+  void refresh()
 })
 
 onUnmounted(() => {

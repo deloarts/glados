@@ -6,7 +6,8 @@ import { useI18n } from 'vue-i18n'
 import ControlsBar from '@/shared/components/resource-view/ControlsBar.vue'
 import { HelpButton } from '@/shared/help'
 
-const dateRange = defineModel<[Date, Date]>('dateRange', { required: true })
+// Null once the user clears the range.
+const dateRange = defineModel<[Date, Date] | null>('dateRange', { required: true })
 
 const { t } = useI18n()
 </script>

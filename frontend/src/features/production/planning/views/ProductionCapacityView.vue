@@ -34,10 +34,12 @@ import type {
 const { t } = useI18n()
 const { formatNumber, formatDateTime } = useLocaleFormat()
 
-const dateRange = ref<[Date, Date]>([
-  startOfWeek(tenantTodayStart()),
-  addDays(startOfWeek(tenantTodayStart()), 30),
-])
+function defaultRange(): [Date, Date] {
+  const monday = startOfWeek(tenantTodayStart())
+  return [monday, addDays(monday, 30)]
+}
+
+const dateRange = ref<[Date, Date] | null>(defaultRange())
 
 const loading = ref(false)
 watchLoadingBar(loading)
@@ -60,7 +62,7 @@ const ordersDialogName = ref('')
 const ordersDialogOrders = ref<ScheduleBoardOrderResponse[]>([])
 
 const days = computed<Date[]>(() => {
-  const [from, to] = dateRange.value
+  const [from, to] = dateRange.value ?? []
   if (!from || !to) return []
   const result: Date[] = []
   let cur = new Date(from)
@@ -187,7 +189,7 @@ function isMutedDay(d: Date): boolean {
 }
 
 async function load(): Promise<void> {
-  const [from, to] = dateRange.value
+  const [from, to] = dateRange.value ?? []
   if (!from || !to) return
   loading.value = true
   try {
@@ -200,7 +202,11 @@ async function load(): Promise<void> {
   }
 }
 
-watch(dateRange, load)
+// The page always looks at a range, so Clear goes back to the default one.
+watch(dateRange, (range) => {
+  if (range === null) dateRange.value = defaultRange()
+  else void load()
+})
 onMounted(load)
 
 useLiveRefresh(

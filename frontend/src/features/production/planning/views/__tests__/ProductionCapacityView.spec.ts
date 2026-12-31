@@ -116,4 +116,20 @@ describe('ProductionCapacityView - hours formatting', () => {
 
     wrapper.unmount()
   })
+
+  it('puts the default range back when the range is cleared', async () => {
+    const wrapper = mountWithApp(ProductionCapacityView)
+    await flushPromises()
+    const controls = wrapper.findComponent({ name: 'ProductionCapacityControls' })
+    const initial = controls.props('dateRange')
+
+    controls.vm.$emit('update:dateRange', null)
+    await flushPromises()
+
+    expect(controls.props('dateRange')).toEqual(initial)
+    expect(getMock).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('Machine 1')
+
+    wrapper.unmount()
+  })
 })

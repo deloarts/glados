@@ -103,6 +103,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An answer ticked while a checklist was being saved was lost, and so was a step added while a flow sequence was being saved.
 - Uploading a logo or avatar discarded what was typed beside it.
 - The page of an order, quote request, project or lot kept the old record after a scan or a link to another one.
+- Clear in the date range broke the capacity page.
+- An unknown code flooded the scanner with messages, and the camera could stay on after closing it.
+- The machine page and picture cells could show the part of the order before.
+- The machine planning dialog could show and save the values of the machine opened before.
 
 ### Security
 

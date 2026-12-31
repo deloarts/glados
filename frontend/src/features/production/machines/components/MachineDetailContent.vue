@@ -240,17 +240,14 @@ const itemLoading = ref(false)
 watch(
   () => primaryCurrentOrder.value?.made_item_id ?? null,
   async (id) => {
-    if (id === null) {
-      madeItem.value = null
-      return
-    }
-    itemLoading.value = true
-    try {
-      const page = await getMadeItems({ id, limit: 1 })
-      madeItem.value = page.items[0] ?? null
-    } finally {
-      itemLoading.value = false
-    }
+    // No card rather than the part of the order before.
+    madeItem.value = null
+    itemLoading.value = id !== null
+    if (id === null) return
+    const page = await getMadeItems({ id, limit: 1 }).catch(() => null)
+    if ((primaryCurrentOrder.value?.made_item_id ?? null) !== id) return
+    madeItem.value = page?.items[0] ?? null
+    itemLoading.value = false
   },
   { immediate: true },
 )

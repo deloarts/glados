@@ -49,6 +49,12 @@ function makeServicesHealth(): ServicesHealth {
   return { services: [] }
 }
 
+function mountTabWithoutWaiting() {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  return mountWithApp(AdminSettingsTabHost, { pinia })
+}
+
 async function mountTab() {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -155,5 +161,32 @@ describe('AdminSettingsTabHost - at a glance', () => {
     expect(wrapper.find('[data-testid="module-enable_calculations"]').text()).toContain('Off')
 
     wrapper.unmount()
+  })
+})
+
+describe('AdminSettingsTabHost - polling', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('stops polling when it is left before the first answer', async () => {
+    vi.useFakeTimers()
+    getMock.mockReset()
+    const answers: (() => void)[] = []
+    getMock.mockImplementation(
+      (url: string) =>
+        new Promise((resolve) =>
+          answers.push(() => resolve({ data: url.endsWith('/stats') ? makeHostStats() : makeServicesHealth() })),
+        ),
+    )
+    const wrapper = mountTabWithoutWaiting()
+    wrapper.unmount()
+    for (const answer of answers) answer()
+    await vi.advanceTimersByTimeAsync(0)
+    const asked = getMock.mock.calls.length
+
+    await vi.advanceTimersByTimeAsync(20_000)
+
+    expect(getMock).toHaveBeenCalledTimes(asked)
   })
 })
