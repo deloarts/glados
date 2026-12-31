@@ -73,6 +73,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The login page says when the server did not confirm a sign-out, because a reload would then sign the user back in.
 - Changing only one part of the look, or sending an empty field in a user update, no longer fails or resets the rest.
 - One machine that runs around the clock and whose crew has nobody on shift no longer stops the dates of the whole shop. Its orders show "No crew hours", every other order is dated. An order on such a machine now gives up after 60 working days without anyone on shift, as on every other machine.
+- A request the login page sent before the sign-in and the server answered late no longer signs the user out again. It happened on slow connections and right after a server start.
 - A stored file that is missing in the storage, for example because the files were not restored with the database, is answered as "not found" (404) instead of a server error (500). The log names the file.
 - A settings tab opens only once its values are loaded. Saving earlier, or after the loading had failed, overwrote them with defaults.
 - Creating a user no longer waits for the mail server, and no welcome mail is sent while mail is switched off.

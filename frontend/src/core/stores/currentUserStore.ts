@@ -14,6 +14,7 @@ import { getCurrentUser } from '@/core/api/users/getCurrentUser'
 import { getCurrentSession } from '@/core/api/users/getCurrentSession'
 import { postLogout } from '@/core/api/users/postLogout'
 import { Permission } from '@/core/auth/permissions'
+import { markSignInChange } from '@/core/session/signIn'
 
 import type { UserResponse } from '@/core/types/userResponse'
 
@@ -90,6 +91,7 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
 
     try {
       const response = await getCurrentUser()
+      if (!user.value) markSignInChange()
       user.value = response
 
       if (response.is_systemuser) {
@@ -150,6 +152,7 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
     resetAllStores()
     clearPersistedDrafts()
 
+    markSignInChange()
     user.value = null
     sessionExpiresAt.value = null
     systemUserWarningPending.value = false

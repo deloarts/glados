@@ -41,6 +41,7 @@ vi.mock('@/core/api/users/postLogout', () => ({
 import { useCurrentUserStore, SYSTEM_USER_WARNING_SESSION_KEY } from '../currentUserStore'
 import { useUserAvatarsStore } from '../userAvatarsStore'
 import { storeResetPlugin, BATCH_DEMAND_IMPORT_DRAFT_STORAGE_KEY } from '../resetOnLogout'
+import { currentSignIn } from '@/core/session/signIn'
 import { useSequencedFetch } from '@/core/composables/useSequencedFetch'
 import { makeUserResponse } from '@/test-utils/factories'
 
@@ -605,5 +606,27 @@ describe('currentUserStore.maintenanceLockout()', () => {
     store.maintenanceLockout()
 
     expect(store.sessionExpiresAt).toBeNull()
+  })
+})
+
+describe('currentUserStore, telling sign-ins apart', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    getCurrentUserMock.mockResolvedValue(makeUserResponse())
+  })
+
+  it('starts a new sign-in when a user arrives and when the session ends, not on a reload of the user', async () => {
+    const store = useCurrentUserStore()
+    const before = currentSignIn()
+
+    await store.refresh()
+    const signedIn = currentSignIn()
+    expect(signedIn).not.toBe(before)
+
+    await store.refresh()
+    expect(currentSignIn()).toBe(signedIn)
+
+    store.sessionExpired()
+    expect(currentSignIn()).not.toBe(signedIn)
   })
 })
