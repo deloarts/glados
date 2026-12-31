@@ -134,6 +134,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The dashboard and the to-do page read each lot that gives a task with all its steps, which took a second and more.
 - A slow mail server no longer makes Glados send the same notification mail every five minutes, and no longer cuts the morning digest mail off after the first planner.
 - An event that takes long no longer makes a second worker repeat the events behind it.
+- A catalogue with many files waiting in PDM opens without one read per file.
 - `glados_event_stream_pending_messages` reports the groups `schedule` and `edp_pictures` too.
 
 ### Security

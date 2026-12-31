@@ -5,6 +5,7 @@ in-memory fake.
 
 from datetime import UTC
 from datetime import datetime
+from uuid import UUID
 
 from src.modules.catalogue.domain.entities.bought_item import BoughtItem
 from src.modules.catalogue.domain.entities.made_item import MadeItem
@@ -173,12 +174,18 @@ def make_pdm_settings(*, enabled: bool = True, vault_id: str = VAULT_ID) -> Admi
 class FakeMadeItemRepository:
     def __init__(self, items: list[MadeItem] | None = None) -> None:
         self._items = {i.id: i for i in (items or [])}
+        self.version_reads: list[list[int]] = []
 
     async def get_by_id(self, id: int) -> MadeItem | None:
         return self._items.get(id)
 
     async def get_revisions(self, part_number: str) -> list[MadeItem]:
         return [i for i in self._items.values() if i.part_number == part_number and not i.archived]
+
+    async def get_pdm_versions(self, ids: list[int]) -> dict[int, tuple[UUID, int | None]]:
+        self.version_reads.append(ids)
+        found = [self._items[i] for i in ids if i in self._items]
+        return {i.id: (i.public_id, i.pdm_file_version) for i in found}
 
     async def existing_part_numbers(self, part_numbers: list[str]) -> set[str]:
         live = {i.part_number for i in self._items.values() if not i.archived}
@@ -188,6 +195,7 @@ class FakeMadeItemRepository:
 class FakeBoughtItemRepository:
     def __init__(self, items: list[BoughtItem] | None = None) -> None:
         self._items = {i.id: i for i in (items or [])}
+        self.version_reads: list[list[int]] = []
 
     async def get_by_id(self, id: int) -> BoughtItem | None:
         return self._items.get(id)
@@ -197,6 +205,11 @@ class FakeBoughtItemRepository:
             (i for i in self._items.values() if i.part_number == part_number and not i.archived),
             None,
         )
+
+    async def get_pdm_versions(self, ids: list[int]) -> dict[int, tuple[UUID, int | None]]:
+        self.version_reads.append(ids)
+        found = [self._items[i] for i in ids if i in self._items]
+        return {i.id: (i.public_id, i.pdm_file_version) for i in found}
 
     async def existing_part_numbers(self, part_numbers: list[str]) -> set[str]:
         live = {i.part_number for i in self._items.values() if not i.archived}
@@ -383,3 +396,23 @@ class TestReadIsOpenToAnyActiveUser:
         result = await use_case.execute(make_user(permissions=[]), "made")
         assert result.enabled is True
         assert len(result.unlinked) == 1
+
+
+async def test_newer_reads_every_linked_item_in_one_call() -> None:
+    items = FakeMadeItemRepository([make_made_item(n, part_number=f"CAD-{n}") for n in (1, 2, 3)])
+    use_case = ListPdmPreview(
+        snapshot_repo=FakePdmFileSnapshotRepository(  # type: ignore[arg-type]
+            [
+                make_snapshot(file_id=n, kind="made", part_number=f"CAD-{n}", item_id=n)
+                for n in (1, 2, 3)
+            ]
+        ),
+        made_item_repo=items,  # type: ignore[arg-type]
+        bought_item_repo=FakeBoughtItemRepository(),  # type: ignore[arg-type]
+        admin_settings_repo=FakeAdminSettingsRepository(make_pdm_settings()),  # type: ignore[arg-type]
+    )
+
+    result = await use_case.execute(make_user(), "made")
+
+    assert len(result.newer) == 3
+    assert items.version_reads == [[1, 2, 3]]

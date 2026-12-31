@@ -156,6 +156,24 @@ async def _made_items(g: Graph, r: Any) -> None:
     await g.made_item_revision()
     assert item.part_number is not None
     await r.existing_part_numbers([item.part_number])
+    archived = await SqlAlchemyMadeItemRepository(g.db).save(
+        dataclasses.replace(
+            item,
+            id=0,
+            public_id=uuid4(),
+            part_number="OLD-1",
+            revision="Z",
+            pdm_file_id=99,
+            pdm_file_version=7,
+            archived=True,
+        )
+    )
+    await g.db.commit()
+    # Archived items count too, and an id without a row is left out.
+    assert await r.get_pdm_versions([item.id, archived.id, 999_999]) == {
+        item.id: (item.public_id, item.pdm_file_version),
+        archived.id: (archived.public_id, 7),
+    }
     await r.get_by_id(item.id)
     await r.get_for_update(item.id)
     await r.get_by_part_number_and_revision(item.part_number, item.revision)
@@ -173,6 +191,25 @@ async def _bought_items(g: Graph, r: Any) -> None:
     item = await g.bought_item()
     assert item.part_number is not None and item.gtin is not None
     await r.existing_part_numbers([item.part_number])
+    archived = await SqlAlchemyBoughtItemRepository(g.db).save(
+        dataclasses.replace(
+            item,
+            id=0,
+            public_id=uuid4(),
+            part_number="OLD-1",
+            gtin=None,
+            ean=None,
+            pdm_file_id=99,
+            pdm_file_version=7,
+            archived=True,
+        )
+    )
+    await g.db.commit()
+    # Archived items count too, and an id without a row is left out.
+    assert await r.get_pdm_versions([item.id, archived.id, 999_999]) == {
+        item.id: (item.public_id, item.pdm_file_version),
+        archived.id: (archived.public_id, 7),
+    }
     # A claim candidate is a web-created item without a PDM link.
     web_item = await SqlAlchemyBoughtItemRepository(g.db).save(
         dataclasses.replace(

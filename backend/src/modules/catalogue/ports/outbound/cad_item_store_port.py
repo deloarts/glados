@@ -9,6 +9,7 @@ them as they are.
 
 from typing import Protocol
 from typing import runtime_checkable
+from uuid import UUID
 
 from src.modules.catalogue.domain.entities.bought_item import BoughtItem
 from src.modules.catalogue.domain.entities.made_item import MadeItem
@@ -26,6 +27,11 @@ class IBoughtItemCadStore(IBoughtItemQueries, Protocol):
         """Paged, non-archived rows with data_source == "CAD", ordered by
         id. The bought-item sibling of IMadeItemRepository's same-named
         method, see that method's docstring."""
+        ...
+
+    async def get_pdm_versions(self, ids: list[int]) -> dict[int, tuple[UUID, int | None]]:
+        """The public id and the PDM file version of each item, by item id,
+        archived ones included. An id without a row is left out."""
         ...
 
     async def get_for_update(self, id: int) -> BoughtItem | None:
@@ -48,6 +54,11 @@ class IMadeItemCadStore(IMadeItemQueries, Protocol):
         for the catalogue UI: the reconciliation report only ever needs
         this one filter, paged simply so a large catalogue is never loaded
         in one query."""
+        ...
+
+    async def get_pdm_versions(self, ids: list[int]) -> dict[int, tuple[UUID, int | None]]:
+        """The made item sibling of IBoughtItemCadStore's same-named
+        method, see that method's docstring."""
         ...
 
     async def get_for_update(self, id: int) -> MadeItem | None:
