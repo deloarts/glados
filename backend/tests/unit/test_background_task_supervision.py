@@ -16,11 +16,13 @@ import sys
 
 import pytest
 
+from src.bootstrap.main import _EVENT_HANDLERS
 from src.bootstrap.main import _log_task_completion
 from src.modules.platform.adapters.inbound.api import readiness
 from src.modules.platform.infrastructure.background_tasks import BACKGROUND_TASK_UP
 from src.modules.platform.infrastructure.background_tasks import mark_running
 from src.modules.platform.infrastructure.background_tasks import stopped_tasks
+from src.modules.platform.infrastructure.events.registry import CONSUMER_GROUPS
 
 
 def _glados_records(caplog) -> list[logging.LogRecord]:
@@ -165,3 +167,8 @@ def test_stopped_tasks_reads_every_worker_in_multiprocess_mode(tmp_path):
     run("mark_running('outbox-relay')\nmark_stopped('schedule-tick')")
 
     assert run("print(','.join(stopped_tasks()))") == "schedule-tick"
+
+
+def test_every_consumer_group_has_exactly_one_handler():
+    assert list(_EVENT_HANDLERS) == list(CONSUMER_GROUPS)
+    assert len(set(_EVENT_HANDLERS.values())) == len(CONSUMER_GROUPS)

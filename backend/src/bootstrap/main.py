@@ -9,6 +9,8 @@ claim. Stored files are only ever served through authenticated routes.
 
 import asyncio
 from collections.abc import AsyncIterator
+from collections.abc import Awaitable
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
@@ -215,6 +217,7 @@ from src.modules.platform.infrastructure.config.boot_guard import assert_storage
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.infrastructure.events.live_subscriber import LiveEventSubscriber
 from src.modules.platform.infrastructure.events.outbox_relay import OutboxRelay
+from src.modules.platform.infrastructure.events.registry import CONSUMER_GROUPS
 from src.modules.platform.infrastructure.events.stream_trimmer import TRIM_INTERVAL_SECONDS
 from src.modules.platform.infrastructure.events.stream_trimmer import trim_events_stream
 from src.modules.platform.infrastructure.events.worker import EventWorker
@@ -576,6 +579,17 @@ async def _handle_pdm_sync_event(event: DomainEvent, message_id: str) -> None:
         )
 
 
+# The handler of every consumer group. A group without one fails at startup.
+_EVENT_HANDLERS: dict[str, Callable[[DomainEvent, str], Awaitable[None]]] = {
+    "notifications": _handle_notification_event,
+    "webhooks": _handle_webhook_event,
+    "auto_print": _handle_auto_print_event,
+    "pdm_sync": _handle_pdm_sync_event,
+    "schedule": _handle_schedule_event,
+    "edp_pictures": _handle_edp_picture_event,
+}
+
+
 def _make_outbox_relay() -> OutboxRelay:
     """Wires the outbox relay. Redis connects lazily, so a missing Redis
     never breaks startup; events accumulate and drain once it returns."""
@@ -677,27 +691,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # The bundled meeting notifications, the retention purge of meetings
         # and the nightly sweep of unreferenced meeting files.
         *MeetingScheduler().start(),
-        asyncio.create_task(
-            EventWorker(
-                redis_client, group="notifications", handler=_handle_notification_event
-            ).run(),
-            name="event-worker:notifications",
-        ),
-        asyncio.create_task(
-            EventWorker(redis_client, group="webhooks", handler=_handle_webhook_event).run(),
-            name="event-worker:webhooks",
-        ),
-        asyncio.create_task(
-            EventWorker(redis_client, group="auto_print", handler=_handle_auto_print_event).run(),
-            name="event-worker:auto_print",
-        ),
-        asyncio.create_task(
-            EventWorker(redis_client, group="pdm_sync", handler=_handle_pdm_sync_event).run(),
-            name="event-worker:pdm_sync",
-        ),
-        asyncio.create_task(
-            EventWorker(redis_client, group="schedule", handler=_handle_schedule_event).run(),
-            name="event-worker:schedule",
+        *(
+            asyncio.create_task(
+                EventWorker(redis_client, group=group, handler=_EVENT_HANDLERS[group]).run(),
+                name=f"event-worker:{group}",
+            )
+            for group in CONSUMER_GROUPS
         ),
         asyncio.create_task(
             run_every(TICK_SECONDS, ScheduleTick(_walk_schedule, _tenant_today), "schedule_tick"),
@@ -714,12 +713,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         asyncio.create_task(
             run_every(LEARNING_SAMPLES_TICK_SECONDS, _sync_learning_samples, "learning_samples"),
             name="learning-samples",
-        ),
-        asyncio.create_task(
-            EventWorker(
-                redis_client, group="edp_pictures", handler=_handle_edp_picture_event
-            ).run(),
-            name="event-worker:edp_pictures",
         ),
     ]
 

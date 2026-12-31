@@ -21,6 +21,17 @@ DEAD_LETTER_STREAM = "glados:events:dead"
 # load-balanced consumer group.
 LIVE_CHANNEL = "glados:live"
 
+# Every consumer group on the stream. main.py starts one worker per group and
+# the metrics report the pending messages of each.
+CONSUMER_GROUPS = (
+    "notifications",
+    "webhooks",
+    "auto_print",
+    "pdm_sync",
+    "schedule",
+    "edp_pictures",
+)
+
 # Every event type that may travel through the bus, keyed by class name (the
 # `type` field on stream messages). Each module registers its events at
 # startup through src/bootstrap/registrations.py.
