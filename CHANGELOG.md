@@ -31,7 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Scrapping pieces at an inspection and reversing an inspection result need Record QA Inspections, on top of the permission they needed before.
 - The inspection method of a step cannot change once results are booked, and the last measurement report of a booked inspection cannot be deleted.
 - Rework lots take over the priority and the due date of the lot they come from, as replacement lots do, so they can be late from the first day.
-- Deleting a measurement report appears in the history of its lot. Deleting an order file or a delivery picture is written to the change log stored with the order, which no page shows yet.
+- Deleting a measurement report appears in the history of its lot. Deleting an order file or a delivery picture is written to the change log of the order, and deleting an offer document to that of the quote request.
 - A time estimate is at most one year. Label previews draw at most 5000 dots per side, and a docket page is at most 420 mm wide and high.
 - The consent for AI agents now says that notes and other free text are sent as written, so everyone who uses an agent consents again.
 - A step for a supplier that is not ordered yet is planned from today on, never in the past, and keeps its dates when the steps before it are done. The same holds for a first step whose material came from stock. Its planned pickup moves by a day each day until it is ordered.
@@ -44,6 +44,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The dialog for canceling a made item demand shows what the cancel does: an ordered supplier line stays open for purchasing, and raw material that arrived is kept.
 - A quote request that changed after the dialog was opened is neither awarded nor saved from it, because the prices shown may be old. The dialog says so.
 - A second award to the same supplier no longer proposes the costs of the whole offer again, and the total of an offer leaves out the costs of dropped lines.
+- The order page shows the change log of the order.
 
 ### Removed
 

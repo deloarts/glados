@@ -156,6 +156,16 @@ class GetOrders:
                 result[source_alloc.order_item_id].append(sub)
         return result
 
+    async def changelog(self, order_id: int) -> list[str]:
+        """The order's changelog lines; a missing id raises
+        OrderNotFoundError, as get_one does."""
+        order = found_or_raise(
+            await self._orders.get_by_id(order_id),
+            OrderNotFoundError,
+            f"Order #{order_id} not found.",
+        )
+        return order.changes
+
     async def get_one(self, order_id: int) -> OrderResult:
         order = found_or_raise(
             await self._orders.get_by_id(order_id),

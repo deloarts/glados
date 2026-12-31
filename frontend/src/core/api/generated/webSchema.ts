@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-30T14:20:13.328Z
+ * Generated: 2026-12-30T15:25:37.378Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -6114,6 +6114,23 @@ export interface paths {
          *     and delivered items stay as they are.
          */
         put: operations["cancel_order_api_v1_web_orders__order_id__cancel_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/orders/{order_id}/changelog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Order Changelog */
+        get: operations["read_order_changelog_api_v1_web_orders__order_id__changelog_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -45908,6 +45925,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_order_changelog_api_v1_web_orders__order_id__changelog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Validation Error */

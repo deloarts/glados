@@ -12,6 +12,9 @@ import pytest
 from src.modules.catalogue.adapters.outbound.persistence.repositories.supplier_repository import (
     SqlAlchemySupplierRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_repository.order import (
+    SqlAlchemyOrderRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository import (
     SqlAlchemyProductionLotRepository,
 )
@@ -30,6 +33,7 @@ CHANGELOG_COLLECTIONS = [
     "bought-items-demands",
     "made-items-demands",
     "production-lots",
+    "orders",
     "bought-items",
     "made-items",
     "source-items",
@@ -75,6 +79,20 @@ async def test_lot_changelog_returns_the_stored_lines(reader: Any, graph: Graph)
     await graph.db.commit()
 
     response = await reader.get(f"{API_WEB}/production-lots/{lot.id}/changelog")
+
+    assert response.status_code == 200, response.text
+    assert response.json() == ["Created."]
+
+
+async def test_order_changelog_is_readable_by_every_signed_in_user(
+    reader: Any, graph: Graph
+) -> None:
+    repo = SqlAlchemyOrderRepository(graph.db)
+    order = await graph.order()
+    await repo.save(dataclasses.replace(order, changes=["Created."]))
+    await graph.db.commit()
+
+    response = await reader.get(f"{API_WEB}/orders/{order.id}/changelog")
 
     assert response.status_code == 200, response.text
     assert response.json() == ["Created."]

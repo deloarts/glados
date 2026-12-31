@@ -33,7 +33,7 @@ On the order page **Print** opens a menu with **Download Docket** and **Print Do
 
 ## Order files {#files}
 
-When file storage is set up, **Add File** stores a PDF as **Proposal**, **Order Confirmation**, **Delivery Note**, **Invoice** or **General**, or an image under **Pictures**, and **Take Picture** uses the camera. Each file may be up to 25 MB. The files show in the panel beside the lines, and deleting one asks first. Adding and deleting files needs **Write Orders**.
+When file storage is set up, **Add File** stores a PDF as **Proposal**, **Order Confirmation**, **Delivery Note**, **Invoice** or **General**, or an image under **Pictures**, and **Take Picture** uses the camera. Each file may be up to 25 MB. The files show in the panel beside the lines, and deleting one asks first. Adding and deleting files needs **Write Orders**. A deleted file or delivery picture is noted in the **Changelog** below the files.
 
 ## Examples
 

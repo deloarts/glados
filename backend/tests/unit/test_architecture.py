@@ -534,6 +534,7 @@ NON_LIFECYCLE_COMMITS = {
     # Files, thumbnails and catalogue rows, with the change log line or lot
     # event that records a delete.
     "src/modules/fulfillment/application/use_cases/order/delete_order_file.py:DeleteOrderFile.execute",
+    "src/modules/fulfillment/application/use_cases/quote_request/offer_files.py:DeleteOfferFile.execute",
     "src/modules/fulfillment/application/use_cases/production_order/delete_production_order_file.py:"
     "DeleteProductionOrderFile.execute",
     "src/modules/fulfillment/application/use_cases/production_order/download_production_order_file.py:"

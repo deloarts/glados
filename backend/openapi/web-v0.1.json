@@ -91016,6 +91016,57 @@
         ]
       }
     },
+    "/api/v1/web/orders/{order_id}/changelog": {
+      "get": {
+        "operationId": "read_order_changelog_api_v1_web_orders__order_id__changelog_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Read Order Changelog Api V1 Web Orders  Order Id  Changelog Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Order Changelog",
+        "tags": [
+          "web/orders"
+        ]
+      }
+    },
     "/api/v1/web/orders/{order_id}/deliver-all-items": {
       "put": {
         "description": "Runs the full delivery pipeline for every item of an order that can\ntake a delivery by the single delivery rule: ordered or partially\ndelivered, on an order that is not canceled, and for a MADE line on a\nlot that is not canceled. Every other item is skipped and listed with\nthe reason, an item moved to another order while the request waited\nfor it as moved. All items are booked in one transaction, so an item\nthat fails leaves every item of the order undelivered. A rejection for\nan item not on the order answers 404, one for an item that takes no\ndelivery or was moved meanwhile 409.\n\n`body.rejections` optionally books a rejection on individual lines\n(by order_item_id) in the same call; every other deliverable line\nstill gets its full remaining quantity delivered. A rejection works as\non `PUT /bought-items-allocations/order-item/{order_item_id}/deliver`.\n`body.delivery_note_number` and `body.damage_noted_on_delivery_note`\nare recorded on every delivery row booked.\n\nRequires receive:deliveries. With an Idempotency-Key, a retry is\nanswered with the lines as booked instead of delivering again.",

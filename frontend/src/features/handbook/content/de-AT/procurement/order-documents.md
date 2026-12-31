@@ -33,7 +33,7 @@ Auf der Bestellseite öffnet **Drucken** ein Menü mit **Laufzettel herunterlade
 
 ## Bestelldateien {#files}
 
-Ist ein Dateispeicher eingerichtet, legt **Datei hinzufügen** ein PDF als **Angebot**, **Auftragsbestätigung**, **Lieferschein**, **Rechnung** oder **Allgemein** ab, oder ein Bild unter **Bilder**, und **Foto aufnehmen** nutzt die Kamera. Jede Datei darf bis zu 25 MB groß sein. Die Dateien stehen im Panel neben den Positionen, und vor dem Löschen fragt die App nach. Dateien hinzufügen und löschen braucht **Bestellungen schreiben**.
+Ist ein Dateispeicher eingerichtet, legt **Datei hinzufügen** ein PDF als **Angebot**, **Auftragsbestätigung**, **Lieferschein**, **Rechnung** oder **Allgemein** ab, oder ein Bild unter **Bilder**, und **Foto aufnehmen** nutzt die Kamera. Jede Datei darf bis zu 25 MB groß sein. Die Dateien stehen im Panel neben den Positionen, und vor dem Löschen fragt die App nach. Dateien hinzufügen und löschen braucht **Bestellungen schreiben**. Eine gelöschte Datei oder ein gelöschtes Lieferfoto steht im **Änderungsprotokoll** unter den Dateien.
 
 ## Beispiele
 

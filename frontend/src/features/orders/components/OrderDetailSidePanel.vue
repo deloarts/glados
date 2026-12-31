@@ -1,21 +1,37 @@
 <script setup lang="ts">
 // The side column of the order page: the note card over the extra costs
-// card over the files card. The note is read-only here and edited through
-// the controls bar; the files card takes the remaining height and scrolls.
+// card over the files card, and the order's change log last. The note is
+// read-only here and edited through the controls bar; the files card takes
+// the remaining height, and each card scrolls on its own.
+import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import ChangelogCard from '@/shared/components/changelog/ChangelogCard.vue'
 import SectionCard from '@/shared/components/resource-view/SectionCard.vue'
+import { useChangelog } from '@/shared/composables/useChangelog'
+import { getOrderChangelog } from '../api/getOrderChangelog'
+import { useOrderFilesStore } from '../stores/orderFilesStore'
 import OrderExtraCostsCard from './OrderExtraCostsCard.vue'
 import OrderFilesSection from './OrderFilesSection.vue'
 import type { OrderResponse } from '../types/ordersResponse'
 
-defineProps<{
+const props = defineProps<{
   order: OrderResponse
   canWrite: boolean
   showFiles: boolean
 }>()
 
 const { t } = useI18n()
+
+const { entries, loading, error, reload } = useChangelog(() => getOrderChangelog(props.order.id))
+const filesStore = useOrderFilesStore()
+// The page replaces the order on every change, which may have added lines,
+// and a deleted file is noted in the log while the order stays the same.
+watch(
+  [() => props.order, () => filesStore.getFiles(props.order.id)],
+  () => void reload(),
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -28,6 +44,12 @@ const { t } = useI18n()
     <div v-if="showFiles" class="card files-panel">
       <OrderFilesSection :order="order" :can-write="canWrite" multi-layout="stack" />
     </div>
+    <ChangelogCard
+      class="changelog-panel"
+      :entries="entries"
+      :loading="loading"
+      :error="error"
+    />
   </div>
 </template>
 
@@ -66,6 +88,12 @@ const { t } = useI18n()
 .files-panel {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
+}
+
+.changelog-panel {
+  flex: 0 0 auto;
+  max-height: 16rem;
   overflow-y: auto;
 }
 </style>
