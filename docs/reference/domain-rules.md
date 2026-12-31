@@ -200,9 +200,9 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - The suffix is the signal's own suffix, or else the state name (input) or command name (output) of its position, which the kind's positions carry, or else the PLC name of the kind signal it picks, or else its meaning.
 - A signal may also bring a whole tag name.
 - Renaming a position's or a kind signal's PLC name renames the tags built from it.
-- Tags that are too long or used twice are flagged, not refused, and the device dialog warns while the name is typed.
+- Tags that are too long, used twice or on an input, output or memory address another tag holds are flagged, not refused. The device dialog warns about the length while the name is typed.
 - The product's tag list adds manual tags that belong to no device, renames a built tag by storing the name on its signal, and exports an Excel sheet in the environment's columns, by default TIA's tag table import.
-- Addresses are typed per signal.
+- Addresses are typed per signal. The data type in the export follows the address (Bool, Byte, Word or DWord) and stays empty where the address does not say. A digital signal without an address is a Bool.
 
 ## 12 flow sequences
 

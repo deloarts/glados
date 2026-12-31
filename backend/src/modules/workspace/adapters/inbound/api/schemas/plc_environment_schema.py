@@ -76,6 +76,7 @@ class PlcTagResponse(BaseModel):
     overridden: bool
     too_long: bool
     duplicate: bool
+    address_duplicate: bool
     manual_id: int | None
 
 

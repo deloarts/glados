@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-30T15:25:37.378Z
+ * Generated: 2026-12-30T16:33:10.735Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -25529,6 +25529,8 @@ export interface components {
         PlcTagResponse: {
             /** Address */
             address: string | null;
+            /** Address Duplicate */
+            address_duplicate: boolean;
             /** Comment */
             comment: string;
             /** Component Id */

@@ -28,13 +28,15 @@ const LIST: PlcTagList = {
       overridden: false,
       too_long: true,
       duplicate: false,
+      address_duplicate: false,
       manual_id: null,
     },
   ],
 }
+let listed = LIST
 const exportMock = vi.fn<(list: PlcTagList, productNumber: string) => Promise<void>>()
 vi.mock('../../api/plcTagsApi', () => ({
-  getProductPlcTags: () => Promise.resolve(LIST),
+  getProductPlcTags: () => Promise.resolve(listed),
   deleteManualPlcTag: vi.fn<() => Promise<void>>(),
 }))
 vi.mock('openvue/useconfirm', () => ({ useConfirm: () => ({ require: vi.fn<() => void>() }) }))
@@ -65,5 +67,24 @@ describe('ProductPlcTagsTable', () => {
     useProductDevicesViewStore().requestExport()
     await flushPromises()
     expect(exportMock).toHaveBeenCalledWith(LIST, 'M26001')
+  })
+
+  it('marks two tags on one address and counts them as problems', async () => {
+    const shared = { ...LIST.tags[0]!, address: 'I150.0', too_long: false, address_duplicate: true }
+    const fine = { ...LIST.tags[0]!, address: 'I150.1', too_long: false }
+    listed = {
+      ...LIST,
+      tags: [shared, { ...shared, signal_index: 1 }, { ...fine, signal_index: 2 }],
+    }
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const wrapper = mountWithApp(ProductPlcTagsTable, {
+      pinia,
+      global: { stubs: { ConfirmDialog: true, PlcTagDialog: true } },
+      props: { productId: 3, productNumber: 'M26001', canEdit: true },
+    })
+    await flushPromises()
+    expect(wrapper.text().match(/Address twice/g)).toHaveLength(2)
+    expect(wrapper.text()).toContain('2 need attention.')
   })
 })

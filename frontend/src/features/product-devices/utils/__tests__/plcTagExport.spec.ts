@@ -19,6 +19,7 @@ const TAG: PlcTag = {
   overridden: false,
   too_long: false,
   duplicate: false,
+  address_duplicate: false,
   manual_id: null,
 }
 
@@ -44,5 +45,19 @@ describe('buildPlcTagRows', () => {
       ['di_B01_B_Spannzylinder_P1_AUS', 'Standard-Variablentabelle', 'I150.0', 'True'],
       ['dq_x', 'Standard-Variablentabelle', '', 'True'],
     ])
+  })
+
+  it('writes the data type', () => {
+    const list: PlcTagList = {
+      environment: {
+        id: 1,
+        name: 'TIA',
+        max_tag_length: 128,
+        export_sheet: 'PLC Tags',
+        export_columns: [{ header: 'Data Type', source: 'data_type', value: null }],
+      },
+      tags: [{ ...TAG, data_type: 'Bool' }, TAG],
+    }
+    expect(buildPlcTagRows(list)).toEqual([['Data Type'], ['Bool'], ['']])
   })
 })

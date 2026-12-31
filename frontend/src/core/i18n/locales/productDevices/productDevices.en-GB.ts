@@ -322,6 +322,7 @@ export default {
     },
     marks: {
       duplicate: 'Twice',
+      addressTwice: 'Address twice',
       tooLong: 'Too long',
       noAddress: 'No address',
       overridden: 'Own name',

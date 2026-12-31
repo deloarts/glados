@@ -40715,6 +40715,10 @@
             ],
             "title": "Address"
           },
+          "address_duplicate": {
+            "title": "Address Duplicate",
+            "type": "boolean"
+          },
           "comment": {
             "title": "Comment",
             "type": "string"
@@ -40799,6 +40803,7 @@
           "overridden",
           "too_long",
           "duplicate",
+          "address_duplicate",
           "manual_id"
         ],
         "title": "PlcTagResponse",

@@ -13,9 +13,10 @@ character is still not a letter, digit or underscore after it becomes an
 underscore, runs of them collapse into one and none are left at either
 end, so a tag is always a valid identifier.
 
-A tag longer than the environment allows, or one that another signal of
-the machine also gets, is flagged rather than refused, so the engineer
-sees it while there is still time to rename. No I/O.
+A tag longer than the environment allows, one that another signal of the
+machine also gets, or one on an address another tag holds is flagged
+rather than refused, so the engineer sees it while there is still time to
+change it. The data type follows the address. No I/O.
 """
 
 import re
@@ -37,6 +38,12 @@ from src.modules.workspace.domain.value_objects.product_device_signal import OUT
 from src.modules.workspace.domain.value_objects.product_device_signal import ProductDeviceSignal
 
 _NOT_IDENTIFIER = re.compile(r"[^A-Za-z0-9]+")
+# An address as `_address_key` writes it: an optional peripheral P, the area
+# (inputs, outputs or memory, in English or German letters), the size and the
+# number, with the bit behind the dot.
+_TYPED_ADDRESS = re.compile(r"P?[IEQAM](?P<size>[XBWD]?)[0-9]+(?P<bit>\.[0-9]+)?")
+_SIZED_TYPES = {"X": "Bool", "B": "Byte", "W": "Word", "D": "DWord"}
+_BIT_SIGNALS = frozenset({"di", "do"})
 
 
 @dataclass(frozen=True)
@@ -52,11 +59,15 @@ class PlcTag:
     # The device's UTF-8 name and what the signal means.
     comment: str
     signal_type: str
+    # Bool, Byte, Word or DWord; empty where the address does not say.
+    data_type: str
     safety: bool
     # The signal brings its own tag name or suffix instead of the built one.
     overridden: bool
     too_long: bool
     duplicate: bool
+    # Another tag of the machine holds the same input, output or memory address.
+    address_duplicate: bool
     # The id of a manual tag; None for a tag built from a device signal.
     manual_id: int | None = None
 
@@ -175,6 +186,28 @@ def longest_tag_length(
     return prefix + len(base) + (suffix + 1 if suffix else 0)
 
 
+def _address_key(address: str | None) -> str:
+    """The address without the percent sign and spaces, in upper case, so two
+    spellings of one address compare equal; empty without an address."""
+    return re.sub(r"[%\s]", "", address or "").upper()
+
+
+def data_type_of(address: str | None, signal_type: str) -> str:
+    """The PLC data type a tag's address stands for: Bool for a bit, Byte,
+    Word or DWord for a sized address. Empty where the address does not say,
+    such as a data block or an input without a bit. Without an address a
+    digital signal is a Bool and any other is left open."""
+    key = _address_key(address)
+    if not key:
+        return "Bool" if signal_type in _BIT_SIGNALS else ""
+    match = _TYPED_ADDRESS.fullmatch(key)
+    if match is None:
+        return ""
+    if match["bit"]:
+        return "Bool" if match["size"] in ("", "X") else ""
+    return _SIZED_TYPES.get(match["size"], "")
+
+
 def build_tags(
     devices: list[ProductDevice],
     kinds: dict[int, ProductDeviceKind],
@@ -206,10 +239,12 @@ def build_tags(
                         address=signal.address,
                         comment=f"{device.name_utf8}: {signal_meaning(signal, kind, language)}",
                         signal_type=signal.signal_type.value,
+                        data_type=data_type_of(signal.address, signal.signal_type.value),
                         safety=signal.safety,
                         overridden=bool(signal.tag_name or signal.tag_suffix),
                         too_long=len(name) > environment.max_tag_length,
                         duplicate=False,
+                        address_duplicate=False,
                     )
                 )
     drafts.extend(
@@ -224,16 +259,29 @@ def build_tags(
             address=manual.address,
             comment=manual.comment,
             signal_type=manual.signal_type.value,
+            data_type=data_type_of(manual.address, manual.signal_type.value),
             safety=manual.safety,
             overridden=True,
             too_long=len(manual.name) > environment.max_tag_length,
             duplicate=False,
+            address_duplicate=False,
             manual_id=manual.id,
         )
         for manual in manual_tags or []
     )
-    counts = Counter(tag.name.lower() for tag in drafts)
-    return [replace(tag, duplicate=counts[tag.name.lower()] > 1) for tag in drafts]
+    names = Counter(tag.name.lower() for tag in drafts)
+    # Several tags may sit in one data block, whose number says nothing about the place.
+    addresses = Counter(
+        key for tag in drafts if _TYPED_ADDRESS.fullmatch(key := _address_key(tag.address))
+    )
+    return [
+        replace(
+            tag,
+            duplicate=names[tag.name.lower()] > 1,
+            address_duplicate=addresses[_address_key(tag.address)] > 1,
+        )
+        for tag in drafts
+    ]
 
 
 MANUAL_NAME_MAX_LENGTH = 200

@@ -21,8 +21,8 @@ import PlcTagDialog from './PlcTagDialog.vue'
 /**
  * The PLC tags of a product as its PLC environment names them, one row per
  * device signal: tag name, address, signal type, device and comment, with a
- * mark on a tag that is too long, shared by two signals or still without an
- * address. Renaming a built tag stores the name on its signal; manual tags
+ * mark on a tag that is too long, used by two signals, on an address another
+ * tag holds or still without one. Renaming a built tag stores the name on its signal; manual tags
  * that belong to no device are added, edited and deleted here. Export and
  * Add Tag sit in the controls bar. Follows changes to the devices live.
  */
@@ -59,11 +59,14 @@ const tags = computed(() =>
     key: tag.manual_id !== null ? `m${tag.manual_id}` : `${tag.component_id}.${tag.signal_index}`,
   })),
 )
-const problems = computed(() => tags.value.filter((tag) => tag.too_long || tag.duplicate || !tag.address).length)
+const problems = computed(
+  () => tags.value.filter((tag) => tag.too_long || tag.duplicate || tag.address_duplicate || !tag.address).length,
+)
 
 function marks(tag: PlcTag): Array<{ key: string; severity: 'danger' | 'warn' | 'secondary' }> {
   const result: Array<{ key: string; severity: 'danger' | 'warn' | 'secondary' }> = []
   if (tag.duplicate) result.push({ key: 'duplicate', severity: 'danger' })
+  if (tag.address_duplicate) result.push({ key: 'addressTwice', severity: 'danger' })
   if (tag.too_long) result.push({ key: 'tooLong', severity: 'warn' })
   if (!tag.address) result.push({ key: 'noAddress', severity: 'secondary' })
   if (tag.overridden) result.push({ key: 'overridden', severity: 'secondary' })

@@ -20,11 +20,13 @@ class PlcTagResult(BaseModel):
     comment: str
     signal_type: str
     safety: bool
-    # Data types are not modelled yet, so the export leaves the column empty.
+    # Bool, Byte, Word or DWord; empty where the address does not say.
     data_type: str
     overridden: bool
     too_long: bool
     duplicate: bool
+    # Another tag of the product holds the same address.
+    address_duplicate: bool
     # The id of a manual tag; None for a tag built from a device signal.
     manual_id: int | None = None
 
