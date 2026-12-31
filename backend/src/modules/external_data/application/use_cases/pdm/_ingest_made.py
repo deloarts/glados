@@ -247,7 +247,9 @@ class MadeItemIngestion(IngestOutcomeRecorder):
         if target_status in ("inactive", "replaced"):
             if newest is None:
                 reason = _status_flip_without_item_reason(target_status)
-                return await self._skip(payload, part_number, revision, reason, mapped)
+                return await self._skip(
+                    payload, part_number, revision, reason, mapped, keep_link=False
+                )
             return await self._made_status_transition(
                 payload,
                 newest,
@@ -311,7 +313,9 @@ class MadeItemIngestion(IngestOutcomeRecorder):
     ) -> IngestOutcome:
         processes, problem = _parse_made_processes(mapped, pdm_settings)
         if problem is not None:
-            return await self._skip(payload, part_number, revision, problem, mapped)
+            return await self._skip(
+                payload, part_number, revision, problem, mapped, keep_link=False
+            )
 
         attribution = await self._resolve_attribution(
             payload, pdm_settings, "made", target_status="active"
@@ -603,6 +607,10 @@ class MadeItemIngestion(IngestOutcomeRecorder):
 
         for field in _GENERIC_IN_PLACE_FIELDS:
             if not policy.get(field, False) or field not in mapped:
+                continue
+            # Create and revise fill a blank date or note from the release
+            # transition, which this path does not read.
+            if field in ("revision_date", "revision_note") and not mapped[field].strip():
                 continue
             new_value = self._in_place_value(field, mapped, resolved)
             if getattr(newest, field) != new_value:

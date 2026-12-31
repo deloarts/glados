@@ -72,7 +72,10 @@ class FakeMadeItemRepository:
             for i in self._items.values()
             if not i.archived and i.vault_id == vault_id and i.pdm_file_id == pdm_file_id
         ]
-        rows.sort(key=lambda i: revision_scheme.sort_key(i.revision), reverse=True)
+        rows.sort(
+            key=lambda i: (i.pdm_file_version or 0, revision_scheme.sort_key(i.revision)),
+            reverse=True,
+        )
         return rows
 
     async def get_multi(self, filters: object) -> tuple[int, list[MadeItem]]:

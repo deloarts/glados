@@ -209,10 +209,13 @@ class SqlAlchemyMadeItemRepository:
                     MadeItemOrmModel.pdm_file_id == pdm_file_id,
                     MadeItemOrmModel.archived.is_(False),
                 )
-                # Same "newest first" ordering as get_multi's latest_only
+                # PDM's own order first, the file version a row was last
+                # written from, because the revision labels of a vault need
+                # not sort ("00" before "A"). Then as get_multi's latest_only
                 # window: highest (len(revision), revision) first, ties by
                 # created desc then id desc. See revision_scheme.sort_key.
                 .order_by(
+                    MadeItemOrmModel.pdm_file_version.desc().nulls_last(),
                     func.length(MadeItemOrmModel.revision).desc(),
                     MadeItemOrmModel.revision.desc(),
                     MadeItemOrmModel.created.desc(),

@@ -148,6 +148,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Rework and scrap in one booking are split over the demands in whole pieces.
 - A demand whose share of a lot was scrapped to zero no longer keeps the lot alive or gives it its date.
 - Allocation buttons in the dialogs of made and source item demands are disabled without Write Allocations and say so.
+- When PDM changes a part number and later changes it back, the item takes its old number again. Before, the file was stuck in a conflict and nothing of it was imported any more.
+- A check-in with a blank revision date or note no longer erases the date and the comment taken from the release in PDM.
+- A file that is deleted or moved away in PDM while somebody works on it marks its item as missing.
+- Revisions whose names do not sort, such as 00 and then A, no longer end in a conflict at the next check-in.
 - With a machine that runs around the clock, dating a long queue took longer than the time budget, and the whole shop kept its old dates. It now takes as long as for any other machine.
 
 ### Security

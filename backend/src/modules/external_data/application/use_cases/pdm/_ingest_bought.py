@@ -198,7 +198,9 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
         if target_status in ("inactive", "replaced"):
             if existing is None:
                 reason = _status_flip_without_item_reason(target_status)
-                return await self._skip(payload, part_number, revision, reason, mapped)
+                return await self._skip(
+                    payload, part_number, revision, reason, mapped, keep_link=False
+                )
             return await self._bought_status_transition(
                 payload,
                 existing,
@@ -363,7 +365,7 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
         assert manufacturer_id is not None  # caller already conflicted otherwise
         if missing := missing_required_fields("bought", mapped, pdm_settings):
             reason = format_missing_required_fields_reason(missing)
-            return await self._skip(payload, part_number, revision, reason, mapped)
+            return await self._skip(payload, part_number, revision, reason, mapped, keep_link=False)
 
         attribution = await self._resolve_attribution(
             payload, pdm_settings, "bought", target_status="active"
@@ -583,7 +585,7 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
         this row keeps."""
         if missing := missing_required_fields("bought", mapped, pdm_settings):
             reason = format_missing_required_fields_reason(missing)
-            return await self._skip(payload, part_number, revision, reason, mapped)
+            return await self._skip(payload, part_number, revision, reason, mapped, keep_link=False)
 
         attribution = await self._resolve_attribution(
             payload, pdm_settings, "bought", target_status="active"

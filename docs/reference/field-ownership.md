@@ -61,7 +61,7 @@ The authoritative domain rules for which system owns which field of a made or bo
 - A made-item family registers once, and revisions never touch the registry.
 - A number is never reused while any row, archived rows included, carries it.
 - An entry is freed once no row carries its number any more: a merge, a web or `pat` renumber and a bought-item claim that replaces the part number each release the old number on that condition.
-- A renumber by PDM keeps the old number registered.
+- A renumber by PDM keeps the old number registered. Only the item that had it can take it back, when PDM changes the number back.
 
 ### 1.3 ownership per field and owner state
 
@@ -289,7 +289,7 @@ Entity: `src/modules/catalogue/domain/entities/bought_item.py`. There is one row
 - No changelog line is written for a parked event, since nothing changed on the row.
 - A parked event keeps its payload and is retried at the end of every sync run by reading the file fresh from PDM and ingesting it like any changed file ([pdm-sync.md section 3.9](pdm-sync.md#39-conflict-retries)).
 - The retry needs no exemption from the version guard, because a row's `pdm_file_version` is never raised while it sits in conflict.
-- Renumbering chains therefore resolve themselves, while swaps and genuine clashes wait for a human, who merges or replaces the other item or renumbers in PDM.
+- A number another item gave up through PDM stays blocked, so chains and swaps of numbers wait like genuine clashes for a human, who merges or replaces the other item or renumbers in PDM.
 
 ## 6 enforcement
 

@@ -146,7 +146,7 @@ The exact behaviour of the two paths that discover a change in the PDM vault, th
 - Membership is decided by folder id, never by comparing paths, which a rename would silently break.
 - The sweep is a set difference over the snapshot rows already read for the walked folders, computed once, not a second database scan.
 - A folder whose root browse failed contributes nothing to the sweep.
-- A linked file that comes back at the same version and workflow state it had when it went missing is flipped back to `ingested`, and its item to `synced`, without calling ingest again, since nothing could have changed while it was unreachable.
+- A linked file that comes back at the same version and workflow state it had when it went missing is flipped back to `ingested`, and its item to `synced`, without calling ingest again, since nothing could have changed while it was unreachable. A version that was skipped before never reached the item, so it is ingested.
 - A file that reappears at a different version or state is an ordinary change and is re-ingested.
 - A missing document only moves its snapshot row ([pdm-documents.md section 5](pdm-documents.md#5-replacement-and-missing-files)).
 

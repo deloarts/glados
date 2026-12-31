@@ -153,6 +153,10 @@ def _with_renumber_note(
     )
 
 
+def _renumber_note(old_number: str, new_number: str) -> str:
+    return f"Part number changed by PDM from {old_number} to {new_number}."
+
+
 def _number_taken_reason(part_number: str) -> str:
     return f"part number {part_number} from PDM already belongs to another item"
 
@@ -440,19 +444,29 @@ class IngestOutcomeRecorder:
         revision: str | None,
         reason: str,
         mapped: dict[str, str],
-        item_id: int | None = None,
+        *,
+        keep_link: bool = True,
     ) -> IngestOutcome:
+        """A skip decides nothing about the item, so the snapshot stays on the
+        item it names: a file deleted while it is skipped still marks its item
+        missing. A snapshot of the other kind loses the link, because its item
+        is looked up by kind. `keep_link` is off where the rules found no item
+        for the file. The outcome names no item, because nothing was written
+        to one."""
+
         async def write() -> IngestOutcome:
+            known = await self._snapshots.get_by_file(payload.vault_id, payload.file_id)
+            linked = keep_link and known is not None and known.kind == payload.kind
             await self._upsert_snapshot(
                 payload,
                 part_number,
                 revision,
-                item_id,
+                known.item_id if linked and known is not None else None,
                 PdmFileSyncState.SKIPPED,
                 reason,
                 article_name=_mapped_article_name(mapped),
             )
-            return IngestOutcome(action="skipped", item_id=item_id, message=reason)
+            return IngestOutcome(action="skipped", item_id=None, message=reason)
 
         return await commit_with_number_retry(self._uow, write, attempts=1)
 
@@ -463,14 +477,18 @@ class IngestOutcomeRecorder:
         they are stored now, in the order given, or None when the number
         already belongs to another item. The old number stays registered,
         since part numbers are never reused, and each row records the change
-        in its changelog."""
+        in its changelog. The rows themselves may take a number back that PDM
+        took from them, which the same changelog line tells."""
         old_number = rows[0].part_number
-        note = f"Part number changed by PDM from {old_number or '(none)'} to {part_number}."
+        note = _renumber_note(old_number or "(none)", part_number)
+        had_it_before = _renumber_note(part_number, "")[:-1]
 
         async def write() -> list[ItemT]:
             # The rows before the number, as an edit in the web takes them,
             # and a family in the order of its ids.
             stored = {row.id: await self._fresh(row) for row in sorted(rows, key=lambda r: r.id)}
+            if any(had_it_before in line for row in stored.values() for line in row.changes):
+                await self._registry.release_if_unused(part_number)
             await self._registry.claim(part_number, kind)
             now = now_utc()
             for row in stored.values():

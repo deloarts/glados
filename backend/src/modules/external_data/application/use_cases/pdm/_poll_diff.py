@@ -211,11 +211,13 @@ class PollFileDiff(PollRunLog):
     @staticmethod
     def _reappeared_unchanged(existing: PdmFileSnapshot, obj: PdmObjectInfo) -> bool:
         """A linked file that went missing and came back at the same version and state needs
-        no ingest, since nothing about it could have changed while it was unreachable."""
+        no ingest, since nothing about it could have changed while it was unreachable. Unless
+        that version was skipped and never reached the item."""
         return (
             existing.sync_state == PdmFileSyncState.MISSING.value
             and existing.item_id is not None
             and existing.version == obj.version
+            and existing.last_ingested_version == obj.version
             and existing.state_id == obj.state_id
         )
 

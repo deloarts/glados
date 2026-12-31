@@ -176,6 +176,26 @@ class TestReappearingMissingFile:
         assert item is not None
         assert item.pdm_sync_state is None  # untouched by the poller itself; ingest owns this
 
+    async def test_a_version_that_was_skipped_before_is_ingested(self) -> None:
+        """The item never saw version 5, so it is not in sync with the file."""
+        existing = make_snapshot(
+            file_id=1,
+            path="\\Made-Parts\\part.sldprt",
+            version=5,
+            state_id=10,
+            sync_state=PdmFileSyncState.MISSING,
+            item_id=42,
+        )
+        existing.last_ingested_version = 4
+        rig = Rig(snapshots=[existing], made_items=[make_made_item(42)])
+        rig.gateway.folders[MADE_FOLDER_ID] = [
+            make_object(id=1, path="\\Made-Parts\\part.sldprt", version=5, state_id=10)
+        ]
+
+        await rig.use_case.execute()
+
+        assert len(rig.ingest.calls) == 1
+
     async def test_reappearing_without_a_linked_item_re_ingests_normally(self) -> None:
         existing = make_snapshot(
             file_id=1,

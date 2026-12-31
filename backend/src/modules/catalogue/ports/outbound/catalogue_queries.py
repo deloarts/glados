@@ -300,9 +300,10 @@ class IMadeItemQueries(Protocol):
 
     async def get_family_by_pdm_file(self, vault_id: str, pdm_file_id: int) -> list[MadeItem]:
         """Every non-archived revision row of the PDM file identified by
-        (vault_id, pdm_file_id), newest revision first (same ordering as
-        get_multi's latest_only window: revision_scheme.sort_key, ties
-        broken by created desc, id desc). Used by ingest to find the
+        (vault_id, pdm_file_id), newest first: the highest PDM file version,
+        then the ordering of get_multi's latest_only window
+        (revision_scheme.sort_key, ties broken by created desc, id desc).
+        Used by ingest to find the
         current newest row of a part and decide new-revision vs.
         update-in-place."""
         ...

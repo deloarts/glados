@@ -281,6 +281,29 @@ class TestGetFamilyByPdmFile:
 
         assert [r.id for r in results] == [newer.id, older.id]
 
+    async def test_the_row_of_the_highest_file_version_comes_first(self, db, create_user):
+        """A vault's labels need not sort: "00" is longer than "A". A row
+        without a version comes last."""
+        user = await create_user()
+        ids = {
+            revision: (
+                await _made_item(
+                    db,
+                    user.id,
+                    part_number="PN-9",
+                    revision=revision,
+                    vault_id="V1",
+                    pdm_file_id=9,
+                    pdm_file_version=version,
+                )
+            ).id
+            for revision, version in (("A", 7), ("00", 3), ("ZZZ", None))
+        }
+
+        results = await SqlAlchemyMadeItemRepository(db).get_family_by_pdm_file("V1", 9)
+
+        assert [r.id for r in results] == [ids["A"], ids["00"], ids["ZZZ"]]
+
     async def test_excludes_other_pdm_files_and_deleted_rows(self, db, create_user):
         user = await create_user()
         target = await _made_item(

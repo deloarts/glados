@@ -43,6 +43,7 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 - The payload's workflow state id decides the linked row's target `status`: `released_state_ids_for(kind)` gives `active`, `obsolete_state_ids_for(kind)` gives `inactive`, and `replaced_state_ids_for(kind)` gives `replaced`.
 - Made and bought items are checked against their own triple of lists.
 - Any other state is `skipped` ("state not watched").
+- A skip leaves the snapshot on the item it is linked to, so a file that is deleted while somebody works on it still marks its item `missing`.
 - State is checked first because a file still being worked on usually has no PDM revision yet and would otherwise be reported as an identity problem.
 - Whenever the resulting status is `active` or `inactive`, a `successor_item_id` already on the row is cleared with its own changelog line ("successor cleared by PDM state ...").
 - A `replaced` target never touches the successor, because PDM carries no successor reference of its own and the successor stays a web decision ([field-ownership.md section 4](field-ownership.md#4-lifecycle-mapping)).
@@ -92,11 +93,13 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 ### 2.8 rule 8, made items
 
 - No existing row for the file creates one through `CreateMadeItem`, the same use case the web and PAT paths use.
+- The newest Glados revision of a file is the row written from its highest file version, because the revision labels of a vault need not sort ("00" before "A"). The item lists show the highest label as the latest revision ([field-ownership.md section 2.1](field-ownership.md#21-identity-and-revision)).
 - An existing row whose `PDM.Revision` differs from the newest Glados revision creates the next revision through `CreateMadeItemRevision`, with the predecessor status taken from the PDM predecessor setting.
 - When the predecessor already carried a different successor than the new revision, because a human set one earlier, the override is recorded with its own changelog line.
 - Both the create and the revise path first check required fields and `skip` without writing anything if one is missing ([section 7](#7-required-fields)).
 - An existing row at the same revision is updated in place and never checked against required fields.
 - An in-place update overwrites only fields flagged "PDM: update in place" in the revision policy, and only when they are mapped and actually different.
+- A blank revision date or note on the datacard leaves the stored one alone, since it may come from the release transition ([section 5](#5-pdm-releaser-attribution)).
 - `source_item_id` follows its own dual-owned shadow rule regardless of that flag, so the CAD value wins only when it moved since the last sync.
 - `processes` is a whole-routing replace, gated by its own policy flag.
 - Because the target status here is always `active`, this path also reactivates a row left `inactive` or `replaced` without a revision bump and clears a stale successor, as rule 1 does on the status-flip path.
@@ -149,6 +152,7 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 - Before the version guard, ingest compares the linked row (for a made item, the whole family linked to the file) with the part number the file carries now.
 - When they differ, every linked row takes PDM's number in its own committed step: the new number is claimed in the part-number registry, the old one stays registered because part numbers are never reused, and each row gets a changelog line ("Part number changed by PDM from X to Y.").
 - A file that is otherwise in sync reports this as an `updated` outcome, so the run log and write-back see the change; any other outcome carries the note in front of its own message. When an edit in Glados makes the ingest decide again after the new number was stored, the number stays and only the changelog names it.
+- When PDM takes a renumbering back, the same rows take their former number again, which their changelog names. Another file never gets a former number.
 - When the new number already belongs to another item, the file is parked as a `conflict` naming that item, and nothing is renumbered ([field-ownership.md section 5](field-ownership.md#5-conflicts-and-parked-events)).
 
 ## 5 pdm releaser attribution
