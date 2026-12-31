@@ -5,7 +5,12 @@ import { idleHeaders } from '@/core/session/userActivity'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 
 import { streamSse, SseHttpError } from './sseClient'
-import { LIVE_RECONNECT_DELAYS_MS, LIVE_RECONNECT_JITTER_RATIO, LIVE_STREAM_URL } from './constants'
+import {
+  LIVE_RECONNECT_DELAYS_MS,
+  LIVE_RECONNECT_JITTER_RATIO,
+  LIVE_STABLE_AFTER_MS,
+  LIVE_STREAM_URL,
+} from './constants'
 
 import type { LiveSignal } from './types'
 
@@ -23,6 +28,7 @@ export const useLiveStore = defineStore('live', () => {
   const subscribers = new Map<string, Set<(signal: LiveSignal) => void>>()
   let controller: AbortController | null = null
   let retryTimeout: ReturnType<typeof setTimeout> | null = null
+  let stableTimer: ReturnType<typeof setTimeout> | null = null
   let attempt = 0
   let hasConnectedBefore = false
   let stopped = true
@@ -67,6 +73,11 @@ export const useLiveStore = defineStore('live', () => {
     }, delay)
   }
 
+  function clearStableTimer(): void {
+    if (stableTimer) clearTimeout(stableTimer)
+    stableTimer = null
+  }
+
   async function runOnce(token: number): Promise<void> {
     if (stopped || token !== runToken) return
 
@@ -83,7 +94,11 @@ export const useLiveStore = defineStore('live', () => {
           // reconnect is no activity of the user's.
           headers: () => idleHeaders(),
           onOpen: () => {
-            attempt = 0
+            clearStableTimer()
+            stableTimer = setTimeout(() => {
+              stableTimer = null
+              attempt = 0
+            }, LIVE_STABLE_AFTER_MS)
             status.value = 'open'
             if (hasConnectedBefore) reconnectCount.value++
             hasConnectedBefore = true
@@ -115,6 +130,7 @@ export const useLiveStore = defineStore('live', () => {
     }
 
     if (stopped || token !== runToken) return
+    clearStableTimer()
     status.value = 'closed'
     scheduleRetry(token)
   }
@@ -135,6 +151,8 @@ export const useLiveStore = defineStore('live', () => {
       clearTimeout(retryTimeout)
       retryTimeout = null
     }
+    clearStableTimer()
+    attempt = 0
     status.value = 'idle'
   }
 

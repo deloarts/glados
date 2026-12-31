@@ -37,5 +37,6 @@ The groups are a starting point, and none are created on their own. `tests/unit/
 - Give it the group Shop floor, and Inspection as well when the same people check parts.
 - Every booking names the member who did the work. A shared account without members can sign in and book nothing.
 - Requiring a second factor for everyone applies to this account too: each terminal asks for the code again when its trust runs out, and somebody has to hold the authenticator.
+- One account follows changes live on five open pages per server process, which is at most 20 with the default `GUNICORN_WORKERS` of 4, and fewer in practice, because the pages are not spread evenly over the processes. Pages beyond that take turns and are up to 45 seconds behind, so give a second hall a shared account of its own.
 - Several terminals share the attempts of one username. Keep *max login attempts* below the limit at which the directory locks the account, because Glados cannot undo a lock there.
 - When someone leaves, follow [operations-recovery.md section 4.2](operations-recovery.md#42-when-someone-leaves-and-signs-in-through-the-directory).

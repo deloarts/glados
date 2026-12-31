@@ -14,3 +14,8 @@ export const LIVE_REFETCH_LIMIT_MS = 30_000
 // (see liveStore.ts) to avoid a synchronized retry storm.
 export const LIVE_RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 16000, 30000]
 export const LIVE_RECONNECT_JITTER_RATIO = 0.2
+
+// How long a stream has to stay open before the backoff starts over. The
+// server closes the oldest stream of a user with too many of them, and pages
+// that reconnected after a second each time would push each other out forever.
+export const LIVE_STABLE_AFTER_MS = 30_000
