@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-30T16:33:10.735Z
+ * Generated: 2026-12-30T19:01:39.360Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -31886,10 +31886,45 @@ export interface components {
             year: number;
         };
         /**
+         * TodoLotSourceResponse
+         * @description A lot with what its task shows. Its positions, steps and conflicts are
+         *     left to the lots endpoints.
+         */
+        TodoLotSourceResponse: {
+            /** Demand Status */
+            demand_status: string;
+            /** Id */
+            id: number;
+            /** Lot Number */
+            lot_number: string;
+            /** Made Item Article Name */
+            made_item_article_name: string;
+            /** Made Item Part Number */
+            made_item_part_number: string;
+            /** Made Item Revision */
+            made_item_revision: string;
+            priority: components["schemas"]["UrgencyClass"];
+            /** Project Number */
+            project_number: string;
+            promise: components["schemas"]["LotPromiseResponse"] | null;
+            /** Quantity */
+            quantity: number;
+            /** Quantity Completed */
+            quantity_completed: number;
+            /** Required Delivery Date */
+            required_delivery_date: string | null;
+            /** Source Approval Status */
+            source_approval_status: string;
+            /** Status */
+            status: string;
+            /** Target Date */
+            target_date: string | null;
+        };
+        /**
          * TodoSourcesResponse
          * @description Every order, demand and lot that can give a Todo task on or before
          *     `horizon`, a day in the tenant's timezone, as their list endpoints show
-         *     them but without the lifecycle actions. Rows that can never give a task,
+         *     them but without the lifecycle actions, and the lots as slim rows. Rows that can never give a task,
          *     such as delivered orders or fulfilled demands, are left out. The meeting
          *     todos are the signed-in user's open ones, due by `horizon` or undated.
          */
@@ -31902,7 +31937,7 @@ export interface components {
              */
             horizon: string;
             /** Lots */
-            lots: components["schemas"]["LotSummaryResponse"][];
+            lots: components["schemas"]["TodoLotSourceResponse"][];
             /** Made Demands */
             made_demands: components["schemas"]["MadeItemDemandResponse"][];
             /** Meeting Todos */

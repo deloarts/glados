@@ -7,6 +7,8 @@ positions lives in _read_model.py, mixed into the repository class.
 """
 
 from collections.abc import Mapping
+from collections.abc import Sequence
+from datetime import date
 from datetime import datetime
 from datetime import tzinfo
 from typing import Any
@@ -15,6 +17,7 @@ from uuid import UUID
 
 from sqlalchemy import CursorResult
 from sqlalchemy import Select
+from sqlalchemy import case
 from sqlalchemy import desc
 from sqlalchemy import exists
 from sqlalchemy import func
@@ -61,6 +64,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.production_ord
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.quote_request_model import (
     QuoteRequestLineOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_demand_item_model import (
+    SourceItemDemandItemOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories._lifecycle_rows import (
     ids_after,
@@ -185,6 +191,7 @@ from src.modules.fulfillment.ports.outbound.repositories.production_lot_reposito
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     LotFilterDto,
 )
+from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import TodoLotRow
 from src.modules.platform.adapters.outbound.persistence.advisory_lock import AdvisoryLockKey
 from src.modules.platform.adapters.outbound.persistence.date_range import day_after_utc
 from src.modules.platform.adapters.outbound.persistence.date_range import day_start_utc
@@ -206,10 +213,10 @@ from src.modules.platform.domain.exceptions import ConcurrentModificationError
 from src.modules.workspace.adapters.outbound.persistence.models.project_model import ProjectOrmModel
 
 
-def _completed_share() -> Any:
-    """How much of the lot is made: what its last position completed of the
-    lot's quantity, as ProductionLot.quantity_completed counts it."""
-    completed = (
+def _quantity_completed() -> Any:
+    """What the lot's last position completed, as
+    ProductionLot.quantity_completed counts it. NULL without positions."""
+    return (
         select(LotPositionOrmModel.quantity_completed)
         .where(LotPositionOrmModel.lot_id == ProductionLotOrmModel.id)
         .order_by(LotPositionOrmModel.sequence.desc())
@@ -217,7 +224,11 @@ def _completed_share() -> Any:
         .correlate(ProductionLotOrmModel)
         .scalar_subquery()
     )
-    return completed / func.nullif(ProductionLotOrmModel.quantity, 0)
+
+
+def _completed_share() -> Any:
+    """How much of the lot is made, of the lot's quantity."""
+    return _quantity_completed() / func.nullif(ProductionLotOrmModel.quantity, 0)
 
 
 class SqlAlchemyProductionLotRepository(LotReadModelMixin):
@@ -530,6 +541,37 @@ class SqlAlchemyProductionLotRepository(LotReadModelMixin):
             )
         )
         return {status: count for status, count in rows.tuples()}
+
+    async def get_todo_rows(self, horizon: date, also_ids: Sequence[int] = ()) -> list[TodoLotRow]:
+        lot = ProductionLotOrmModel
+        candidate = _todo_candidate_clause(horizon)
+        rows = await self._db.execute(
+            select(
+                lot.id,
+                lot.lot_number,
+                lot.quantity,
+                func.coalesce(_quantity_completed(), 0.0),
+                lot.status,
+                lot.priority,
+                lot.required_delivery_date,
+                _target_date_expr(),
+                func.coalesce(MadeItemOrmModel.part_number, ""),
+                MadeItemOrmModel.article_name,
+                MadeItemOrmModel.revision,
+                func.coalesce(SourceItemDemandItemOrmModel.status, ""),
+                ProjectOrmModel.project_number,
+                lot.source_approval_status,
+            )
+            .join(MadeItemOrmModel, MadeItemOrmModel.id == lot.made_item_id)
+            .join(ProjectOrmModel, ProjectOrmModel.id == lot.project_id)
+            .outerjoin(
+                SourceItemDemandItemOrmModel,
+                SourceItemDemandItemOrmModel.id == lot.input_demand_id,
+            )
+            .where(or_(candidate, lot.id.in_(also_ids)) if also_ids else candidate)
+            .order_by(case((candidate, 0), else_=1), desc(lot.created), desc(lot.id))
+        )
+        return [TodoLotRow(*row) for row in rows.tuples()]
 
     async def get_multi(self, filters: LotFilterDto) -> tuple[int, list[ProductionLot]]:
         zone = await date_filter_zone(

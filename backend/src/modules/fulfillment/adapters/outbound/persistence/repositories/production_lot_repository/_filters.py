@@ -305,7 +305,10 @@ def _target_date_expr() -> ColumnElement[dt | None]:
             MadeItemDemandItemOrmModel,
             MadeItemDemandItemOrmModel.id == MadeItemAllocationOrmModel.demand_item_id,
         )
-        .where(MadeItemAllocationOrmModel.lot_id == ProductionLotOrmModel.id)
+        .where(
+            MadeItemAllocationOrmModel.lot_id == ProductionLotOrmModel.id,
+            MadeItemAllocationOrmModel.quantity > 0,
+        )
         .correlate(ProductionLotOrmModel)
         .scalar_subquery()
     )

@@ -128,6 +128,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Open pages started the same read several times while changes kept coming, which slowed everyone down with several planners at work.
 - A save of many rows made every open list reload once per row.
 - An account open on more pages than the live limit made those pages reload every second.
+- The dashboard and the to-do page read each lot that gives a task with all its steps, which took a second and more.
 
 ### Security
 

@@ -5,6 +5,7 @@ IMadeItemRepository bundles MadeItem + its owned MadeItemProcess children.
 """
 
 from collections.abc import Mapping
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
@@ -149,6 +150,29 @@ class LotFilterDto:
     todo_horizon: date | None = None
 
 
+@dataclass(frozen=True)
+class TodoLotRow:
+    """What the Todo page and the briefing for AI agents need of a lot,
+    without its positions and steps."""
+
+    id: int
+    lot_number: str
+    quantity: float
+    quantity_completed: float
+    status: str
+    priority: str
+    required_delivery_date: date | None
+    # The lot's own date, else the earliest one of the demands it covers.
+    target_date: date | None
+    made_item_part_number: str
+    made_item_article_name: str
+    made_item_revision: str
+    # Empty for a lot without a material demand.
+    demand_status: str
+    project_number: str
+    source_approval_status: str
+
+
 @runtime_checkable
 class IProductionLotRepository(Protocol):
     async def get_by_id(self, id: int) -> ProductionLot | None: ...
@@ -200,6 +224,11 @@ class IProductionLotRepository(Protocol):
         ...
 
     async def get_multi(self, filters: LotFilterDto) -> tuple[int, list[ProductionLot]]: ...
+    async def get_todo_rows(self, horizon: date, also_ids: Sequence[int] = ()) -> list[TodoLotRow]:
+        """The lots that can give a Todo task by `horizon`, and after them
+        those of `also_ids` that cannot by their own facts. Newest first."""
+        ...
+
     async def count_by_status(self) -> dict[str, int]:
         """How many rows the unfiltered list holds per stored status."""
         ...

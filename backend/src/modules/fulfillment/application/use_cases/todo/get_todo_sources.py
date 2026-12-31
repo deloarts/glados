@@ -1,21 +1,24 @@
 """
 The rows the Todo page builds its tasks from: the orders, demands and lots
 that can give a task, read through the same list use cases as their tables
-so every row has the shape the page already knows, and the open todos of
+so every row has the shape the page already knows, the lots as slim rows of
+their own, and the open todos of
 valid meetings that the user owns, read through Workspace's query port.
 """
 
 from collections.abc import Awaitable
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import date
 from datetime import timedelta
 
 from src.modules.fulfillment.application.dto.bought_item_demand_dto import DemandItemResult
 from src.modules.fulfillment.application.dto.made_item_demand_dto import MadeItemDemandItemResult
 from src.modules.fulfillment.application.dto.order_dto import OrderResult
-from src.modules.fulfillment.application.dto.production_lot_dto import LotSummaryResult
+from src.modules.fulfillment.application.dto.promise_dto import LotPromiseResult
 from src.modules.fulfillment.application.dto.source_item_demand_dto import SourceItemDemandResult
 from src.modules.fulfillment.application.dto.todo_dto import MeetingTodoSourceResult
+from src.modules.fulfillment.application.dto.todo_dto import TodoLotSourceResult
 from src.modules.fulfillment.application.dto.todo_dto import TodoSourcesResult
 from src.modules.fulfillment.application.use_cases.bought_item_demand.get_demand_items import (
     GetDemandItems as GetBoughtDemandItems,
@@ -24,7 +27,6 @@ from src.modules.fulfillment.application.use_cases.made_item_demand.get_demand_i
     GetDemandItems as GetMadeDemandItems,
 )
 from src.modules.fulfillment.application.use_cases.order.get_order import GetOrders
-from src.modules.fulfillment.application.use_cases.production_lot.get_lot import GetLots
 from src.modules.fulfillment.application.use_cases.source_item_demand.get_source_item_demand import (
     GetSourceItemDemands,
 )
@@ -37,7 +39,7 @@ from src.modules.fulfillment.ports.outbound.repositories.made_item_demand_reposi
 )
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import OrderFilterDto
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
-    LotFilterDto,
+    IProductionLotRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.promise_status_repository import (
     IPromiseStatusRepository,
@@ -73,7 +75,7 @@ class GetTodoSources:
         bought_demands: GetBoughtDemandItems,
         made_demands: GetMadeDemandItems,
         source_demands: GetSourceItemDemands,
-        lots: GetLots,
+        lots: IProductionLotRepository,
         meeting_todos: IMeetingTodoQueries | None = None,
         promises: IPromiseStatusRepository | None = None,
     ) -> None:
@@ -118,35 +120,28 @@ class GetTodoSources:
             )
             return page.total, page.items
 
-        async def lots(skip: int, limit: int) -> tuple[int, list[LotSummaryResult]]:
-            return await self._lots.execute(
-                LotFilterDto(skip=skip, limit=limit, todo_horizon=horizon)
-            )
-
         return TodoSourcesResult(
             horizon=horizon,
             orders=await _read_all(orders),
             bought_demands=await _read_all(bought),
             made_demands=await _read_all(made),
             source_demands=await _read_all(source),
-            lots=await self._lots_with_red_promises(await _read_all(lots)) if include_lots else [],
+            lots=await self._lot_rows(horizon) if include_lots else [],
             meeting_todos=await self._meeting_todo_rows(user_id, horizon),
         )
 
-    async def _lots_with_red_promises(self, lots: list[LotSummaryResult]) -> list[LotSummaryResult]:
+    async def _lot_rows(self, horizon: date) -> list[TodoLotSourceResult]:
         """The lots of the horizon plus every lot whose promise is red, which
         gives a task whatever its due date, since it already misses it."""
-        if self._promises is None:
-            return lots
-        known = {lot.id for lot in lots}
-        red = await self._promises.get_lot_ids_with_status(PromiseStatus.RED)
-        missing = [i for i in red if i not in known]
-        if not missing:
-            return lots
-        _total, extra = await self._lots.execute(
-            LotFilterDto(ids=missing, skip=0, limit=len(missing))
-        )
-        return [*lots, *extra]
+        promises: dict[int, LotPromiseResult] = {}
+        red: list[int] = []
+        if self._promises is not None:
+            red = await self._promises.get_lot_ids_with_status(PromiseStatus.RED)
+        rows = await self._lots.get_todo_rows(horizon, red)
+        if self._promises is not None and rows:
+            statuses = await self._promises.get_lot_statuses_by_lot_ids([row.id for row in rows])
+            promises = {status.lot_id: LotPromiseResult.of(status) for status in statuses}
+        return [TodoLotSourceResult(**asdict(row), promise=promises.get(row.id)) for row in rows]
 
     async def _meeting_todo_rows(
         self, user_id: int | None, horizon: date

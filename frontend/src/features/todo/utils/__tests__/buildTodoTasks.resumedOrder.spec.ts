@@ -4,7 +4,7 @@ import { buildTodoTasks } from '../buildTodoTasks'
 import { computeProductionSchedule } from '@/features/production'
 import type { OrderResponse } from '@/features/orders'
 import type { ProductionOrderResponse } from '@/features/production'
-import type { LotSummaryResponse } from '@/features/production'
+import type { TodoLotSourceResponse } from '../../types/todoSourcesResponse'
 
 // Wednesday noon, local time.
 const NOW = new Date(2026, 7, 5, 12, 0)
@@ -16,7 +16,7 @@ const EMPTY = {
   sourceDemands: [],
   productionOrders: [] as ProductionOrderResponse[],
   productionSchedule: new Map(),
-  lots: [] as LotSummaryResponse[],
+  lots: [] as TodoLotSourceResponse[],
   madeItemLabel: (partNumber: string, revision: string) => `${partNumber}:${revision}`,
   now: NOW,
 }

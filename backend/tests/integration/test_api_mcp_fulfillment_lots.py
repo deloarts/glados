@@ -176,3 +176,33 @@ async def test_my_briefing_counts_exceptions_and_statuses(
         "lots",
     }
     assert "spend" not in data
+
+
+async def test_my_briefing_lists_a_lot_with_its_twelve_fields(
+    client: httpx.AsyncClient, graph: Graph, token: str
+) -> None:
+    lot = await graph.lot()
+    await graph.db.execute(update(ProductionLotOrmModel).values(status="on_hold"))
+    await graph.db.commit()
+
+    result = await call_tool(client, token, "my_briefing", {"limit": 5})
+
+    assert result["isError"] is False, result["content"]
+    lots = result["structuredContent"]["todo"]["lots"]
+    assert lots["total"] == 1
+    [row] = lots["items"]
+    assert set(row) == {
+        "id",
+        "lot_number",
+        "status",
+        "priority",
+        "project_number",
+        "made_item_part_number",
+        "made_item_article_name",
+        "quantity",
+        "quantity_completed",
+        "target_date",
+        "source_approval_status",
+        "demand_status",
+    }
+    assert (row["id"], row["lot_number"], row["status"]) == (lot.id, "L-1", "on_hold")

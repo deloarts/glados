@@ -9,8 +9,7 @@ import type {
   ScheduleConflict,
 } from '@/features/production'
 import type { ProjectedSpan } from '@/features/production'
-import type { LotSummaryResponse } from '@/features/production'
-import type { MeetingTodoSourceResponse } from '../types/todoSourcesResponse'
+import type { MeetingTodoSourceResponse, TodoLotSourceResponse } from '../types/todoSourcesResponse'
 import type { TodoBucket, TodoCategory, TodoTask, TodoTaskKind } from '../types/todoTask'
 
 // chase_raw_material is a shop floor task because it means production is
@@ -79,7 +78,7 @@ export interface BuildTodoTasksParams {
   sourceDemands: SourceItemDemandResponse[]
   productionOrders: ProductionOrderResponse[]
   productionSchedule: Map<number, ProjectedSpan>
-  lots: LotSummaryResponse[]
+  lots: TodoLotSourceResponse[]
   // The user's own open todos of valid meetings, left out by callers that
   // show no meetings.
   meetingTodos?: MeetingTodoSourceResponse[]

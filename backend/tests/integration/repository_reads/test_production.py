@@ -149,6 +149,7 @@ async def _lots(g: Graph, r: Any) -> None:
     await r.get_multi(LotFilterDto())
     await r.maybe_empty.get_multi(LotFilterDto(todo_horizon=TODAY))
     await r.count_by_status()
+    await r.get_todo_rows(TODAY, [lot.id])
     await r.get_by_project_id(lot.project_id)
     await r.get_events(lot.id)
     await r.get_position_by_id(internal.id)

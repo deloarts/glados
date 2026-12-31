@@ -61438,8 +61438,113 @@
         "title": "TimeTrackingYearResponse",
         "type": "object"
       },
+      "TodoLotSourceResponse": {
+        "description": "A lot with what its task shows. Its positions, steps and conflicts are\nleft to the lots endpoints.",
+        "properties": {
+          "demand_status": {
+            "title": "Demand Status",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "made_item_article_name": {
+            "title": "Made Item Article Name",
+            "type": "string"
+          },
+          "made_item_part_number": {
+            "title": "Made Item Part Number",
+            "type": "string"
+          },
+          "made_item_revision": {
+            "title": "Made Item Revision",
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/UrgencyClass"
+          },
+          "project_number": {
+            "title": "Project Number",
+            "type": "string"
+          },
+          "promise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LotPromiseResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "number"
+          },
+          "quantity_completed": {
+            "title": "Quantity Completed",
+            "type": "number"
+          },
+          "required_delivery_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Delivery Date"
+          },
+          "source_approval_status": {
+            "title": "Source Approval Status",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          }
+        },
+        "required": [
+          "id",
+          "lot_number",
+          "quantity",
+          "quantity_completed",
+          "status",
+          "promise",
+          "priority",
+          "required_delivery_date",
+          "target_date",
+          "made_item_part_number",
+          "made_item_article_name",
+          "made_item_revision",
+          "demand_status",
+          "project_number",
+          "source_approval_status"
+        ],
+        "title": "TodoLotSourceResponse",
+        "type": "object"
+      },
       "TodoSourcesResponse": {
-        "description": "Every order, demand and lot that can give a Todo task on or before\n`horizon`, a day in the tenant's timezone, as their list endpoints show\nthem but without the lifecycle actions. Rows that can never give a task,\nsuch as delivered orders or fulfilled demands, are left out. The meeting\ntodos are the signed-in user's open ones, due by `horizon` or undated.",
+        "description": "Every order, demand and lot that can give a Todo task on or before\n`horizon`, a day in the tenant's timezone, as their list endpoints show\nthem but without the lifecycle actions, and the lots as slim rows. Rows that can never give a task,\nsuch as delivered orders or fulfilled demands, are left out. The meeting\ntodos are the signed-in user's open ones, due by `horizon` or undated.",
         "properties": {
           "bought_demands": {
             "items": {
@@ -61455,7 +61560,7 @@
           },
           "lots": {
             "items": {
-              "$ref": "#/components/schemas/LotSummaryResponse"
+              "$ref": "#/components/schemas/TodoLotSourceResponse"
             },
             "title": "Lots",
             "type": "array"
