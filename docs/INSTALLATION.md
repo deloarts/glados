@@ -37,17 +37,17 @@ GLADOS is supported as a Docker Compose deployment only: a Linux host running Do
 
 ## 3 install (cli)
 
-Clone the repository into the deployment directory; only `docker-compose.yml` and `.env.example` from it are actually needed:
+Clone the tag of the release you install into the deployment directory, so the compose file fits the images. Only `docker-compose.yml` and `.env.example` are actually needed. [GitHub](https://github.com/deloarts/glados/releases) lists the releases:
 
 ```bash
 mkdir -p /opt/glados
-git clone https://github.com/deloarts/glados.git /opt/glados
+git clone --branch vX.Y.Z https://github.com/deloarts/glados.git /opt/glados
 cd /opt/glados
 ```
 
 > [!NOTE]
 > To fetch just those two files instead of cloning:
-> `curl -O https://raw.githubusercontent.com/deloarts/glados/main/docker-compose.yml`
+> `curl -O https://raw.githubusercontent.com/deloarts/glados/vX.Y.Z/docker-compose.yml`
 > (and the same for `.env.example`).
 
 Copy and fill in the environment file ([section 5](#5-configuration) explains every variable):
@@ -114,7 +114,7 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 | Upgrades | `GLADOS_SKIP_PRE_MIGRATION_DUMP` | `true` migrates without Ark's dump of the database; only for one start, once a backup was taken by other means. See [OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump) |
 | PDM | `PDM__ALLOW_MUTATING_OPERATIONS` | `true` lets the admin API console run mutating SOLIDWORKS PDM Web API operations (check-in, delete, state changes and the like) after its "Allow critical endpoints" switch; the default `false` refuses every one of them |
 | Storage | `STORAGE__PROVIDER` | `local` (default) or `s3`; decides the provider of a new database only, an existing one keeps its own |
-| Storage | `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY` | The S3 connection, all three or none; for the bundled SeaweedFS (`--profile seaweedfs`) `http://seaweedfs:8333`, and the container is started with the same key pair. With the bundled SeaweedFS the secret needs at least 24 characters and must not be the sample value: the `seaweedfs-check` service and the backend refuse to start otherwise, because nginx serves the storage's S3 API under `/objects/`. Admin Settings → Storage shows it read-only, never the secret; see [OPERATIONS.md, section 2.1](OPERATIONS.md#21-provider-configuration) |
+| Storage | `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY` | The S3 connection, all three or none; for the bundled SeaweedFS (`--profile seaweedfs`) `http://seaweedfs:8333`, and the container is started with the same key pair. With the bundled SeaweedFS the secret needs at least 24 characters and must not be the sample value: the `seaweedfs-check` service and the backend refuse to start otherwise, because nginx serves the storage's S3 API under `/objects/`. Settings → Storage and Backup shows it read-only, never the secret; see [OPERATIONS.md, section 2.1](OPERATIONS.md#21-provider-configuration) |
 | Storage | `STORAGE__BUCKET_NAME`, `STORAGE__REGION` | Bucket (default `objects`) and region (default `us-east-1`) of the S3 connection |
 | Storage | `STORAGE__LOCAL_DIR` | Directory of the `local` provider. The release compose file sets it to `/app/media`, the `media` volume; replaces `LOCAL_STORAGE__BASE_DIR` |
 | System user seed | `INIT__FULL_NAME`, `INIT__MAIL` | Display name and mail address of the system account, created on first start |
@@ -248,6 +248,14 @@ server {
         gzip               off;
     }
 
+    # Optional: the readiness probe names backup and background problems, so
+    # let only the monitoring server read it. Use its address here.
+    # location = /ready {
+    #     allow      192.0.2.10;
+    #     deny       all;
+    #     proxy_pass http://127.0.0.1:8080;
+    # }
+
     # Excel demand import can outlast the 60s default.
     location ~ ^/api/v1/web/(bought-items|made-items)-demands/batch/ {
         proxy_pass         http://127.0.0.1:8080;
@@ -351,7 +359,7 @@ Background: [reference/installation-deployment.md](reference/installation-deploy
 Postgres and Redis are bundled by default. To use external instances:
 
 1. Remove the `postgres` and `redis` service blocks from your copy of `docker-compose.yml` (in Portainer, in the stack's Web editor).
-2. Remove the matching `depends_on` entries of the `backend`, `ark` and `ark-restore` services.
+2. Remove the matching `depends_on` entries of the `backend`, `maintenance`, `ark`, `ark-restore` and `pgadmin` services.
 3. Point `DATABASE__URL` and `REDIS__URL` ([section 5](#5-configuration)) at the external hosts.
 
 An override file can only add or merge configuration, not remove a service or a `depends_on` entry, so this needs the base file itself, not `docker-compose.override.yml`.
@@ -374,20 +382,24 @@ The operator sets `GLADOS_VERSION` (and its per-image overrides) by hand on each
 
 ### 8.1 patch updates
 
-A patch release never changes the `pat` contract that the add-ins rely on ([RELEASING.md, section 1](RELEASING.md#1-versioning-policy)), but it can carry migrations, so it changes the database like any other upgrade. Before it applies them, the entrypoint dumps the database and refuses to migrate when the dump fails ([OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump)); that dump is the way back. Check that the copy off the server is up to date as well ([OPERATIONS.md, section 3.4](OPERATIONS.md#34-copies-off-the-server)), since the dump sits on the same host. With `GLADOS_VERSION` pinned to a minor (e.g. `v0.1`) the floating tag moves to the newest patch by itself:
+A patch release never changes the `pat` contract that the add-ins rely on ([RELEASING.md, section 1](RELEASING.md#1-versioning-policy)), but it can carry migrations, so it changes the database like any other upgrade. Before it applies them, the entrypoint dumps the database and refuses to migrate when the dump fails ([OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump)); that dump is the way back. Check that the copy off the server is up to date as well ([OPERATIONS.md, section 3.4](OPERATIONS.md#34-copies-off-the-server)), since the dump sits on the same host. With `GLADOS_VERSION` pinned to a minor (e.g. `v0.1`) the floating tag moves to the newest patch by itself.
+
+Read the release's entry in the [changelog](../CHANGELOG.md) first. A patch can bring a new compose file or a required variable, so take `docker-compose.yml` from the new tag and compare your env file with the tag's `.env.example`. Then pull and redeploy:
 
 ```bash
+git fetch --tags && git checkout vX.Y.Z
 docker compose pull
 docker compose up -d
 ```
 
-In Portainer, **Update the stack** with **Re-pull image and redeploy** ticked; no variable changes under the same pin. With an exact patch tag pinned instead, update it to the new patch first, as in [8.2](#82-minor-and-major-upgrades).
+In Portainer, **Update the stack** with **Re-pull image and redeploy** ticked, after setting the reference to the new tag and adding any new variable. With an exact patch tag pinned instead, update it to the new patch first, as in [8.2](#82-minor-and-major-upgrades).
 
 ### 8.2 minor and major upgrades
 
 1. Take a backup with **Back Up Now** ([OPERATIONS.md, section 3](OPERATIONS.md#3-backup)).
 2. Set `GLADOS_VERSION` to the target release in `.env` (or the Portainer stack's environment variables), e.g. `GLADOS_VERSION=v0.2`.
-3. Pull and redeploy:
+3. Take `docker-compose.yml` from the target tag and compare your env file with its `.env.example`, as in [8.1](#81-patch-updates).
+4. Pull and redeploy:
 
    ```bash
    docker compose pull

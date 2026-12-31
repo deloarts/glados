@@ -43,8 +43,8 @@ While mail is off, new users get no welcome mail, so tell them their name and pa
 ## 5 machines, crews and hours
 
 1. **Resources → Holidays**.
-2. **Resources → Production Machines**: first the default working hours of the plant, a button above the list, then every machine with its methods and, where they differ, its own hours. Machines that can stand in for each other form a pool under **Machine Pools**.
-3. **Resources → Crews**: the shifts first, then the crews with their members and methods. Do this for every machine that needs people, above all for one that runs around the clock: an order whose crew has nobody on shift gets no dates and says so.
+2. **Resources → Production Machines**: first the default working hours of the plant with **Default Calendar** above the list, then every machine with its methods and, where they differ, its own hours. Machines that can stand in for each other form a pool under **Machine Pools**.
+3. **Resources**, tab **Crews**: the shifts first, then the crews with their members and methods. Do this for every machine that needs people, above all for one that runs around the clock: an order whose crew has nobody on shift gets no dates and says so.
 
 ## 6 planning and printing
 

@@ -10,24 +10,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Backups now run in [Ark](https://github.com/deloarts/ark), a backup service that starts with the stack. Every night it backs up the database and the uploaded files, storing each file only once, and every week it proves with a test restore that the backup works. A restore is started through the stack's variables, without a shell. **Add `ARK_TOKEN`, `ARK_SECRET_KEY` and `ARK_DB_PASSWORD` to the env file before updating**, each at least 32 random characters (`openssl rand -hex 32`); the stack does not start without them. See [OPERATIONS.md sections 3 and 4](https://github.com/deloarts/glados/blob/main/docs/OPERATIONS.md#3-backup) and [ADR 0016](https://github.com/deloarts/glados/blob/main/docs/adr/0016-backups-through-ark.md).
 - The settings tab Storage and Backup shows the state of the backups, the last restore test and the kept backups. It starts a backup, a restore test or a verification, sets the schedule and the retention, and explains how to restore a backup. The alert recipients get a mail when a backup problem appears.
+- The new guide [FIRST_STEPS.md](https://github.com/deloarts/glados/blob/main/docs/FIRST_STEPS.md) leads from the first sign-in to the first finished part, with a table of recommended groups.
+- Webhooks can subscribe to the new event `UserCreated`. A webhook on all events receives it from now on.
 
 ### Changed
 
-- The new guide [FIRST_STEPS.md](https://github.com/deloarts/glados/blob/main/docs/FIRST_STEPS.md) leads from the first sign-in to the first finished part, with a table of recommended groups.
 - **Backups are encrypted only when `ARK_AGE_RECIPIENT` is set.** The old backup refused to run without a key. The backups are on the server's own disk, so copy the `ark-backups-glados` volume to another machine and check it there every day, as [OPERATIONS.md section 3.4](https://github.com/deloarts/glados/blob/main/docs/OPERATIONS.md#34-copies-off-the-server) describes.
 - The backup warnings of `/ready` have new names: `backup:disabled` without Ark, and `backup:<code>` for each problem Ark reports, in place of `disabled`, `stored_on_host` and `encryption_key_missing`. The metrics `glados_backup_last_success_timestamp_seconds` and `glados_backup_last_failure_timestamp_seconds` keep their names and are updated once an hour.
-- The storage connection now comes from the env file. Set `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY`, `STORAGE__BUCKET_NAME` and `STORAGE__REGION` to the values Admin Settings → Storage shows **before** updating the stack: for the bundled SeaweedFS, `http://seaweedfs:8333`, the bucket `objects` and the values of `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY`. The bundled SeaweedFS now starts with `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` as well, so the `SEAWEEDFS_*` keys are no longer read and can be removed. The backend refuses to start while the database names the S3 provider and the env has no connection. The Storage and Backup tab shows the connection read-only and never the secret key. `LOCAL_STORAGE__BASE_DIR` is replaced by `STORAGE__LOCAL_DIR`, which the compose file sets to the `media` volume; `STORAGE__PROVIDER` picks the provider of a new database. See [OPERATIONS.md section 2](https://github.com/deloarts/glados/blob/main/docs/OPERATIONS.md#2-storage-providers) and [ADR 0015](https://github.com/deloarts/glados/blob/main/docs/adr/0015-storage-connection-in-the-env.md).
+- The storage connection now comes from the env file. Set `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY`, `STORAGE__BUCKET_NAME` and `STORAGE__REGION` to the values Settings → Storage shows **before** updating the stack: for the bundled SeaweedFS, `http://seaweedfs:8333`, the bucket `objects` and the values of `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY`. The bundled SeaweedFS now starts with `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` as well, so the `SEAWEEDFS_*` keys are no longer read and can be removed. The backend refuses to start while the database names the S3 provider and the env has no connection. The Storage and Backup tab shows the connection read-only and never the secret key. `LOCAL_STORAGE__BASE_DIR` is replaced by `STORAGE__LOCAL_DIR`, which the compose file sets to the `media` volume; `STORAGE__PROVIDER` picks the provider of a new database. See [OPERATIONS.md section 2](https://github.com/deloarts/glados/blob/main/docs/OPERATIONS.md#2-storage-providers) and [ADR 0015](https://github.com/deloarts/glados/blob/main/docs/adr/0015-storage-connection-in-the-env.md).
 - The provider `seaweedfs` is now called `s3`, which covers the bundled SeaweedFS and every other S3 service.
 - The bundled Postgres is now version 18, on a new volume `glados_postgres18`. An external Postgres must be version 18 as well, and its user must be allowed to create roles and databases, because Ark needs both.
 - `v0.1.0` bundled Postgres 16 and has no upgrade path for its database, since it was never installed anywhere. Do not install `v0.1.0`; start on this release or later. How a future Postgres major upgrade carries existing data over is described in [ADR 0014](https://github.com/deloarts/glados/blob/main/docs/adr/0014-postgres-major-upgrade-by-copy-on-stack-update.md).
-
 - The spreadsheet import reads German and English numbers and dates by fixed rules. Where a cell has two readings, such as `1.234` or `03/04/2026`, the review says how it was read and offers the other one, and a cell that is no number or date blocks its row instead of being dropped. The review of a demand import shows the wanted date. Unfinished import drafts of an older version are discarded.
-- A request body over 2 MB is refused unless the route takes a file, and a validation error no longer repeats the whole request.
-- Postgres JIT is switched off, which slowed the search sharply once the order list grew.
+- Glados refuses data over 2 MB that is not a file upload, and an error message no longer repeats everything that was sent.
+- The JIT compiler of Postgres is switched off, because it slowed the search sharply once the order list grew. Glados asks for that itself, also on an external Postgres.
 - The settings warn when Glados knows of no second copy of the backups.
 - Deactivating a person removes them from every shared account. Before, a shared account with a deactivated member could not save anything any more, not even its theme. Reactivating does not put the person back.
 - The dialog for the own password offers to remove the passkeys as well, and the dialogs that sign users out say what ends.
-- Someone failing to sign in as you from another place no longer slows you down where you usually sign in.
 - Scrapping pieces at an inspection and reversing an inspection result need Record QA Inspections, on top of the permission they needed before.
 - The inspection method of a step cannot change once results are booked, and the last measurement report of a booked inspection cannot be deleted.
 - Rework lots take over the priority and the due date of the lot they come from, as replacement lots do, so they can be late from the first day.
@@ -39,10 +38,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A deactivated person no longer counts towards the capacity of their crews.
 - Unattended hours no longer open a day the machine's calendar closes.
 - With a measuring machine as target, Manage Production in the lots list offers the open inspection steps.
-- The production orders list tells two kinds of late apart. Delivery Late marks every open order of a lot that will miss its target date, Committed Day Late a committed order that will not start on the day the floor was told. Each has its own filter, and Late First sorts by the target date. The marks also show on the queue cards and the planning board. Starting an order or committing it again clears the committed mark.
+- The production orders list tells two kinds of late apart. Delivery Late marks every open order of a lot that will miss its target date, Committed Day Late a committed order that will not start on the day the floor was told. Each has its own filter, which together replace the old Late filter, and Late First sorts by the target date. The marks also show on the queue cards and the planning board. Starting an order or committing it again clears the committed mark.
 - A lot that is canceled, completed early or scrapped to nothing cancels its raw material demand when nothing of it arrived, also when it was already ordered. Purchasing is still told which order lines became free, and the notice says what to do with them.
 - The dialog for canceling a made item demand shows what the cancel does: an ordered supplier line stays open for purchasing, and raw material that arrived is kept.
-- A quote request that changed after the dialog was opened is neither awarded nor saved from it, because the prices shown may be old. The dialog says so.
+- A quote request that changed after the dialog was opened is neither awarded nor saved from it, its note included, because the prices shown may be old. The dialog says so.
 - A second award to the same supplier no longer proposes the costs of the whole offer again, and the total of an offer leaves out the costs of dropped lines.
 - The order page shows the change log of the order.
 - The bill of materials of a project shows one row per item and unit.
@@ -54,12 +53,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The meeting form cannot be saved when someone else changed the meeting after it was opened. The form says so.
 - A project or product is edited by its designated user also without Write Projects, as the server always allowed. The tooltip of the disabled button names the rule.
 - A browser tab that was open during an update reloads itself at the next page change.
-- The disk space warning also measures the folder of the uploaded files when they are stored locally, and names the fuller folder.
-- To-dos about open demands go to those who can settle them: bought items and raw material to people with Write Orders, made items to people with Write Production Lots.
+- The disk space warning also measures the folder of the uploaded files when they are stored locally, and names the fuller folder. A template of your own shows the folder once it uses the variable `path`.
+- To-dos about open demands go to those who can settle them: bought items and raw material to people with Write Orders, made items to people with Write Production Lots. People with only Write Demand Items no longer get these to-dos.
 - The notifications page opens the meeting or project of an entry, as the bell does.
 - Webhooks subscribed to the status changes of bought and made items also receive those that PDM makes.
 - Wall displays show a booking or a new date within about ten seconds. A saved screen, another screen and a message to terminals still show at once.
-- The morning digest is built once a day instead of every five minutes. Who gets the planning right later that day gets the next one.
+- The morning digest is built once a day instead of every five minutes. A planner who is given the planning permission later that day gets the next day's digest.
 - The notification page and the bell load your newest 200 notifications.
 - The KPIs take a period of at most two years and load less for it.
 
@@ -71,17 +70,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- Two accounts can no longer have a username or e-mail address that differs only in upper and lower case, or a username that is another account's address. Sign-in ignores case, so one of them could take over the login of the other. **The update renames accounts that differ only in case:** the oldest one, or the system account, keeps its name, the others get the suffix `dup` and their id, and the backend log names them.
-- Only an administrator can rename a shared account, and while LDAP is on only an administrator can rename anyone. A new name typed at one terminal used to lock the shared account out everywhere.
 - The login page says when the server did not confirm a sign-out, because a reload would then sign the user back in.
 - Changing only one part of the look, or sending an empty field in a user update, no longer fails or resets the rest.
 - One machine that runs around the clock and whose crew has nobody on shift no longer stops the dates of the whole shop. Its orders show "No crew hours", every other order is dated. An order on such a machine now gives up after 60 working days without anyone on shift, as on every other machine.
 - A settings tab opens only once its values are loaded. Saving earlier, or after the loading had failed, overwrote them with defaults.
-- Creating a user no longer waits for the mail server, and no welcome mail is sent while mail is switched off. The mail follows from the new event `UserCreated`, which webhooks subscribed to all events receive as well.
+- Creating a user no longer waits for the mail server, and no welcome mail is sent while mail is switched off.
 - The lots page works for the next person who signs in in the same tab.
 - A wanted date in a restored import draft no longer moves one day back.
 - An empty GTIN or VAT ID counts as none. A second item or company without one was refused before, also when it came from PDM.
-- A PDM card with the GTIN of another item is shown as a conflict instead of failing the import, and checking in an unchanged card no longer adds a changelog entry to the bought item.
+- A PDM card with the GTIN of another item is shown as a conflict instead of failing the import, and checking in an unchanged card no longer adds an entry to the change log of the bought item.
 - A supplier with an unknown capability or article group is refused instead of being saved without it, and restoring a supplier whose Data Portal code is in use names the reason.
 - Changes to customers are recorded in their change log.
 - Labels printed per completed quantity count the good pieces of that one booking. The second booking of an order printed labels for all pieces so far. The webhook event `ProductionOrderCompletionRecorded` carries the number as `quantity_accepted`.
@@ -135,32 +132,45 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The change log of an item named its old status in a technical form when PDM changed it.
 - Open pages started the same read several times while changes kept coming, which slowed everyone down with several planners at work.
 - A save of many rows made every open list reload once per row.
-- An account open on more pages than the live limit made those pages reload every second.
-- The dashboard and the to-do page read each lot that gives a task with all its steps, which took a second and more.
+- An account open on more than about 20 pages at once made those pages reload every second. The pages beyond that are now up to 45 seconds behind.
+- The dashboard and the to-do page load faster with many lots.
 - A slow mail server no longer makes Glados send the same notification mail every five minutes, and no longer cuts the morning digest mail off after the first planner.
-- An event that takes long no longer makes a second worker repeat the events behind it.
+- A slow background task no longer makes Glados do the tasks behind it twice.
 - A catalogue with many files waiting in PDM opens without one read per file.
-- Parallel ingests never use more database connections than a worker has. A setting above four could stop large synchronisations.
+- A PDM synchronisation never uses more database connections than a server process has. At most four files are read in at once, unless `DATABASE__POOL_SIZE` is raised. A setting above four could stop large synchronisations.
 - Searching the EPLAN Data Portal and loading its pictures no longer holds a database connection while the portal answers.
 - `glados_event_stream_pending_messages` reports the groups `schedule` and `edp_pictures` too.
-
-### Security
-
-- An administrator who deactivates an account, resets its password or takes a permission away while that person signs in now always wins. The sign-in wrote the whole account back as it had read it and could undo the change.
-- Deactivating an account ends its sessions, access tokens and trusted devices, and reactivating it ends whatever an older version left behind. Before, an old session worked again after a reactivation.
-- A forced logout and an administrator's password reset also remove the passkeys. A passkey signed a lost device straight back in.
-- The minimum password length set in the security settings is enforced. Before, the env file's value applied.
-- An unknown username takes as long to refuse as a wrong password, two-factor codes sent at the same moment share one budget of tries, and a username typed to look like another entry of the login throttle can no longer lock someone else out.
-- Updated Mako, virtualenv and minimatch to versions that fix their published advisories. None of them could be exploited on a Linux deployment.
-- A stored password or key for mail, PDM, the stock service, time tracking or the EPLAN Data Portal is never sent to a changed address. Saving or testing another address asks for it again.
-- Linking a contact to a project or product, and adding a new contact to a meeting or todo, need Read Contacts. A contact who attends a meeting can still get its todos.
-- What a group may do is shown only to people who can see the settings.
-- While names are hidden from AI agents, mail recipients, the text of notifications and the caller's name in a refusal stay hidden too.
 - Creating an order line from Manage Allocations could leave the line on the order without its share, and a second try added it again.
 - When one row of Assign to Order or Manage Lots failed, the rows saved before it stayed in the panel and failed on the retry. Now only the failed row and those after it stay, and the message names it.
 - Rework and scrap in one booking are split over the demands in whole pieces.
 - A demand whose share of a lot was scrapped to zero no longer keeps the lot alive or gives it its date.
 - Allocation buttons in the dialogs of made and source item demands are disabled without Write Allocations and say so.
+
+### Security
+
+- Two accounts can no longer have a username or e-mail address that differs only in upper and lower case, or a username that is another account's address. Sign-in ignores case, so one of them could take over the login of the other. **The update renames accounts that differ only in case:** the oldest one, or the system account, keeps its name, the others get the suffix `dup` and their id, and the backend log names them.
+- Only an administrator can rename a shared account, and while LDAP is on only an administrator can rename anyone. A new name typed at one terminal used to lock the shared account out everywhere.
+- An administrator who deactivates an account, resets its password or takes a permission away while that person signs in now always wins. The sign-in wrote the whole account back as it had read it and could undo the change.
+- Deactivating an account ends its sessions, access tokens and trusted devices, and reactivating it ends whatever an older version left behind. Before, an old session worked again after a reactivation. A reactivated person creates new access tokens, also for the SolidWorks add-in.
+- Terminate Session, Terminate All Sessions and an administrator's password reset also remove the passkeys. An administrator who clicks Terminate All Sessions keeps their own. A passkey signed a lost device straight back in.
+- The minimum password length set in the security settings is enforced. Before, the env file's value applied.
+- An unknown username takes as long to refuse as a wrong password, two-factor codes sent at the same moment share one budget of tries, and a username typed to look like someone else's can no longer lock that person out.
+- Updated Mako, virtualenv and minimatch to versions that fix their published advisories. None of them could be exploited on a Linux deployment.
+- A stored password or key for mail, PDM, the stock service, time tracking or the EPLAN Data Portal is never sent to a changed address. Saving or testing another address asks for it again.
+- Linking a contact to a project or product, and adding a new contact to a meeting or todo, need Read Contacts. A contact who attends a meeting can still get its todos.
+- What a group may do is shown only to people who can see the settings.
+- While names are hidden from AI agents, mail recipients, the text of notifications and the caller's name in a refusal stay hidden too.
+- Someone failing to sign in as you from another place no longer slows you down where you usually sign in.
+
+### Known limits
+
+- Assigning many lots at once takes about a third of a second per lot, and somebody creating a lot meanwhile may have to try again.
+- In small settings forms the last save wins, and a note typed while a colleague saves the same offer must be entered again.
+- The reasons in the dialog for canceling a demand are English.
+- A docket leaves out positions beyond 500, and one with more than about 120 needs more than 300 MB of memory while it is made.
+- Regular overtime outside the working hours of a machine makes its orders look faster in the KPIs, and a night shift at the edge of the period can show too little availability.
+- Pieces rejected at an inspection print no scrap tag by themselves.
+- A tick made on a checklist while it is being released is not part of the release.
 
 ## [0.1.0] - 2026-11-17
 

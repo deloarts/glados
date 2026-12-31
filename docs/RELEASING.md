@@ -34,7 +34,7 @@ scripts/bump_version.sh X.Y.Z
 
 The bump script accepts any major; only the release scripts insist on `0.Y.Z` ([reference/releasing-ci.md section 4](reference/releasing-ci.md#4-release-scripts)).
 
-The first release is `v0.1.0`. From its tag on, `backend/openapi/pat-v0.1.json` is frozen ([section 5](#5-the-pat-snapshot-check)), and Glados runs against production databases: released migrations are immutable and every later migration carries the production data forward ([DEVELOPMENT.md section 6](DEVELOPMENT.md#6-database-migrations)).
+The first release is `v0.1.0`. From its tag on, `backend/openapi/pat-v0.1.json` is frozen ([section 5](#5-the-pat-snapshot-check)). It was never installed anywhere; the release after it is the first one to install. From that one on Glados runs against production databases: released migrations are immutable and every later migration carries the production data forward ([DEVELOPMENT.md section 6](DEVELOPMENT.md#6-database-migrations)).
 
 Released versions follow `0.Y.Z`, with a meaning specific to this project:
 

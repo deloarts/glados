@@ -166,7 +166,7 @@ It needs `.env.staging`, ssh key access and passwordless sudo on the host. For t
 | SeaweedFS S3 | http://localhost:8333 | S3-compatible API endpoint, bucket `objects`                              |
 | SeaweedFS UI | http://localhost:23646 | admin UI, login from `.env.dev` (`STORAGE__ACCESS_KEY` / `STORAGE__SECRET_KEY`) |
 
-To store files in SeaweedFS, pick it in Admin Settings → Storage with `http://localhost:8333` as both endpoint URL and public endpoint URL, bucket `objects` and the key pair from `.env.dev`.
+To store files in SeaweedFS, set `STORAGE__PROVIDER=s3` and the S3 connection in `.env.dev` before the database is created. A database that exists keeps its provider ([OPERATIONS.md section 2.2](OPERATIONS.md#22-switching-providers)).
 
 ## 6 database migrations
 

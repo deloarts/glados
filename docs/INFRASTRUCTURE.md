@@ -35,7 +35,7 @@ Outbound mail for the domain runs through Microsoft 365 (Exchange Online): the p
 - **Microsoft 365 directly** needs an authenticated submission mailbox or an approved connector with the sending address allow-listed at the tenant. It presents a publicly trusted certificate, so `verify_certificate` stays on.
 - **An internal relay** may present a certificate from the internal CA ([section 4](#4-certificates)). The application's trust store must then include the internal root, or `verify_certificate` must be turned off as the documented opt-out ([OPERATIONS.md §5.4](OPERATIONS.md#54-smtp-certificate-verification)).
 
-Confirm the chosen relay with *Admin Settings → Mail → Test connection* before enabling it for live mail.
+Confirm the chosen relay with *Settings → Mail → Test connection* before enabling it for live mail.
 
 ## 4 certificates
 

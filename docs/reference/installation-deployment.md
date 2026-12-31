@@ -17,7 +17,7 @@ This file holds the reasoning and internals behind the deployment steps: how the
 - It serves the built Vue app and sets the app's security headers, including HSTS for the app document.
 - The app document gets an enforced `Content-Security-Policy`. Scripts, styles, fonts, images, frames and workers load from the deployment's own origin, and each further source has one reason, written next to the header: inline styles for the runtime theming, `data:` and `blob:` images, `blob:` workers for the QR scanner, `blob:` frames and plugin data for PDF previews, and `http://localhost:8600` for the terminal bridge. The policy allows no `eval`, so a frontend dependency that needs it fails in the browser.
 - `/objects/` serves user uploads, so every response there carries `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox; default-src 'none'; frame-ancestors 'none'`. A browser opening an uploaded file therefore runs it in a sandbox with no script on the Glados origin, whatever type the object was stored with ([backend-conventions.md section 8](backend-conventions.md#8-stored-files-and-browser-headers)). A PDF gets only `frame-ancestors 'none'`, because browsers refuse to show a PDF in a sandboxed document.
-- It proxies `/api/`, `/health` and `/ready` to the backend and `/objects/` to the bundled SeaweedFS over the internal Docker network.
+- It proxies `/api/`, `/health` and `/ready` to the backend and `/objects/` to the bundled SeaweedFS over the external Docker network.
 - It caps request bodies at 110M and allows 120 seconds for the Excel demand import routes.
 - It resolves the client address with the `real_ip` module and rate limits the API per resolved address ([section 4](#4-forwarded-client-addresses)).
 

@@ -154,6 +154,11 @@ services:
         condition: service_healthy
     networks:
       - internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
 
   # ─── Postgres ───────────────────────────────────────────────
   postgres:
@@ -441,6 +446,11 @@ services:
       - frontend
     networks:
       - external
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
 
 # Pinned subnets, so the backend and the frontend's nginx can name the
 # networks they trust forwarded headers from, and the backend knows which

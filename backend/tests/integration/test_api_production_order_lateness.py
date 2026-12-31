@@ -36,6 +36,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.production_pla
 from src.modules.fulfillment.adapters.outbound.persistence.models.promise_status_model import (
     LotPromiseStatusOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories import (
+    production_order_repository,
+)
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.platform.adapters.outbound.persistence.models.admin_settings_model.general import (
     AdminGeneralSettingsOrmModel,
@@ -191,6 +194,33 @@ async def test_late_filters_agree_with_the_marks_row_by_row(
     ):
         params = [*_only(every), *(("late_kinds", kind) for kind in kinds)]
         assert set(await _ids(client, params)) == expected
+
+
+@pytest.mark.parametrize("change", [date(2026, 3, 29), date(2026, 10, 25)])
+async def test_a_committed_day_with_a_clock_change_ends_at_the_tenants_midnight(
+    shop: _LateShop,
+    auth_client: ClientFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    change: date,
+) -> None:
+    """The day has 23 or 25 hours, and it still lies ahead, so only its own
+    end decides."""
+    zones: list[str] = []
+
+    def day_before(zone: ZoneInfo) -> date:
+        zones.append(zone.key)
+        return change - DAY
+
+    monkeypatch.setattr(production_order_repository, "today_in", day_before)
+    on_its_day = await shop.committed(change, _at(change, 23, 30))
+    just_after = await shop.committed(change, _at(change + DAY, 0, 30))
+    every = _only([on_its_day, just_after])
+    client = await _client(auth_client)
+
+    rows = (await client.get(URL, params=every)).json()["items"]
+    assert {row["id"] for row in rows if row["committed_day_late"]} == {just_after}
+    assert await _ids(client, [*every, ("late_kinds", "committed_day")]) == [just_after]
+    assert set(zones) == {"Europe/Vienna"}
 
 
 async def test_late_first_sorts_deliveries_by_target_date_then_committed_days_then_the_rest(

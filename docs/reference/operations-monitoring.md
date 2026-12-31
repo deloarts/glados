@@ -53,11 +53,11 @@ A formatter failure never takes logging down: `JsonFormatter` falls back to a mi
 
 ### 1.4 log rotation
 
-`docker-compose.yml` sets `logging: {driver: json-file, options: {max-size: "20m", max-file: "5"}}` on `backend`, `frontend`, `postgres`, `redis`, `pgadmin` and `seaweedfs`. It is harmless where the host's Docker daemon already sets `json-file` size defaults in `/etc/docker/daemon.json`, and necessary on a default installation, where `json-file` has no size cap and a long-running deployment's container log grows without limit.
+`docker-compose.yml` sets `logging: {driver: json-file, options: {max-size: "20m", max-file: "5"}}` on every service that keeps running or writes a longer log. It is harmless where the host's Docker daemon already sets `json-file` size defaults in `/etc/docker/daemon.json`, and necessary on a default installation, where `json-file` has no size cap and a long-running deployment's container log grows without limit.
 
 ### 1.5 the security log
 
-- The `security_event` table is the durable record of security events, read in **Admin Settings → Security Log** with `read:settings`, newest first, filtered by event type, outcome, user (acting or concerned) and day range. Nothing updates or deletes an entry.
+- The `security_event` table is the durable record of security events, read in **Settings → Security Log** with `read:settings`, newest first, filtered by event type, outcome, user (acting or concerned) and day range. Nothing updates or deletes an entry.
 - It records logins with their method (password, directory, 2FA code, passkey, 2FA setup) and every refused login after the throttle with its reason; each throttle scope a failure locks; logouts and ended sessions; created, deactivated and reactivated users; changed direct permissions and group memberships; created, changed (permissions or members) and deleted groups; created and revoked personal access tokens, API keys and terminal keys; changed passwords, by the user or by an administrator, and wrong current passwords; 2FA enabled, disabled and reset; and passkeys added and removed.
 - An entry keeps the acting user and the user it concerns by id and by a copy of the username, the id of the token, key, group or session it concerns, the client address, the user agent cut to 255 characters and a small JSON detail.
 - The log retention never purges the table, so it grows for as long as the installation runs. There is no retention setting for it.

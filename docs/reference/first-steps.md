@@ -27,7 +27,7 @@ The groups are a starting point, and none are created on their own. `tests/unit/
 - Scrapping at an inspection and reversing an inspection result need `write:inspections` too, so a planner who takes results back gets Inspection in addition to Planning.
 - Customers are created with `write:projects` and holidays with `write:machines`, which is why Administration holds both.
 - `write:production_orders` covers booking work and moving it, so the shop floor can also reorder, split, merge and reassign orders in the queue. No narrower permission exists.
-- Give `manage:projects`, `manage:meetings`, the `delete:` permissions and `use:mcp` to single people instead of a group. Without `manage:projects` a project is edited by the person it is assigned to.
+- Give `manage:projects`, `manage:meetings`, the `delete:` permissions and `use:mcp` to single people instead of a group. `write:crew_capacity` lets the leader of a crew change its members without `write:crews`. Without `manage:projects` a project is edited by the person it is assigned to.
 - Nobody can change their own groups, nor the permissions of a group they belong to. The first administrator therefore holds `read:settings` and `write:settings` directly, and `system` adds them to Administration.
 
 ## 2 the shared account of the shop floor

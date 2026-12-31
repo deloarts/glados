@@ -64,7 +64,7 @@ This file holds the exact rules behind the recovery commands and the security se
 - The system account keeps its own fixed 15 minute lifetime, and terminal and infoscreen sessions follow their own rules ([terminal-auth.md](terminal-auth.md)).
 - While *maximum token lifetime* is above 0 every new personal access token, API key and terminal key needs an expiry within it, and the dialogs show "never expires" disabled. `0` lifts the cap, so a token may then never expire. Tokens created before the cap was lowered keep their expiry.
 - A user changing their own password, in their account or in the user list, must give the current one. An administrator setting someone else's password is not asked. A directory account has no local password to change; a user without a usable password, such as one who signs in only with a passkey and forgot it, gets a new one from an administrator.
-- The minimum password length is the one in *Admin Settings → Security*, checked when a password is set. `SECURITY__MIN_PW_LEN` only seeds that setting on a new install. A directory account has no password here, so no length applies to it.
+- The minimum password length is the one in *Settings → Security*, checked when a password is set. `SECURITY__MIN_PW_LEN` only seeds that setting on a new install. A directory account has no password here, so no length applies to it.
 - What ends an account's access:
 
 | Action | Sessions | Access tokens | Trusted devices | Passkeys | Sign-in waiting for its code |
@@ -91,12 +91,12 @@ This file holds the exact rules behind the recovery commands and the security se
 
 | Setting | New install |
 | ------- | ----------- |
-| *Admin Settings → Mail → verify certificate* | On |
-| *Admin Settings → Auth → verify certificate* (LDAP) | On |
-| *Admin Settings → Features → Allow Private Webhook Targets* | On. The always refused targets of [8](#8-webhook-targets-and-signatures) are refused either way. |
+| *Settings → Mail → verify certificate* | On |
+| *Settings → Authentication → verify certificate* (LDAP) | On |
+| *Settings → Features → Allow Private Webhook Targets* | On. The always refused targets of [8](#8-webhook-targets-and-signatures) are refused either way. |
 
 - *Mail → Test connection* (`POST /admin/settings/mail/test`) gives a synchronous pass or fail against the relay before the setting takes effect for real mail. Without it a misconfiguration surfaces hours later as silent delivery failures of the background notification digest.
-- The queued notification mails and the morning digest end their database transaction before they talk to the relay. With a slow relay each mail goes out once, and its queue row is deleted after it. Only a crash between the two repeats a mail.
+- The queued notification mails and the morning digest end their database transaction before they talk to the relay. With a slow relay each mail goes out once, and its queue row is deleted after it. Only a crash between the two repeats a mail. The digest is the other way round: its entry in the app is stored first, so a relay that is down at the digest time costs that day's mail and not the entry.
 - *Auth → Test connection* binds with the new settings before they are stored, so a certificate problem is caught by an admin rather than by every user's next sign-in.
 - The webhook target check runs when a subscription is created or edited and again before every delivery, with the setting as it is at that moment ([8](#8-webhook-targets-and-signatures)).
 
@@ -107,7 +107,7 @@ This file holds the exact rules behind the recovery commands and the security se
 - `admin replay-dead-letters` puts them back on the events stream oldest first. Every consumer group sees a replayed event again, and groups that already handled it skip it, because each checks the producer's event id before acting.
 - A webhook endpoint that is down does not hold up the webhooks group for its full timeout on every event. Once a subscription's last five attempts have all failed, posts to it are skipped for 60 seconds after the newest attempt, with a warning in the log. The event then counts as failed for that subscription, so it is redelivered or dead-lettered like any other failure.
 - After the 60 seconds the next event tries the endpoint again, and one success closes the circuit. Skips write no delivery row, so the delivery log shows only real attempts.
-- A worker reads one event at a time, so the events behind a slow one stay free for the workers of the other processes. A handler that itself runs longer than 60 seconds can still be started a second time by another process, which every handler tolerates (see the table in 6.1).
+- A worker reads one event at a time, so the events behind a slow one stay free for the workers of the other processes. A handler that itself runs longer than 60 seconds can still be started a second time by another process, which every handler tolerates (see the table in 6.1), except that the welcome mail of a new user can then go out twice.
 
 ## 6.1 republishing outbox events
 
@@ -120,7 +120,7 @@ This file holds the exact rules behind the recovery commands and the security se
 
 | Group | What a republished event does when the group already handled it |
 | ----- | ---------------------------------------------------------------- |
-| `notifications` | Skipped while any notification of that event still exists. When every recipient deleted theirs, the notifications come back, and so does any mail the event sends. Two deliveries at once write one set: the unique index on (`source_event_id`, `user_id`) makes the later insert wait and then insert nothing, and that delivery rolls back and sends no mail. |
+| `notifications` | Skipped while any notification of that event still exists. When every recipient deleted theirs, the notifications come back, and so does any mail the event sends. Two deliveries at once write one set: the unique index on (`source_event_id`, `user_id`) makes the later insert wait and then insert nothing, and that delivery rolls back and sends no mail. The welcome mail of a new user has no notification behind it, so it is sent again every time its `UserCreated` event is handled. |
 | `webhooks` | Skipped for every subscription with a successful delivery of that event id; a subscription that failed gets the post again. Receivers can also deduplicate on the `webhook-id` header, which carries the event id. |
 | `auto_print` | Skipped for every template with a print job of that event id. The job row is written in status `printing` under the unique index on (`classifier`, `source_event_id`) and committed before anything is sent, and only the delivery whose insert wrote the row prints. Two deliveries at once print once: the later insert waits for the earlier transaction and then inserts nothing. A delivery that fails or is stopped before the send deletes its row again, so the redelivery prints. A row left in `printing` means the delivery ended after its claim, by a crash or by a database failure after the send; the label may be out, so the event is not printed again automatically and a missing label is reprinted from the record. A `failed` print (printer offline or rejecting) is not repeated either. |
 | `pdm_sync` | Refreshes the file again: one more PDM read and sync run, with the same result. |
