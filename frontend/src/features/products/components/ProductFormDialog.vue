@@ -6,6 +6,7 @@ import { useProductsStore } from '../stores/productsStore'
 import { CustomerSelect } from '@/features/customers'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
+import { useDesignatedEditRights } from '@/shared/composables/useDesignatedEditRights'
 import { useUsersStore } from '@/core/stores/usersStore'
 import { Permission } from '@/core/auth/permissions'
 import { useHostStore } from '@/core/host/stores/hostStore'
@@ -49,9 +50,8 @@ const filesStore = useProductFilesStore()
 
 // A product's designated user may attach files without manage:projects, as
 // the backend allows.
-const canEditFiles = computed(
-  () => canManage.value || props.product?.designated_user_id === currentUserStore.user?.id,
-)
+const editRights = useDesignatedEditRights()
+const canEditFiles = computed(() => canManage.value || editRights.canEdit(props.product))
 
 interface FormState {
   product_number: string

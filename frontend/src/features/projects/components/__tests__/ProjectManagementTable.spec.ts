@@ -237,12 +237,17 @@ describe('ProjectManagementTable', () => {
       return { disabled: button.attributes('disabled') !== undefined, tooltip: span?.$_ptooltipValue }
     }
 
-    it('names Write Projects when the user lacks it', async () => {
+    it('lets the designated user edit without Write Projects', async () => {
       expect(await editButton([], makeProject())).toEqual({
+        disabled: false,
+        tooltip: t('resources.projects.editProject'),
+      })
+    })
+
+    it('says only the designated user edits to someone without any permission', async () => {
+      expect(await editButton([], makeProject({ designated_user_id: 2 }))).toEqual({
         disabled: true,
-        tooltip: t('common.permissionMissing', {
-          permission: t('settings.users.permissions.writeProjects'),
-        }),
+        tooltip: t('resources.projects.detail.editDesignatedOnly'),
       })
     })
 

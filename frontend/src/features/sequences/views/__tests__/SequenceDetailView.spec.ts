@@ -287,4 +287,12 @@ describe('SequenceDetailView', () => {
     expect(wrapper.find('[data-testid="sequence-grafcet-panel"]').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it('lets the designated user edit a device without Write Projects', async () => {
+    const { wrapper } = await mountView([])
+    const view = wrapper.findComponent(SequenceDetailView).vm as unknown as { canEditDevices: boolean }
+
+    expect(view.canEditDevices).toBe(true)
+    wrapper.unmount()
+  })
 })

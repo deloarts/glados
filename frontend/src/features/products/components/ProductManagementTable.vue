@@ -24,11 +24,11 @@ import UserDateCell from '@/shared/components/user/UserDateCell.vue'
 import UserDateFilter from '@/shared/components/user/UserDateFilter.vue'
 import { useUsersStore } from '@/core/stores/usersStore'
 import { useCustomersStore } from '@/features/customers'
-import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
+import { useDesignatedEditRights } from '@/shared/composables/useDesignatedEditRights'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { disabledItemTooltipPt } from '@/shared/utils/menuItemTooltip'
 import type { ProductResponse } from '../types/productResponse'
@@ -60,7 +60,6 @@ const creatorId = useFilterMetaModel<number>(filters, 'creator_id')
 const usersStore = useUsersStore()
 const customersStore = useCustomersStore()
 const hostStore = useHostStore()
-const currentUserStore = useCurrentUserStore()
 const { hasPermission } = usePermissions()
 
 // Archived customers stay selectable in the filter, sorted last.
@@ -69,7 +68,7 @@ const { sortedOptions: customerFilterOptions } = useArchivableOptions(
 )
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
 const canManage = computed(() => hasPermission(Permission.MANAGE_PROJECTS))
-const canWrite = computed(() => hasPermission(Permission.WRITE_PROJECTS))
+const { canEdit } = useDesignatedEditRights()
 
 const activeOptions = [
   { label: t('resources.products.filters.active'), value: true },
@@ -79,12 +78,6 @@ const activeOptions = [
 const editDialogVisible = ref(false)
 const editingProduct = ref<ProductResponse | undefined>(undefined)
 
-function canEdit(product: ProductResponse): boolean {
-  return (
-    canManage.value || (canWrite.value && product.designated_user_id === currentUserStore.user?.id)
-  )
-}
-
 // A row action the user lacks the rights for stays visible and disabled, and
 // its tooltip says why: the missing permission, or for edit that only the
 // designated user may edit without Manage Projects.
@@ -92,7 +85,6 @@ const { missing } = useMissingPermission()
 
 function editTooltip(product: ProductResponse): string {
   if (canEdit(product)) return t('resources.products.editProduct')
-  if (!canWrite.value) return missing(Permission.WRITE_PROJECTS)
   return t('resources.products.detail.editDesignatedOnly')
 }
 

@@ -27,12 +27,11 @@ import UserDateFilter from '@/shared/components/user/UserDateFilter.vue'
 import { useUsersStore } from '@/core/stores/usersStore'
 import { useCustomersStore } from '@/features/customers'
 import { useProductsStore } from '@/features/products'
-import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
-import { useMissingPermission } from '@/shared/composables/useMissingPermission'
+import { useDesignatedEditRights } from '@/shared/composables/useDesignatedEditRights'
 import { disabledItemTooltipPt } from '@/shared/utils/menuItemTooltip'
 import { PROJECT_STATUSES, projectStatusSeverity } from '../utils/projectStatus'
 import type { ProjectResponse } from '../types/projectResponse'
@@ -69,7 +68,6 @@ const createdRange = useDateRangeFilter(createdFrom, createdTo)
 const creatorId = useFilterMetaModel<number>(filters, 'creator_id')
 const deliveryMadeRange = useDateRangeFilter(deliveryMadeFrom, deliveryMadeTo)
 const deliveryBoughtRange = useDateRangeFilter(deliveryBoughtFrom, deliveryBoughtTo)
-const currentUserStore = useCurrentUserStore()
 const { hasPermission } = usePermissions()
 
 // Archived customers stay selectable in the filter, sorted last.
@@ -81,7 +79,7 @@ const { sortedOptions: productFilterOptions } = useArchivableOptions(
 )
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
 const canManage = computed(() => hasPermission(Permission.MANAGE_PROJECTS))
-const canWrite = computed(() => hasPermission(Permission.WRITE_PROJECTS))
+const { canEdit } = useDesignatedEditRights()
 
 const statusOptions = PROJECT_STATUSES.map((s) => ({
   label: t(`resources.projects.status.${s}`),
@@ -108,21 +106,12 @@ function onShowItems(project: ProjectResponse): void {
   itemsDialogVisible.value = true
 }
 
-function canEdit(project: ProjectResponse): boolean {
-  return (
-    canManage.value || (canWrite.value && project.designated_user_id === currentUserStore.user?.id)
-  )
-}
-
 const { deleteBlockedReason, deleteTooltip } = useProjectMoveReasons()
 
-// A disabled edit button says why: the missing permission, or that only the
-// designated user may edit without Manage Projects.
-const { missing } = useMissingPermission()
-
+// A disabled edit button says why: only the designated user may
+// edit without Manage Projects.
 function editTooltip(project: ProjectResponse): string {
   if (canEdit(project)) return t('resources.projects.editProject')
-  if (!canWrite.value) return missing(Permission.WRITE_PROJECTS)
   return t('resources.projects.detail.editDesignatedOnly')
 }
 
