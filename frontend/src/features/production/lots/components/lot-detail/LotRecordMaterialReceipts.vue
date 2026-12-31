@@ -21,13 +21,16 @@ const { t } = useI18n()
 
 const receipts = ref<LotMaterialReceiptResponse[]>([])
 const loading = ref(false)
+const failed = ref(false)
 
 async function load(lotId: number): Promise<void> {
   loading.value = true
+  failed.value = false
   try {
     receipts.value = await getLotMaterialReceipts(lotId)
   } catch {
     receipts.value = []
+    failed.value = true
   } finally {
     loading.value = false
   }
@@ -48,6 +51,9 @@ watch(
     <div class="card-scroll-body">
       <div v-if="loading && receipts.length === 0" class="receipt-skeleton">
         <Skeleton v-for="n in 2" :key="n" height="2rem" />
+      </div>
+      <div v-else-if="failed" class="empty-note">
+        {{ t('production.lots.detail.record.loadFailed') }}
       </div>
       <div v-else-if="receipts.length === 0" class="empty-note">
         {{ t('production.lots.detail.record.materialReceipts.none') }}

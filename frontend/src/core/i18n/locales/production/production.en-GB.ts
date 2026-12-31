@@ -783,6 +783,7 @@ export default {
           supplierSourcedTooltip:
             'A supplier makes the first position and brings the material, so no demand is needed.',
         },
+        loadFailed: 'This could not be loaded. Reload the page.',
         materialReceipts: {
           title: 'Material Receipts',
           none: 'No receipt of this lot\'s raw material yet.',

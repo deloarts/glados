@@ -112,6 +112,8 @@ export default {
       title: 'Images',
       rendering: 'Rendering',
       assembly: 'Parent Assembly',
+      uploadFailed:
+        'The device is saved, but a picture could not be uploaded. Open the device and add the picture again.',
     },
     sections: {
       name: 'Name',

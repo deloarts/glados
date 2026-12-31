@@ -107,6 +107,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An unknown code flooded the scanner with messages, and the camera could stay on after closing it.
 - The machine page and picture cells could show the part of the order before.
 - The machine planning dialog could show and save the values of the machine opened before.
+- A failed load of the planning exceptions, the material receipts or the position balance looked like an empty list.
+- A minimum quantity without a price was dropped from an offer.
+- A picture that failed to upload for a new device went unnoticed, and one for a new user blocked the dialog.
+- File lists and pictures stayed in the browser tab after signing out.
 
 ### Security
 

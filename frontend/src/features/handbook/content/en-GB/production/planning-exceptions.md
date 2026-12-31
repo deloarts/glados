@@ -5,12 +5,13 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_lot/get_planning_exceptions.py
   - backend/src/modules/fulfillment/domain/value_objects/planning_exception_kind.py
   - frontend/src/features/production/exceptions/components/PlanningExceptionsTable.vue
+  - frontend/src/features/production/exceptions/views/ProductionExceptionsView.vue
   - backend/src/modules/fulfillment/application/use_cases/production_lot/notifications.py
   - backend/src/modules/fulfillment/domain/services/promise.py
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
-The **Exceptions** tab under Production lists what needs a planning decision: demands that are short again, lots that ended short, lots whose raw material is not secured, lots that are late and lots whose promise is red. Each row names the problem and links to what caused it, but the list fixes nothing by itself. The bar **Planning Exceptions** above the list shows how many exceptions there are, with one tag per kind. Rows are sorted by kind in the order of the next section, and within a kind the earliest target date or the oldest cause comes first. The list refreshes on its own, and a row disappears as soon as its cause is resolved, for example when the open rest is allocated again or the demand is fulfilled or canceled.
+The **Exceptions** tab under Production lists what needs a planning decision: demands that are short again, lots that ended short, lots whose raw material is not secured, lots that are late and lots whose promise is red. Each row names the problem and links to what caused it, but the list fixes nothing by itself. The bar **Planning Exceptions** above the list shows how many exceptions there are, with one tag per kind. Rows are sorted by kind in the order of the next section, and within a kind the earliest target date or the oldest cause comes first. The list refreshes on its own, and a row disappears as soon as its cause is resolved, for example when the open rest is allocated again or the demand is fulfilled or canceled. When the list cannot be loaded, the page says so and offers **Reload**, so an empty list really means that nothing is open.
 
 ## What appears there {#kinds}
 

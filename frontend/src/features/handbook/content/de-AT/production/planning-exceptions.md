@@ -5,12 +5,13 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_lot/get_planning_exceptions.py
   - backend/src/modules/fulfillment/domain/value_objects/planning_exception_kind.py
   - frontend/src/features/production/exceptions/components/PlanningExceptionsTable.vue
+  - frontend/src/features/production/exceptions/views/ProductionExceptionsView.vue
   - backend/src/modules/fulfillment/application/use_cases/production_lot/notifications.py
   - backend/src/modules/fulfillment/domain/services/promise.py
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
-Der Reiter **Ausnahmen** unter Produktion listet, was eine Planungsentscheidung braucht: Bedarfe, die wieder zu wenig gedeckt sind, Lose mit Fehlmenge, Lose, deren Rohmaterial nicht gesichert ist, verspätete Lose und Lose mit roter Terminzusage. Jede Zeile nennt das Problem und verlinkt auf das, was es verursacht hat, die Liste selbst behebt aber nichts. Die Leiste **Planungsausnahmen** über der Liste zeigt, wie viele Ausnahmen es gibt, mit einem Tag je Art. Die Zeilen sind nach Art sortiert, in der Reihenfolge des nächsten Abschnitts, und innerhalb einer Art kommt der früheste Zieltermin oder die älteste Ursache zuerst. Die Liste aktualisiert sich von selbst, und eine Zeile verschwindet, sobald ihre Ursache behoben ist, zum Beispiel wenn der offene Rest wieder zugeteilt oder der Bedarf erfüllt oder abgebrochen ist.
+Der Reiter **Ausnahmen** unter Produktion listet, was eine Planungsentscheidung braucht: Bedarfe, die wieder zu wenig gedeckt sind, Lose mit Fehlmenge, Lose, deren Rohmaterial nicht gesichert ist, verspätete Lose und Lose mit roter Terminzusage. Jede Zeile nennt das Problem und verlinkt auf das, was es verursacht hat, die Liste selbst behebt aber nichts. Die Leiste **Planungsausnahmen** über der Liste zeigt, wie viele Ausnahmen es gibt, mit einem Tag je Art. Die Zeilen sind nach Art sortiert, in der Reihenfolge des nächsten Abschnitts, und innerhalb einer Art kommt der früheste Zieltermin oder die älteste Ursache zuerst. Die Liste aktualisiert sich von selbst, und eine Zeile verschwindet, sobald ihre Ursache behoben ist, zum Beispiel wenn der offene Rest wieder zugeteilt oder der Bedarf erfüllt oder abgebrochen ist. Lässt sich die Liste nicht laden, sagt es dir die Seite und bietet **Neu laden** an. Eine leere Liste heißt also wirklich, dass nichts offen ist.
 
 ## Was dort erscheint {#kinds}
 

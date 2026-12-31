@@ -5,6 +5,7 @@ export default {
   count: 'Keine Ausnahmen | Eine Ausnahme | {count} Ausnahmen',
   noPartNumber: 'Keine Teilenummer',
   empty: 'Gerade braucht nichts eine Entscheidung.',
+  loadFailed: 'Die Planungsausnahmen konnten nicht geladen werden.',
   line: '{order} Pos. {position}',
   columns: {
     rowNumber: '#',

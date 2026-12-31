@@ -1,9 +1,10 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
 import { ref, createApp } from 'vue'
 
 import {
   storeResetPlugin,
+  onLogoutReset,
   resetAllStores,
   clearPersistedDrafts,
   DEFAULT_EXCLUDED_STORE_IDS,
@@ -92,6 +93,18 @@ describe('resetOnLogout, storeResetPlugin + resetAllStores', () => {
       expect(store.busy.size).toBe(0)
       expect(store.since.getTime()).toBe(0)
     }
+  })
+
+  it('calls the registered resets, except for excluded stores', () => {
+    const reset = vi.fn<() => void>()
+    const kept = vi.fn<() => void>()
+    onLogoutReset('__withCache', reset)
+    onLogoutReset('__keptStore', kept)
+
+    resetAllStores(['__keptStore'])
+
+    expect(reset).toHaveBeenCalledOnce()
+    expect(kept).not.toHaveBeenCalled()
   })
 
   it('drops dictionary keys gained after registration rather than merging over them', () => {

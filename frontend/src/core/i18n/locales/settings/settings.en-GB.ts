@@ -353,6 +353,8 @@ export default {
       passwordTooShort: 'This password is shorter than the minimum length in the security settings.',
       unknown: 'Something went wrong. Please try again.',
       avatarUploadFailed: 'Avatar upload failed. Please try again.',
+      avatarUploadFailedAfterCreate:
+        'The user is created, but the avatar could not be uploaded. Open the user and upload the avatar again.',
       avatarDeleteFailed: 'Avatar removal failed. Please try again.',
     },
   },

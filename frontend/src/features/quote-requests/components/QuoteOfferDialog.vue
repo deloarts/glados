@@ -136,7 +136,12 @@ async function onSave(): Promise<void> {
     const saved = await saveQuoteRequestOffer(target.id, supplier.id, {
       quotes: quotes.value
         .filter(
-          (q) => q.noOffer || q.price !== null || q.leadTimeDays !== null || alternativeOf(q) !== null,
+          (q) =>
+            q.noOffer ||
+            q.price !== null ||
+            q.leadTimeDays !== null ||
+            q.minQuantity !== null ||
+            alternativeOf(q) !== null,
         )
         .map((q) => {
           const alternative = alternativeOf(q)

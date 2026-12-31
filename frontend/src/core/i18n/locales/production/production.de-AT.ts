@@ -792,6 +792,7 @@ export default {
           supplierSourcedTooltip:
             'Ein Lieferant fertigt die erste Position und bringt das Material mit, daher ist kein Bedarf nötig.',
         },
+        loadFailed: 'Das konnte nicht geladen werden. Lade die Seite neu.',
         materialReceipts: {
           title: 'Materialeingänge',
           none: 'Noch kein Eingang des Rohmaterials dieses Loses.',

@@ -355,6 +355,8 @@ export default {
       passwordTooShort: 'Dieses Passwort ist kürzer als die Mindestlänge in den Sicherheitseinstellungen.',
       unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
       avatarUploadFailed: 'Avatar-Upload fehlgeschlagen. Bitte versuche es erneut.',
+      avatarUploadFailedAfterCreate:
+        'Der Benutzer ist angelegt, aber der Avatar konnte nicht hochgeladen werden. Öffne den Benutzer und lade den Avatar noch einmal hoch.',
       avatarDeleteFailed: 'Avatar-Entfernung fehlgeschlagen. Bitte versuche es erneut.',
     },
   },

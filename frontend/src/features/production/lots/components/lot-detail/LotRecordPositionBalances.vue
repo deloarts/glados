@@ -19,13 +19,16 @@ const { t } = useI18n()
 
 const balances = ref<LotPositionBalanceResponse[]>([])
 const loading = ref(false)
+const failed = ref(false)
 
 async function load(lotId: number): Promise<void> {
   loading.value = true
+  failed.value = false
   try {
     balances.value = await getLotPositionBalances(lotId)
   } catch {
     balances.value = []
+    failed.value = true
   } finally {
     loading.value = false
   }
@@ -57,6 +60,9 @@ const QUANTITY_COLUMNS = [
       <p class="balance-hint">{{ t('production.lots.detail.record.balance.hint') }}</p>
       <div v-if="loading && balances.length === 0" class="balance-skeleton">
         <Skeleton v-for="n in 2" :key="n" height="2rem" />
+      </div>
+      <div v-else-if="failed" class="empty-note">
+        {{ t('production.lots.detail.record.loadFailed') }}
       </div>
       <div v-else-if="balances.length === 0" class="empty-note">
         {{ t('production.lots.detail.record.balance.none') }}

@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 
 import { chunkIds } from '@/core/api/chunkIds'
+import { onLogoutReset } from '@/core/stores/resetOnLogout'
 import { sourceItemsApi } from '@/features/source-items'
 import type { SourceItemResponse } from '@/features/source-items'
 
@@ -29,6 +30,12 @@ function flush(): void {
       })
   }
 }
+
+onLogoutReset('sourceMaterialCache', () => {
+  cache.value.clear()
+  pending.clear()
+  queued = []
+})
 
 export function useSourceMaterialCache() {
   // Returns the cached item or null and queues a background fetch that

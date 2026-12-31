@@ -7,6 +7,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useAppToast } from '@/core/composables/useAppToast'
 import FilesSection from '@/shared/components/files/FilesSection.vue'
 import type { SingletonCategorySpec } from '@/shared/components/files/fileCategorySpec'
 import { getDeviceImageBlob } from '../api/deviceImagesApi'
@@ -20,6 +21,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const toast = useAppToast()
 const filesStore = useProductDeviceImagesStore()
 
 const SINGLETONS: SingletonCategorySpec[] = [
@@ -46,7 +48,12 @@ function fetchBlob(_deviceId: number, fileId: number): Promise<Blob> {
 const filesSection = ref<InstanceType<typeof FilesSection> | null>(null)
 
 defineExpose({
-  flushPendingUploads: (id: number) => filesSection.value?.flushPendingUploads(id) ?? true,
+  // The device exists by now and its dialog closes, so a picture that failed
+  // is only heard of here.
+  flushPendingUploads: async (id: number): Promise<void> => {
+    const uploaded = (await filesSection.value?.flushPendingUploads(id)) ?? true
+    if (!uploaded) toast.warn(t('productDevices.devices.images.uploadFailed'))
+  },
 })
 </script>
 

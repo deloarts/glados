@@ -2,6 +2,7 @@ import { onScopeDispose, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 
 import { useLiveStore } from '@/core/realtime/liveStore'
+import { onLogoutReset } from './resetOnLogout'
 
 import type { LiveSignal } from '@/core/realtime/types'
 
@@ -82,6 +83,17 @@ export function createFilesStore<TFile extends FileRecord<TCategory>, TCategory 
     let pendingIds = new Set<number>()
     let pendingFlush: Promise<void> | null = null
 
+    // The next person who signs in in this browser tab starts without the
+    // files of the one before. An answer asked for by an earlier session is
+    // dropped.
+    let session = 0
+    onLogoutReset(storeId, () => {
+      session += 1
+      filesByItem.value = new Map()
+      loadingItems.value = new Set()
+      pendingIds = new Set()
+    })
+
     function getFiles(itemId: number): TFile[] {
       return filesByItem.value.get(itemId) ?? []
     }
@@ -104,6 +116,7 @@ export function createFilesStore<TFile extends FileRecord<TCategory>, TCategory 
       pendingIds = new Set()
       pendingFlush = null
       if (ids.length === 0) return
+      const asked = session
 
       try {
         let results: TFile[][]
@@ -119,6 +132,7 @@ export function createFilesStore<TFile extends FileRecord<TCategory>, TCategory 
           results = await Promise.all(ids.map((id) => api.getForItem(id)))
         }
 
+        if (asked !== session) return
         const next = new Map(filesByItem.value)
         // Seed every id that was asked for, so an item with no files caches
         // as an empty list instead of looking unfetched and being requested
@@ -131,7 +145,7 @@ export function createFilesStore<TFile extends FileRecord<TCategory>, TCategory 
       } catch {
         // Left uncached for a retry. Swallowed, because callers do not await.
       } finally {
-        setLoading(ids, false)
+        if (asked === session) setLoading(ids, false)
       }
     }
 
@@ -149,16 +163,20 @@ export function createFilesStore<TFile extends FileRecord<TCategory>, TCategory 
     // may have just changed out-of-band (the files section after an upload
     // that went through another client).
     async function refetchFiles(itemId: number): Promise<void> {
+      const asked = session
       setLoading([itemId], true)
       try {
-        filesByItem.value = new Map(filesByItem.value).set(itemId, await api.getForItem(itemId))
+        const files = await api.getForItem(itemId)
+        if (asked === session) filesByItem.value = new Map(filesByItem.value).set(itemId, files)
       } finally {
-        setLoading([itemId], false)
+        if (asked === session) setLoading([itemId], false)
       }
     }
 
     async function upload(itemId: number, file: File, category: TCategory): Promise<TFile> {
+      const asked = session
       const newFile = await api.upload(itemId, file, category)
+      if (asked !== session) return newFile
       const current = filesByItem.value.get(itemId) ?? []
       // Singleton categories: backend replaces server-side, remove old
       // same-category file locally.
@@ -170,7 +188,9 @@ export function createFilesStore<TFile extends FileRecord<TCategory>, TCategory 
     }
 
     async function remove(itemId: number, fileId: number): Promise<void> {
+      const asked = session
       await api.remove(itemId, fileId)
+      if (asked !== session) return
       const current = filesByItem.value.get(itemId) ?? []
       filesByItem.value = new Map(filesByItem.value).set(
         itemId,

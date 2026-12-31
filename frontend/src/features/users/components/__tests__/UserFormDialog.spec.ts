@@ -611,6 +611,36 @@ describe('UserFormDialog', () => {
     wrapper.unmount()
   })
 
+  it('closes with a warning when the avatar of a new user fails, and creates the user once', async () => {
+    // Shows the picked file, which jsdom cannot turn into a URL.
+    URL.createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:avatar')
+    URL.revokeObjectURL = vi.fn<(url: string) => void>()
+    createUserMock.mockResolvedValue(makeUserResponse({ id: 12, username: 'newuser' }))
+    uploadUserAvatarMock.mockRejectedValue(new Error('storage backend unreachable'))
+    const wrapper = await mountDialog()
+    const vm = wrapper.vm as unknown as FormVm & { onAvatarSelected: (e: Event) => Promise<void> }
+    vm.form.username = 'newuser'
+    vm.form.full_name = 'New User'
+    vm.form.email = 'new@example.com'
+    vm.form.password = 's3cret'
+    const input = document.createElement('input')
+    Object.defineProperty(input, 'files', { value: [new File(['x'], 'avatar.png', { type: 'image/png' })] })
+    await vm.onAvatarSelected({ target: input } as unknown as Event)
+    await flushPromises()
+
+    await clickSave(wrapper)
+
+    expect(createUserMock).toHaveBeenCalledOnce()
+    expect(uploadUserAvatarMock).toHaveBeenCalledOnce()
+    expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false])
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+    expect(toastAddMock).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'warn', detail: expect.stringContaining('The user is created') }),
+    )
+
+    wrapper.unmount()
+  })
+
   it('surfaces an avatar-delete failure via a toast instead of failing silently', async () => {
     // has_avatar: false, matching the sibling upload-failure test above;
     // onDeleteAvatar is invoked directly here and doesn't depend on an

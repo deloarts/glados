@@ -320,7 +320,11 @@ async function onSubmit(): Promise<void> {
       })
 
       if (pendingAvatarFile.value) {
-        await managementStore.uploadAvatar(saved.id, pendingAvatarFile.value)
+        // The user exists by now, so a failed picture must not keep the
+        // dialog open for a second create.
+        await managementStore
+          .uploadAvatar(saved.id, pendingAvatarFile.value)
+          .catch(() => toast.warn(saved.username, t('settings.users.errors.avatarUploadFailedAfterCreate')))
         resetAvatarState()
       }
     }

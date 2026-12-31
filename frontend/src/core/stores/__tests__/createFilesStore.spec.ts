@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
 
 import { createFilesStore } from '../createFilesStore'
+import { resetAllStores } from '../resetOnLogout'
 import type { FilesStoreApi } from '../createFilesStore'
 import type { LiveSignal } from '@/core/realtime/types'
 
@@ -352,5 +353,36 @@ describe('createFilesStore', () => {
 
       expect(liveHandlers.size).toBe(0)
     })
+  })
+
+  it('forgets its files on logout', async () => {
+    const api = makeApi({
+      getForItems: vi.fn<(itemIds: number[]) => Promise<TestFile[]>>().mockResolvedValue([makeFile()]),
+    })
+    const store = createFilesStore('filesLogout', api)()
+    await store.fetchFiles(1)
+    expect(store.getFiles(1)).toHaveLength(1)
+
+    resetAllStores()
+    expect(store.getFiles(1)).toEqual([])
+
+    await store.fetchFiles(1)
+    expect(api.getForItems).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops an answer that arrives after logout', async () => {
+    const answers: ((files: TestFile[]) => void)[] = []
+    const later = () => new Promise<TestFile[]>((resolve) => answers.push(resolve))
+    const api = makeApi({ getForItems: vi.fn<(itemIds: number[]) => Promise<TestFile[]>>(later) })
+    const store = createFilesStore('filesLogoutLate', api)()
+    const reading = store.fetchFiles(1)
+    await flushPromises()
+
+    resetAllStores()
+    answers[0]!([makeFile()])
+    await reading
+
+    expect(store.getFiles(1)).toEqual([])
+    expect(store.isLoading(1)).toBe(false)
   })
 })

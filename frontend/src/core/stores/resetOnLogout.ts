@@ -48,6 +48,18 @@ interface RegisteredStore {
 
 const registeredStores = new Map<string, RegisteredStore>()
 
+const logoutResets = new Map<string, () => void>()
+
+/**
+ * Has `reset` called when the session ends. For a store that keeps data its
+ * `$state` does not show, a cache in a closure for example, which
+ * resetAllStores() cannot see. `id` is the store's id: the exclusions apply
+ * to it, and a store created again replaces its earlier entry.
+ */
+export function onLogoutReset(id: string, reset: () => void): void {
+  logoutResets.set(id, reset)
+}
+
 /**
  * Deep-clones store state: plain objects, arrays, Map, Set and Date.
  * `structuredClone` throws on the reactive Proxy, while plain property reads
@@ -106,6 +118,10 @@ export function resetAllStores(exclude: readonly string[] = DEFAULT_EXCLUDED_STO
         state[key] = clonePlainState(initialState[key])
       }
     })
+  }
+
+  for (const [id, reset] of logoutResets) {
+    if (!exclude.includes(id)) reset()
   }
 }
 
