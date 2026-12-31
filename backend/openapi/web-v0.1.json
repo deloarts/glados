@@ -97525,7 +97525,8 @@
                     "id",
                     "lot_number",
                     "created",
-                    "quantity"
+                    "quantity",
+                    "progress"
                   ],
                   "type": "string"
                 },

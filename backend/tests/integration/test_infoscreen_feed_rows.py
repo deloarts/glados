@@ -34,6 +34,7 @@ from src.modules.catalogue.domain.value_objects.source_item_status import Source
 from src.modules.operations.infrastructure.security.terminal_auth import read_thumbnail_token
 from src.modules.platform.domain.entities.admin_settings.storage import AdminStorageSettings
 from src.modules.platform.domain.value_objects.permission import Permission
+from src.read.application.use_cases.infoscreen import build_infoscreen_feed
 from tests.integration import _lifecycle_seed as seed
 from tests.integration._tenant_day import tenant_today
 from tests.integration._terminal_helpers import INFOSCREENS
@@ -204,6 +205,28 @@ async def test_infoscreen_overdue_lot_and_pool_queue_show_with_thumbnails(
 
     again = (await writer.get(f"{INFOSCREENS}/{screen_id}/feed")).json()
     assert again["widgets"][0][0]["lots"][0]["thumbnail_url"] == lots["lots"][0]["thumbnail_url"]
+
+
+async def test_lots_due_keeps_the_most_overdue_lot_beyond_one_page(
+    db: AsyncSession, writer: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The lots come newest first, so the oldest one is on the last page."""
+    monkeypatch.setattr(build_infoscreen_feed, "MAX_PAGE_SIZE", 2)
+    today = tenant_today()
+    lots = [
+        await seed.lot(db, "planned", required_delivery_date=today - timedelta(days=days))
+        for days in (30, 1, 2, 3, 4)
+    ]
+    await db.commit()
+    screen_id = await _screen(
+        writer, [{"layout": "full", "slots": [{"type": "lots_due", "horizon_days": 7}]}]
+    )
+
+    feed = (await writer.get(f"{INFOSCREENS}/{screen_id}/feed")).json()
+
+    [shown] = feed["widgets"][0]
+    assert shown["lots"][0]["lot_number"] == lots[0].lot_number
+    assert len(shown["lots"]) == len(lots)
 
 
 async def test_infoscreen_machine_board_lists_no_pools_when_only_machines_are_chosen(

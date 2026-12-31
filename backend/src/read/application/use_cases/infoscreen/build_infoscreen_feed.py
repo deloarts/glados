@@ -122,7 +122,9 @@ from src.modules.operations.ports.outbound.operations_settings_repository import
 )
 from src.modules.operations.ports.outbound.weather_port import IWeatherService
 from src.modules.operations.ports.outbound.weather_port import WeatherClientContact
+from src.modules.platform.application.services.paging import fetch_all
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
+from src.modules.platform.const import MAX_PAGE_SIZE
 from src.modules.platform.const import VERSION
 from src.modules.platform.domain.value_objects.localized_text import LocalizedText
 from src.modules.quality.domain.policies.production_kpi import is_lot_late
@@ -138,9 +140,6 @@ from src.shared_kernel.domain.services.clock import now_utc
 
 # Row caps per widget; a wall display cannot show more anyway.
 _MAX_LOT_ROWS = 50
-# Lots read before sorting by target date, which the list query cannot
-# order by.
-_MAX_DUE_LOTS_READ = 500
 _MAX_QA_ROWS = 50
 _MAX_DELIVERY_ROWS = 50
 # A screen shows a few dozen rows at most.
@@ -497,12 +496,16 @@ class BuildInfoscreenFeed:
     async def _lots_due(self, widget: LotsDueWidget, ctx: _FeedContext) -> LotsDueWidgetData:
         """Every open lot due on or before the horizon, overdue ones first.
         An overdue lot carries how many days it is past its target date."""
-        _, lots = await self._repos.lots.get_multi(
-            LotFilterDto(
-                statuses=_OPEN_LOT_STATUSES,
-                target_date_to=ctx.today + timedelta(days=widget.horizon_days),
-                limit=_MAX_DUE_LOTS_READ,
-            )
+        lots = await fetch_all(
+            lambda skip, limit: self._repos.lots.get_multi(
+                LotFilterDto(
+                    statuses=_OPEN_LOT_STATUSES,
+                    target_date_to=ctx.today + timedelta(days=widget.horizon_days),
+                    skip=skip,
+                    limit=limit,
+                )
+            ),
+            MAX_PAGE_SIZE,
         )
         if widget.pool_ids:
             on_pools = await self._lot_ids_on_pools(widget.pool_ids)

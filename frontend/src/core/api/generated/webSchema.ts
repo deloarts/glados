@@ -49003,7 +49003,7 @@ export interface operations {
                 created_to?: string | null;
                 changed_from?: string | null;
                 changed_to?: string | null;
-                order_by?: ("id" | "lot_number" | "created" | "quantity") | null;
+                order_by?: ("id" | "lot_number" | "created" | "quantity" | "progress") | null;
                 order_dir?: ("asc" | "desc") | null;
                 coverable_by_machine_id?: number | null;
                 coverable_by_pool_id?: number | null;

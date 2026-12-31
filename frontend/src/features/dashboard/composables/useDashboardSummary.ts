@@ -19,8 +19,8 @@ import type { DashboardSummaryResponse } from '../types/dashboardSummaryResponse
 const MIDNIGHT_CHECK_INTERVAL_MS = 5 * 60 * 1000
 // Recent made and bought items kept after merging the two lists.
 const RECENT_ITEMS_LIMIT = 6
-// The lots in work the progress panel picks its least complete rows from.
-const WIP_LOTS_LIMIT = 100
+// The rows of the progress panel, the least complete lots in work.
+const WIP_LOTS_LIMIT = 8
 
 export interface RecentCatalogueItem {
   type: 'made' | 'bought'
@@ -96,7 +96,12 @@ export function useDashboardSummary() {
   async function fetchWip(): Promise<void> {
     wipLoading.value = true
     try {
-      const page = await getLots({ statuses: IN_WORK_LOT_STATUSES, limit: WIP_LOTS_LIMIT })
+      const page = await getLots({
+        statuses: IN_WORK_LOT_STATUSES,
+        order_by: 'progress',
+        order_dir: 'asc',
+        limit: WIP_LOTS_LIMIT,
+      })
       wipLots.value = page.items
       errored.wip = false
     } catch {

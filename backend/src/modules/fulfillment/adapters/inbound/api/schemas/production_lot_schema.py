@@ -149,7 +149,10 @@ class LotFilterParams(PageParams):
     created_to: date | None = Query(default=None)
     changed_from: date | None = Query(default=None)
     changed_to: date | None = Query(default=None)
-    order_by: Literal["id", "lot_number", "created", "quantity"] | None = Query(default=None)
+    # "progress" sorts by the share of the lot that is made.
+    order_by: Literal["id", "lot_number", "created", "quantity", "progress"] | None = Query(
+        default=None
+    )
     order_dir: Literal["asc", "desc"] | None = Query(default=None)
     # Mutually exclusive coverage filters: lets a planner narrow the list
     # without opening every lot to check capability by hand. See lot.py's

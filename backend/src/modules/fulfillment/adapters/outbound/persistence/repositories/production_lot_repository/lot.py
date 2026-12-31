@@ -206,6 +206,20 @@ from src.modules.platform.domain.exceptions import ConcurrentModificationError
 from src.modules.workspace.adapters.outbound.persistence.models.project_model import ProjectOrmModel
 
 
+def _completed_share() -> Any:
+    """How much of the lot is made: what its last position completed of the
+    lot's quantity, as ProductionLot.quantity_completed counts it."""
+    completed = (
+        select(LotPositionOrmModel.quantity_completed)
+        .where(LotPositionOrmModel.lot_id == ProductionLotOrmModel.id)
+        .order_by(LotPositionOrmModel.sequence.desc())
+        .limit(1)
+        .correlate(ProductionLotOrmModel)
+        .scalar_subquery()
+    )
+    return completed / func.nullif(ProductionLotOrmModel.quantity, 0)
+
+
 class SqlAlchemyProductionLotRepository(LotReadModelMixin):
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
@@ -545,7 +559,16 @@ class SqlAlchemyProductionLotRepository(LotReadModelMixin):
             "created": ProductionLotOrmModel.created,
             "quantity": ProductionLotOrmModel.quantity,
         }
-        if filters.order_by and filters.order_by in _sort_column_map:
+        tie_break = desc(ProductionLotOrmModel.id)
+        if filters.order_by == "progress":
+            # A lot without positions has made nothing, so it counts as 0. Most
+            # lots in work are at 0 until their last step, so the least complete
+            # first also means the oldest first.
+            tie_break = order_term(ProductionLotOrmModel.id, filters.order_dir, default="desc")
+            secondary = order_term(
+                func.coalesce(_completed_share(), 0.0), filters.order_dir, default="desc"
+            )
+        elif filters.order_by and filters.order_by in _sort_column_map:
             secondary = order_term(
                 _sort_column_map[filters.order_by], filters.order_dir, default="desc"
             )
@@ -558,7 +581,7 @@ class SqlAlchemyProductionLotRepository(LotReadModelMixin):
             filters.skip,
             filters.limit,
             secondary,
-            desc(ProductionLotOrmModel.id),
+            tie_break,
             options=lot_load_options(),
             min_limit=len(filters.ids) if filters.ids else None,
         )
