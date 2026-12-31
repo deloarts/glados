@@ -6,6 +6,9 @@ export const LIVE_STREAM_URL = `${API_ROOT}/api/v1/web/live/`
 // the same table within this window collapse into one ids-refetch.
 export const LIVE_COALESCE_MS = 250
 
+// How long a view waits for its own live refetch before it starts the next.
+export const LIVE_REFETCH_LIMIT_MS = 30_000
+
 // Reconnect backoff ladder, seconds -> ms. After a deploy every client of
 // every gunicorn worker reconnects at once, so this also gets +-20% jitter
 // (see liveStore.ts) to avoid a synchronized retry storm.

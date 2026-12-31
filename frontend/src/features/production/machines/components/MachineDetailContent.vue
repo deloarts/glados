@@ -522,8 +522,8 @@ async function onPrint(classifier: OrderPrintClassifier): Promise<void> {
 }
 
 // ── Live updates ──
-function refreshLive(resources: { machines?: boolean; pools?: boolean; orders?: boolean }): void {
-  void store.refreshLive(resources).catch(() => {})
+function refreshLive(resources: { machines?: boolean; pools?: boolean; orders?: boolean }): Promise<void> {
+  return store.refreshLive(resources).catch(() => {})
 }
 
 useLiveRefresh([LiveResource.PRODUCTION_MACHINES], () => refreshLive({ machines: true }))
@@ -533,7 +533,7 @@ useLiveRefresh([LiveResource.PRODUCTION_ORDERS, LiveResource.PRODUCTION_LOTS], (
   // and re-fetch every visible lot.
   lotsById.value = new Map()
   requestedLotIds.clear()
-  refreshLive({ orders: true })
+  return refreshLive({ orders: true })
 })
 
 defineExpose({

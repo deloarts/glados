@@ -117,6 +117,7 @@ The rules for frontend code: code style, styling, promises, API calls and types,
 - The stream sends a `resync` frame when signals were lost, because a client fell behind or the backend lost Redis for a moment. The page then reads everything again, as it does after a reconnect.
 - A paginated table patches its rows with `useLiveRows`.
 - Any other view refetches with `useLiveRefresh(resources, refetch, { debounceMs, filter })`, which debounces the signals, refetches once after the stream reconnects and drops a refetch that fails.
+- `useLiveRefresh` starts no second refetch while one runs and runs once more afterwards when signals came meanwhile. It gives up on a refetch after 30 seconds. The `refetch` has to return its promise, or it cannot be waited for.
 - Neither live helper needs a polling timer beside it.
 - `localStorage` goes through `safeStorage` (`core/utils/safeStorage.ts`), whose reads return null and writes return false when storage is blocked, full or missing, instead of throwing.
 - The import drafts write through `core/stores/draftWrites.ts`, which debounces the write of a whole sheet.
