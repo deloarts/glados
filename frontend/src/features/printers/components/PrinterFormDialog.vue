@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { getBoughtItems } from '@/features/bought-items'
@@ -171,25 +171,23 @@ const { form, submitting, errorMessage, isEditMode, onSubmit, onCancel } = useEn
 })
 
 // Switching kind resets the other kind's fields, so no stale values stay
-// attached.
-watch(
-  () => form.kind,
-  (kind) => {
-    // A port still at the other kind's default follows the kind; a port
-    // set by hand stays.
-    if (kind === 'zpl_label') {
-      form.transport = 'raw'
-      form.port = !form.port || form.port === 631 ? 9100 : form.port
-      form.head_dpi = form.head_dpi ?? 300
-      form.format_convert_factor = form.format_convert_factor ?? 1
-    } else {
-      form.transport = 'ipp'
-      form.port = !form.port || form.port === 9100 ? 631 : form.port
-      form.head_dpi = null
-      form.format_convert_factor = null
-    }
-  },
-)
+// attached. Only the user's choice runs this: a document printer may print
+// raw, and opening it to edit must not change that.
+function onKindChange(kind: PrinterKind): void {
+  // A port still at the other kind's default follows the kind; a port
+  // set by hand stays.
+  if (kind === 'zpl_label') {
+    form.transport = 'raw'
+    form.port = !form.port || form.port === 631 ? 9100 : form.port
+    form.head_dpi = form.head_dpi ?? 300
+    form.format_convert_factor = form.format_convert_factor ?? 1
+  } else {
+    form.transport = 'ipp'
+    form.port = !form.port || form.port === 9100 ? 631 : form.port
+    form.head_dpi = null
+    form.format_convert_factor = null
+  }
+}
 </script>
 
 <template>
@@ -221,6 +219,7 @@ watch(
             option-label="label"
             option-value="value"
             fluid
+            @update:model-value="onKindChange"
           />
         </div>
 

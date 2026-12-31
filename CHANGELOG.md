@@ -95,6 +95,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Printed numbers lost digits beyond six or turned into exponent form.
 - On a docket, a long part number ran into the next column, and some transparent pictures printed black.
 - The step diagram of a flow sequence ignored a second action on the same device.
+- Opening and saving a raw document printer switched it to IPP on port 631.
 
 ### Security
 
