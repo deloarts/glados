@@ -114,6 +114,7 @@ The rules for frontend code: code style, styling, promises, API calls and types,
 ## 8 state and live updates
 
 - Live updates come from `core/realtime/`.
+- The stream sends a `resync` frame when signals were lost, because a client fell behind or the backend lost Redis for a moment. The page then reads everything again, as it does after a reconnect.
 - A paginated table patches its rows with `useLiveRows`.
 - Any other view refetches with `useLiveRefresh(resources, refetch, { debounceMs, filter })`, which debounces the signals, refetches once after the stream reconnects and drops a refetch that fails.
 - Neither live helper needs a polling timer beside it.

@@ -6,6 +6,9 @@ permissions while it is.
 
 import asyncio
 
+from src.modules.operations.adapters.inbound.api.v1.web.endpoints.terminal_device import (
+    _frames as terminal_frames,
+)
 from src.modules.platform.adapters.inbound.api.live.hub import LiveHub
 from src.modules.platform.adapters.inbound.api.v1.web.endpoints.live import _frames
 from src.modules.platform.ports.outbound.live_signal import LiveSignal
@@ -65,3 +68,30 @@ async def test_a_check_takes_over_the_current_permissions() -> None:
 
     assert connection.permissions == frozenset({"read:orders"})
     await task
+
+
+async def test_a_resync_reaches_a_stream_that_waits_for_signals() -> None:
+    hub = LiveHub()
+    connection = hub.connect(1)
+    stream = _frames(hub, connection, _Checks(None), check_every=0.05)
+    hub.resync_all()
+
+    frames = [frame async for frame in stream]
+
+    assert [frame["event"] for frame in frames] == ["resync"]
+
+
+async def test_a_resync_reaches_a_terminal() -> None:
+    hub = LiveHub()
+    connection = hub.connect_terminal(4, approved=True, infoscreen_id=None)
+
+    async def load_scope(_terminal_id: int) -> None:
+        return None
+
+    stream = terminal_frames(hub, connection, load_scope)
+    hub.resync_all()
+    frame = await anext(stream)
+    hub.close_all()
+
+    assert frame["event"] == "resync"
+    assert [frame async for frame in stream] == []

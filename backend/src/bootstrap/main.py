@@ -729,7 +729,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     register_change_tracking(SessionLocal)
     background_tasks.append(
         asyncio.create_task(
-            LiveEventSubscriber(redis_client, handler=_handle_live_signals).run(),
+            LiveEventSubscriber(
+                redis_client,
+                handler=_handle_live_signals,
+                on_resubscribed=get_live_hub().resync_all,
+            ).run(),
             name="live-subscriber",
         )
     )

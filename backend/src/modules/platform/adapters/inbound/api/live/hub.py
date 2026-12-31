@@ -250,6 +250,18 @@ class LiveHub:
                 if delivered:
                     _put_nowait(terminal_connection, delivered)
 
+    def resync_all(self) -> None:
+        """Asks every client to read its data again, after signals may have
+        been lost. The empty batch wakes a stream that waits for its queue."""
+        for connections in self._by_user.values():
+            for connection in connections:
+                connection.overflowed = True
+                _put_nowait(connection, [])
+        for terminal_connections in self._by_terminal.values():
+            for terminal_connection in terminal_connections:
+                terminal_connection.overflowed = True
+                _put_nowait(terminal_connection, [])
+
     def close_all(self) -> None:
         for connections in self._by_user.values():
             for connection in connections:

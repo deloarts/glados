@@ -6,10 +6,11 @@ Pub/Sub broadcasts every message to every subscriber, which is exactly what
 live sync needs: each of the N gunicorn workers holds a disjoint set of SSE
 connections, so every process must see every signal to reach its own clients.
 
-No ack, no reclaim, no consumer group, Pub/Sub has none of that machinery,
-and none of it is missed: a signal that arrives while disconnected is not
-redelivered, which is fine, because the client's reconnect path does a full
-refresh anyway (see LiveHub / the live SSE endpoint).
+No ack, no reclaim, no consumer group, Pub/Sub has none of that machinery. A
+signal published while this process is disconnected from Redis is lost, and
+the browsers do not notice, since their own streams stay open. So the
+subscriber calls `on_resubscribed` once it listens again, and the hub asks
+every client to read its data again.
 """
 
 import asyncio
@@ -39,10 +40,13 @@ class LiveEventSubscriber:
         redis_client: redis.asyncio.Redis,
         handler: Callable[[list[LiveSignal]], None],
         channel: str = LIVE_CHANNEL,
+        on_resubscribed: Callable[[], None] | None = None,
     ) -> None:
         self._redis = redis_client
         self._handler = handler
         self._channel = channel
+        self._on_resubscribed = on_resubscribed
+        self._was_lost = False
 
     async def run(self) -> None:
         try:
@@ -50,6 +54,7 @@ class LiveEventSubscriber:
                 try:
                     await self._listen()
                 except redis.RedisError:
+                    self._was_lost = True
                     log.warning("Live subscriber: Redis error; retrying in %ss.", _ERROR_BACKOFF_S)
                     await asyncio.sleep(_ERROR_BACKOFF_S)
         except asyncio.CancelledError:
@@ -60,13 +65,38 @@ class LiveEventSubscriber:
         async with self._redis.pubsub() as pubsub:
             await pubsub.subscribe(self._channel)
             log.info("Live subscriber: listening on %r.", self._channel)
-            while True:
-                message = await pubsub.get_message(
-                    ignore_subscribe_messages=True, timeout=_GET_MESSAGE_TIMEOUT_S
-                )
-                if message is None:
-                    continue
-                self._process(message["data"])
+            if self._was_lost:
+                self._was_lost = False
+                self._resubscribed()
+            # The client reconnects a short drop by itself and subscribes
+            # again without an error, so only the connection tells of it.
+            connection = pubsub.connection
+            if connection is not None:
+                connection.register_connect_callback(self._on_reconnect)
+            try:
+                while True:
+                    message = await pubsub.get_message(
+                        ignore_subscribe_messages=True, timeout=_GET_MESSAGE_TIMEOUT_S
+                    )
+                    if message is None:
+                        continue
+                    self._process(message["data"])
+            finally:
+                # The connection goes back to the pool and must not keep it.
+                if connection is not None:
+                    connection.deregister_connect_callback(self._on_reconnect)
+
+    async def _on_reconnect(self, _connection: object) -> None:
+        log.info("Live subscriber: the connection to Redis was renewed.")
+        self._resubscribed()
+
+    def _resubscribed(self) -> None:
+        if self._on_resubscribed is None:
+            return
+        try:
+            self._on_resubscribed()
+        except Exception:
+            log.exception("Live subscriber: asking the clients to resync failed.")
 
     def _process(self, data: str) -> None:
         try:
