@@ -86,6 +86,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The material source of a lot can be switched after part of the old material arrived. Glados promised this, but refused it as a conflict.
 - The first step of a lot counts all of its material: what arrived before a switch of the source, material ordered in metres or kilograms by the share that arrived, and all of it when the demand was marked fulfilled by hand. Pieces were refused in each of these cases although the material was there.
 - When a supplier makes part of the first step, both shares can be booked in full and in any order. The supplier's pieces used up our material before.
+- Pieces recorded as sent to the supplier with Record Provision can be received again. Glados counted them as processed already and refused the receipt once all of them were sent.
 - When a supplier drops out of the first step after our share of the material arrived, the missing rest is demanded. Turning off the setting that an external first step needs no material does the same.
 - Number fields follow the language of Glados. They followed the browser's language before, so "2.5" became 25 for somebody with an English Glados on a German browser. The decimal key of the number pad always works, a pasted number is read in either language, and the wrong decimal sign gets a message instead of vanishing.
 - A new priority or delivery date of a lot, a new date of a project, a changed step and a new supplier of an order are planned at once.

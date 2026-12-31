@@ -204,7 +204,12 @@ def assert_made_booking_fits(
     checked = next(p for p in positions if p.id == position.id)
     if quantity_gt(delivered_now, 0.0):
         assert_completion_within_available(
-            checked, positions, lot.quantity, delivered_now, raw_material_arrived
+            checked,
+            positions,
+            lot.quantity,
+            delivered_now,
+            raw_material_arrived,
+            from_supplier=True,
         )
     if loses_made_pieces(line, quantity_rejected, rejection_outcome):
         assert_delivery_disposition_allowed(lot, position)

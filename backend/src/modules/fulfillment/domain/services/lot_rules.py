@@ -128,19 +128,40 @@ def pieces_processed_at(position: LotPosition) -> float:
     return max(booked + supplier, position.quantity_completed)
 
 
+def pieces_processed_before_receipt(position: LotPosition) -> float:
+    """The pieces a position has processed as a receipt from its supplier
+    sees them. The pieces still at the supplier are the ones the receipt
+    brings back, so only those that came back or were lost there count
+    beside the bookings of the production orders."""
+    booked = sum((order.pieces_processed for order in position.production_orders), 0.0)
+    returned = (
+        (position.order_item_quantity_delivered or 0.0)
+        + position.closed_lines_delivered
+        + position.lines_lost_quantity
+    )
+    return max(booked + returned, position.quantity_completed)
+
+
 def open_input(
     position: LotPosition,
     positions: list[LotPosition],
     lot_quantity: float,
     raw_material_arrived: float | None = None,
+    *,
+    from_supplier: bool = False,
 ) -> float:
     """The pieces that reached the position and it has not processed yet,
     never below zero. A later position draws on its predecessor's completed
     count. Position 1 draws on its own quantity, which a disposition there
     already shrank, less what it completed; with raw_material_arrived, also
     on the arrived material less everything it processed (available_input
-    says when that is given)."""
-    processed = pieces_processed_at(position)
+    says when that is given). With from_supplier the pieces handed to the
+    supplier are still open, for the receipt that brings them back."""
+    processed = (
+        pieces_processed_before_receipt(position)
+        if from_supplier
+        else pieces_processed_at(position)
+    )
     if position.sequence <= 1:
         own = available_input(positions, lot_quantity, position.sequence) - (
             position.quantity_completed
@@ -157,17 +178,27 @@ def assert_completion_within_available(
     lot_quantity: float,
     delta: float,
     raw_material_arrived: float | None = None,
+    *,
+    from_supplier: bool = False,
 ) -> None:
     """A position cannot process more pieces than reached it: `delta`, the
     pieces a booking processes, accepted and rejected together, must fit
-    its open input."""
-    available = open_input(position, positions, lot_quantity, raw_material_arrived)
+    its open input. from_supplier says that a supplier brings the pieces
+    (open_input)."""
+    available = open_input(
+        position, positions, lot_quantity, raw_material_arrived, from_supplier=from_supplier
+    )
     if quantity_gt(delta, available):
+        processed = (
+            pieces_processed_before_receipt(position)
+            if from_supplier
+            else pieces_processed_at(position)
+        )
         source = "its source material" if position.sequence == 1 else "its predecessor"
         raise LotPositionOverflowError(
             f"Position #{position.id} (sequence {position.sequence}) has "
             f"{available:.3f} piece(s) from {source} left to process; cannot record "
-            f"{delta:.3f} (already processed {pieces_processed_at(position):.3f})."
+            f"{delta:.3f} (already processed {processed:.3f})."
         )
 
 
