@@ -23,7 +23,7 @@ Der Reiter **Fertigungsaufträge** unter Produktion zeigt jeden Fertigungsauftra
 
 ## Die Liste lesen {#list}
 
-Jede Zeile ist ein Auftrag. **Auftrag** zeigt die Auftragsnummer, eine Stecknadel, wenn der Auftrag angepinnt ist, und darunter das Los und die Position. **Zustand** sagt, ob ein eingeplanter Auftrag **Bereit** zum Start ist, und **Nicht bereit** nennt die Gründe, wenn du darauf zeigst. Ein Auftrag in Arbeit zeigt **Läuft**, ein pausierter **Pausiert**. **Status** zeigt den Status des Auftrags und **Verspätet**, wenn er vor heute hätte beginnen sollen, und wenn du auf **Pausiert** zeigst, erfährst du, seit wann und warum. **Stk.** zählt die fertigen Stück gegen die Menge, darunter stehen die verlorenen Stück: Ausschuss, Nacharbeit oder zurückgewiesen, solange beides noch nicht feststeht.
+Jede Zeile ist ein Auftrag. **Auftrag** zeigt die Auftragsnummer, eine Stecknadel, wenn der Auftrag angepinnt ist, und darunter das Los und die Position. **Zustand** sagt, ob ein eingeplanter Auftrag **Bereit** zum Start ist, und **Nicht bereit** nennt die Gründe, wenn du darauf zeigst. Ein Auftrag in Arbeit zeigt **Läuft**, ein pausierter **Pausiert**. **Status** zeigt den Status des Auftrags, und wenn du auf **Pausiert** zeigst, erfährst du, seit wann und warum. **Lieferung verspätet** heißt, dass das Los des Auftrags seinen Zieltermin nicht hält. Jeder offene Auftrag dieses Loses trägt es, auch ein erster Schritt, der selbst pünktlich ist, und wenn du darauf zeigst, siehst du den Termin und die Tage. Das Kalenderzeichen neben **Geplanter Start** nennt den Tag, der der Fertigung zugesagt wurde, und wird rot, wenn der Auftrag nicht an diesem Tag startet. **Stk.** zählt die fertigen Stück gegen die Menge, darunter stehen die verlorenen Stück: Ausschuss, Nacharbeit oder zurückgewiesen, solange beides noch nicht feststeht.
 
 Eine Zelle wird orange, wenn etwas an ihr Aufmerksamkeit braucht, zum Beispiel **Geschätzt**, wenn die Zeit aus dem Projektbudget stammt, oder **Geplantes Ende**, wenn ein laufender Auftrag darüber ist. **Geplantes Ende** zeigt auch, wann das Los fällig ist. Ein Die letzten Spalten enthalten Dateien: **Dokumente** die des Artikels und **Nachweise** die zum Auftrag hochgeladenen, die nur Personen mit **Qualitätsprüfungen erfassen** sehen. Klick auf eine Zeile öffnet die Seite des Auftrags. Das Los, der Artikel und das Ausgangsmaterial öffnen ihre eigenen Dialoge, und das Projekt, die Maschine und die Bestellung ihre Seiten.
 
@@ -35,7 +35,7 @@ Die Leiste oben bietet dieselben Aktionen wie die Karte auf dem Board: **Starten
 
 ## Aufträge finden {#views}
 
-Die Liste beginnt mit den offenen Aufträgen, die verspäteten zuerst. **Fertiggestellte zeigen** und **Stornierte zeigen** nehmen die beendeten Aufträge dazu, **Nur verspätete** behält die verspäteten und **Nicht bereite ausblenden** blendet die wartenden Aufträge aus, die noch nicht starten können. **Nur Prüfungen** behält die Prüfaufträge. **Gruppieren nach** und **Sortieren nach** in der Ansichtsleiste gruppieren und ordnen die Zeilen, zum Beispiel nach Maschine, Projekt oder Woche.
+Die Liste beginnt mit den offenen Aufträgen. Zuerst kommen die mit verspäteter Lieferung, nach Zieltermin, dann die, die ihren zugesagten Tag verpassen. **Fertiggestellte zeigen** und **Stornierte zeigen** nehmen die beendeten Aufträge dazu, **Lieferung verspätet** und **Zugesagter Tag verpasst** behalten je die Aufträge, die auf diese Art verspätet sind, beide zusammen behalten beide Arten, und **Nicht bereite ausblenden** blendet die wartenden Aufträge aus, die noch nicht starten können. **Nur Prüfungen** behält die Prüfaufträge. **Gruppieren nach** und **Sortieren nach** in der Ansichtsleiste gruppieren und ordnen die Zeilen, zum Beispiel nach Maschine, Projekt oder Woche.
 
 Das Suchfeld in der Ansichtsleiste findet einen Auftrag über seine Auftragsnummer, seine Losnummer, seine Projektnummer oder die Teilenummer oder den Namen seines Artikels.
 
@@ -51,7 +51,7 @@ Das Board listet die Karten nach Maschine. Du brauchst es, um Aufträge zwischen
 
 ## Spalten und Tage {#columns}
 
-**Manuelle Arbeit** sammelt Schritte, die keine Maschine brauchen, und **Prüfung** die QS-Schritte, danach folgen die Pools und Maschinen alphabetisch. **In Bearbeitung** listet die laufenden Aufträge, danach folgen die wartenden nach geplantem Starttag. Der **Zeitraum** reicht anfangs von heute bis Sonntag und umfasst bis zu 31 Tage. Was davor geplant ist, steht unter **Überfällig**, und was danach geplant ist, bleibt vom Board weg. **Abgeschlossene anzeigen** zeigt die Aufträge der letzten sieben Tage, **Nicht bereite ausblenden** blendet die wartenden Aufträge aus, die nicht starten können, und **Horizontal** und **Vertikal** legen die Anordnung fest. Ein Klick auf einen Maschinennamen öffnet ihre [Maschinenseite](/handbook/production/machines).
+**Manuelle Arbeit** sammelt Schritte, die keine Maschine brauchen, und **Prüfung** die QS-Schritte, danach folgen die Pools und Maschinen alphabetisch. **In Bearbeitung** listet die laufenden Aufträge, danach folgen die wartenden nach geplantem Starttag. Der **Zeitraum** reicht anfangs von heute bis Sonntag und umfasst bis zu 31 Tage. Was davor geplant ist, steht unter **Überfällig**, das eine andere Frage beantwortet als die zwei Verspätungszeichen, und was danach geplant ist, bleibt vom Board weg. **Abgeschlossene anzeigen** zeigt die Aufträge der letzten sieben Tage, **Nicht bereite ausblenden** blendet die wartenden Aufträge aus, die nicht starten können, und **Horizontal** und **Vertikal** legen die Anordnung fest. Die Verspätungszeichen auf den Karten ändern nie die Reihenfolge der Arbeit. Ein Klick auf einen Maschinennamen öffnet ihre [Maschinenseite](/handbook/production/machines).
 
 ## Verschieben und anheften {#pin}
 
@@ -79,7 +79,7 @@ Zieh eine Karte an ihrem Griff, um die Warteschlange umzuordnen, oder auf eine a
 
 ## Beispiele {#examples}
 
-Eine Planerin öffnet morgens die Liste. Die verspäteten Aufträge stehen oben, und einer zeigt **Nicht bereit**, weil sein Material noch nicht da ist, also geht sie zum nächsten weiter.
+Eine Planerin öffnet morgens die Liste. Die Aufträge mit verspäteter Lieferung stehen oben, der dringendste Zieltermin zuerst, und einer zeigt **Nicht bereit**, weil sein Material noch nicht da ist, also geht sie zum nächsten weiter.
 
 Ein Auftrag über 40 Stück wartet auf einem Pool. Der Bediener klickt ihn mit rechts an, wählt **Starten**, nimmt die freie Maschine, und der Auftrag wandert zu dieser Maschine.
 

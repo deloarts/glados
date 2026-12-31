@@ -111,8 +111,9 @@ export default {
     pausedSince: 'Paused since {date}',
     pausedLotHold: 'The lot is on hold.',
     pausedNoCause: 'No cause given.',
-    late: 'Late',
-    lateTooltip: 'Should have started before today',
+    deliveryLate: 'Delivery Late',
+    deliveryLateTooltip: 'Target date {date}, {n} day late | Target date {date}, {n} days late',
+    deliveryLateNoDays: 'Will miss its target date {date}',
   },
   contextMenu: {
     openOrder: 'Open Order',

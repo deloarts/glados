@@ -26,7 +26,7 @@ A completed lot keeps its promise as it stood, and the tooltip says **Kept as it
 
 ## When a colour counts {#hold-time}
 
-A new colour counts only after it has held for the hold time, two hours by default. Until then the tag keeps the old colour and the tooltip says, for example, **Turns At Risk once that holds.** A forecast that swings back in time changes nothing.
+A new colour counts only after it has held for the hold time, two hours by default. Until then the tag keeps the old colour and the tooltip says, for example, **Turns At Risk once that holds.** A forecast that swings back in time changes nothing. The open orders of a lot **At Risk** show **Delivery Late**, which appears and clears with the colour, so after the same wait.
 
 ## All Made Parts Ready {#project}
 

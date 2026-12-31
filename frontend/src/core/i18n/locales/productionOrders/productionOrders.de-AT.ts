@@ -111,8 +111,9 @@ export default {
     pausedSince: 'Pausiert seit {date}',
     pausedLotHold: 'Das Los ist angehalten.',
     pausedNoCause: 'Kein Grund angegeben.',
-    late: 'Verspätet',
-    lateTooltip: 'Hätte vor heute beginnen sollen',
+    deliveryLate: 'Lieferung verspätet',
+    deliveryLateTooltip: 'Zieltermin {date}, {n} Tag verspätet | Zieltermin {date}, {n} Tage verspätet',
+    deliveryLateNoDays: 'Hält den Zieltermin {date} nicht',
   },
   contextMenu: {
     openOrder: 'Auftrag öffnen',

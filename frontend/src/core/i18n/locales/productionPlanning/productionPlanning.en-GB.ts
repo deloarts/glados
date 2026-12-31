@@ -21,7 +21,7 @@ export default {
     externalTooltip: '{lot} at {supplier}, back {date}',
     orderTooltip: '{order} · Lot {lot} · {item}',
     committedTooltip: 'Committed for {date}',
-    lateTooltip: 'Forecast past its committed day {date}',
+    lateTooltip: 'Committed for {date}, will not start that day',
     overdueTooltip: 'Overdue, should have ended on {date}',
     provisionalTooltip: 'Provisional',
     openLane: 'Show the orders of {name}',
@@ -60,7 +60,8 @@ export default {
     legend: {
       committed: 'Committed',
       provisional: 'Provisional',
-      late: 'Forecast past its committed day',
+      late: 'Committed day late',
+      deliveryLate: 'Delivery late',
       overdue: 'Overdue',
       crewOver: 'Crew over its hours',
     },

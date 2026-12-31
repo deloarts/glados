@@ -47,7 +47,7 @@ export default {
     printDocketFailed: 'Der Laufzettel konnte nicht gedruckt werden.',
     pinError: 'Anheften konnte nicht aktualisiert werden.',
     committed: 'Zugesagt für {date}',
-    committedLate: 'Zugesagt für {date}, jetzt später geplant',
+    committedLate: 'Zugesagt für {date}, startet nicht an diesem Tag',
     uncommitError: 'Die Zusage konnte nicht aufgehoben werden.',
     cancelError: 'Auftrag konnte nicht storniert werden.',
     cancelConfirm: {

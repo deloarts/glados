@@ -33,6 +33,7 @@ import type { ProductionOrderResponse, ScheduleConflict } from '../../types/prod
 import type { LotResponse } from '../../types/productionLotsResponse'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import CommittedDayMark from '../../components/CommittedDayMark.vue'
+import DeliveryLateMark from '../../components/DeliveryLateMark.vue'
 import ExpectedSetupDialog from '../../components/ExpectedSetupDialog.vue'
 
 const props = withDefaults(
@@ -203,9 +204,10 @@ function toggleMoreMenu(event: Event): void {
       <CommittedDayMark
         v-if="order.committed && order.committed_day"
         :committed-day="order.committed_day"
-        :planned-start="order.planned_start"
+        :late="order.committed_day_late"
         data-testid="order-card-committed"
       />
+      <DeliveryLateMark :order="order" quiet data-testid="order-card-delivery-late" />
       <Button
         icon="mdi mdi-tag-outline"
         text

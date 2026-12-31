@@ -26,7 +26,7 @@ Ein abgeschlossenes Los behält seine Terminzusage, wie sie war, und der Tooltip
 
 ## Wann eine Farbe zählt {#hold-time}
 
-Eine neue Farbe zählt erst, wenn sie die Haltezeit lang gehalten hat, standardmäßig zwei Stunden. Bis dahin behält das Tag die alte Farbe, und der Tooltip sagt zum Beispiel **Wird Gefährdet, sobald das hält.** Springt die Prognose rechtzeitig zurück, ändert sich nichts.
+Eine neue Farbe zählt erst, wenn sie die Haltezeit lang gehalten hat, standardmäßig zwei Stunden. Bis dahin behält das Tag die alte Farbe, und der Tooltip sagt zum Beispiel **Wird Gefährdet, sobald das hält.** Springt die Prognose rechtzeitig zurück, ändert sich nichts. Die offenen Aufträge eines Loses, das **Gefährdet** ist, zeigen **Lieferung verspätet**. Das kommt und geht mit der Farbe, also nach derselben Wartezeit.
 
 ## Alle Fertigungsteile bereit {#project}
 

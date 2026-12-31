@@ -47,7 +47,7 @@ export default {
     printDocketFailed: 'Could not print the docket.',
     pinError: 'Failed to update the pin.',
     committed: 'Committed for {date}',
-    committedLate: 'Committed for {date}, now forecast later',
+    committedLate: 'Committed for {date}, will not start that day',
     uncommitError: 'Failed to uncommit the order.',
     cancelError: 'Failed to cancel the order.',
     cancelConfirm: {

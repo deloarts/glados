@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia'
 import { FilterMatchMode } from '@openvue/core/api'
 
 import { TABLE_ROWS_PER_PAGE_OPTIONS } from '@/core/constants/table'
-import { formatDateOrDash, formatISODate, todayStart } from '@/core/utils/dates'
+import { formatDateOrDash, formatISODate } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { Permission } from '@/core/auth/permissions'
 import { usePermissions } from '@/core/composables/usePermissions'
@@ -23,7 +23,6 @@ import { useProductionOrdersFiltersStore } from '../stores/productionOrdersFilte
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { useProductionOrdersListStore } from '../stores/productionOrdersListStore'
 import { useProductionOrderGroupLabel } from '../composables/useProductionOrderGroupLabel'
-import { isProductionOrderLate } from '../utils/productionOrderLateness'
 import ProductionOrderEvidenceCell from './ProductionOrderEvidenceCell.vue'
 import OrderFilePreview from './OrderFilePreview.vue'
 import OrderItemDialogs from './OrderItemDialogs.vue'
@@ -101,13 +100,6 @@ const FILTER_FIELDS = [
 const filters: DataTableFilterMeta = Object.fromEntries(
   FILTER_FIELDS.map((field) => [field, { value: null, matchMode: FilterMatchMode.EQUALS }]),
 )
-
-// Taken once per page, so a list left open over midnight marks the late
-// orders again with its next load.
-const today = computed(() => {
-  void listStore.items
-  return todayStart()
-})
 
 // Server order is authoritative: it puts the group first and then the late
 // orders or the picked sort.
@@ -291,7 +283,7 @@ function rowClass(order: OrderRow): string | undefined {
         <ProductionOrderColumnFilter kind="status" :column="t('productionOrders.columns.status')" />
       </template>
       <template #body="{ data }: { data: OrderRow }">
-        <ProductionOrderTagsCell :order="data" :late="isProductionOrderLate(data, today)" />
+        <ProductionOrderTagsCell :order="data" />
       </template>
     </Column>
 
@@ -451,14 +443,14 @@ function rowClass(order: OrderRow): string | undefined {
       <template #body="{ data }: { data: OrderRow }">
         <ProductionOrderWarningCell
           :warnings="warningsOf(data, 'plannedStart')"
-          :empty="!data.planned_start"
+          :empty="!data.planned_start && !data.committed_day"
         >
           <span class="planned-cell">
             {{ formatDateOrDash(data.planned_start) }}
             <CommittedDayMark
-              v-if="data.committed && data.committed_day && data.planned_start"
+              v-if="data.committed && data.committed_day"
               :committed-day="data.committed_day"
-              :planned-start="data.planned_start"
+              :late="data.committed_day_late"
             />
           </span>
         </ProductionOrderWarningCell>

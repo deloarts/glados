@@ -5,7 +5,6 @@ import {
   buildPlanningLanes,
   crewOverloads,
   externalSteps,
-  isPastCommittedDay,
   laneOf,
   movedOrder,
   placementOf,
@@ -347,15 +346,5 @@ describe('externalSteps', () => {
       { positionId: 1, lotNumber: 'LOT-9', supplierName: 'Hardening Co', firstDay: '2026-08-24', lastDay: '2026-08-27' },
       { positionId: 5, lotNumber: 'LOT-9', supplierName: 'Hardening Co', firstDay: '2026-08-27', lastDay: '2026-08-27' },
     ])
-  })
-})
-
-describe('isPastCommittedDay', () => {
-  it('is true only when the forecast start falls after the committed day', () => {
-    expect(isPastCommittedDay({ committed_day: '2026-08-24', planned_start: at('2026-08-25') })).toBe(true)
-    expect(isPastCommittedDay({ committed_day: '2026-08-24', planned_start: at('2026-08-24') })).toBe(false)
-    expect(isPastCommittedDay({ committed_day: '2026-08-25', planned_start: at('2026-08-24') })).toBe(false)
-    expect(isPastCommittedDay({ committed_day: null, planned_start: at('2026-08-25') })).toBe(false)
-    expect(isPastCommittedDay({ committed_day: '2026-08-24', planned_start: null })).toBe(false)
   })
 })

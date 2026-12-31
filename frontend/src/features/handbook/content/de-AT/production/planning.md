@@ -15,7 +15,7 @@ Der Reiter **Planung** unter Produktion zeigt die Arbeitstage der nächsten vier
 
 Das Band über den Tagen zeigt **Zugesagt bis** mit dem letzten zugesagten Tag. Die Fertigung arbeitet die zugesagten Tage in fester Reihenfolge ab, deshalb ist ein zugesagter Block grün. Spätere Tage sind eine Prognose, die sich mit jeder Änderung verschiebt. Ein vorläufiger Block ist deshalb grau mit gestricheltem Rand, und dort sind nur die Termine der Lose zugesagt. Die Legende unter der Tafel sagt, wann zuletzt zugesagt wurde.
 
-Ein oranger Block ist nach dem Tag prognostiziert, für den er zugesagt wurde. Die Fertigung hat weiter den zugesagten Tag, prüf also, ob der Auftrag aufholen kann oder ob der Termin seines Loses wackelt. Ein Block mit rotem Balken links ist überfällig: Er hätte vor heute enden sollen, steht am ersten Tag der Tafel, und sein Tooltip nennt diesen Tag.
+Ein oranger Block ist noch nicht gestartet und verpasst den Tag, für den er zugesagt wurde. Die Fertigung hat weiter den zugesagten Tag, prüf also, ob der Auftrag aufholen kann oder ob der Termin seines Loses wackelt. Eine Uhr auf einem Block sagt, dass sein Los den Zieltermin nicht hält, und wenn du auf den Block zeigst, siehst du den Termin. Ein Block mit rotem Balken links ist überfällig: Er hätte vor heute enden sollen, steht am ersten Tag der Tafel, und sein Tooltip nennt diesen Tag.
 
 ## Die Bahnen lesen {#lanes}
 

@@ -9,7 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDateTimeOrDash, formatISODate } from '@/core/utils/dates'
 import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 import { MadeItemThumbnailCell, useMadeItemLabel } from '@/features/made-items'
-import { isPastCommittedDay } from '../utils/planningBoardLanes'
+import { useDeliveryLateTooltip } from '../../composables/useDeliveryLateTooltip'
 import { conflictLabelKey, conflictSeverity } from '../../utils/productionOrderConflicts'
 
 import type { ScheduleBoardOrderResponse } from '../../types/scheduleBoardResponse'
@@ -71,6 +71,8 @@ const likelyOn = computed(() => {
   return machine ? t('productionPlanning.board.likelyOn', { machine }) : t('productionPlanning.board.anyMember')
 })
 
+const deliveryLate = useDeliveryLateTooltip(() => order.value)
+
 // Where the order stands against the day the floor was told.
 const standing = computed<{ text: string; icon: string; tone: string } | null>(() => {
   const current = order.value
@@ -79,7 +81,7 @@ const standing = computed<{ text: string; icon: string; tone: string } | null>((
     return { text: t('productionPlanning.board.provisionalTooltip'), icon: 'mdi-calendar-blank-outline', tone: 'muted' }
   }
   const date = formatISODate(current.committed_day)
-  if (isPastCommittedDay(current)) {
+  if (current.committed_day_late) {
     return { text: t('productionPlanning.board.lateTooltip', { date }), icon: 'mdi-calendar-alert', tone: 'danger' }
   }
   return { text: t('productionPlanning.board.committedTooltip', { date }), icon: 'mdi-calendar-check', tone: 'primary' }
@@ -118,11 +120,14 @@ const standing = computed<{ text: string; icon: string; tone: string } | null>((
         <span v-if="standing" :class="`order-card-line order-card-line--${standing.tone}`">
           <i class="mdi" :class="standing.icon" aria-hidden="true" />{{ standing.text }}
         </span>
+        <span v-if="deliveryLate" class="order-card-line order-card-line--danger" data-testid="planning-order-card-delivery-late">
+          <i class="mdi mdi-clock-alert-outline" aria-hidden="true" />{{ deliveryLate }}
+        </span>
         <span v-if="!order.lot_released" class="order-card-line order-card-line--muted" data-testid="planning-order-card-unreleased">
           <i class="mdi mdi-flag-outline" aria-hidden="true" />{{ t('productionSchedule.release.notReleasedTooltip') }}
         </span>
         <span v-if="overdueSince" class="order-card-line order-card-line--danger">
-          <i class="mdi mdi-clock-alert-outline" aria-hidden="true" />
+          <i class="mdi mdi-calendar-remove-outline" aria-hidden="true" />
           {{ t('productionPlanning.board.overdueTooltip', { date: formatISODate(overdueSince) }) }}
         </span>
       </div>

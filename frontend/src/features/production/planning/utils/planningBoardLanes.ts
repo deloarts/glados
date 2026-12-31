@@ -211,15 +211,6 @@ export function withOrderOn(
   }
 }
 
-/** Whether an order is forecast to start after the day the floor was told. */
-export function isPastCommittedDay(order: {
-  committed_day?: string | null
-  planned_start?: string | null
-}): boolean {
-  if (!order.committed_day || !order.planned_start) return false
-  return toDayKey(order.planned_start) > order.committed_day
-}
-
 /** The external steps of the lots that are not delivered yet and have a date. */
 export function externalSteps(
   lots: LotResponse[],
