@@ -19,6 +19,11 @@ export default {
   permissionMissing: 'Dafür brauchst du die Berechtigung {permission}.',
   clear: 'Zurücksetzen',
   clearSelection: 'Auswahl aufheben',
+  numberEntry: {
+    wrongSign: 'Dezimalzeichen nicht übernommen',
+    usePoint: 'Verwende hier einen Punkt, zum Beispiel 2.5.',
+    useComma: 'Verwende hier ein Komma, zum Beispiel 2,5.',
+  },
   unallocatedTooltip: '{quantity} {unit} sind noch nicht gedeckt, weder durch eine Bestellung, ein Los noch durch Lager.',
   resizePanel: 'Panelbreite ändern',
   filterBy: 'Nach {column} filtern',

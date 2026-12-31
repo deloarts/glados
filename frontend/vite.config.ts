@@ -85,13 +85,14 @@ export default defineConfig({
     vueDevTools(),
     Components({
       include: [/\.vue$/, /\.vue\?vue/, MARKDOWN_INCLUDE],
-      // `<Button>` resolves to the app's wrapper, which keeps a loading
-      // button disabled (src/core/components/GladosButton.ts).
+      // `<Button>` and `<InputNumber>` resolve to the app's wrappers. One
+      // keeps a loading button disabled, the other reads numbers in the
+      // app's language (src/core/components/Glados*.ts).
       resolvers: [
         PrimeVueResolver({
           resolve: (meta, type) =>
-            type === 'component' && meta.name === 'Button'
-              ? { from: '@/core/components/GladosButton' }
+            type === 'component' && (meta.name === 'Button' || meta.name === 'InputNumber')
+              ? { from: `@/core/components/Glados${meta.name}` }
               : undefined,
         }),
       ],
