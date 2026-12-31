@@ -157,6 +157,7 @@ The exact behaviour of the two paths that discover a change in the PDM vault, th
 - When the path no longer resolves, as after a rename or move in PDM, the walk follows the stored `folder_id`.
 - Either disagreement is recorded as an `error` entry on every run until the admin picks the folder again, because the trigger path, pre-release validation and the settings save all match files to watched folders by path and treat the files of a stale path as unwatched.
 - With no stored id and no resolvable path, the root resolution fails as described in [section 3.2](#32-the-folder-walk).
+- A move or a rename makes no new version in PDM. The poll then writes the new name, path and folder to the snapshot, without an ingest.
 - A file that moves between two explicit folders while still unlinked adopts the new folder's kind.
 
 ### 3.8 kind conflicts and skips

@@ -152,6 +152,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A check-in with a blank revision date or note no longer erases the date and the comment taken from the release in PDM.
 - A file that is deleted or moved away in PDM while somebody works on it marks its item as missing.
 - Revisions whose names do not sort, such as 00 and then A, no longer end in a conflict at the next check-in.
+- A part without an order code or a name in the EPLAN Data Portal no longer stops the import of the whole file. Its row says what is missing.
+- A file that was moved or renamed in PDM shows its new place after the next poll, and a later deletion is noticed.
 - With a machine that runs around the clock, dating a long queue took longer than the time budget, and the whole shop kept its old dates. It now takes as long as for any other machine.
 
 ### Security

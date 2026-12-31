@@ -297,6 +297,27 @@ class TestNewAndUnchanged:
         assert rig.gateway.variables_calls == []
         assert 1 not in rig.snapshot_repo.written_file_ids
 
+    async def test_a_moved_file_gets_its_new_place_without_an_ingest(self) -> None:
+        existing = make_snapshot(file_id=1, version=5, state_id=10, parent_folder_id=77)
+        rig = Rig(snapshots=[existing])
+        moved = make_object(
+            id=1, version=5, state_id=10, name="new.sldprt", path="\\Made-Parts\\new.sldprt"
+        )
+        rig.gateway.folders[MADE_FOLDER_ID] = [moved]
+
+        summary = await rig.use_case.execute()
+
+        assert (summary.changed, summary.missing) == (0, 0)
+        assert rig.ingest.calls == []
+        row = rig.snapshot_repo.get("V1", 1)
+        assert row is not None
+        assert (row.name, row.path, row.parent_folder_id) == (
+            moved.name,
+            moved.path,
+            MADE_FOLDER_ID,
+        )
+        assert row.sync_state == PdmFileSyncState.INGESTED.value
+
     async def test_missing_file_level_configuration_is_skipped_without_ingest(self) -> None:
         # Every SolidWorks file always carries a file-level "@" card, so a
         # file whose card lacks one is skipped instead of ingested off
