@@ -115,6 +115,30 @@ describe('DeliverItemDialog', () => {
     wrapper.unmount()
   })
 
+  it('books a delivery of which every piece is rejected', async () => {
+    const wrapper = await mountDialog(makeItem({ quantity: 4, quantity_delivered: 0 }))
+    const vm = wrapper.vm as unknown as DialogVm
+
+    vm.rejectedQuantity = 4
+    vm.rejectReason = 'supplier_damage'
+    vm.rejectOutcome = 'redeliver'
+    await flushPromises()
+    expect(vm.quantity).toBe(0)
+    expect(vm.canSubmit).toBe(true)
+
+    await clickDeliver(wrapper)
+    expect(deliverItemMock).toHaveBeenCalledOnce()
+    // An explicit 0, since the server delivers the whole rest without one.
+    expect(deliverItemMock.mock.calls[0]![2]).toBe(0)
+    expect(deliverItemMock.mock.calls[0]![4]).toMatchObject({ quantity_rejected: 4 })
+
+    vm.rejectedQuantity = null
+    await flushPromises()
+    expect(vm.canSubmit).toBe(false)
+
+    wrapper.unmount()
+  })
+
   it('blocks submit when the rejected quantity exceeds the remaining line quantity', async () => {
     const wrapper = await mountDialog(makeItem({ quantity: 4, quantity_delivered: 0 }))
     const vm = wrapper.vm as unknown as DialogVm

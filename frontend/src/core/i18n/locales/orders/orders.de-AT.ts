@@ -146,6 +146,7 @@ export default {
     markRequestedSuccess: 'Position als angefragt markiert',
     markReadyForPickupSuccess: 'Position als abholbereit markiert',
     deliverSuccess: 'Lieferung über {quantity} gebucht',
+    rejectSuccess: 'Zurückweisung von {quantity} gebucht',
     closeShort: 'Restmenge ausbuchen',
     closeShortConfirm: 'Position bei {delivered} von {quantity} abschließen? Der Lieferant liefert dafür nichts mehr.',
     closeShortSuccess: 'Position mit Restmenge abgeschlossen',

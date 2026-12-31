@@ -183,6 +183,7 @@ class SetProductDeviceArchived:
         self._uow = uow
 
     async def execute(self, actor: User, device_id: int, archived: bool) -> ProductDeviceResult:
+        await self._devices.lock_for_update(device_id)
         device = await _device(self._devices, device_id)
         product = await _product(self._products, device.product_id)
         ProductDeviceRules.assert_can_edit(actor, product)

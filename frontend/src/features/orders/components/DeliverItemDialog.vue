@@ -74,13 +74,17 @@ const maxDeliverable = computed(() => Math.max(0, remaining.value - (rejectedQua
 // within its over-delivery tolerance, which the backend checks, so its input
 // has no cap and the dialog says when the delivery goes beyond the line.
 const quantityCap = computed(() => (isMadeLine.value ? maxDeliverable.value : undefined))
+const quantityMin = computed(() => {
+  if (rejectedQuantity.value) return 0
+  return fractionDigits.value === 0 ? 1 : 0.001
+})
 const overDelivered = computed(() =>
   isMadeLine.value ? 0 : Math.max(0, (quantity.value ?? 0) - maxDeliverable.value),
 )
 
 watch(maxDeliverable, (max) => {
   if (quantity.value !== null && quantity.value > max) {
-    quantity.value = max > 0 ? max : null
+    quantity.value = max
   }
 })
 
@@ -94,9 +98,12 @@ const rejectValid = computed(() => {
   return !!rejectReason.value && !!rejectOutcome.value
 })
 
-const canSubmit = computed(
-  () => !!quantity.value && quantity.value > 0 && rejectValid.value && !delivering.value,
+// A delivery may consist of rejected pieces alone.
+const anythingToBook = computed(
+  () => quantity.value !== null && quantity.value + (rejectedQuantity.value ?? 0) > 0,
 )
+
+const canSubmit = computed(() => anythingToBook.value && rejectValid.value && !delivering.value)
 
 watch(
   () => props.visible,
@@ -121,7 +128,7 @@ watch(
 )
 
 async function confirm(): Promise<void> {
-  if (!props.item || !quantity.value || !rejectValid.value) return
+  if (!props.item || quantity.value === null || !anythingToBook.value || !rejectValid.value) return
   delivering.value = true
   error.value = null
   try {
@@ -152,7 +159,12 @@ async function confirm(): Promise<void> {
         ? { quantity_rejected: 0, create_replacement: true, ...rejection, ...material }
         : undefined,
     )
-    toast.success(t('orders.actions.deliver'), t('orders.actions.deliverSuccess', { quantity: quantity.value }))
+    toast.success(
+      t('orders.actions.deliver'),
+      quantity.value > 0
+        ? t('orders.actions.deliverSuccess', { quantity: quantity.value })
+        : t('orders.actions.rejectSuccess', { quantity: rejectedQuantity.value }),
+    )
     emit('update:visible', false)
   } catch (e) {
     error.value = extractApiError(e) ?? t('boughtItems.demands.detail.errors.unknown')
@@ -211,7 +223,7 @@ const explainVisible = ref(false)
         <InputNumber
           v-model="quantity"
           :input-id="`${uid}-quantity`"
-          :min="fractionDigits === 0 ? 1 : 0.001"
+          :min="quantityMin"
           :max="quantityCap"
           :max-fraction-digits="fractionDigits"
           fluid
