@@ -157,6 +157,7 @@ async def _made_items(g: Graph, r: Any) -> None:
     assert item.part_number is not None
     await r.existing_part_numbers([item.part_number])
     await r.get_by_id(item.id)
+    await r.get_for_update(item.id)
     await r.get_by_part_number_and_revision(item.part_number, item.revision)
     await r.get_family(item.part_number)
     await r.get_family_by_pdm_file("vault", 12)
@@ -189,6 +190,7 @@ async def _bought_items(g: Graph, r: Any) -> None:
     await r.find_claim_candidate(gtin=web_item.gtin, manufacturer_id=None, order_code_1=None)
     await r.get_by_gtin(item.gtin)
     await r.get_by_id(item.id)
+    await r.get_for_update(item.id)
     await r.get_by_part_number(item.part_number)
     await r.get_by_pdm_file("vault", 11)
     await r.get_multi(BoughtItemFilterDto())

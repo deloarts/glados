@@ -40,6 +40,7 @@ from src.modules.external_data.application.use_cases.pdm._ingest_outcome import 
 )
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _drifted_number
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _mapped_article_name
+from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _number_taken_reason
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _outcome_message
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _PdmAttribution
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _stamp_pdm_link
@@ -159,11 +160,13 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
         # PDM owns a linked row's part number (section 5, "Renumbering").
         renumbered_from = _drifted_number(existing, part_number)
         if existing is not None and renumbered_from is not None:
-            problem = await self._renumber("bought", [existing], part_number)
-            if problem is not None:
+            renumbered = await self._renumber("bought", [existing], part_number)
+            if renumbered is None:
+                reason = _number_taken_reason(part_number)
                 return await self._conflict(
-                    payload, part_number, revision, problem, mapped, item=existing
+                    payload, part_number, revision, reason, mapped, item=existing
                 )
+            existing = renumbered[0]
 
         outcome = await self._apply_bought_rules(
             payload,
@@ -467,36 +470,38 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
             payload, pdm_settings, "bought", target_status=target_status
         )
         state_label = "obsolete" if target_status == "inactive" else "replaced"
-        old_status = existing.status
 
         async def write() -> IngestOutcome:
-            existing.status = BoughtItemCatalogueStatus(target_status)
-            existing.changed = now_utc()
+            item = await self._fresh(existing)
+            old_status = BoughtItemCatalogueStatus(item.status).value
+            item.status = BoughtItemCatalogueStatus(target_status)
+            item.changed = now_utc()
             author_name = attribution.author_name or self._actor.full_name
-            existing.changes = append_changelog(
-                existing.changes,
+            item.changes = append_changelog(
+                item.changes,
                 author_name,
                 f"PDM ingest: file moved to {state_label} state {payload.state!r}; "
                 f"status changed from {old_status!r} to {target_status!r}.",
             )
-            if target_status == "inactive" and existing.successor_item_id is not None:
-                existing.successor_item_id = None
-                existing.changes = append_changelog(
-                    existing.changes, author_name, _successor_cleared_note(payload)
+            if target_status == "inactive" and item.successor_item_id is not None:
+                item.successor_item_id = None
+                item.changes = append_changelog(
+                    item.changes, author_name, _successor_cleared_note(payload)
                 )
-            _stamp_pdm_link(existing, payload)
+            _stamp_pdm_link(item, payload)
             if pdm_settings.set_approver_from_pdm and attribution.resolved_user is not None:
-                existing.approver_id = attribution.resolved_user.id
-            await self._bought_items.save(existing)
+                item.approver_id = attribution.resolved_user.id
+            await self._bought_items.save(item)
             await self._record_ingested(
-                payload, "bought", existing.id, "status", part_number, revision, article_name
+                payload, "bought", item.id, "status", part_number, revision, article_name
             )
+            await self._publish_status_changed(item, old_status)
             message = _outcome_message(
                 f"Status changed from {old_status!r} to {target_status!r} "
                 f"(PDM {state_label} state).",
                 attribution.warning,
             )
-            return IngestOutcome(action="status", item_id=existing.id, message=message)
+            return IngestOutcome(action="status", item_id=item.id, message=message)
 
         return await commit_with_number_retry(self._uow, write, attempts=1)
 
@@ -512,42 +517,45 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
         warning: str | None,
     ) -> IngestOutcome:
         async def write() -> IngestOutcome:
+            item = await self._fresh(existing)
+            old_status = BoughtItemCatalogueStatus(item.status).value
             count = self._apply_bought_mapped_fields(
-                existing, mapped, manufacturer_id, article_group_ids
+                item, mapped, manufacturer_id, article_group_ids
             )
-            edp_relinked = self._apply_edp_part_id(existing, mapped, self._actor.full_name)
+            edp_relinked = self._apply_edp_part_id(item, mapped, self._actor.full_name)
             count += int(edp_relinked)
             # Lifecycle status follows PDM's own workflow state, same reasoning as
             # _apply_made_in_place_fields.
-            status_count, successor_cleared = _reactivate_bought(existing)
+            status_count, successor_cleared = _reactivate_bought(item)
             count += status_count
             if successor_cleared:
-                existing.changes = append_changelog(
-                    existing.changes, self._actor.full_name, _successor_cleared_note(payload)
+                item.changes = append_changelog(
+                    item.changes, self._actor.full_name, _successor_cleared_note(payload)
                 )
 
             if count:
-                existing.changed = now_utc()
-                existing.changes = append_changelog(
-                    existing.changes,
+                item.changed = now_utc()
+                item.changes = append_changelog(
+                    item.changes,
                     self._actor.full_name,
                     f"PDM ingest: updated from file {payload.vault_id}/{payload.file_id}, "
                     f"{count} field(s) overwritten.",
                 )
-            _stamp_pdm_link(existing, payload)
-            await self._bought_items.save(existing)
-            await self._request_edp_picture(existing, edp_relinked)
+            _stamp_pdm_link(item, payload)
+            await self._bought_items.save(item)
+            await self._request_edp_picture(item, edp_relinked)
             await self._record_ingested(
                 payload,
                 "bought",
-                existing.id,
+                item.id,
                 "updated",
                 part_number,
                 revision,
                 _mapped_article_name(mapped),
             )
+            await self._publish_status_changed(item, old_status)
             message = _outcome_message(f"Updated {count} field(s).", warning)
-            return IngestOutcome(action="updated", item_id=existing.id, message=message)
+            return IngestOutcome(action="updated", item_id=item.id, message=message)
 
         return await commit_with_number_retry(self._uow, write, attempts=1)
 
@@ -580,52 +588,55 @@ class BoughtItemIngestion(IngestOutcomeRecorder):
         attribution = await self._resolve_attribution(
             payload, pdm_settings, "bought", target_status="active"
         )
-        old_number = candidate.part_number
 
         async def write() -> IngestOutcome:
+            item = await self._fresh(candidate)
+            old_number = item.part_number
+            old_status = BoughtItemCatalogueStatus(item.status).value
             if claim_registry:
                 await self._registry.claim(part_number, "bought")  # may raise PartNumberInUseError
-                candidate.part_number = part_number
+                item.part_number = part_number
 
-            candidate.data_source = DataSource.CAD
+            item.data_source = DataSource.CAD
             count = self._apply_bought_mapped_fields(
-                candidate, mapped, manufacturer_id, article_group_ids
+                item, mapped, manufacturer_id, article_group_ids
             )
             author_name = attribution.author_name or self._actor.full_name
-            edp_relinked = self._apply_edp_part_id(candidate, mapped, author_name)
+            edp_relinked = self._apply_edp_part_id(item, mapped, author_name)
             count += int(edp_relinked)
             # Lifecycle status follows PDM's own workflow state, same reasoning as
             # _apply_made_in_place_fields: a claimed row may already carry a stale status or
             # successor from before it was PDM-linked.
-            status_count, successor_cleared = _reactivate_bought(candidate)
+            status_count, successor_cleared = _reactivate_bought(item)
             count += status_count
 
             if claim_registry and old_number is not None:
                 await self._registry.release_if_unused(old_number)
 
             changelog_note = _claim_changelog_note(payload, count, claim_registry=claim_registry)
-            candidate.changed = now_utc()
-            candidate.changes = append_changelog(candidate.changes, author_name, changelog_note)
+            item.changed = now_utc()
+            item.changes = append_changelog(item.changes, author_name, changelog_note)
             if successor_cleared:
-                candidate.changes = append_changelog(
-                    candidate.changes, author_name, _successor_cleared_note(payload)
+                item.changes = append_changelog(
+                    item.changes, author_name, _successor_cleared_note(payload)
                 )
-            _stamp_pdm_link(candidate, payload)
+            _stamp_pdm_link(item, payload)
             if pdm_settings.set_approver_from_pdm and attribution.resolved_user is not None:
-                candidate.approver_id = attribution.resolved_user.id
-            await self._bought_items.save(candidate)
-            await self._request_edp_picture(candidate, edp_relinked)
+                item.approver_id = attribution.resolved_user.id
+            await self._bought_items.save(item)
+            await self._request_edp_picture(item, edp_relinked)
             await self._record_ingested(
                 payload,
                 "bought",
-                candidate.id,
+                item.id,
                 "claimed",
                 part_number,
                 revision,
                 _mapped_article_name(mapped),
             )
+            await self._publish_status_changed(item, old_status)
             message = _outcome_message(changelog_note, warning, attribution.warning)
-            return IngestOutcome(action="claimed", item_id=candidate.id, message=message)
+            return IngestOutcome(action="claimed", item_id=item.id, message=message)
 
         try:
             return await commit_with_number_retry(self._uow, write, attempts=1)

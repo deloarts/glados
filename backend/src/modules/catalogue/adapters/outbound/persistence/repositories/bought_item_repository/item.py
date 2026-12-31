@@ -134,6 +134,19 @@ class SqlAlchemyBoughtItemRepository:
     async def lock_for_update(self, id: int) -> None:
         await lock_row(self._db, BoughtItemOrmModel, id)
 
+    async def get_for_update(self, id: int) -> BoughtItem | None:
+        """The locked row, read past the copy the session may hold."""
+        orm = await self._db.scalar(
+            by_id(
+                BoughtItemOrmModel,
+                id,
+                *bought_item_load_options(),
+                for_update=True,
+                refresh=True,
+            )
+        )
+        return item_orm_to_entity(orm, await _pdf_files(self._db, orm.id)) if orm else None
+
     async def get_by_part_number(self, part_number: str) -> BoughtItem | None:
         orm = await self._db.scalar(
             select(BoughtItemOrmModel)

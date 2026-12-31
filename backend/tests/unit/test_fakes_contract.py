@@ -33,6 +33,8 @@ from typing import Protocol
 import pytest
 
 from src.modules.catalogue.ports.outbound.bought_item_usage_port import IBoughtItemUsages
+from src.modules.catalogue.ports.outbound.cad_item_store_port import IBoughtItemCadStore
+from src.modules.catalogue.ports.outbound.cad_item_store_port import IMadeItemCadStore
 from src.modules.catalogue.ports.outbound.made_item_usage_port import IMadeItemUsages
 from src.modules.catalogue.ports.outbound.repositories.article_group_repository import (
     IArticleGroupRepository,
@@ -229,8 +231,15 @@ CONTRACTS: list[Contract] = [
     _contract(auto_plan_fakes.MemoryPlanRepo, IProductionPlanRepository, partial=True),
     _contract(auto_plan_fakes.MemoryPromiseRepo, IPromiseStatusRepository, partial=True),
     # tests/unit/ingest_pdm_file/fakes.py
-    _contract(ingest_fakes.FakeMadeItemRepository, IMadeItemRepository, partial=True),
-    _contract(ingest_fakes.FakeBoughtItemRepository, IBoughtItemRepository, partial=True),
+    _contract(
+        ingest_fakes.FakeMadeItemRepository, IMadeItemRepository, IMadeItemCadStore, partial=True
+    ),
+    _contract(
+        ingest_fakes.FakeBoughtItemRepository,
+        IBoughtItemRepository,
+        IBoughtItemCadStore,
+        partial=True,
+    ),
     _contract(ingest_fakes.FakeArticleGroupRepository, IArticleGroupRepository, partial=True),
     _contract(ingest_fakes.FakeSourceItemRepository, ISourceItemRepository, partial=True),
     _contract(ingest_fakes.FakeSupplierRepository, ISupplierRepository, partial=True),

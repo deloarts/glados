@@ -48,6 +48,7 @@ from src.modules.external_data.application.use_cases.pdm._ingest_outcome import 
 )
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _drifted_number
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _mapped_article_name
+from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _number_taken_reason
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _outcome_message
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _PdmAttribution
 from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _stamp_pdm_link
@@ -205,11 +206,13 @@ class MadeItemIngestion(IngestOutcomeRecorder):
         # PDM owns a linked row's part number (section 5, "Renumbering").
         renumbered_from = _drifted_number(newest, part_number)
         if newest is not None and renumbered_from is not None:
-            problem = await self._renumber("made", family, part_number)
-            if problem is not None:
+            renumbered = await self._renumber("made", family, part_number)
+            if renumbered is None:
+                reason = _number_taken_reason(part_number)
                 return await self._conflict(
-                    payload, part_number, revision, problem, mapped, item=newest
+                    payload, part_number, revision, reason, mapped, item=newest
                 )
+            newest = renumbered[0]
 
         outcome = await self._apply_made_rules(
             payload,
@@ -373,15 +376,20 @@ class MadeItemIngestion(IngestOutcomeRecorder):
             payload, pdm_settings, "made", target_status="active"
         )
 
-        cmd = _made_revision_command(
-            mapped, revision, newest, made_settings, resolved, processes, attribution
-        )
         try:
+            # Locked before prepare(), whose reads then see the predecessor
+            # as it is stored now.
+            predecessor = await self._fresh(newest)
+            cmd = _made_revision_command(
+                mapped, revision, predecessor, made_settings, resolved, processes, attribution
+            )
             # prepare() itself already raises MadeItemPartNumberDuplicateError
             # for the revision-collision guard (before write() exists at
             # all), so it has to run inside this try too, not just the
             # commit_with_number_retry call below.
-            prepared = await self._create_made_item_revision.prepare(self._actor, newest.id, cmd)
+            prepared = await self._create_made_item_revision.prepare(
+                self._actor, predecessor.id, cmd
+            )
 
             async def write() -> IngestOutcome:
                 revised = await prepared.write()
@@ -482,41 +490,43 @@ class MadeItemIngestion(IngestOutcomeRecorder):
             payload, pdm_settings, "made", target_status=target_status
         )
         state_label = "obsolete" if target_status == "inactive" else "replaced"
-        old_status = newest.status
 
         async def write() -> IngestOutcome:
-            newest.status = MadeItemCatalogueStatus(target_status)
-            newest.changed = now_utc()
-            newest.changed_by_id = (
+            item = await self._fresh(newest)
+            old_status = MadeItemCatalogueStatus(item.status).value
+            item.status = MadeItemCatalogueStatus(target_status)
+            item.changed = now_utc()
+            item.changed_by_id = (
                 attribution.resolved_user.id
                 if attribution.resolved_user is not None
                 else self._actor.id
             )
             author_name = attribution.author_name or self._actor.full_name
-            newest.changes = append_changelog(
-                newest.changes,
+            item.changes = append_changelog(
+                item.changes,
                 author_name,
                 f"PDM ingest: file moved to {state_label} state {payload.state!r}; "
                 f"status changed from {old_status!r} to {target_status!r}.",
             )
-            if target_status == "inactive" and newest.successor_item_id is not None:
-                newest.successor_item_id = None
-                newest.changes = append_changelog(
-                    newest.changes, author_name, _successor_cleared_note(payload)
+            if target_status == "inactive" and item.successor_item_id is not None:
+                item.successor_item_id = None
+                item.changes = append_changelog(
+                    item.changes, author_name, _successor_cleared_note(payload)
                 )
-            _stamp_pdm_link(newest, payload)
+            _stamp_pdm_link(item, payload)
             if pdm_settings.set_approver_from_pdm and attribution.resolved_user is not None:
-                newest.approver_id = attribution.resolved_user.id
-            await self._made_items.save(newest)
+                item.approver_id = attribution.resolved_user.id
+            await self._made_items.save(item)
             await self._record_ingested(
-                payload, "made", newest.id, "status", part_number, revision, article_name
+                payload, "made", item.id, "status", part_number, revision, article_name
             )
+            await self._publish_status_changed(item, old_status)
             message = _outcome_message(
                 f"Status changed from {old_status!r} to {target_status!r} "
                 f"(PDM {state_label} state).",
                 attribution.warning,
             )
-            return IngestOutcome(action="status", item_id=newest.id, message=message)
+            return IngestOutcome(action="status", item_id=item.id, message=message)
 
         return await commit_with_number_retry(self._uow, write, attempts=1)
 
@@ -531,31 +541,33 @@ class MadeItemIngestion(IngestOutcomeRecorder):
         resolved: _MadeResolved,
     ) -> IngestOutcome:
         async def write() -> IngestOutcome:
+            item = await self._fresh(newest)
+            old_status = MadeItemCatalogueStatus(item.status).value
             changed_fields = self._apply_made_in_place_fields(
-                newest, payload, mapped, resolved, made_settings
+                item, payload, mapped, resolved, made_settings
             )
             policy = _merged_pdm_update_in_place_policy(made_settings)
             if policy.get("processes", False) and "processes" in mapped:
                 steps = parse_processes(mapped["processes"])
-                await self._replace_processes(newest.id, steps)
+                await self._replace_processes(item.id, steps)
                 changed_fields.append("processes")
 
-            _stamp_pdm_link(newest, payload)
+            _stamp_pdm_link(item, payload)
             if changed_fields:
-                newest.changed = now_utc()
-                newest.changed_by_id = self._actor.id
-                newest.changes = append_changelog(
-                    newest.changes,
+                item.changed = now_utc()
+                item.changed_by_id = self._actor.id
+                item.changes = append_changelog(
+                    item.changes,
                     self._actor.full_name,
                     f"PDM ingest: updated {', '.join(changed_fields)} from file "
                     f"{payload.vault_id}/{payload.file_id}.",
                 )
-            await self._made_items.save(newest)
+            await self._made_items.save(item)
             await self._upsert_snapshot(
                 payload,
                 part_number,
                 revision,
-                newest.id,
+                item.id,
                 PdmFileSyncState.INGESTED,
                 None,
                 article_name=_mapped_article_name(mapped),
@@ -565,13 +577,14 @@ class MadeItemIngestion(IngestOutcomeRecorder):
                 action = "updated"
                 message = f"Updated {', '.join(changed_fields)}."
                 await self._publish_ingested(
-                    payload, "made", newest.id, action, part_number, revision
+                    payload, "made", item.id, action, part_number, revision
                 )
+                await self._publish_status_changed(item, old_status)
             else:
                 action = "skipped"
                 message = "no in-place changes"
             message = _outcome_message(message, resolved.warning)
-            return IngestOutcome(action=action, item_id=newest.id, message=message)
+            return IngestOutcome(action=action, item_id=item.id, message=message)
 
         return await commit_with_number_retry(self._uow, write, attempts=1)
 

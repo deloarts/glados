@@ -17,14 +17,17 @@ async def set_item_pdm_sync_state(
     state: PdmSyncState,
 ) -> None:
     """Stores `state` on the item `kind` and `item_id` name. A missing item
-    is left alone, since its link is what the caller is reporting on."""
+    is left alone, since its link is what the caller is reporting on.
+
+    The row is read again under its lock, because a poll may have read it
+    minutes before and save() writes every column."""
     if kind == "made":
-        item = await made_items.get_by_id(item_id)
+        item = await made_items.get_for_update(item_id)
         if item is not None:
             item.pdm_sync_state = state
             await made_items.save(item)
     else:
-        bought = await bought_items.get_by_id(item_id)
+        bought = await bought_items.get_for_update(item_id)
         if bought is not None:
             bought.pdm_sync_state = state
             await bought_items.save(bought)

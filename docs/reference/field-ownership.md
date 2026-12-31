@@ -328,7 +328,7 @@ Entity: `src/modules/catalogue/domain/entities/bought_item.py`. There is one row
 - Only a `replaced` row names a successor, and a move to `active` or `inactive` drops it; a combination that does not fit raises `CatalogueStatusChangeError` (409).
 - A write that changes neither status nor successor leaves an older inconsistent row as it is, and a row is never created `replaced`.
 - On a CAD row under enforcement the status stays PDM's, so clearing the successor of a `replaced` row stays allowed there; where the caller owns the status, a `replaced` row keeps its successor until it moves to `active` or `inactive`.
-- A status change through an update use case publishes `MadeItemStatusChanged`, `BoughtItemStatusChanged` or `SourceItemStatusChanged`.
+- A status change through an update use case publishes `MadeItemStatusChanged`, `BoughtItemStatusChanged` or `SourceItemStatusChanged`, and so does a status PDM ingest changes on an existing row, with the system user as its actor ([pdm-ingest.md section 2.11](pdm-ingest.md#211-rule-11-events)). The status a new revision gives its predecessor and the reactivation of a merge target publish nothing.
 - The same module's `demandable_refusal` backs each catalogue's `assert_item_demandable`, the check every path runs that newly names an item for new work.
 - PDM ingest's workflow-state flips set a CAD row's status by their own rules and are not checked by `catalogue_item_status.py`; the items ingest creates and the revisions it makes run through the same use cases and are checked.
 

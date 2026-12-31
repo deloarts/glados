@@ -20,6 +20,10 @@ from datetime import date
 from src.modules.catalogue.domain.entities.bought_item import BoughtItem
 from src.modules.catalogue.domain.entities.made_item import MadeItem
 from src.modules.catalogue.domain.errors import PartNumberInUseError
+from src.modules.catalogue.domain.events.bought_item_events import BoughtItemStatusChanged
+from src.modules.catalogue.domain.events.made_item_events import MadeItemStatusChanged
+from src.modules.catalogue.domain.value_objects.bought_item_status import BoughtItemCatalogueStatus
+from src.modules.catalogue.domain.value_objects.made_item_status import MadeItemCatalogueStatus
 from src.modules.catalogue.domain.value_objects.pdm_sync_state import PdmSyncState
 from src.modules.catalogue.ports.outbound.cad_item_store_port import IBoughtItemCadStore
 from src.modules.catalogue.ports.outbound.cad_item_store_port import IMadeItemCadStore
@@ -61,6 +65,24 @@ from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.shared_kernel.domain.services.changelog_service import append_changelog
 from src.shared_kernel.domain.services.clock import as_utc
 from src.shared_kernel.domain.services.clock import now_utc
+
+
+class _LinkedRowChanged(Exception):
+    """The row an ingest decided on is gone, or what the decision rests on
+    changed before the write. IngestPdmFile.execute decides the file again."""
+
+
+def _decided_on(item: MadeItem | BoughtItem) -> tuple[object, ...]:
+    """The values the rules chose a path by. The status is left out, because
+    a status flip goes through whatever status a person set meanwhile."""
+    return (
+        item.archived,
+        item.part_number,
+        item.revision,
+        item.vault_id,
+        item.pdm_file_id,
+        item.pdm_file_version,
+    )
 
 
 def _mapped_article_name(mapped: dict[str, str]) -> str | None:
@@ -131,6 +153,10 @@ def _with_renumber_note(
     )
 
 
+def _number_taken_reason(part_number: str) -> str:
+    return f"part number {part_number} from PDM already belongs to another item"
+
+
 def _status_flip_without_item_reason(target_status: str) -> str:
     if target_status == "inactive":
         return "obsolete state without a matching item"
@@ -175,6 +201,46 @@ class IngestOutcomeRecorder:
     def _actor(self) -> User:
         assert self._actor_cache is not None  # resolved at the top of execute()
         return self._actor_cache
+
+    async def _fresh[ItemT: (MadeItem, BoughtItem)](self, item: ItemT) -> ItemT:
+        """The row of `item` as it is stored now, locked until the commit.
+        Every write to a row that was read before a commit or a PDM call
+        starts here, because save() writes every column and would otherwise
+        undo an edit made since. Raises _LinkedRowChanged when the rules
+        would have to decide again."""
+        if isinstance(item, MadeItem):
+            stored = await self._made_items.get_for_update(item.id)
+        else:
+            stored = await self._bought_items.get_for_update(item.id)
+        if stored is None or _decided_on(stored) != _decided_on(item):
+            raise _LinkedRowChanged(f"item #{item.id} was changed while the file was read")
+        return stored
+
+    async def _publish_status_changed(self, item: MadeItem | BoughtItem, old_status: str) -> None:
+        """Stages the event an edit in the web publishes for the same change,
+        with the system user as its actor. Nothing when the status stayed."""
+        if item.status == old_status:
+            return
+        if isinstance(item, MadeItem):
+            await self._bus.publish(
+                MadeItemStatusChanged(
+                    item_id=item.id,
+                    article_name=item.article_name,
+                    old_status=MadeItemCatalogueStatus(old_status),
+                    new_status=MadeItemCatalogueStatus(item.status),
+                    actor_id=self._actor.id,
+                )
+            )
+            return
+        await self._bus.publish(
+            BoughtItemStatusChanged(
+                item_id=item.id,
+                article_name=item.article_name,
+                old_status=BoughtItemCatalogueStatus(old_status),
+                new_status=BoughtItemCatalogueStatus(item.status),
+                actor_id=self._actor.id,
+            )
+        )
 
     async def _record_ingested(
         self,
@@ -390,20 +456,24 @@ class IngestOutcomeRecorder:
 
         return await commit_with_number_retry(self._uow, write, attempts=1)
 
-    async def _renumber(
-        self, kind: str, rows: Sequence[MadeItem | BoughtItem], part_number: str
-    ) -> str | None:
-        """Gives every linked row PDM's part number and returns None, or
-        returns the conflict reason when the number already belongs to
-        another item. The old number stays registered, since part numbers
-        are never reused, and each row records the change in its changelog."""
+    async def _renumber[ItemT: (MadeItem, BoughtItem)](
+        self, kind: str, rows: Sequence[ItemT], part_number: str
+    ) -> list[ItemT] | None:
+        """Gives every linked row PDM's part number and returns the rows as
+        they are stored now, in the order given, or None when the number
+        already belongs to another item. The old number stays registered,
+        since part numbers are never reused, and each row records the change
+        in its changelog."""
         old_number = rows[0].part_number
         note = f"Part number changed by PDM from {old_number or '(none)'} to {part_number}."
 
-        async def write() -> None:
+        async def write() -> list[ItemT]:
+            # The rows before the number, as an edit in the web takes them,
+            # and a family in the order of its ids.
+            stored = {row.id: await self._fresh(row) for row in sorted(rows, key=lambda r: r.id)}
             await self._registry.claim(part_number, kind)
             now = now_utc()
-            for row in rows:
+            for row in stored.values():
                 row.part_number = part_number
                 row.changed = now
                 row.changes = append_changelog(row.changes, self._actor.full_name, note)
@@ -412,16 +482,25 @@ class IngestOutcomeRecorder:
                     await self._made_items.save(row)
                 else:
                     await self._bought_items.save(row)
+            return [stored[row.id] for row in rows]
 
         try:
-            await commit_with_number_retry(self._uow, write, attempts=1)
+            renumbered = await commit_with_number_retry(self._uow, write, attempts=1)
         except PartNumberInUseError:
             await self._uow.rollback()
-            for row in rows:
-                row.part_number = old_number
-            return f"part number {part_number} from PDM already belongs to another item"
+            return None
         log.info("PDM ingest: %s item renumbered from %s to %s.", kind, old_number, part_number)
-        return None
+        return renumbered
+
+    async def _save_sync_state(self, item: MadeItem | BoughtItem, state: PdmSyncState) -> None:
+        if isinstance(item, MadeItem):
+            made = await self._fresh(item)
+            made.pdm_sync_state = state
+            await self._made_items.save(made)
+        else:
+            bought = await self._fresh(item)
+            bought.pdm_sync_state = state
+            await self._bought_items.save(bought)
 
     async def _already_applied(
         self,
@@ -443,11 +522,7 @@ class IngestOutcomeRecorder:
 
         async def write() -> IngestOutcome:
             if in_sync and item.pdm_sync_state != PdmSyncState.SYNCED.value:
-                item.pdm_sync_state = PdmSyncState.SYNCED
-                if isinstance(item, MadeItem):
-                    await self._made_items.save(item)
-                else:
-                    await self._bought_items.save(item)
+                await self._save_sync_state(item, PdmSyncState.SYNCED)
             await self._upsert_snapshot(
                 payload,
                 part_number,
@@ -470,8 +545,11 @@ class IngestOutcomeRecorder:
         mapped: dict[str, str],
         item: MadeItem | BoughtItem | None = None,
         item_kind: str | None = None,
+        *,
+        keep_link: bool = False,
     ) -> IngestOutcome:
-        """`item_kind` names which repository owns `item`, when it differs
+        """`keep_link` leaves the snapshot on the item it names, for a file
+        parked without a decision about its item. `item_kind` names which repository owns `item`, when it differs
         from `payload.kind`: the kind-changed guard above parks the item
         found under the OTHER kind, not the one the payload itself
         resolved to. Defaults to `payload.kind`, matching every other
@@ -479,19 +557,19 @@ class IngestOutcomeRecorder:
 
         async def write() -> IngestOutcome:
             if item is not None:
-                item.pdm_sync_state = PdmSyncState.CONFLICT
                 kind = item_kind or payload.kind
-                if kind == "made" and isinstance(item, MadeItem):
-                    await self._made_items.save(item)
-                elif kind != "made" and isinstance(item, BoughtItem):
-                    await self._bought_items.save(item)
-                else:
+                if (kind == "made") != isinstance(item, MadeItem):
                     raise TypeError(f"A {kind} conflict cannot park a {type(item).__name__}.")
+                await self._save_sync_state(item, PdmSyncState.CONFLICT)
+            item_id = item.id if item is not None else None
+            if keep_link:
+                known = await self._snapshots.get_by_file(payload.vault_id, payload.file_id)
+                item_id = known.item_id if known is not None else None
             await self._upsert_snapshot(
                 payload,
                 part_number,
                 revision,
-                item.id if item is not None else None,
+                item_id,
                 PdmFileSyncState.CONFLICT,
                 reason,
                 parked_payload=mapped,
@@ -506,9 +584,7 @@ class IngestOutcomeRecorder:
                     reason=reason,
                 )
             )
-            return IngestOutcome(
-                action="conflict", item_id=item.id if item is not None else None, message=reason
-            )
+            return IngestOutcome(action="conflict", item_id=item_id, message=reason)
 
         outcome = await commit_with_number_retry(self._uow, write, attempts=1)
         log.warning(f"PDM ingest {payload.vault_id}/{payload.file_id}: conflict - {reason}")

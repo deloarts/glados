@@ -127,7 +127,8 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 
 - `PdmFileIngested` (`vault_id`, `file_id`, `kind`, `item_id`, `action`, `part_number`, `revision`) publishes on every successful write, with `action` one of `created`, `revised`, `updated`, `status` or `claimed`.
 - `PdmIngestConflict` (`vault_id`, `file_id`, `kind`, `part_number`, `reason`) publishes whenever a write is parked instead.
-- Both key on `(vault_id, file_id)` rather than only the Glados item id, since a conflict may never resolve to an item.
+- A status flip, an in-place update or a claim that changes the item's status publishes `MadeItemStatusChanged` or `BoughtItemStatusChanged` too, with the system user as its actor.
+- `PdmFileIngested` and `PdmIngestConflict` key on `(vault_id, file_id)` rather than only the Glados item id, since a conflict may never resolve to an item.
 
 ## 3 the single transaction
 
@@ -137,13 +138,17 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 - It commits exactly once per ingested file through `retry_on_conflict.commit_with_number_retry`, and `IPdmFileSnapshotRepository.upsert_many` never commits on its own for exactly this caller.
 - A crash mid-ingest therefore leaves either nothing or a fully linked row, the same guarantee the in-place update, the obsolete-state transition and the bought claim and update give.
 - Two files that carry the same new part number and are ingested at once, by two poll workers or by a poll and the trigger worker, both pass the checks before the write. The second one's registry claim waits for the first's transaction and then fails on the registry's key, and `commit_with_number_retry` rolls it back without a retry. `IngestPdmFile.execute` then decides the file once more against what the first one committed, so the second file gets the outcome the next poll would give it, a `conflict` with the item the first file created, and nothing else of its write remains. Should that second decision lose a race as well, the file is parked as a `conflict` ("part number N was written by a concurrent ingest"), so a race never escapes as an exception. `tests/pg/test_pdm_ingest_number_races.py` holds this on Postgres.
+- A row that was read before a commit or a PDM call is never saved. `IngestOutcomeRecorder._fresh` reads it again through `get_for_update` at the start of every write, with its lock held to the commit, because `save` writes every column and would undo an edit a person saved in between. The lock is taken after the PDM call, so a slow vault never keeps a person's save waiting.
+- When the row is gone by then, or its archived flag, part number, revision, PDM link or file version changed, the write rolls back and `IngestPdmFile.execute` decides the file once more. A second change parks it as a `conflict` ("the item was changed in Glados while the file was read"), which the next poll takes up again. The status is not among these values, so a flip goes through on a row whose status a person changed and its changelog line names the status read under the lock.
+- A renumbering locks its rows before it claims the new number, as an edit in the web does. The two can still wait for each other when somebody renumbers a made item with several revisions in the web at that moment, which only works while ownership enforcement is off. Postgres then ends one of them, and the next poll takes the file again.
+- `set_item_pdm_sync_state` and `link_edp_part`, which write an item outside the ingest, read it through `get_for_update` too.
 
 ## 4 renumbering
 
 - PDM owns a linked row's part number.
 - Before the version guard, ingest compares the linked row (for a made item, the whole family linked to the file) with the part number the file carries now.
 - When they differ, every linked row takes PDM's number in its own committed step: the new number is claimed in the part-number registry, the old one stays registered because part numbers are never reused, and each row gets a changelog line ("Part number changed by PDM from X to Y.").
-- A file that is otherwise in sync reports this as an `updated` outcome, so the run log and write-back see the change; any other outcome carries the note in front of its own message.
+- A file that is otherwise in sync reports this as an `updated` outcome, so the run log and write-back see the change; any other outcome carries the note in front of its own message. When an edit in Glados makes the ingest decide again after the new number was stored, the number stays and only the changelog names it.
 - When the new number already belongs to another item, the file is parked as a `conflict` naming that item, and nothing is renumbered ([field-ownership.md section 5](field-ownership.md#5-conflicts-and-parked-events)).
 
 ## 5 pdm releaser attribution

@@ -57,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The disk space warning also measures the folder of the uploaded files when they are stored locally, and names the fuller folder.
 - To-dos about open demands go to those who can settle them: bought items and raw material to people with Write Orders, made items to people with Write Production Lots.
 - The notifications page opens the meeting or project of an entry, as the bell does.
+- Webhooks subscribed to the status changes of bought and made items also receive those that PDM makes.
 
 ### Removed
 
@@ -121,6 +122,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A project or product number with an umlaut was refused in the browser although the pattern allows it.
 - The settings log can be filtered by every area. Seven were missing.
 - A tab whose file could not be loaded kept spinning. It says so now and offers Reload.
+- A PDM release, status change or renumbering could undo an edit of the same item saved at the same moment, such as a note.
+- The change log of an item named its old status in a technical form when PDM changed it.
 
 ### Security
 

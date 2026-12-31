@@ -113,6 +113,13 @@ class SqlAlchemyMadeItemRepository:
     async def lock_for_update(self, id: int) -> None:
         await lock_row(self._db, MadeItemOrmModel, id)
 
+    async def get_for_update(self, id: int) -> MadeItem | None:
+        """The locked row, read past the copy the session may hold."""
+        orm = await self._db.scalar(
+            by_id(MadeItemOrmModel, id, *made_item_load_options(), for_update=True, refresh=True)
+        )
+        return item_orm_to_entity(orm) if orm else None
+
     async def get_revisions(self, part_number: str) -> list[MadeItem]:
         rows = (
             await self._db.scalars(

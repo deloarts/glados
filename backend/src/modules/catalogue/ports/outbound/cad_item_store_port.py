@@ -28,6 +28,12 @@ class IBoughtItemCadStore(IBoughtItemQueries, Protocol):
         method, see that method's docstring."""
         ...
 
+    async def get_for_update(self, id: int) -> BoughtItem | None:
+        """The row as it is stored now, locked until the transaction ends.
+        An ingest starts every write from it, so an edit saved since the
+        first read stays."""
+        ...
+
     async def save(self, item: BoughtItem) -> BoughtItem: ...
 
 
@@ -42,6 +48,11 @@ class IMadeItemCadStore(IMadeItemQueries, Protocol):
         for the catalogue UI: the reconciliation report only ever needs
         this one filter, paged simply so a large catalogue is never loaded
         in one query."""
+        ...
+
+    async def get_for_update(self, id: int) -> MadeItem | None:
+        """The made item sibling of IBoughtItemCadStore's same-named
+        method, see that method's docstring."""
         ...
 
     async def save(self, item: MadeItem) -> MadeItem: ...
