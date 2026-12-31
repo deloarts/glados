@@ -145,13 +145,14 @@ class SchedulingRepos:
 
 async def resolve_lot_target_date(lot: ProductionLot, repos: SchedulingRepos) -> date | None:
     """The lot's due date: its explicit required_delivery_date, otherwise the
-    earliest desired delivery date of the demands it is allocated to."""
+    earliest desired delivery date of the demands it is allocated to. A share
+    that scrapped pieces cut to zero dates nothing."""
     if lot.required_delivery_date is not None:
         return lot.required_delivery_date
     allocations = await repos.made_item_allocations.get_by_lot_id(lot.id)
     if not allocations:
         return None
-    demand_ids = [a.demand_item_id for a in allocations]
+    demand_ids = [a.demand_item_id for a in allocations if quantity_gt(a.quantity, 0.0)]
     demands = await repos.made_item_demands.get_by_ids(demand_ids)
     dates = [d.desired_delivery_date for d in demands if d.desired_delivery_date is not None]
     return min(dates) if dates else None
@@ -195,7 +196,7 @@ async def _resolve_demand_target_dates(
         lot.id: [] for lot in demand_lots
     }
     for allocation in await repos.made_item_allocations.get_by_lot_ids(list(allocations_by_lot_id)):
-        if allocation.lot_id is not None and allocation.lot_id in allocations_by_lot_id:
+        if allocation.lot_id in allocations_by_lot_id and quantity_gt(allocation.quantity, 0.0):
             allocations_by_lot_id[allocation.lot_id].append(allocation)
     demand_ids = {
         allocation.demand_item_id

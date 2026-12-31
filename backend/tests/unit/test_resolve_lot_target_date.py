@@ -13,6 +13,9 @@ from datetime import datetime
 from src.modules.catalogue.domain.value_objects.made_item_status import MadeItemDemandStatus
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.services.scheduling_context import build_order_context
+from src.modules.fulfillment.application.services.scheduling_context import (
+    describe_lot_target_dates,
+)
 from src.modules.fulfillment.application.services.scheduling_context import resolve_lot_target_date
 from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.lot_step import LotStep
@@ -246,3 +249,18 @@ async def test_no_past_target_date_conflict_when_order_finishes_before_manual_da
     conflicts = compute_order_conflicts(ctx, order.planned_end, now=datetime(2026, 1, 5))
 
     assert ScheduleConflictReason.PAST_TARGET_DATE.value not in conflicts
+
+
+async def test_a_share_of_zero_does_not_date_the_lot():
+    """Scrapped pieces cut the earlier demand's share to zero, so the lot is
+    due when the demand it still serves is."""
+    allocations = [
+        MadeItemDemandAllocation(demand_item_id=1, lot_id=1, quantity=0.0),
+        MadeItemDemandAllocation(demand_item_id=2, lot_id=1, quantity=5.0),
+    ]
+    demands = [make_demand(1, date(2026, 3, 1)), make_demand(2, date(2026, 6, 1))]
+    repos = build_repos(allocations, demands)
+    lot = make_lot()
+
+    assert await resolve_lot_target_date(lot, repos) == date(2026, 6, 1)
+    assert await describe_lot_target_dates([lot], repos) == {1: (date(2026, 6, 1), "demand", 2)}

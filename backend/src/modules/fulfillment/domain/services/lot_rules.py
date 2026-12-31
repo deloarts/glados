@@ -558,7 +558,11 @@ def assert_delivery_disposition_allowed(lot: ProductionLot, position: LotPositio
 
 
 def split_quantity_by_largest_remainder(
-    total: float, weights: list[float], favoured: list[bool] | None = None
+    total: float,
+    weights: list[float],
+    favoured: list[bool] | None = None,
+    *,
+    decimals: int = _SPLIT_DP,
 ) -> list[float]:
     """Splits `total` proportionally to `weights` with the largest-remainder
     method, so the shares sum exactly. Used to divide removed pieces across
@@ -566,7 +570,8 @@ def split_quantity_by_largest_remainder(
     because a demand can give up no more than it was allocated. A share
     marked in `favoured` is rounded down, so it gives up no more than its
     exact proportion: the unmarked shares take the rounding remainder, and
-    the marked ones only what the unmarked cannot hold."""
+    the marked ones only what the unmarked cannot hold. The shares have
+    `decimals` decimals, 0 for whole pieces."""
     n = len(weights)
     if n == 0 or total <= 0:
         return [0.0] * n
@@ -574,7 +579,7 @@ def split_quantity_by_largest_remainder(
     if weight_total <= 0:
         return [0.0] * n
     total = min(total, weight_total)
-    scale = 10**_SPLIT_DP
+    scale = 10**decimals
     raw = [total * w / weight_total for w in weights]
     floored = [math.floor(r * scale) for r in raw]
     remainders = [r * scale - f for r, f in zip(raw, floored, strict=True)]

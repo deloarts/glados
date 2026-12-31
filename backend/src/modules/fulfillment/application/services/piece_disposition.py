@@ -24,6 +24,7 @@ runs it, after the disposition, the made demands whose allocations moved
 included.
 """
 
+import math
 from dataclasses import dataclass
 from dataclasses import field
 from datetime import datetime
@@ -632,13 +633,23 @@ def _follow_up_shares(
     """Each allocation's share of the rework and of the replacement lot:
     its cut split in the ratio of the two quantities, the rework part by
     largest remainder over the cuts and the replacement taking the rest, so
-    the two shares of a demand add up to its cut."""
+    the two shares of a demand add up to its cut. Whole cuts and quantities
+    give whole shares, since nobody reworks a third of a piece."""
     total_cut = sum(cuts)
     removed = quantity_rework + quantity_scrap
     if total_cut <= 0 or removed <= 0:
         return [0.0] * len(cuts), [0.0] * len(cuts)
-    rework_total = round(total_cut * quantity_rework / removed, _SHARE_DECIMALS)
-    rework = split_quantity_by_largest_remainder(rework_total, cuts)
+    exact = total_cut * quantity_rework / removed
+    if all(
+        is_zero_quantity(value - round(value)) for value in (*cuts, quantity_rework, quantity_scrap)
+    ):
+        # Half a piece goes to the rework lot, never beyond either lot.
+        rework_total = float(
+            min(max(math.floor(exact + 0.5), total_cut - quantity_scrap), quantity_rework)
+        )
+        rework = split_quantity_by_largest_remainder(rework_total, cuts, decimals=0)
+    else:
+        rework = split_quantity_by_largest_remainder(round(exact, _SHARE_DECIMALS), cuts)
     scrap = [
         max(round(cut - share, _SHARE_DECIMALS), 0.0)
         for cut, share in zip(cuts, rework, strict=True)

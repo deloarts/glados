@@ -42,6 +42,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The production orders list tells two kinds of late apart. Delivery Late marks every open order of a lot that will miss its target date, Committed Day Late a committed order that will not start on the day the floor was told. Each has its own filter, and Late First sorts by the target date. The marks also show on the queue cards and the planning board. Starting an order or committing it again clears the committed mark.
 - A lot that is canceled, completed early or scrapped to nothing cancels its raw material demand when nothing of it arrived, also when it was already ordered. Purchasing is still told which order lines became free, and the notice says what to do with them.
 - The dialog for canceling a made item demand shows what the cancel does: an ordered supplier line stays open for purchasing, and raw material that arrived is kept.
+- A second award to the same supplier no longer proposes the costs of the whole offer again, and the total of an offer leaves out the costs of dropped lines.
 
 ### Removed
 
@@ -95,6 +96,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Linking a contact to a project or product, and adding a new contact to a meeting or todo, need Read Contacts. A contact who attends a meeting can still get its todos.
 - What a group may do is shown only to people who can see the settings.
 - While names are hidden from AI agents, mail recipients, the text of notifications and the caller's name in a refusal stay hidden too.
+- Rework and scrap in one booking are split over the demands in whole pieces.
+- A demand whose share of a lot was scrapped to zero no longer keeps the lot alive or gives it its date.
 
 ## [0.1.0] - 2026-11-17
 

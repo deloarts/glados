@@ -14,6 +14,7 @@ from hypothesis import settings
 from hypothesis import strategies as st
 
 from src.modules.catalogue.domain.value_objects.made_item_status import MadeItemDemandStatus
+from src.modules.fulfillment.application.services.piece_disposition import _follow_up_shares
 from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.errors import LotNotScrappableError
@@ -533,3 +534,40 @@ async def test_an_inspection_cannot_reject_more_than_reached_it() -> None:
     with pytest.raises(LotPositionOverflowError):
         await floor.complete(inspection.id, 10.0, rejected=8.0, scrap=8.0)
     await floor.complete(inspection.id, 5.0, rejected=1.0, scrap=1.0)
+
+
+def test_one_rework_and_two_scrap_over_three_demands_give_whole_pieces() -> None:
+    rework, scrap = _follow_up_shares([1.0, 1.0, 1.0], 1.0, 2.0)
+
+    assert sorted(rework) == [0.0, 0.0, 1.0]
+    assert sorted(scrap) == [0.0, 1.0, 1.0]
+
+
+def test_a_finished_demand_left_out_still_gives_whole_pieces() -> None:
+    """Five pieces left the lot, three of them of a live demand."""
+    rework, scrap = _follow_up_shares([0.0, 3.0], 2.0, 3.0)
+
+    assert (rework, scrap) == ([0.0, 1.0], [0.0, 2.0])
+
+
+def test_fractional_cuts_keep_the_six_decimal_split() -> None:
+    rework, scrap = _follow_up_shares([0.5, 1.0], 1.0, 2.0)
+
+    assert rework == pytest.approx([0.166667, 0.333333], abs=1e-6)
+    assert [r + s for r, s in zip(rework, scrap, strict=True)] == pytest.approx([0.5, 1.0])
+
+
+@given(
+    cuts=st.lists(st.integers(0, 20), min_size=1, max_size=6),
+    split=st.floats(0, 1),
+)
+def test_the_two_shares_of_a_demand_add_up_to_its_cut(cuts: list[int], split: float) -> None:
+    total = sum(cuts)
+    quantity_rework = float(round(total * split))
+    whole = [float(c) for c in cuts]
+
+    rework, scrap = _follow_up_shares(whole, quantity_rework, total - quantity_rework)
+
+    assert [r + s for r, s in zip(rework, scrap, strict=True)] == whole
+    assert sum(rework) == quantity_rework
+    assert all(float(share).is_integer() for share in rework + scrap)
