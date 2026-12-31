@@ -302,4 +302,52 @@ describe('useLiveRows', () => {
       scope.stop()
     })
   })
+
+  describe('a burst of full refreshes', () => {
+    it('reloads twice for fifty created rows of one frame', async () => {
+      const { onFullRefresh, scope } = setup(ref<Row[]>([]), ref(0))
+
+      for (let id = 1; id <= 50; id++) emit('orders', id, 'created')
+      expect(onFullRefresh).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(onFullRefresh).toHaveBeenCalledTimes(2)
+      scope.stop()
+    })
+
+    it('reloads once for a single created row, and again for one after the window', async () => {
+      const { onFullRefresh, scope } = setup(ref<Row[]>([]), ref(0))
+
+      emit('orders', 1, 'created')
+      await vi.advanceTimersByTimeAsync(250)
+      expect(onFullRefresh).toHaveBeenCalledTimes(1)
+
+      emit('orders', 2, 'created')
+      expect(onFullRefresh).toHaveBeenCalledTimes(2)
+      scope.stop()
+    })
+
+    it('shares the window between created and bulk signals', async () => {
+      const { onFullRefresh, scope } = setup(ref<Row[]>([]), ref(0))
+
+      emit('orders', 1, 'created')
+      emit('orders', 0, 'bulk')
+      expect(onFullRefresh).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(250)
+      expect(onFullRefresh).toHaveBeenCalledTimes(2)
+      scope.stop()
+    })
+
+    it('does not reload after its scope ended', async () => {
+      const { onFullRefresh, scope } = setup(ref<Row[]>([]), ref(0))
+
+      emit('orders', 1, 'created')
+      emit('orders', 2, 'created')
+      scope.stop()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(onFullRefresh).toHaveBeenCalledTimes(1)
+    })
+  })
 })

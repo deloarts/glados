@@ -125,6 +125,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A PDM release, status change or renumbering could undo an edit of the same item saved at the same moment, such as a note.
 - The change log of an item named its old status in a technical form when PDM changed it.
 - Open pages started the same read several times while changes kept coming, which slowed everyone down with several planners at work.
+- A save of many rows made every open list reload once per row.
 
 ### Security
 
