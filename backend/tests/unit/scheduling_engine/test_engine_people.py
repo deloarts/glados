@@ -421,6 +421,21 @@ def test_a_crew_that_is_too_small_does_not_use_up_the_time_of_the_shop() -> None
     assert _window(run.result, 900) == (_at(27, 10), _at(27, 11))
 
 
+def test_many_orders_on_a_machine_that_never_pauses_stay_within_the_time_budget() -> None:
+    """Every order looked up ten years of shifts for each of its people, so
+    three hundred orders took longer than the time budget and the whole shop
+    kept its old dates."""
+    people = tuple(_person(n) for n in range(1, 6))
+    snapshot = _round_the_clock(300, 1, people)
+
+    started = time.perf_counter()
+    run = repair_schedule_with_people(snapshot)
+
+    assert time.perf_counter() - started < 5
+    assert all(s.planned_start is not None for s in run.result.by_machine[1])
+    assert validate_schedule(snapshot, run.result, run.people) == []
+
+
 def test_a_machine_that_never_pauses_waits_for_the_next_shift() -> None:
     run = repair_schedule_with_people(_round_the_clock(1, 1, (_person(1, max_daily=30),)))
     start, end = _window(run.result, 1)

@@ -148,6 +148,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Rework and scrap in one booking are split over the demands in whole pieces.
 - A demand whose share of a lot was scrapped to zero no longer keeps the lot alive or gives it its date.
 - Allocation buttons in the dialogs of made and source item demands are disabled without Write Allocations and say so.
+- With a machine that runs around the clock, dating a long queue took longer than the time budget, and the whole shop kept its old dates. It now takes as long as for any other machine.
 
 ### Security
 

@@ -41,6 +41,10 @@ from src.shared_kernel.domain.services.clock import as_utc
 
 # About ten years of calendar days, a defensive bound never expected to hit.
 _SEARCH_DAYS = 3660
+# Working time without a pause is handed out in stretches of this length,
+# since a machine that never pauses would otherwise merge into one window of
+# the whole search bound, walked day by day for every order.
+_LONGEST_WINDOW = timedelta(days=7)
 
 type Window = tuple[datetime, datetime]
 
@@ -133,8 +137,10 @@ class MachineCalendar:
 
     def windows_from(self, moment: datetime) -> Iterator[Window]:
         """The working windows that end after `moment`, in time order, with
-        windows that touch or overlap merged. Raises NoWorkingTimeError
-        when none is found within the search bound."""
+        windows that touch or overlap merged. A merged window that reaches
+        `_LONGEST_WINDOW` ends there and the next one starts at its end, so a
+        caller has to go on over windows that touch. Raises
+        NoWorkingTimeError when none is found within the search bound."""
         moment = as_utc(moment)
         # A window of the previous local day can still be running.
         day = moment.astimezone(self.zone).date() - timedelta(days=1)
@@ -142,8 +148,13 @@ class MachineCalendar:
         for offset in range(_SEARCH_DAYS):
             for start, end in self.windows_on(day + timedelta(days=offset)):
                 if pending is not None and start <= pending[1]:
-                    pending = (pending[0], max(pending[1], end))
-                    continue
+                    if pending[1] - pending[0] < _LONGEST_WINDOW:
+                        pending = (pending[0], max(pending[1], end))
+                        continue
+                    # Overlapping hours count once, in the window before.
+                    start = pending[1]
+                    if end <= start:
+                        continue
                 if pending is not None and pending[1] > moment:
                     yield pending
                 pending = (start, end)
