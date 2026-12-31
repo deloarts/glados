@@ -112,12 +112,14 @@ class _EdpUseCase:
         product_family_repo: IProductFamilyQueries,
         settings_repo: IExternalDataSettingsRepository,
         portal_factory: IEplanDataPortalFactory,
+        uow: IUnitOfWork | None = None,
     ) -> None:
         self._items = bought_item_repo
         self._suppliers = supplier_repo
         self._families = product_family_repo
         self._settings = settings_repo
         self._portal_factory = portal_factory
+        self._read_uow = uow
 
     async def _access(self) -> _EdpAccess:
         settings = await self._settings.get_edp()
@@ -126,6 +128,16 @@ class _EdpUseCase:
         client = self._portal_factory(EdpConnection(base_url=settings.base_url, pat=settings.pat))
         builder = EdpDraftBuilder(settings, self._suppliers, self._families)
         return _EdpAccess(settings=settings, client=client, builder=builder)
+
+    async def _access_before_portal(self) -> _EdpAccess:
+        """The access for a use case that only reads. The portal may take many
+        seconds, so the transaction of the reads ends first and the connection
+        goes back to the pool. Nothing is written, so it ends the way the
+        request would; a read after the call starts a new one."""
+        access = await self._access()
+        if self._read_uow is not None:
+            await self._read_uow.rollback()
+        return access
 
     async def _item(self, item_id: int) -> BoughtItem:
         return found_or_raise(
@@ -177,7 +189,7 @@ def _same_maker(parts: list[EdpPart], supplier: Supplier | None) -> list[EdpPart
 class SearchEdpParts(_EdpUseCase):
     async def execute(self, actor: User, query: str, limit: int = SEARCH_LIMIT) -> EdpSearchResult:
         _assert_can_use_portal(actor)
-        access = await self._access()
+        access = await self._access_before_portal()
         parts = await access.client.search(query, max(1, min(limit, SEARCH_LIMIT)))
         return await self._hits(access, parts)
 
@@ -214,7 +226,7 @@ class GetEdpPartPicture(_EdpUseCase):
 
     async def execute(self, actor: User, part_id: int) -> bytes:
         _assert_can_use_portal(actor)
-        access = await self._access()
+        access = await self._access_before_portal()
         parts = await access.client.get_parts([part_id])
         url = parts[0].picture_url if parts else None
         picture = await access.client.fetch_picture(url) if url else None

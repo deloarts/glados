@@ -136,6 +136,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An event that takes long no longer makes a second worker repeat the events behind it.
 - A catalogue with many files waiting in PDM opens without one read per file.
 - Parallel ingests never use more database connections than a worker has. A setting above four could stop large synchronisations.
+- Searching the EPLAN Data Portal and loading its pictures no longer holds a database connection while the portal answers.
 - `glados_event_stream_pending_messages` reports the groups `schedule` and `edp_pictures` too.
 
 ### Security
