@@ -677,7 +677,13 @@ export default {
     softDeleteCleanupDays: 'Soft-Delete-Bereinigung (Tage)',
     meetingRetentionDays: 'Aufbewahrung von Besprechungen (Tage)',
     meetingRetentionHint:
-      'Besprechungen, die länger zurückliegen, werden jede Nacht mit ihren Karten, Dateien und Schnappschüssen gelöscht. 0 behält sie.',
+      'Besprechungen, die länger zurückliegen, werden innerhalb einer Stunde mit ihren Karten, Dateien und Schnappschüssen gelöscht. 0 behält sie.',
+    meetingConfirm: {
+      header: 'Ältere Besprechungen löschen?',
+      message:
+        'Innerhalb einer Stunde wird jede Besprechung, die älter als {days} Tag ist, mit ihren offenen Aufgaben, Beschlüssen und Dateien endgültig gelöscht. | Innerhalb einer Stunde wird jede Besprechung, die älter als {days} Tage ist, mit ihren offenen Aufgaben, Beschlüssen und Dateien endgültig gelöscht.',
+      accept: 'Speichern und löschen',
+    },
   },
   numbering: {
     formatPlaceholdersHint:

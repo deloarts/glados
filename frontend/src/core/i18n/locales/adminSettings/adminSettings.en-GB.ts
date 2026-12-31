@@ -667,7 +667,13 @@ export default {
     softDeleteCleanupDays: 'Soft-Delete Cleanup (days)',
     meetingRetentionDays: 'Meeting Retention (days)',
     meetingRetentionHint:
-      'Meetings that started longer ago are purged nightly with their cards, files and snapshots. 0 keeps them.',
+      'Meetings that started longer ago are deleted within the hour with their cards, files and snapshots. 0 keeps them.',
+    meetingConfirm: {
+      header: 'Delete Older Meetings?',
+      message:
+        'Within the hour, every meeting older than {days} day is deleted for good, with its open todos, decisions and files. | Within the hour, every meeting older than {days} days is deleted for good, with its open todos, decisions and files.',
+      accept: 'Save and Delete',
+    },
   },
   numbering: {
     formatPlaceholdersHint:

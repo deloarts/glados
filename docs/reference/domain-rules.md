@@ -284,7 +284,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 
 - Meeting files use the shared file attachment base under their own storage prefix `meetings`: images up to 10 MB and PDFs up to 50 MB. A pasted image is a meeting file the card's Markdown links, and removing it from the text leaves the file.
 - A nightly sweep removes the blobs under the prefix that are older than 24 hours and that no file row names, and logs how many it removed.
-- The retention setting `meeting_retention_days` purges meetings that started longer ago, deleted or not, with every row and file. It is 0 by default, which keeps meetings forever.
+- The retention setting `meeting_retention_days` purges meetings that started longer ago, deleted or not, with every row and file. The purge runs every hour, and the settings page asks before a shorter period is saved. It is 0 by default, which keeps meetings forever.
 
 ### 17.4 printing, sending and snapshots
 

@@ -6,6 +6,7 @@ import { useAdminSettingsStore } from '../stores/adminSettingsStore'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useSettingsSave } from '../composables/useSettingsSave'
+import { useConfirmAsync } from '@/shared/composables/useConfirmAsync'
 import AdminSettingsTabShell from './AdminSettingsTabShell.vue'
 
 const { t } = useI18n()
@@ -39,7 +40,38 @@ watch(
   { immediate: true },
 )
 
-const { saving, onSave } = useSettingsSave(() => store.saveRetention({ ...form }))
+const { saving, onSave: save } = useSettingsSave(() => store.saveRetention({ ...form }))
+
+const { ask } = useConfirmAsync()
+
+// A shorter period deletes meetings for good within the hour, and a number
+// meant as years or months is easily typed into a field that counts days.
+function deletesMeetings(): boolean {
+  const stored = store.settings?.retention.meeting_retention_days ?? 0
+  const days = form.meeting_retention_days
+  return days > 0 && (stored === 0 || days < stored)
+}
+
+async function onSave() {
+  if (deletesMeetings()) {
+    const confirmed = await ask({
+      header: t('adminSettings.retention.meetingConfirm.header'),
+      message: t(
+        'adminSettings.retention.meetingConfirm.message',
+        { days: form.meeting_retention_days },
+        form.meeting_retention_days,
+      ),
+      icon: 'mdi mdi-alert',
+      rejectProps: { label: t('common.cancel'), severity: 'secondary' },
+      acceptProps: {
+        label: t('adminSettings.retention.meetingConfirm.accept'),
+        severity: 'danger',
+      },
+    })
+    if (!confirmed) return
+  }
+  await save()
+}
 </script>
 
 <template>
