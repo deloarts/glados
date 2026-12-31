@@ -27,7 +27,6 @@ from src.modules.platform.adapters.outbound.persistence.statements import by_id
 from src.modules.platform.adapters.outbound.persistence.statements import fetch_page
 from src.modules.platform.adapters.outbound.persistence.statements import order_term
 from src.modules.platform.adapters.outbound.persistence.user_loading import load_user
-from src.shared_kernel.domain.services.clock import now_utc
 
 
 @lru_cache(maxsize=1)
@@ -171,33 +170,6 @@ class SqlAlchemyMachineDowntimeRepository:
             )
         ).all()
         return [_orm_to_entity(r) for r in rows]
-
-    async def minutes_by_machine_in_period(
-        self, machine_ids: list[int], start: datetime, end: datetime
-    ) -> dict[int, int]:
-        """Summed in Python, not SQL: datetime subtraction is not portable
-        between SQLite and Postgres, and the row count per machine/period
-        is always small."""
-        if not machine_ids:
-            return {}
-        rows = (
-            await self._db.scalars(
-                select(MachineDowntimeOrmModel).where(
-                    MachineDowntimeOrmModel.machine_id.in_(machine_ids),
-                    MachineDowntimeOrmModel.started_at < end,
-                    (MachineDowntimeOrmModel.ended_at.is_(None))
-                    | (MachineDowntimeOrmModel.ended_at > start),
-                )
-            )
-        ).all()
-        now = now_utc()
-        totals: dict[int, int] = {}
-        for row in rows:
-            window_end = min(utc_aware(row.ended_at) or now, end)
-            window_start = max(utc_aware(row.started_at) or now, start)
-            minutes = max(0, int((window_end - window_start).total_seconds() // 60))
-            totals[row.machine_id] = totals.get(row.machine_id, 0) + minutes
-        return totals
 
     async def save(self, item: MachineDowntime) -> MachineDowntime:
         if item.id == 0:

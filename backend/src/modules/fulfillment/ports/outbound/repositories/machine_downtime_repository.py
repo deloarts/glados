@@ -54,18 +54,7 @@ class IMachineDowntimeRepository(Protocol):
         """Every downtime row for the given machines whose window overlaps
         [start, end); an open downtime (ended_at IS NULL) counts as
         ongoing through `end`. Feeds the scheduling calendar builder
-        (scheduling.apply_downtimes), not the availability KPI
-        (see minutes_by_machine_in_period for that)."""
-        ...
-
-    async def minutes_by_machine_in_period(
-        self, machine_ids: list[int], start: datetime, end: datetime
-    ) -> dict[int, int]:
-        """Downtime minutes per machine overlapping [start, end), for the
-        availability KPI. An open downtime counts up to `end` (or `now`,
-        whichever is earlier) as if it were still ongoing throughout the
-        period. Machines with no overlapping downtime are absent from the
-        result."""
+        (scheduling.apply_downtimes) and the availability KPI."""
         ...
 
     async def save(self, item: MachineDowntime) -> MachineDowntime: ...

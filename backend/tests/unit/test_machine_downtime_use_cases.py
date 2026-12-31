@@ -167,11 +167,6 @@ class FakeMachineDowntimeRepository:
             and (started_by is None or r.started_at <= started_by)
         }
 
-    async def minutes_by_machine_in_period(
-        self, machine_ids: list[int], start: datetime, end: datetime
-    ) -> dict[int, int]:
-        raise NotImplementedError
-
     async def save(self, item: MachineDowntime) -> MachineDowntime:
         if item.id == 0:
             item.id = self._next_id

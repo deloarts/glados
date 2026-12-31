@@ -373,7 +373,6 @@ async def _downtimes(g: Graph, r: Any) -> None:
     await r.get_open_by_machine_ids([machine.id])
     await r.get_open_by_machine_ids([machine.id], started_by=NOW)
     await r.get_overlapping([machine.id], start, end)
-    await r.minutes_by_machine_in_period([machine.id], start, end)
 
 
 @SCENARIOS.register(SqlAlchemyManufacturingAssessmentRepository)

@@ -11,6 +11,7 @@ special-case an empty period itself.
 """
 
 from collections.abc import Callable
+from collections.abc import Iterable
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC
@@ -24,10 +25,12 @@ from src.modules.fulfillment.domain.entities.production_order_interruption impor
 )
 from src.modules.fulfillment.domain.policies.booked_work import BookedOrder
 from src.modules.fulfillment.domain.policies.booked_work import Window
+from src.modules.fulfillment.domain.policies.booked_work import WorkSpan
 from src.modules.fulfillment.domain.policies.booked_work import clip_to_windows
 from src.modules.fulfillment.domain.policies.booked_work import derive_work_spans
 from src.modules.fulfillment.domain.policies.scheduling import net_work_minutes
 from src.modules.platform.domain.value_objects.localized_text import LocalizedText
+from src.shared_kernel.domain.services.clock import as_utc
 from src.shared_kernel.domain.services.clock import start_of_iso_week
 
 # ══════════════════════════════════════════════════════════════════════
@@ -115,21 +118,13 @@ def _net_minutes(row: CompletedOrderRow) -> int | None:
     return net_work_minutes(row.actual_start, row.actual_end, row.interruptions)
 
 
-def worked_minutes_within(
-    row: CompletedOrderRow,
-    period_start: datetime,
-    period_end: datetime,
-    windows_for: Callable[[int | None, datetime, datetime], Sequence[Window]],
-) -> int | None:
-    """The order's booked work inside [period_start, period_end) and inside
-    the working windows of its machine. Utilisation reads this rather than
-    the net minutes, which run on through nights and weekends while an
-    order is left running and include work done before the period, so a
-    machine could read as more than fully used. None for an order that
-    never started."""
+type WindowsFor = Callable[[int | None, datetime, datetime], Sequence[Window]]
+
+
+def _work_spans(row: CompletedOrderRow) -> list[WorkSpan]:
     if row.actual_start is None:
-        return None
-    spans = derive_work_spans(
+        return []
+    return derive_work_spans(
         BookedOrder(
             actual_start=row.actual_start,
             actual_end=row.actual_end,
@@ -141,14 +136,79 @@ def worked_minutes_within(
         ),
         until=row.actual_end,
     )
+
+
+def _minutes_inside(spans: Sequence[WorkSpan], windows: Sequence[Window]) -> float:
+    return sum(span.minutes for span in clip_to_windows(spans, windows).inside)
+
+
+def worked_minutes_within(
+    row: CompletedOrderRow,
+    period_start: datetime,
+    period_end: datetime,
+    windows_for: WindowsFor,
+) -> int | None:
+    """The order's booked work inside [period_start, period_end) and inside
+    the working windows of its machine. Utilisation reads this rather than
+    the net minutes, which run on through nights and weekends while an
+    order is left running and include work done before the period, so a
+    machine could read as more than fully used. None for an order that
+    never started."""
+    if row.actual_start is None:
+        return None
+    spans = _work_spans(row)
     if not spans:
         return 0
-    windows = [
-        (max(start, period_start), min(end, period_end))
-        for start, end in windows_for(row.machine_id, spans[0].start, spans[-1].end)
-        if min(end, period_end) > max(start, period_start)
-    ]
-    return round(sum(span.minutes for span in clip_to_windows(spans, windows).inside))
+    windows = _cut(
+        windows_for(row.machine_id, spans[0].start, spans[-1].end), period_start, period_end
+    )
+    return round(_minutes_inside(spans, windows))
+
+
+def worked_minutes_in_working_time(row: CompletedOrderRow, windows_for: WindowsFor) -> int | None:
+    """The order's booked work inside the working windows of its machine.
+    Performance and estimate accuracy compare it with the estimate, which
+    covers the whole order, so the period does not cut it. Work booked
+    entirely outside working time, such as Saturday overtime, or with less
+    than a minute inside it counts its net minutes. None for an order that never started."""
+    spans = _work_spans(row)
+    if not spans:
+        return _net_minutes(row)
+    inside = _minutes_inside(spans, windows_for(row.machine_id, spans[0].start, spans[-1].end))
+    return round(inside) or _net_minutes(row)
+
+
+def merge_windows(windows: Iterable[Window]) -> list[Window]:
+    """The windows in order, the overlapping ones joined, so no minute
+    counts twice."""
+    merged: list[Window] = []
+    for start, end in sorted(windows):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _cut(intervals: Iterable[Window], start: datetime, end: datetime) -> list[Window]:
+    """The parts of `intervals` inside [start, end)."""
+    return [(max(a, start), min(b, end)) for a, b in intervals if min(b, end) > max(a, start)]
+
+
+def working_downtime_minutes(
+    downtimes: Iterable[tuple[datetime, datetime | None]],
+    windows: Sequence[Window],
+    period_start: datetime,
+    period_end: datetime,
+    now: datetime,
+) -> int:
+    """How long a machine was down inside its working `windows` and the
+    period. A downtime without an end lasts until `now`, and time two
+    downtimes share counts once. The available minutes it is held against
+    are working time too, so a machine down over the weekend lost nothing."""
+    closed = [(as_utc(start), as_utc(end) if end is not None else now) for start, end in downtimes]
+    down = merge_windows(_cut(closed, period_start, period_end))
+    return int(_minutes_inside([WorkSpan(start, end, None) for start, end in down], windows))
 
 
 @dataclass(frozen=True)
@@ -453,8 +513,9 @@ def compute_utilization(
 def compute_availability(
     capacity: Sequence[CapacityRow], downtime: Sequence[DowntimeRow]
 ) -> list[AvailabilityRow]:
-    """Available minutes minus downtime minutes overlapping the period,
-    over available minutes, per machine in `capacity`."""
+    """Available minutes minus downtime minutes, over available minutes, per
+    machine in `capacity`. Both count working time inside the period only
+    (working_downtime_minutes)."""
     downtime_by_machine = {d.machine_id: d.minutes for d in downtime}
     rows = []
     for cap in capacity:
@@ -472,16 +533,20 @@ def compute_availability(
     return rows
 
 
-def compute_estimate_accuracy(orders: Sequence[CompletedOrderRow]) -> list[EstimateAccuracyRow]:
-    """Median of net work minutes / estimated_duration_minutes, grouped by
+def compute_estimate_accuracy(
+    orders: Sequence[CompletedOrderRow],
+    worked_minutes: Callable[[CompletedOrderRow], int | None] = _net_minutes,
+) -> list[EstimateAccuracyRow]:
+    """Median of worked minutes / estimated_duration_minutes, grouped by
     fabrication method, over completed orders with a positive estimate
-    and a resolvable net work time. An order whose position has several
+    and a resolvable work time. The KPI endpoints pass
+    worked_minutes_in_working_time. An order whose position has several
     fabrication-role steps contributes its one ratio to each of their
     methods."""
     ratios_by_method: dict[int, list[float]] = {}
     names_by_method: dict[int, LocalizedText] = {}
     for order in orders:
-        minutes = _net_minutes(order)
+        minutes = worked_minutes(order)
         if minutes is None or order.estimated_duration_minutes <= 0:
             continue
         ratio_value = minutes / order.estimated_duration_minutes
@@ -618,16 +683,21 @@ def is_lot_late(
     )
 
 
-def compute_performance(orders: Sequence[CompletedOrderRow]) -> Ratio:
-    """OEE's performance factor: sum(estimated_duration_minutes) / sum(net
-    work minutes) over completed orders with a resolvable net work time,
-    capped at 1 (running faster than estimated never inflates OEE above
+def compute_performance(
+    orders: Sequence[CompletedOrderRow],
+    worked_minutes: Callable[[CompletedOrderRow], int | None] = _net_minutes,
+) -> Ratio:
+    """OEE's performance factor: sum(estimated_duration_minutes) / sum(worked
+    minutes) over completed orders with an estimate and a resolvable work
+    time. An order nobody estimated says nothing about performance and would
+    only pull it down. The KPI endpoints pass worked_minutes_in_working_time.
+    Capped at 1 (running faster than estimated never inflates OEE above
     what availability/quality alone would allow)."""
     total_estimated = 0
     total_net = 0
     for order in orders:
-        minutes = _net_minutes(order)
-        if minutes is None:
+        minutes = worked_minutes(order)
+        if minutes is None or order.estimated_duration_minutes <= 0:
             continue
         total_estimated += order.estimated_duration_minutes
         total_net += minutes

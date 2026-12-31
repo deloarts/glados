@@ -771,6 +771,42 @@ class TestUtilization:
         assert manual_row["utilization"]["value"] is None
         assert manual_row["availability"] is None
 
+    async def test_a_downtime_over_the_weekend_leaves_availability_at_one(
+        self, client, db: Session, viewer: User, seeded: dict
+    ) -> None:
+        # Down from 16:00 on Friday, the end of the shift, until it starts at
+        # 08:00 on Monday, both in Vienna, so no working minute is lost. The period holds two working days, the
+        # Friday and the Monday, with 480 minutes each.
+        await SqlAlchemyMachineDowntimeRepository(db).save(
+            MachineDowntime(
+                id=0,
+                created=datetime.now(UTC),
+                changed=None,
+                changes=[],
+                machine_id=seeded["m2"].id,
+                started_at=datetime(2026, 3, 6, 15, 0, tzinfo=UTC),
+                ended_at=datetime(2026, 3, 9, 7, 0, tzinfo=UTC),
+                reason=MachineDowntimeReason.BREAKDOWN,
+                note="Spindle fault",
+                reported_by_id=viewer.id,
+                ended_by_id=viewer.id,
+            )
+        )
+        await db.commit()
+        params = {
+            "date_from": "2026-03-06",
+            "date_to": "2026-03-09",
+            "machine_id": seeded["m2"].id,
+        }
+        headers = await auth_headers(viewer)
+        summary = (await client.get(f"{KPI_BASE}/summary", params=params, headers=headers)).json()
+        assert summary["availability"]["denominator"] == 960
+        assert summary["availability"]["value"] == 1.0
+        rows = (await client.get(f"{KPI_BASE}/utilization", params=params, headers=headers)).json()
+        (row,) = [r for r in rows["rows"] if r["machine_id"] == seeded["m2"].id]
+        assert row["downtime_minutes"] == 0
+        assert row["availability"]["value"] == 1.0
+
 
 class TestEstimateAccuracy:
     async def test_unfiltered_groups_by_fabrication_method(

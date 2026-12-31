@@ -10,7 +10,7 @@ sourceRefs:
   - frontend/src/features/production/kpi/components/KpiBookingQualityPanel.vue
   - backend/src/modules/quality/domain/services/booking_quality.py
   - frontend/src/features/production/kpi/components/KpiLearnedEstimatesPanel.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Der Reiter **KPIs** unter Produktion misst, wie gut die Fertigung ihre Termine gehalten, ihre Maschinen genutzt und gute Teile gemacht hat. Jede Zahl entsteht aus den bereits erfassten Aufträgen, Fertigmeldungen und Lieferungen, eingeben musst du hier also nichts, und die Kacheln folgen den Definitionen der ISO 22400.
@@ -21,13 +21,13 @@ Der Reiter **KPIs** unter Produktion misst, wie gut die Fertigung ihre Termine g
 
 ## Eine Kachel lesen {#tiles}
 
-Die Kacheln oben sind **Terminplantreue**, **Liefertreue**, **Durchlaufzeit**, **Auslastung**, **First Pass Yield**, **Ausschussquote** und **Nacharbeitsquote**. **Verfügbarkeit** und **OEE** kommen dazu, sobald genug Daten für ihre Berechnung da sind. Fahr mit der Maus über das Info-Symbol einer Kachel, um ihre genaue Definition zu sehen. Die kleine Zeile unter dem Wert sagt, auf wie vielen Aufträgen, Losen oder Stück er beruht.
+Die Kacheln oben sind **Terminplantreue**, **Liefertreue**, **Durchlaufzeit**, **Auslastung**, **First Pass Yield**, **Ausschussquote** und **Nacharbeitsquote**. **Verfügbarkeit** und **OEE** kommen dazu, sobald genug Daten für ihre Berechnung da sind. Die Verfügbarkeit zählt nur Stillstand in der Arbeitszeit der Maschine, eine Maschine, die von Freitagabend bis Montagfrüh steht, behält also 100 %. Die Leistung in der OEE zählt die in der Arbeitszeit gebuchte Arbeit und lässt Aufträge ohne Schätzung aus. Arbeit, die ganz außerhalb der Arbeitszeit gebucht ist, etwa an einem ungeplanten Samstag, zählt voll. Fahr mit der Maus über das Info-Symbol einer Kachel, um ihre genaue Definition zu sehen. Die kleine Zeile unter dem Wert sagt, auf wie vielen Aufträgen, Losen oder Stück er beruht.
 
 Die Veränderung neben dem Wert vergleicht ihn mit dem vorherigen Zeitraum gleicher Länge. Sie ist grün, wenn die Zahl besser geworden ist, und rot, wenn sie schlechter geworden ist, eine steigende Ausschussquote ist also rot. Eine Kachel mit **k. A.** hat im Zeitraum nichts zu messen, und die Zeile darunter sagt warum.
 
 ## Diagramme und Tabellen {#panels}
 
-Das Wochendiagramm stellt Terminplantreue und Liefertreue je Kalenderwoche nebeneinander, und das Maschinendiagramm zeigt Auslastung und Verfügbarkeit je Maschine. **Schätzgenauigkeit je Fertigungsverfahren** vergleicht die echte Arbeitszeit mit der Schätzung, ein Verhältnis über 100 % heißt, die Arbeit hat länger gedauert. **Wartezeit zwischen Arbeitsschritten** zeigt, wie lange ein Auftrag wartet, nachdem der Schritt davor bereit ist. **Qualität je Artikel**, **Ausschuss nach Ursache** und **Zurückweisungen bei Wareneingang je Lieferant** zeigen, wo Teile verloren gingen.
+Das Wochendiagramm stellt Terminplantreue und Liefertreue je Kalenderwoche nebeneinander, und das Maschinendiagramm zeigt Auslastung und Verfügbarkeit je Maschine. **Schätzgenauigkeit je Fertigungsverfahren** vergleicht die in der Arbeitszeit gebuchte Arbeit mit der Schätzung, ein Verhältnis über 100 % heißt, die Arbeit hat länger gedauert. **Wartezeit zwischen Arbeitsschritten** zeigt, wie lange ein Auftrag wartet, nachdem der Schritt davor bereit ist. **Qualität je Artikel**, **Ausschuss nach Ursache** und **Zurückweisungen bei Wareneingang je Lieferant** zeigen, wo Teile verloren gingen.
 
 **Verspätete & gefährdete Lose** listet die offenen Lose, deren geplantes Ende nach ihrem Zieltermin liegt, die mit den meisten Tagen Verspätung zuerst, zusammen mit der **Ursache**, die sie aufhält. Der Zeitraum gilt hier nicht, weil die Tabelle den Plan zeigt, wie er heute steht.
 
