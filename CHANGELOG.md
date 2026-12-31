@@ -98,8 +98,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Linking a contact to a project or product, and adding a new contact to a meeting or todo, need Read Contacts. A contact who attends a meeting can still get its todos.
 - What a group may do is shown only to people who can see the settings.
 - While names are hidden from AI agents, mail recipients, the text of notifications and the caller's name in a refusal stay hidden too.
+- Creating an order line from Manage Allocations could leave the line on the order without its share, and a second try added it again.
+- When one row of Assign to Order or Manage Lots failed, the rows saved before it stayed in the panel and failed on the retry. Now only the failed row and those after it stay, and the message names it.
 - Rework and scrap in one booking are split over the demands in whole pieces.
 - A demand whose share of a lot was scrapped to zero no longer keeps the lot alive or gives it its date.
+- Allocation buttons in the dialogs of made and source item demands are disabled without Write Allocations and say so.
 
 ## [0.1.0] - 2026-11-17
 

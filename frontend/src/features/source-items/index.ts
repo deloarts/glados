@@ -13,6 +13,7 @@ export { useSourceItemPicturesStore } from './stores/sourceItemPicturesStore'
 export {
   itemKind,
   itemLabel,
+  itemOrderText,
   itemManufacturer,
   itemOrderCode1,
   itemOrderCode2,

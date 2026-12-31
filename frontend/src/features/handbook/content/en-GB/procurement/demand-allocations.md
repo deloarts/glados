@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/services/allocation_service.py
   - frontend/src/features/procurement/components/BoughtItemManageAllocationsDialog.vue
   - frontend/src/features/production/source-item-demands/components/SourceItemManageAllocationsDialog.vue
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 An allocation ties part of a demand to what covers it: a quantity on an order line, or a quantity taken from stock. Bought item demands and raw material demands are allocated this way, and their status follows from it, see [Bought Item Demand Lifecycle](/handbook/procurement/bought-item-demand-lifecycle). Made item demands are covered by lots instead and use only the stock part. Every action here needs **Write Allocations**; without it the action shows disabled and the tooltip names the missing permission. A fulfilled or canceled demand takes no new allocation.
@@ -20,7 +20,7 @@ An allocation ties part of a demand to what covers it: a quantity on an order li
 
 ## Manage Allocations
 
-**Manage Allocations** in the row menu, or **Manage** in the demand dialog, opens a list of every allocation of the demand. Change a quantity and save it with the check mark, or remove the allocation with the bin. Under **Link Order Item** you search an order by its number or supplier, in any status, then choose the line and the quantity and press **Add**. A manual link works for a line in any status, so you can tie a demand to a line that is still being requested; the demand then stays Allocated until the line is ordered. For a raw material demand, **Create new order item for this material** adds a line to the chosen order and links it in one step with **Create & Allocate**. **Add Stock Allocation** records the part that comes from the shelf; a demand has one stock allocation, which you change in its row.
+**Manage Allocations** in the row menu, or **Manage** in the demand dialog, opens a list of every allocation of the demand. Change a quantity and save it with the check mark, or remove the allocation with the bin. Under **Link Order Item** you search an order by its number or supplier, in any status, then choose the line and the quantity and press **Add**. A manual link works for a line in any status, so you can tie a demand to a line that is still being requested; the demand then stays Allocated until the line is ordered. For a raw material demand, **Create new order item for this material** adds a line to the chosen order and links it in one step with **Create & Allocate**. The demand takes at most what it still needs of the line; when the link is refused, no line is added. **Add Stock Allocation** records the part that comes from the shelf; a demand has one stock allocation, which you change in its row.
 
 Glados refuses an allocation that is larger than what the demand still lacks or than what the line has free, a canceled line, and one that would take pieces already delivered for another demand. A line in another unit is allowed with a warning, because nothing is converted.
 

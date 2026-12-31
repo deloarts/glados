@@ -273,6 +273,8 @@ export default {
     },
     manageLots: {
       title: 'Manage Lots',
+      partlyFailed:
+        'Nothing created, {item} failed: {reason} | {saved} lot created, {item} failed: {reason} | {saved} lots created, {item} failed: {reason}',
       selectedCount: 'No demands selected | 1 demand selected | {count} demands selected',
       noSelection: 'Select demands from the table to batch them into lots.',
       overwritePriority: 'Overwrite Priority (all)',

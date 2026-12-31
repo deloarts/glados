@@ -674,6 +674,8 @@ export default {
     },
     procure: {
       added: '1 line added to the order. | {count} lines added to the order.',
+      partlyFailed:
+        'Nothing added, {item} failed: {reason} | {saved} line added, {item} failed: {reason} | {saved} lines added, {item} failed: {reason}',
       demandShare: 'Demand #{id}',
       separateDemand: 'Order separately',
       joinDemand: 'Order together again',

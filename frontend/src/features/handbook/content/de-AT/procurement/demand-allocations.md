@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/services/allocation_service.py
   - frontend/src/features/procurement/components/BoughtItemManageAllocationsDialog.vue
   - frontend/src/features/production/source-item-demands/components/SourceItemManageAllocationsDialog.vue
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Eine Zuteilung verbindet einen Teil eines Bedarfs mit dem, was ihn deckt: eine Menge auf einer Bestellposition oder eine Menge aus dem Lager. Zukaufteile-Bedarfe und Rohmaterialbedarfe werden so zugeteilt, und ihr Status ergibt sich daraus, siehe [Lebenszyklus eines Zukaufteile-Bedarfs](/handbook/procurement/bought-item-demand-lifecycle). Fertigungsteile-Bedarfe werden stattdessen von Losen gedeckt und nutzen nur den Lageranteil. Jede Aktion hier braucht **Zuordnungen schreiben**; ohne die Berechtigung ist die Aktion ausgegraut, und der Tooltip nennt sie. Ein erfüllter oder abgebrochener Bedarf nimmt keine neue Zuteilung an.
@@ -20,7 +20,7 @@ Eine Zuteilung verbindet einen Teil eines Bedarfs mit dem, was ihn deckt: eine M
 
 ## Zuteilungen verwalten
 
-**Zuteilungen verwalten** im Zeilenmenü oder **Verwalten** im Bedarfsdialog öffnet eine Liste aller Zuteilungen des Bedarfs. Ändere eine Menge und speichere sie mit dem Häkchen, oder entferne die Zuteilung mit dem Mistkübel. Unter **Bestellposition verknüpfen** suchst du eine Bestellung über ihre Nummer oder ihren Lieferanten, in jedem Status, wählst dann die Position und die Menge und drückst **Hinzufügen**. Eine Verknüpfung von Hand funktioniert für eine Position in jedem Status, du kannst einen Bedarf also mit einer Position verbinden, die noch angefragt wird; der Bedarf bleibt dann Zugeteilt, bis die Position bestellt ist. Bei einem Rohmaterialbedarf legt **Neue Bestellposition für dieses Material anlegen** eine Position auf der gewählten Bestellung an und verknüpft sie mit **Anlegen & Zuteilen** in einem Schritt. **Lagerzuteilung hinzufügen** hält fest, was aus dem Regal kommt; ein Bedarf hat eine Lagerzuteilung, die du in ihrer Zeile änderst.
+**Zuteilungen verwalten** im Zeilenmenü oder **Verwalten** im Bedarfsdialog öffnet eine Liste aller Zuteilungen des Bedarfs. Ändere eine Menge und speichere sie mit dem Häkchen, oder entferne die Zuteilung mit dem Mistkübel. Unter **Bestellposition verknüpfen** suchst du eine Bestellung über ihre Nummer oder ihren Lieferanten, in jedem Status, wählst dann die Position und die Menge und drückst **Hinzufügen**. Eine Verknüpfung von Hand funktioniert für eine Position in jedem Status, du kannst einen Bedarf also mit einer Position verbinden, die noch angefragt wird; der Bedarf bleibt dann Zugeteilt, bis die Position bestellt ist. Bei einem Rohmaterialbedarf legt **Neue Bestellposition für dieses Material anlegen** eine Position auf der gewählten Bestellung an und verknüpft sie mit **Anlegen & Zuteilen** in einem Schritt. Der Bedarf nimmt davon höchstens, was er noch braucht; wird die Verknüpfung abgelehnt, entsteht keine Position. **Lagerzuteilung hinzufügen** hält fest, was aus dem Regal kommt; ein Bedarf hat eine Lagerzuteilung, die du in ihrer Zeile änderst.
 
 Glados lehnt eine Zuteilung ab, die größer ist als das, was dem Bedarf noch fehlt, oder als das, was die Position frei hat, eine stornierte Position und eine, die Teile nehmen würde, die schon für einen anderen Bedarf geliefert wurden. Eine Position in einer anderen Einheit ist mit Warnung erlaubt, denn nichts wird umgerechnet.
 

@@ -16,6 +16,7 @@ import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import BoughtItemManageAllocationsDialog from './BoughtItemManageAllocationsDialog.vue'
 import { useDemandEditForm } from '@/shared/composables/useDemandEditForm'
 import { useDemandUnitOptions } from '@/shared/composables/useDemandUnitOptions'
+import { useFulfillFromStock } from '@/shared/composables/useFulfillFromStock'
 import {
   demandCommonEditFieldsFromResponse,
   demandCommonFieldsToPayload,
@@ -47,11 +48,8 @@ const demandsStore = useBoughtItemsDemandsStore()
 const allocationsStore = useBoughtItemsAllocationsStore()
 
 const autoAllocating = ref(false)
-const fulfillingFromStock = ref(false)
 const statusChanging = ref(false)
 const autoAllocateMessage = ref<string | null>(null)
-const fulfillFromStockMessage = ref<string | null>(null)
-const fulfillQuantity = ref<number | null>(null)
 const showManageAllocations = ref(false)
 
 const summary = computed(() =>
@@ -82,8 +80,7 @@ const {
   formFromDemand: (d) => demandCommonEditFieldsFromResponse(d),
   onOpen: (demand) => {
     autoAllocateMessage.value = null
-    fulfillFromStockMessage.value = null
-    fulfillQuantity.value = null
+    resetFulfillFromStock()
     allocationsStore.fetchSummaries([demand.id]).catch(toastOnError())
   },
   save: (id, fields) => demandsStore.update(id, demandCommonFieldsToPayload(fields)),
@@ -172,36 +169,26 @@ async function onAutoAllocate(): Promise<void> {
   }
 }
 
-const canFulfillFromStock = computed(
-  () =>
-    !!fulfillQuantity.value &&
-    fulfillQuantity.value > 0 &&
-    (!summary.value || fulfillQuantity.value <= summary.value.unallocated),
-)
-
-async function onFulfillFromStock(): Promise<void> {
-  if (!props.demand || !fulfillQuantity.value) return
-
-  fulfillingFromStock.value = true
-  fulfillFromStockMessage.value = null
-  errorMessage.value = null
-
-  try {
-    const result = await allocationsStore.fulfillFromStock(props.demand.id, fulfillQuantity.value)
-    fulfillFromStockMessage.value = t('boughtItems.demands.detail.fulfillFromStockSuccess', {
-      quantity: result.quantity_fulfilled,
+const {
+  fulfillQuantity,
+  fulfillingFromStock,
+  fulfillFromStockMessage,
+  canFulfillFromStock,
+  resetFulfillFromStock,
+  onFulfillFromStock,
+} = useFulfillFromStock({
+  demandId: () => props.demand?.id,
+  unallocated: () => summary.value?.unallocated,
+  fulfill: allocationsStore.fulfillFromStock,
+  errorMessage,
+  successMessage: (quantity) =>
+    t('boughtItems.demands.detail.fulfillFromStockSuccess', {
+      quantity,
       unit: summary.value?.unit ?? '',
-    })
-    fulfillQuantity.value = null
-    if (result.demand_status_changed_to) {
-      demandsStore.triggerRefresh()
-    }
-  } catch (e) {
-    errorMessage.value = extractApiError(e) ?? t('boughtItems.demands.detail.errors.unknown')
-  } finally {
-    fulfillingFromStock.value = false
-  }
-}
+    }),
+  unknownErrorMessage: () => t('boughtItems.demands.detail.errors.unknown'),
+  onStatusChanged: () => demandsStore.triggerRefresh(),
+})
 
 async function onAllocationsChanged(): Promise<void> {
   if (!props.demand) return

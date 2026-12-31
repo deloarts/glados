@@ -130,4 +130,23 @@ describe('MadeItemDemandDetailDialog status actions', () => {
 
     wrapper.unmount()
   })
+
+  it('disables the allocation actions without Write Allocations and names it', async () => {
+    const { wrapper } = await mountDialog(makeDemand(), MANAGER)
+
+    const labels = [i18n.global.t('common.save'), i18n.global.t('common.clear'), i18n.global.t('madeItems.demands.detail.fulfillFromStock')]
+    const buttons = wrapper
+      .findAllComponents({ name: 'Button' })
+      // The footer has a Save of its own, for the demand's fields.
+      .filter((b) => b.element.closest('.detail-layout') !== null)
+      .filter((b) => labels.includes((b.props('label') ?? b.attributes('aria-label')) as string))
+    expect(buttons).toHaveLength(labels.length)
+    for (const b of buttons) {
+      expect(b.attributes('disabled')).toBeDefined()
+      const span = b.element.parentElement as (HTMLElement & { $_ptooltipValue?: string }) | null
+      expect(span?.$_ptooltipValue).toBe('This needs the permission Write Allocations.')
+    }
+
+    wrapper.unmount()
+  })
 })

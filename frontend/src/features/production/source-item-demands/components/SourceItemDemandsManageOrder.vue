@@ -16,15 +16,14 @@ import { createOrderItem } from '@/features/orders'
 import { OrderCreateForm } from '@/features/orders'
 
 import type { OrderResponse, OrderItemCreateRequest } from '@/features/orders'
-import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { currencyInputPrefix } from '@/core/utils/currency'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { formatUnit } from '@/shared/utils/units'
-import { SourceItemSelect } from '@/features/source-items'
+import { itemLabel, itemOrderText, SourceItemSelect } from '@/features/source-items'
 import type { SourceItemDemandResponse, SourceItemResponse } from '@/features/source-items'
 import EmptyState from '@/shared/components/EmptyState.vue'
-import { localizeLabel } from '@/shared/utils/localizeLabel'
+import { saveRowsInOrder, withoutSavedDemands } from '@/shared/utils/saveRows'
 
 defineOptions({ inheritAttrs: false })
 
@@ -96,23 +95,6 @@ function materialKey(d: SourceItemDemandResponse): string {
   return d.bought_item_id !== null ? `bought:${d.bought_item_id}` : `source:${d.source_item_id}`
 }
 
-function itemLabel(d: SourceItemDemandResponse): string {
-  if (d.bought_item) return d.bought_item.article_name
-  if (d.source_item) return d.source_item.dimension || `Source item #${d.source_item.id}`
-  return getEmptyPlaceholder()
-}
-
-function itemCode(d: SourceItemDemandResponse): string {
-  if (d.bought_item) return d.bought_item.order_code_1
-  if (d.source_item) {
-    return (
-      [d.source_item.order_code_1, d.source_item.order_code_2].filter(Boolean).join(' | ') ||
-      [d.source_item.material, localizeLabel(d.source_item.type_name)].filter(Boolean).join(' | ')
-    )
-  }
-  return ''
-}
-
 const editableRows = ref<EditableRow[]>([])
 
 // Demands the buyer ordered separately, each on its own row, so it can take
@@ -178,7 +160,7 @@ function rebuildRows(): void {
         boughtItemId: d.bought_item_id,
         sourceItemId: d.source_item_id,
         itemLabel: itemLabel(d),
-        itemCode: itemCode(d),
+        itemCode: itemOrderText(d),
         projectId: d.project_id,
         unit: d.unit,
         quantity: kept?.quantityEdited ? kept.quantity : 0,
@@ -246,45 +228,55 @@ async function onSubmit(): Promise<void> {
   }
   if (editableRows.value.length === 0) return
 
+  const order = selectedOrder.value
   submitting.value = true
   errorMessage.value = null
 
-  try {
-    for (const row of editableRows.value) {
-      // A Pick of the real request, so a key rename fails type-checking.
-      const materialRef: Pick<OrderItemCreateRequest, 'bought_item_id' | 'source_item_id'> =
-        row.boughtItemId !== null
-          ? { bought_item_id: row.boughtItemId }
-          : { source_item_id: row.substituteItem?.id ?? row.sourceItemId }
+  const { saved, failure } = await saveRowsInOrder(editableRows.value, (row) => {
+    // A Pick of the real request, so a key rename fails type-checking.
+    const materialRef: Pick<OrderItemCreateRequest, 'bought_item_id' | 'source_item_id'> =
+      row.boughtItemId !== null
+        ? { bought_item_id: row.boughtItemId }
+        : { source_item_id: row.substituteItem?.id ?? row.sourceItemId }
 
-      // The line and every demand's share of it in one request, so a refused
-      // share leaves no line behind.
-      await createOrderItem(selectedOrder.value.id, {
-        ...materialRef,
-        supplier_id: row.supplierId ?? selectedOrder.value.supplier_id,
-        project_id: row.projectId,
-        quantity: row.quantity,
-        unit: row.unit,
-        items_per_unit: 1,
-        price: row.price !== null ? Math.round(row.price * 100) : null,
-        source_demand_allocations: row.demands
-          .filter((d) => d.quantity > 0)
-          .map((d) => ({ demand_item_id: d.id, quantity: d.quantity })),
-        substitute_reason: row.substituteItem ? row.substituteReason.trim() || null : null,
-        expected_delivery_date: dateToParam(row.expectedDeliveryDate),
-      })
+    // The line and every demand's share of it in one request, so a refused
+    // share leaves no line behind.
+    return createOrderItem(order.id, {
+      ...materialRef,
+      supplier_id: row.supplierId ?? order.supplier_id,
+      project_id: row.projectId,
+      quantity: row.quantity,
+      unit: row.unit,
+      items_per_unit: 1,
+      price: row.price !== null ? Math.round(row.price * 100) : null,
+      source_demand_allocations: row.demands
+        .filter((d) => d.quantity > 0)
+        .map((d) => ({ demand_item_id: d.id, quantity: d.quantity })),
+      substitute_reason: row.substituteItem ? row.substituteReason.trim() || null : null,
+      expected_delivery_date: dateToParam(row.expectedDeliveryDate),
+    })
+  })
+  submitting.value = false
+  if (saved.length > 0) selectionStore.triggerRefresh()
+
+  if (failure) {
+    // The saved rows leave the panel, so a retry adds none of them twice.
+    if (saved.length > 0) {
+      selectionStore.selectedDemands = withoutSavedDemands(selectionStore.selectedDemands, saved)
     }
-    toast.success(
-      selectedOrder.value.order_number,
-      t('sourceItems.demands.procure.added', editableRows.value.length),
+    errorMessage.value = t(
+      'sourceItems.demands.procure.partlyFailed',
+      {
+        saved: saved.length,
+        item: failure.row.itemLabel,
+        reason: extractApiError(failure.error) ?? t('sourceItems.demands.procure.errors.unknown'),
+      },
+      saved.length,
     )
-    selectionStore.clearSelection()
-    selectionStore.triggerRefresh()
-  } catch (e) {
-    errorMessage.value = extractApiError(e) ?? t('sourceItems.demands.procure.errors.unknown')
-  } finally {
-    submitting.value = false
+    return
   }
+  toast.success(order.order_number, t('sourceItems.demands.procure.added', saved.length))
+  selectionStore.clearSelection()
 }
 
 onMounted(() => {

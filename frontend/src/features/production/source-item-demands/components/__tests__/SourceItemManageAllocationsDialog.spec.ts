@@ -136,6 +136,7 @@ vi.mock('@/core/api', () => ({
   },
 }))
 
+import { useSourceItemsAllocationsStore } from '../../stores/sourceItemsAllocationsStore'
 import SourceItemManageAllocationsDialog from '../SourceItemManageAllocationsDialog.vue'
 
 function mountDialog(props: Partial<InstanceType<typeof SourceItemManageAllocationsDialog>['$props']>) {
@@ -358,6 +359,70 @@ describe('SourceItemManageAllocationsDialog', () => {
     expect(body.substitute_source_item_id).toBeNull()
     expect(body.substitute_reason).toBeNull()
 
+    wrapper.unmount()
+  })
+
+  it('creates the line with the share in one request and a second click sends nothing', async () => {
+    const wrapper = mountDialog({ sourceItemId: 1 })
+    await openDialog(wrapper, { demandId: 1, sourceItemId: 1 })
+    wrapper
+      .findAllComponents({ name: 'Select' })[0]!
+      .vm.$emit('update:modelValue', { ...draftOrder, items: [] })
+    await flushPromises()
+    const byLabel = (key: string) =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .find((b) => b.props('label') === i18n.global.t(`sourceItems.demands.allocationsDialog.${key}`))!
+    await byLabel('createOrderItem').trigger('click')
+    wrapper.findAllComponents({ name: 'InputNumber' })[0]!.vm.$emit('update:modelValue', 4)
+    await flushPromises()
+    postMock.mockClear()
+
+    const create = byLabel('createAndAllocate')
+    void create.trigger('click')
+    void create.trigger('click')
+    await flushPromises()
+
+    const writes = postMock.mock.calls.filter(([url]) => !url.endsWith('summary-batch'))
+    expect(writes).toHaveLength(1)
+    expect(writes[0]![0]).toBe('/orders/10/items')
+    expect(writes[0]![1]).toMatchObject({
+      source_item_id: 1,
+      quantity: 4,
+      source_demand_allocations: [{ demand_item_id: 1, quantity: 4 }],
+    })
+    wrapper.unmount()
+  })
+
+  it('gives the demand only what it still needs of a longer bar', async () => {
+    postMock.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.endsWith('summary-batch') ? { 1: { unallocated: 4.2 } } : {},
+      }),
+    )
+    const wrapper = mountDialog({ sourceItemId: 1 })
+    await useSourceItemsAllocationsStore().fetchSummaries([1])
+    await openDialog(wrapper, { demandId: 1, sourceItemId: 1 })
+    wrapper
+      .findAllComponents({ name: 'Select' })[0]!
+      .vm.$emit('update:modelValue', { ...draftOrder, items: [] })
+    await flushPromises()
+    const byLabel = (key: string) =>
+      wrapper
+        .findAllComponents({ name: 'Button' })
+        .find((b) => b.props('label') === i18n.global.t(`sourceItems.demands.allocationsDialog.${key}`))!
+    await byLabel('createOrderItem').trigger('click')
+    wrapper.findAllComponents({ name: 'InputNumber' })[0]!.vm.$emit('update:modelValue', 6)
+    await flushPromises()
+
+    await byLabel('createAndAllocate').trigger('click')
+    await flushPromises()
+
+    const line = postMock.mock.calls.find(([url]) => url === '/orders/10/items')
+    expect(line![1]).toMatchObject({
+      quantity: 6,
+      source_demand_allocations: [{ demand_item_id: 1, quantity: 4.2 }],
+    })
     wrapper.unmount()
   })
 })

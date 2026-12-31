@@ -278,6 +278,8 @@ export default {
     },
     manageLots: {
       title: 'Lose verwalten',
+      partlyFailed:
+        'Nichts erstellt, {item} fehlgeschlagen: {reason} | {saved} Los erstellt, {item} fehlgeschlagen: {reason} | {saved} Lose erstellt, {item} fehlgeschlagen: {reason}',
       selectedCount:
         'Keine Bedarfe ausgewählt | 1 Bedarf ausgewählt | {count} Bedarfe ausgewählt',
       noSelection: 'Wähle Bedarfe aus der Tabelle, um sie zu Losen zu bündeln.',

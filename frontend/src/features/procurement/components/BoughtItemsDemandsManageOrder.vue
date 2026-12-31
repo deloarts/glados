@@ -24,6 +24,7 @@ import { formatUnit } from '@/shared/utils/units'
 import { useBoughtItemsDemandsStore, BoughtItemSelect } from '@/features/bought-items'
 import type { BoughtItemResponse } from '@/features/bought-items'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import { saveRowsInOrder, withoutSavedDemands } from '@/shared/utils/saveRows'
 
 defineOptions({ inheritAttrs: false })
 
@@ -226,38 +227,48 @@ async function onSubmit(): Promise<void> {
   }
   if (editableRows.value.length === 0) return
 
+  const order = selectedOrder.value
   submitting.value = true
   errorMessage.value = null
 
-  try {
-    for (const row of editableRows.value) {
-      const orderedItemId = row.substituteItem?.id ?? row.item_id
-      await createOrderItem(selectedOrder.value.id, {
-        bought_item_id: orderedItemId,
-        supplier_id: row.supplier_id ?? selectedOrder.value.supplier_id,
-        project_id: row.project.id,
-        quantity: row.quantity,
-        unit: row.unit,
-        items_per_unit: 1,
-        price: row.price !== null ? Math.round(row.price * 100) : null,
-        bought_demand_allocations: row.demands
-          .filter((d) => d.quantity > 0)
-          .map((d) => ({ demand_item_id: d.id, quantity: d.quantity })),
-        substitute_reason: row.substituteItem ? row.substituteReason.trim() || null : null,
-        expected_delivery_date: dateToParam(row.expectedDeliveryDate),
-      })
+  const { saved, failure } = await saveRowsInOrder(editableRows.value, (row) => {
+    const orderedItemId = row.substituteItem?.id ?? row.item_id
+    return createOrderItem(order.id, {
+      bought_item_id: orderedItemId,
+      supplier_id: row.supplier_id ?? order.supplier_id,
+      project_id: row.project.id,
+      quantity: row.quantity,
+      unit: row.unit,
+      items_per_unit: 1,
+      price: row.price !== null ? Math.round(row.price * 100) : null,
+      bought_demand_allocations: row.demands
+        .filter((d) => d.quantity > 0)
+        .map((d) => ({ demand_item_id: d.id, quantity: d.quantity })),
+      substitute_reason: row.substituteItem ? row.substituteReason.trim() || null : null,
+      expected_delivery_date: dateToParam(row.expectedDeliveryDate),
+    })
+  })
+  submitting.value = false
+  if (saved.length > 0) procurementStore.triggerRefresh()
+
+  if (failure) {
+    // The saved rows leave the panel, so a retry adds none of them twice.
+    if (saved.length > 0) {
+      procurementStore.selectedDemands = withoutSavedDemands(procurementStore.selectedDemands, saved)
     }
-    toast.success(
-      selectedOrder.value.order_number,
-      t('boughtItems.demands.procure.added', editableRows.value.length),
+    errorMessage.value = t(
+      'boughtItems.demands.procure.partlyFailed',
+      {
+        saved: saved.length,
+        item: failure.row.item_article_name,
+        reason: extractApiError(failure.error) ?? t('boughtItems.demands.procure.errors.unknown'),
+      },
+      saved.length,
     )
-    procurementStore.clearSelection()
-    procurementStore.triggerRefresh()
-  } catch (e) {
-    errorMessage.value = extractApiError(e) ?? t('boughtItems.demands.procure.errors.unknown')
-  } finally {
-    submitting.value = false
+    return
   }
+  toast.success(order.order_number, t('boughtItems.demands.procure.added', saved.length))
+  procurementStore.clearSelection()
 }
 
 onMounted(() => {

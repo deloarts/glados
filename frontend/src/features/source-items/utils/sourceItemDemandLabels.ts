@@ -22,6 +22,15 @@ export function itemSublabel(demand: SourceItemDemandResponse): string {
   return ''
 }
 
+/** What a buyer orders the item by: its order codes, or without any the material and shape. */
+export function itemOrderText(demand: SourceItemDemandResponse): string {
+  if (demand.source_item) {
+    const codes = [demand.source_item.order_code_1, demand.source_item.order_code_2]
+    return codes.filter(Boolean).join(' | ') || itemSublabel(demand)
+  }
+  return itemSublabel(demand)
+}
+
 export function itemOrderCode1(demand: SourceItemDemandResponse): string {
   return demand.bought_item?.order_code_1 || demand.source_item?.order_code_1 || ''
 }

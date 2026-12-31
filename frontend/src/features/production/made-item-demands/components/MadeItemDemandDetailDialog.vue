@@ -19,6 +19,7 @@ import { useLotDetail } from '@/shared/composables/useLotDetail'
 import MadeItemDemandCancelDialog from './MadeItemDemandCancelDialog.vue'
 import { useDemandEditForm } from '@/shared/composables/useDemandEditForm'
 import { useDemandUnitOptions } from '@/shared/composables/useDemandUnitOptions'
+import { useFulfillFromStock } from '@/shared/composables/useFulfillFromStock'
 import {
   demandCommonEditFieldsFromResponse,
   demandCommonFieldsToPayload,
@@ -60,11 +61,8 @@ interface EditFields extends DemandCommonEditFields {
   alteration_of_item: MadeItemResponse | null
 }
 
-const fulfillingFromStock = ref(false)
 const savingStockAllocation = ref(false)
 const statusChanging = ref(false)
-const fulfillFromStockMessage = ref<string | null>(null)
-const fulfillQuantity = ref<number | null>(null)
 const stockAllocationQuantity = ref<number | null>(null)
 const showCreateLot = ref(false)
 
@@ -128,8 +126,7 @@ const {
     alteration_of_item: null,
   }),
   onOpen: async (demand, fields) => {
-    fulfillFromStockMessage.value = null
-    fulfillQuantity.value = null
+    resetFulfillFromStock()
     const tasks: Promise<unknown>[] = [
       allocationsStore.fetchSummaries([demand.id]),
       allocationsStore.fetchAllocations(demand.id),
@@ -175,6 +172,8 @@ const canSetStatus = computed(
 // The demand's state decides which statuses are offered; without both
 // permissions they stay visible but disabled, naming the missing one.
 const { missing } = useMissingPermission()
+// Saving or clearing the stock allocation and Fulfill from Stock need write:allocations.
+const allocationsBlocked = computed(() => missing(Permission.WRITE_ALLOCATIONS))
 const setStatusBlocked = computed(() =>
   missing(Permission.WRITE_DEMAND_ITEMS, Permission.MANAGE_DEMAND_ITEMS),
 )
@@ -212,37 +211,29 @@ function onCanceled(): void {
   if (canceled) emit('updated', canceled)
 }
 
-const canFulfillFromStock = computed(
-  () =>
-    !!fulfillQuantity.value &&
-    fulfillQuantity.value > 0 &&
-    (!summary.value || fulfillQuantity.value <= summary.value.unallocated),
-)
-
-async function onFulfillFromStock(): Promise<void> {
-  if (!props.demand || !fulfillQuantity.value) return
-
-  fulfillingFromStock.value = true
-  fulfillFromStockMessage.value = null
-  errorMessage.value = null
-
-  try {
-    const result = await allocationsStore.fulfillFromStock(props.demand.id, fulfillQuantity.value)
-    fulfillFromStockMessage.value = t('madeItems.demands.detail.fulfillFromStockSuccess', {
-      quantity: result.quantity_fulfilled,
+const {
+  fulfillQuantity,
+  fulfillingFromStock,
+  fulfillFromStockMessage,
+  canFulfillFromStock,
+  resetFulfillFromStock,
+  onFulfillFromStock,
+} = useFulfillFromStock({
+  demandId: () => props.demand?.id,
+  unallocated: () => summary.value?.unallocated,
+  fulfill: allocationsStore.fulfillFromStock,
+  errorMessage,
+  successMessage: (quantity) =>
+    t('madeItems.demands.detail.fulfillFromStockSuccess', {
+      quantity,
       unit: summary.value?.unit ?? '',
-    })
-    fulfillQuantity.value = null
+    }),
+  unknownErrorMessage: () => t('madeItems.demands.detail.errors.unknown'),
+  onFulfilled: () => {
     stockAllocationQuantity.value = currentStockAllocation.value?.quantity ?? null
-    if (result.demand_status_changed_to) {
-      demandsStore.triggerRefresh()
-    }
-  } catch (e) {
-    errorMessage.value = extractApiError(e) ?? t('madeItems.demands.detail.errors.unknown')
-  } finally {
-    fulfillingFromStock.value = false
-  }
-}
+  },
+  onStatusChanged: () => demandsStore.triggerRefresh(),
+})
 
 async function onSaveStockAllocation(): Promise<void> {
   if (!props.demand || stockAllocationQuantity.value === null) return
@@ -479,26 +470,30 @@ async function onClearStockAllocation(): Promise<void> {
               :placeholder="t('madeItems.demands.detail.fulfillFromStockPlaceholder')"
               fluid
             />
-            <Button
-              icon="mdi mdi-content-save-outline"
-              severity="contrast"
-              outlined
-              :loading="savingStockAllocation"
-              :disabled="stockAllocationQuantity === null"
-              v-tooltip.focus="t('common.save')"
-              :aria-label="t('common.save')"
-              @click="onSaveStockAllocation"
-            />
-            <Button
-              icon="mdi mdi-close"
-              severity="danger"
-              outlined
-              :loading="savingStockAllocation"
-              :disabled="!currentStockAllocation"
-              v-tooltip.focus="t('common.clear')"
-              :aria-label="t('common.clear')"
-              @click="onClearStockAllocation"
-            />
+            <span v-tooltip="allocationsBlocked || undefined">
+              <Button
+                icon="mdi mdi-content-save-outline"
+                severity="contrast"
+                outlined
+                :loading="savingStockAllocation"
+                :disabled="!!allocationsBlocked || stockAllocationQuantity === null"
+                v-tooltip.focus="t('common.save')"
+                :aria-label="t('common.save')"
+                @click="onSaveStockAllocation"
+              />
+            </span>
+            <span v-tooltip="allocationsBlocked || undefined">
+              <Button
+                icon="mdi mdi-close"
+                severity="danger"
+                outlined
+                :loading="savingStockAllocation"
+                :disabled="!!allocationsBlocked || !currentStockAllocation"
+                v-tooltip.focus="t('common.clear')"
+                :aria-label="t('common.clear')"
+                @click="onClearStockAllocation"
+              />
+            </span>
           </div>
 
           <div class="stock-fulfill-row">
@@ -511,15 +506,17 @@ async function onClearStockAllocation(): Promise<void> {
               :placeholder="t('madeItems.demands.detail.fulfillFromStockPlaceholder')"
               fluid
             />
-            <Button
-              :label="t('madeItems.demands.detail.fulfillFromStock')"
-              icon="mdi mdi-package-variant-closed"
-              severity="contrast"
-              outlined
-              :loading="fulfillingFromStock"
-              :disabled="!canFulfillFromStock"
-              @click="onFulfillFromStock"
-            />
+            <span v-tooltip="allocationsBlocked || undefined">
+              <Button
+                :label="t('madeItems.demands.detail.fulfillFromStock')"
+                icon="mdi mdi-package-variant-closed"
+                severity="contrast"
+                outlined
+                :loading="fulfillingFromStock"
+                :disabled="!!allocationsBlocked || !canFulfillFromStock"
+                @click="onFulfillFromStock"
+              />
+            </span>
           </div>
 
           <Message

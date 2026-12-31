@@ -681,6 +681,8 @@ export default {
     },
     procure: {
       added: '1 Position zur Bestellung hinzugefügt. | {count} Positionen zur Bestellung hinzugefügt.',
+      partlyFailed:
+        'Nichts hinzugefügt, {item} fehlgeschlagen: {reason} | {saved} Position hinzugefügt, {item} fehlgeschlagen: {reason} | {saved} Positionen hinzugefügt, {item} fehlgeschlagen: {reason}',
       demandShare: 'Bedarf #{id}',
       separateDemand: 'Separat bestellen',
       joinDemand: 'Wieder gemeinsam bestellen',

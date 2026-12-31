@@ -47,6 +47,7 @@ const selectedOrderItem = ref<OrderItemResponse | null>(null)
 // this material.
 const creatingOrderItem = ref(false)
 const newItemQuantity = ref<number | null>(null)
+const savingOrderItem = ref(false)
 
 const loading = computed(() => allocationsStore.loadingAllocations)
 const saving = computed(() => allocationsStore.savingAllocation)
@@ -219,19 +220,26 @@ async function addStockAllocation(): Promise<void> {
   }
 }
 
-// Creates an order item for the demand's own material and allocates the
-// demand against it.
+// Creates an order item for the demand's own material with the demand's share
+// in one request, so a refused share leaves no line behind.
 async function createOrderItemAndAllocate(): Promise<void> {
   if (
     props.demandId === null ||
     !selectedOrder.value ||
     !newItemQuantity.value ||
-    props.projectId === null
+    props.projectId === null ||
+    savingOrderItem.value
   ) {
     return
   }
 
+  const demandId = props.demandId
+  // Material often comes in lengths or packs above the need. The demand takes
+  // what it still needs of the line, and the rest is free for others.
+  const open = allocationsStore.getSummary(demandId)?.unallocated
+  const share = open ? Math.min(open, newItemQuantity.value) : newItemQuantity.value
   errorMessage.value = null
+  savingOrderItem.value = true
 
   try {
     // A Pick of the real request, so a key rename fails type-checking.
@@ -239,26 +247,30 @@ async function createOrderItemAndAllocate(): Promise<void> {
       props.boughtItemId !== null
         ? { bought_item_id: props.boughtItemId }
         : { source_item_id: props.sourceItemId }
-    const created = await createOrderItem(selectedOrder.value.id, {
+    await createOrderItem(selectedOrder.value.id, {
       ...materialRef,
       supplier_id: selectedOrder.value.supplier_id,
       project_id: props.projectId,
       quantity: newItemQuantity.value,
       unit: props.demandUnit,
       items_per_unit: 1,
+      source_demand_allocations: [{ demand_item_id: demandId, quantity: share }],
     })
-    await allocationsStore.createAllocation({
-      demand_item_id: props.demandId,
-      order_item_id: created.id,
-      quantity: Math.min(newItemQuantity.value, created.quantity),
-    })
+    // The line exists from here on, so the form empties before the reloads,
+    // and a failed reload cannot lead to a second line.
     selectedOrder.value = null
     creatingOrderItem.value = false
     newItemQuantity.value = null
     emit('changed')
+    await Promise.all([
+      allocationsStore.fetchAllocations(demandId),
+      allocationsStore.fetchSummaries([demandId]),
+    ])
   } catch (e) {
     errorMessage.value =
       extractApiError(e) ?? t('sourceItems.demands.allocationsDialog.errors.unknown')
+  } finally {
+    savingOrderItem.value = false
   }
 }
 </script>
@@ -461,7 +473,7 @@ async function createOrderItemAndAllocate(): Promise<void> {
               icon="mdi mdi-cart-plus"
               size="small"
               :disabled="!canCreateOrderItem"
-              :loading="saving"
+              :loading="savingOrderItem"
               @click="createOrderItemAndAllocate"
             />
             <Button
