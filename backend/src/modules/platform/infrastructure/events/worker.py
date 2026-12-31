@@ -42,7 +42,13 @@ from src.modules.platform.infrastructure.logging.logger import log
 from src.shared_kernel.domain.events.base import DomainEvent
 from src.shared_kernel.domain.services.clock import now_utc
 
-_READ_COUNT = 10  # messages per XREADGROUP call
+# One message per XREADGROUP call. A message counts as pending from the read on,
+# so with more of them the later ones could pass _MIN_IDLE_MS while the first is
+# still handled, and another process would claim and repeat them.
+_READ_COUNT = 1
+# Entries per look at the pending list. More than one, since an entry still
+# inside its backoff would otherwise hide every stale one behind it.
+_RECLAIM_SCAN_COUNT = 10
 _BLOCK_MS = 1_000  # XREADGROUP block timeout when waiting for new messages
 _RECLAIM_INTERVAL_S = 60.0  # how often to scan the pending list
 _MIN_IDLE_MS = 60_000  # pending age before a message is redelivered the first time
@@ -228,7 +234,12 @@ class EventWorker:
         pending = cast(
             list[dict[str, Any]],
             await self._redis.xpending_range(
-                self._stream, self._group, min="-", max="+", count=_READ_COUNT, idle=_MIN_IDLE_MS
+                self._stream,
+                self._group,
+                min="-",
+                max="+",
+                count=_RECLAIM_SCAN_COUNT,
+                idle=_MIN_IDLE_MS,
             ),
         )
         for entry in pending:

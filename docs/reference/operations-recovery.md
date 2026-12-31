@@ -106,6 +106,7 @@ This file holds the exact rules behind the recovery commands and the security se
 - `admin replay-dead-letters` puts them back on the events stream oldest first. Every consumer group sees a replayed event again, and groups that already handled it skip it, because each checks the producer's event id before acting.
 - A webhook endpoint that is down does not hold up the webhooks group for its full timeout on every event. Once a subscription's last five attempts have all failed, posts to it are skipped for 60 seconds after the newest attempt, with a warning in the log. The event then counts as failed for that subscription, so it is redelivered or dead-lettered like any other failure.
 - After the 60 seconds the next event tries the endpoint again, and one success closes the circuit. Skips write no delivery row, so the delivery log shows only real attempts.
+- A worker reads one event at a time, so the events behind a slow one stay free for the workers of the other processes. A handler that itself runs longer than 60 seconds can still be started a second time by another process, which every handler tolerates (see the table in 6.1).
 
 ## 6.1 republishing outbox events
 
