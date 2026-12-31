@@ -60,6 +60,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Webhooks subscribed to the status changes of bought and made items also receive those that PDM makes.
 - Wall displays show a booking or a new date within about ten seconds. A saved screen, another screen and a message to terminals still show at once.
 - The morning digest is built once a day instead of every five minutes. Who gets the planning right later that day gets the next one.
+- The notification page and the bell load your newest 200 notifications.
 
 ### Removed
 

@@ -73,6 +73,10 @@ API_MCP = "/api/v1/mcp"
 DEFAULT_PAGE_SIZE = 100
 MAX_PAGE_SIZE = 500
 
+# How many notifications a user's list returns, the newest ones. Every open tab
+# reads the list once a minute, and nothing removes old rows.
+NOTIFICATION_LIST_LIMIT = 200
+
 # Hard ceiling for any single uploaded request body, enforced while the body
 # arrives (see api/upload_limits.py). Above the largest per-category limit (100 MB
 # STEP/STL) with headroom, so it never rejects a legitimate upload, it

@@ -14,6 +14,7 @@ from src.modules.platform.adapters.outbound.persistence.models.notification_mode
 )
 from src.modules.platform.adapters.outbound.persistence.statements import by_id
 from src.modules.platform.adapters.outbound.persistence.statements import count_rows
+from src.modules.platform.const import NOTIFICATION_LIST_LIMIT
 from src.modules.platform.domain.entities.notification import Notification
 from src.modules.platform.domain.value_objects.notification_type import NotificationType
 from src.shared_kernel.domain.services.clock import now_utc
@@ -42,11 +43,16 @@ class SqlAlchemyNotificationRepository:
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
 
-    async def get_by_user_id(self, user_id: int, unread_only: bool = False) -> list[Notification]:
+    async def get_by_user_id(
+        self, user_id: int, unread_only: bool = False, limit: int = NOTIFICATION_LIST_LIMIT
+    ) -> list[Notification]:
         q = select(NotificationOrmModel).where(NotificationOrmModel.user_id == user_id)
         if unread_only:
             q = q.where(NotificationOrmModel.is_read.is_(False))
-        rows = (await self._db.scalars(q.order_by(NotificationOrmModel.created_at.desc()))).all()
+        # One event writes many rows at the same instant, so the id decides
+        # among them and the cut stays in place between two reads.
+        q = q.order_by(NotificationOrmModel.created_at.desc(), NotificationOrmModel.id.desc())
+        rows = (await self._db.scalars(q.limit(limit))).all()
         return [_orm_to_entity(r) for r in rows]
 
     async def get_unread_count(self, user_id: int) -> int:
