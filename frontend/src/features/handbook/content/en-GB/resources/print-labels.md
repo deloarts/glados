@@ -22,7 +22,7 @@ Right-click a row and choose **Edit Label**. **Trigger** is **Manual only** or o
 
 ## The content
 
-**ZPL Source** holds the label in the label printer language ZPL; type it in or **Upload** a .zpl or .txt file. Every name in curly braces is a placeholder, and **Field Map** links each one to a piece of this label's data, such as the part number. Enter a **Record ID** in the preview pane to see the label for a real record. **Import from file** and **Export to file** move a label between systems, and only an imported file sets the label size. The preview draws at most 5000 dots per side and says when it cut a label.
+**ZPL Source** holds the label in the label printer language ZPL; type it in or **Upload** a .zpl or .txt file. Every name in curly braces is a placeholder, and **Field Map** links each one to a piece of this label's data, such as the part number. Enter a **Record ID** in the preview pane to see the label for a real record. **Import from file** and **Export to file** move a label between systems, and only an imported file sets the label size. Numbers print with up to six decimals and without trailing zeros. The preview draws at most 5000 dots per side and says when it cut a label.
 
 Saving checks that trigger and copies rule suit this label, every placeholder is mapped, the source is a complete label and the printer is a label printer. **Clear Content** empties the source, the field map and the size and switches the label off, but keeps its trigger, printer and **Auto-print**.
 

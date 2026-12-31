@@ -19,7 +19,7 @@ Ein Laufzettel ist ein PDF-Begleitblatt, das mit der Arbeit durch die Werkstatt 
 
 **Laufzettel bearbeiten** öffnet denselben Editor wie bei Etiketten, beschrieben in [Druck-Etiketten](/handbook/resources/print-labels), mit ein paar Unterschieden. **Drucker** bietet nur Dokumentdrucker an. Die **Kopienregel** ist immer **Fest**, ein Laufzettel druckt also die **Feste Kopienanzahl**, nie mehr als **Max. Kopien**. Der **Bestellung-Laufzettel** hat kein Ereignis, bei dem er druckt, und wird immer von Hand gedruckt.
 
-Der Inhalt ist ein Layout statt eines Etiketts: Die **Block-Spezifikation (JSON)** beschreibt die Blöcke der Seite, und der Editor warnt sofort, wenn sie kein gültiges JSON ist. Die **Feldzuordnung** verknüpft jedes Feld, das das Layout nennt, mit einer Angabe des Laufzettels. Beim Speichern wird dasselbe geprüft wie bei einem Etikett, und dazu, ob der Drucker ein Dokumentdrucker ist.
+Der Inhalt ist ein Layout statt eines Etiketts: Die **Block-Spezifikation (JSON)** beschreibt die Blöcke der Seite, und der Editor warnt sofort, wenn sie kein gültiges JSON ist. Die **Feldzuordnung** verknüpft jedes Feld, das das Layout nennt, mit einer Angabe des Laufzettels. Zahlen werden wie auf Etiketten gedruckt, ein Wort, das breiter als seine Spalte ist, wird auf die Zeilen seines Felds umbrochen, und was nicht mehr passt, endet mit Auslassungspunkten, und ein transparentes Bild liegt auf Weiß. Beim Speichern wird dasselbe geprüft wie bei einem Etikett, und dazu, ob der Drucker ein Dokumentdrucker ist.
 
 ## Papier {#paper}
 

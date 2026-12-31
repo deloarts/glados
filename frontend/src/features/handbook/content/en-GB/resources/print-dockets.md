@@ -19,7 +19,7 @@ A docket is a PDF travel sheet that goes with the work through the shop, printed
 
 **Edit Docket** opens the same editor as for labels, described in [Print Labels](/handbook/resources/print-labels), with a few differences. **Printer** offers only document printers. **Copies Rule** is always **Fixed**, so a docket prints **Fixed Copies**, never more than **Max Copies**. The **Order Docket** has no event to print on and is always printed by hand.
 
-The content is a layout rather than a label: **Block Spec (JSON)** describes the blocks of the page, and the editor warns at once when it is not valid JSON. **Field Map** links every field the layout names to a piece of the docket's data. Saving checks the same things as for a label, and that the printer is a document printer.
+The content is a layout rather than a label: **Block Spec (JSON)** describes the blocks of the page, and the editor warns at once when it is not valid JSON. **Field Map** links every field the layout names to a piece of the docket's data. Numbers print as on labels, a word wider than its column is broken over the lines of its cell and what no longer fits ends in an ellipsis, and a transparent picture is put on white. Saving checks the same things as for a label, and that the printer is a document printer.
 
 ## Paper {#paper}
 

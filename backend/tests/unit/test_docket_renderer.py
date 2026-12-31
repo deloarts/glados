@@ -9,9 +9,14 @@ take no printer argument at all, only take-it-or-leave-it bytes out.
 import io
 import re
 
+import pytest
 from PIL import Image
+from PIL import ImageDraw
 
 from src.modules.quality.adapters.outbound.rendering.docket_renderer import DocketRenderer
+from src.modules.quality.adapters.outbound.rendering.docket_renderer import _fit_lines
+from src.modules.quality.adapters.outbound.rendering.docket_renderer import _flatten
+from src.modules.quality.adapters.outbound.rendering.docket_renderer import _font
 from src.modules.quality.adapters.outbound.rendering.docket_renderer import _mm
 from src.modules.quality.application.services.docket_spec import parse_docket_spec
 from src.modules.quality.ports.outbound.docket_spec_dto import RenderPage
@@ -280,3 +285,57 @@ class TestRenderQrPng:
     def test_default_size_is_25mm(self):
         png = DocketRenderer().render_qr_png("payload")
         assert _mm_of(_open(png).size[0]) == 25.0
+
+
+class TestFitLines:
+    WIDTH = _mm(20)
+
+    def _fit(self, value: str, max_lines: int) -> tuple[list[str], list[float]]:
+        draw = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        font = _font(False, 4)
+        lines = _fit_lines(draw, value, font, self.WIDTH, max_lines)
+        return lines, [draw.textlength(line, font=font) for line in lines]
+
+    @pytest.mark.parametrize(
+        "value", ["PN-" + "7" * 40, "Bracket PN-" + "7" * 40, "PN-" + "7" * 40 + " Bracket"]
+    )
+    @pytest.mark.parametrize("max_lines", [1, 2, 9])
+    def test_every_line_of_a_long_word_fits_its_column(self, value: str, max_lines: int) -> None:
+        lines, widths = self._fit(value, max_lines)
+
+        assert all(width <= self.WIDTH for width in widths)
+        assert len(lines) <= max_lines
+
+    def test_a_cut_word_ends_with_an_ellipsis_and_a_whole_one_does_not(self) -> None:
+        word = "PN-" + "7" * 40
+
+        assert self._fit(word, 1)[0][0].endswith("…")
+        assert "".join(self._fit(word, 9)[0]) == word
+
+    def test_short_words_wrap_as_before(self) -> None:
+        assert self._fit("Bracket left side", 3)[0] == ["Bracket left", "side"]
+
+
+def _transparent(mode: str) -> Image.Image:
+    """A picture of one mode, transparent on the left and dark on the right."""
+    image = Image.new("RGBA", (2, 1), (0, 0, 0, 0))
+    image.putpixel((1, 0), (10, 10, 10, 255))
+    if mode != "P":
+        return image.convert(mode)
+    palette = Image.new("P", (2, 1), 0)
+    palette.putpalette([0, 0, 0, 10, 10, 10])
+    palette.putpixel((1, 0), 1)
+    palette.info["transparency"] = 0
+    return palette
+
+
+@pytest.mark.parametrize("mode", ["RGBA", "LA", "PA", "P"])
+def test_a_transparent_picture_lands_on_white(mode: str) -> None:
+    flattened = _flatten(_transparent(mode))
+
+    assert flattened.getpixel((0, 0)) == (255, 255, 255)
+    assert flattened.getpixel((1, 0)) == (10, 10, 10)
+
+
+def test_an_opaque_picture_keeps_its_pixels() -> None:
+    assert _flatten(Image.new("L", (1, 1), 40)).getpixel((0, 0)) == (40, 40, 40)

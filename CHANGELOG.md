@@ -89,6 +89,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The import of demands finds a short part, supplier or project number that many longer ones contain.
 - The planning exceptions keep an old order line that fell short while its demand is still open.
 - A document printer that answered something unreadable left no failed print job, and an automatic print stayed in "Printing".
+- Printed numbers lost digits beyond six or turned into exponent form.
+- On a docket, a long part number ran into the next column, and some transparent pictures printed black.
 
 ### Security
 

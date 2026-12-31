@@ -58,6 +58,30 @@ def _font(bold: bool, size_mm: float) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(path), max(_mm(size_mm), 1))
 
 
+def _break_word(
+    draw: ImageDraw.ImageDraw,
+    word: str,
+    font: ImageFont.FreeTypeFont,
+    max_width_px: int,
+    max_pieces: int,
+) -> list[str]:
+    """The word in pieces that each fit the width, one piece when it fits
+    whole. A piece has at least one character, however narrow the width.
+    After `max_pieces` the rest stays one piece, which no line shows."""
+    pieces: list[str] = []
+    while (
+        len(pieces) < max_pieces
+        and len(word) > 1
+        and draw.textlength(word, font=font) > max_width_px
+    ):
+        end = 1
+        while draw.textlength(word[: end + 1], font=font) <= max_width_px:
+            end += 1
+        pieces.append(word[:end])
+        word = word[end:]
+    return [*pieces, word]
+
+
 def _fit_lines(
     draw: ImageDraw.ImageDraw,
     value: str,
@@ -65,8 +89,15 @@ def _fit_lines(
     max_width_px: int,
     max_lines: int,
 ) -> list[str]:
-    """Greedy word wrap, ellipsising whatever no longer fits."""
-    words, lines, current = value.split(), [], ""
+    """Greedy word wrap, ellipsising whatever no longer fits. A word wider
+    than the line, such as a long part number, is broken."""
+    words = [
+        piece
+        for word in value.split()
+        for piece in _break_word(draw, word, font, max_width_px, max_lines)
+    ]
+    lines: list[str] = []
+    current = ""
 
     for word in words:
         probe = f"{current} {word}".strip()
@@ -105,10 +136,15 @@ def _align_offset(align: str, slack: float) -> int:
 
 
 def _flatten(image: Image.Image) -> Image.Image:
-    """CAD exports and logos are often RGBA; put them on white so the PDF
-    stays clean rather than showing a black background for transparency."""
+    """CAD exports and logos are often transparent, a palette image through
+    one entry of its palette. Put them on white so the PDF stays clean rather
+    than showing a black background for transparency."""
     flattened = Image.new("RGB", image.size, "white")
-    flattened.paste(image, mask=image.split()[-1] if image.mode in {"RGBA", "LA"} else None)
+    if image.has_transparency_data:
+        opaque = image.convert("RGBA")
+        flattened.paste(opaque, mask=opaque.getchannel("A"))
+    else:
+        flattened.paste(image.convert("RGB"))
     return flattened
 
 
