@@ -117,6 +117,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Infoscreens with the weather hung for seconds while the weather service did not answer. A failure is remembered for a minute.
 - Removing a logo, favicon, login video or avatar could leave a reference to a deleted file when saving failed.
 - Archiving or restoring a record could write over an edit saved at the same moment.
+- A project or product number with an umlaut was refused in the browser although the pattern allows it.
+- The settings log can be filtered by every area. Seven were missing.
 
 ### Security
 

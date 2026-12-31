@@ -323,7 +323,7 @@ export default {
     notSet: 'Nicht gesetzt',
     diskWarningPercent: 'Warnschwelle für Speicherplatz',
     diskWarningPercentHint:
-      '0 deaktiviert die Speicherplatzüberwachung. Warnungen gehen an die Alarm-Empfänger im Mail-Tab.',
+      '0 schaltet die Prüfung aus. Glados misst die Systemplatte und den Ordner der hochgeladenen Dateien und warnt beim volleren der beiden. Warnungen gehen an die Alarm-Empfänger im Mail-Tab.',
     testConnection: 'Verbindung testen',
     testSuccess: 'Verbindung erfolgreich',
     testFailed: 'Verbindung fehlgeschlagen',
@@ -754,6 +754,8 @@ export default {
     projectNumberPattern: 'Muster für Projektnummer',
     productNumberPattern: 'Muster für Produktnummer',
     patternSamplePlaceholder: 'Nummer testen…',
+    patternTestHint:
+      'Der Test läuft in deinem Browser. Bei einer Nummer mit Umlauten oder ähnlichen Zeichen entscheidet der Server beim Speichern.',
     patternResult: {
       off: 'Keine Prüfung',
       invalid: 'Kein gültiger Ausdruck',

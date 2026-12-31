@@ -61,4 +61,21 @@ describe('AdminSettingsTabAudit row filters', () => {
 
     expect(getSettingsAuditMock).toHaveBeenCalledWith({ skip: 0, limit: 25, changed_by_id: 5 })
   })
+
+  it('offers the areas of every tab that writes to the log', async () => {
+    const wrapper = mountWithApp(AdminSettingsTabAudit)
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'Select' }).props('options')).toEqual(
+      expect.arrayContaining([
+        'agents',
+        'data_import',
+        'eplan_data_portal',
+        'planning',
+        'stock',
+        'terminals',
+        'time_tracking',
+      ]),
+    )
+  })
 })

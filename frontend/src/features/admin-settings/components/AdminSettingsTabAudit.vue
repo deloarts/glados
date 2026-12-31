@@ -26,22 +26,28 @@ const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayout
 
 // Every settings_domain value the backend writes into the audit log.
 const DOMAIN_OPTIONS = [
+  'agents',
   'auth',
   'banner',
   'branding',
+  'data_import',
+  'eplan_data_portal',
   'features',
   'general',
-  'host',
   'made_items',
   'mail',
   'maintenance',
   'notifications',
   'orders',
   'pdm',
+  'planning',
   'production',
   'retention',
   'security',
+  'stock',
   'storage',
+  'terminals',
+  'time_tracking',
 ]
 
 // OpenVue's row filter cells read their model from this object even when

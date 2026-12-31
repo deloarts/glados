@@ -318,7 +318,7 @@ export default {
     notSet: 'Not set',
     diskWarningPercent: 'Disk Space Warning Threshold',
     diskWarningPercentHint:
-      '0 disables disk-space monitoring. Warnings go to the alert recipients on the Mail tab.',
+      '0 disables the check. Glados measures the system disk and the folder of the uploaded files and warns about the fuller one. Warnings go to the alert recipients on the Mail tab.',
     testConnection: 'Test Connection',
     testSuccess: 'Connection successful',
     testFailed: 'Connection failed',
@@ -744,6 +744,8 @@ export default {
     projectNumberPattern: 'Project Number Pattern',
     productNumberPattern: 'Product Number Pattern',
     patternSamplePlaceholder: 'Test a number…',
+    patternTestHint:
+      'The test runs in your browser. For a number with umlauts or similar characters the server decides when it is saved.',
     patternResult: {
       off: 'No enforcement',
       invalid: 'Not a valid expression',
