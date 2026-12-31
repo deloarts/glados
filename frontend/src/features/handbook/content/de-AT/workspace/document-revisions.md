@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/quality/domain/services/checklist_rules.py
   - backend/src/modules/quality/domain/services/sequence_rules.py
   - frontend/src/shared/documents/utils/rowMenu.ts
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Berechnungen, Prüflisten und Abläufe sind gelenkte Dokumente: Eine freigegebene Revision ändert sich nie mehr, und eine Korrektur ist eine neue Revision. Ein Produkt zeigt sie in seinen Reitern **Berechnungen**, **Prüflisten** und **Abläufe**, ein Projekt in seinen Reitern **Berechnungen** und **Prüflisten**. Wie du einen Entwurf bearbeitest, steht unter [Dokumente bearbeiten](/handbook/workspace/document-editing), und was nur für Abläufe gilt, unter [Abläufe freigeben](/handbook/workspace/flow-sequence-release).
@@ -24,7 +24,7 @@ Die Revisionen werden gezählt wie in den Einstellungen für Revisionen von Fert
 
 ## Freigeben
 
-Mit der Freigabe zeichnest du eine Revision ab. Sie ändert sich danach nie mehr und wird nie gelöscht, auch nicht von Administratoren; löschen lassen sich nur Entwürfe. Eine Berechnung und einen Ablauf darf ihr Ersteller freigeben, mit **Berechnungen freigeben** oder **Abläufe freigeben**. Eine Prüfliste, deren Art eine Freigabe verlangt, braucht eine zweite Person mit **Prüflisten freigeben**, denn wer eine Revision erstellt hat, gibt sie nie selbst frei. Ohne die Berechtigung ist **Freigeben** ausgegraut, und sein Tooltip nennt sie.
+Mit der Freigabe zeichnest du eine Revision ab. Sie ändert sich danach nie mehr und wird nie gelöscht, auch nicht von Administratoren; löschen lassen sich nur Entwürfe. Eine Berechnung und einen Ablauf darf ihr Ersteller freigeben, mit **Berechnungen freigeben** oder **Abläufe freigeben**. Eine Prüfliste, deren Art eine Freigabe verlangt, braucht eine zweite Person mit **Prüflisten freigeben**, denn wer eine Revision erstellt hat, gibt sie nie selbst frei. Wer den Entwurf nur mit **Prüflisten verwalten** geändert hat, darf sie freigeben. Ohne die Berechtigung ist **Freigeben** ausgegraut, und sein Tooltip nennt sie.
 
 ## Eine Revision als ungültig markieren
 

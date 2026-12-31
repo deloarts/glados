@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/quality/domain/services/checklist_rules.py
   - backend/src/modules/quality/domain/services/sequence_rules.py
   - frontend/src/shared/documents/utils/rowMenu.ts
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Calculations, checklists and flow sequences are controlled documents: a released revision never changes again, and a correction is a new revision. A product shows them in its **Calculations**, **Checklists** and **Sequences** tabs, and a project in its **Calculations** and **Checklists** tabs. How a draft is edited is on [Editing Documents](/handbook/workspace/document-editing), and what is particular to flow sequences is on [Releasing Flow Sequences](/handbook/workspace/flow-sequence-release).
@@ -24,7 +24,7 @@ The revisions are counted the way the settings count made item revisions, for ex
 
 ## Releasing
 
-Releasing signs a revision off. It never changes again and is never deleted, also not by administrators; only drafts can be deleted. A calculation and a flow sequence may be released by their author, with **Release Calculations** or **Release Flow Sequences**. A checklist whose type needs a release needs a second person with **Release Checklists**, because whoever created a revision never releases it. Without the permission **Release** shows disabled, and its tooltip names it.
+Releasing signs a revision off. It never changes again and is never deleted, also not by administrators; only drafts can be deleted. A calculation and a flow sequence may be released by their author, with **Release Calculations** or **Release Flow Sequences**. A checklist whose type needs a release needs a second person with **Release Checklists**, because whoever created a revision never releases it. Someone who only changed the draft with **Manage Checklists** may release it. Without the permission **Release** shows disabled, and its tooltip names it.
 
 ## Marking a revision invalid
 

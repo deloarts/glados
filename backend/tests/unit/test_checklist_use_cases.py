@@ -330,6 +330,13 @@ class TestRules:
             ChecklistRules.assert_can_release(make_user(id=1, permissions=RELEASE), draft)
         ChecklistRules.assert_can_release(make_user(id=2, permissions=RELEASE), draft)
 
+    def test_a_manager_who_edited_the_draft_may_release_it(self) -> None:
+        draft = make_checklist(creator_id=1, project_id=10)
+        draft.editor_ids = [2]
+        manager = make_user(id=2, permissions=[*MANAGE, *RELEASE])
+        ChecklistRules.assert_can_update(manager, draft)
+        ChecklistRules.assert_can_release(manager, draft)
+
     def test_checklist_release_needs_permission(self) -> None:
         with pytest.raises(InsufficientPermissionsError):
             ChecklistRules.assert_can_release(

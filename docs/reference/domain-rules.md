@@ -159,6 +159,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 
 - A draft is changed in place while its editor holds the edit lock.
 - A release never changes again.
+- A checklist whose type needs a release is released by anyone with `release:checklists` but the creator of the revision. A manager who changed the draft may release it.
 - A wrong released revision is marked invalid with a reason, and a correction is a new revision.
 - A kind binds its permissions, errors and noun in a `DocumentAccess` (`domain/services/controlled_document_rules.py`), and its lock, release, revision, delete and read use cases in a `ControlledDocumentKind` (`application/use_cases/_controlled_documents/`).
 - A kind's repository subclasses `ControlledDocumentRepositoryBase`, which also serves a kind without a project column (`_has_project`) and with another title column (`_title_column`).
