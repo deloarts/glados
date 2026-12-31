@@ -127,6 +127,7 @@ export interface InfoscreenRuntimeOptions {
 
 export const POLL_INTERVAL_MS = 60_000
 export const LIVE_DEBOUNCE_MS = 1000
+export const FEED_MIN_INTERVAL_MS = 10_000
 export const IDENTIFY_DURATION_MS = 10_000
 export const REVOKED_RETRY_DELAYS_MS = [3000, 10_000, 30_000, 60_000]
 export const SIGN_IN_GRACE_MS = 5000
@@ -234,6 +235,9 @@ export function createInfoscreenRuntime(options: InfoscreenRuntimeOptions = {}):
   let liveDebounceTimer: ReturnType<typeof setTimeout> | null = null
   let liveWantsState = false
   let liveWantsFeed = false
+  let liveFeedUrgent = false
+  let lastLiveFeedAt = Number.NEGATIVE_INFINITY
+  let liveFeedTimer: ReturnType<typeof setTimeout> | null = null
   let liveController: AbortController | null = null
   let liveRetryTimer: ReturnType<typeof setTimeout> | null = null
   let liveAttempt = 0
@@ -477,26 +481,49 @@ export function createInfoscreenRuntime(options: InfoscreenRuntimeOptions = {}):
 
   // ── Live stream ────────────────────────────────────────────────────
 
-  function scheduleLiveRefresh(state: boolean, feedToo: boolean): void {
+  // A busy shop signals all the time and every feed read builds the whole
+  // screen, so signals read it at most once per interval. A change of the
+  // screen itself is urgent and does not wait, nor does the read after a gap
+  // in the stream, which may hide such a change.
+  async function refreshFeedFromLive(urgent: boolean): Promise<void> {
+    const wait = lastLiveFeedAt + FEED_MIN_INTERVAL_MS - Date.now()
+    // A longer wait means the device clock was set back.
+    if (!urgent && wait > 0 && wait <= FEED_MIN_INTERVAL_MS) {
+      liveFeedTimer ??= setTimeout(() => {
+        liveFeedTimer = null
+        void refreshFeedFromLive(true)
+      }, wait)
+      return
+    }
+    if (liveFeedTimer) clearTimeout(liveFeedTimer)
+    liveFeedTimer = null
+    lastLiveFeedAt = Date.now()
+    await refreshFeed()
+  }
+
+  function scheduleLiveRefresh(state: boolean, feedToo: boolean, urgent = false): void {
     liveWantsState ||= state
     liveWantsFeed ||= feedToo
+    liveFeedUrgent ||= urgent
     if (liveDebounceTimer) clearTimeout(liveDebounceTimer)
     liveDebounceTimer = setTimeout(() => {
       liveDebounceTimer = null
       const wantsState = liveWantsState
       const wantsFeed = liveWantsFeed
+      const feedUrgent = liveFeedUrgent
       liveWantsState = false
       liveWantsFeed = false
+      liveFeedUrgent = false
       void (async () => {
         if (wantsState) await refreshState()
-        if (wantsFeed) await refreshFeed()
+        if (wantsFeed && running) await refreshFeedFromLive(feedUrgent)
       })()
     }, LIVE_DEBOUNCE_MS)
   }
 
   function handleLiveFrame(event: string, data: string): void {
     if (event === 'resync') {
-      scheduleLiveRefresh(true, true)
+      scheduleLiveRefresh(true, true, true)
       return
     }
     if (event !== 'signal') return
@@ -511,7 +538,10 @@ export function createInfoscreenRuntime(options: InfoscreenRuntimeOptions = {}):
         STATE_RESOURCES.has(signal.resource) || STATE_AND_FEED_RESOURCES.has(signal.resource),
     )
     const touchesFeed = signals.some((signal) => !STATE_RESOURCES.has(signal.resource))
-    if (touchesTerminal || touchesFeed) scheduleLiveRefresh(touchesTerminal, touchesFeed)
+    const touchesScreen = signals.some((signal) => STATE_AND_FEED_RESOURCES.has(signal.resource))
+    if (touchesTerminal || touchesFeed) {
+      scheduleLiveRefresh(touchesTerminal, touchesFeed, touchesScreen)
+    }
   }
 
   function nextLiveDelay(): number {
@@ -533,7 +563,7 @@ export function createInfoscreenRuntime(options: InfoscreenRuntimeOptions = {}):
         onOpen: () => {
           liveAttempt = 0
           // Whatever changed while the stream was down is fetched once.
-          if (liveConnectedBefore) scheduleLiveRefresh(true, true)
+          if (liveConnectedBefore) scheduleLiveRefresh(true, true, true)
           liveConnectedBefore = true
         },
         onFrame: (frame) => handleLiveFrame(frame.event, frame.data),
@@ -590,6 +620,7 @@ export function createInfoscreenRuntime(options: InfoscreenRuntimeOptions = {}):
       identifyTimer,
       revokedTimer,
       liveDebounceTimer,
+      liveFeedTimer,
       liveRetryTimer,
       graceTimer,
       powerTimer,
@@ -598,7 +629,7 @@ export function createInfoscreenRuntime(options: InfoscreenRuntimeOptions = {}):
     }
     if (pollTimer) clearInterval(pollTimer)
     identifyTimer = revokedTimer = liveDebounceTimer = liveRetryTimer = graceTimer = pollTimer = null
-    powerTimer = null
+    powerTimer = liveFeedTimer = null
     liveController?.abort()
     liveController = null
     scope.stop()
