@@ -175,7 +175,7 @@ export default {
     atLeast: 'at least {time}',
     atLeastUnestimated: 'at least {time}, 1 step unestimated | at least {time}, {n} steps unestimated',
     cycleTooltip:
-      'Estimated cycle time for {variant}, from the travel times of the devices, the times of the actions and the expected durations of the steps, along the branches picked in the steps.',
+      'Estimated cycle time for {variant}, from the travel times of the devices, the times of the actions and the expected durations of the steps, along the branches picked in the steps. The worst case reads "at least" when the sequence has more branches than Glados follows.',
     stepTooltip: 'Estimated duration of the step along its picked branch.',
     unestimatedTooltip:
       'An action of this step has no time, or the step waits for an external signal; give it an expected duration.',

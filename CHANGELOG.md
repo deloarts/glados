@@ -49,6 +49,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Assigning a step to an order on the lot page starts with pieces as the unit, like everywhere else.
 - The IPP URI Path of a document printer is now where print jobs are sent. Before, every job went to "/". Check the path of each document printer with Test Print.
 - Availability counts only the downtime inside the working time of the machine. OEE's performance and the estimate accuracy count the work inside working time and leave out orders without an estimate. The figures rise where machines stood or orders ran over nights and weekends.
+- A flow sequence with very many branches shows its worst case as "at least".
 
 ### Removed
 
@@ -92,6 +93,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A document printer that answered something unreadable left no failed print job, and an automatic print stayed in "Printing".
 - Printed numbers lost digits beyond six or turned into exponent form.
 - On a docket, a long part number ran into the next column, and some transparent pictures printed black.
+- The step diagram of a flow sequence ignored a second action on the same device.
 
 ### Security
 

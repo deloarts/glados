@@ -7,7 +7,7 @@ sourceRefs:
   - backend/src/modules/quality/application/use_cases/sequence/save_sequence.py
   - frontend/src/features/sequences/utils/validation.ts
   - frontend/src/features/sequences/utils/suggestions.ts
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Der Reiter **Abläufe** eines Produkts enthält seine Abläufe, etwa den Automatikzyklus und die Grundstellungsfahrt. Ein Ablauf sagt, was jedes Gerät in welchem Schritt tut, immer unter den aktuellen Gerätenamen, und Glados zeichnet daraus ein **Weg-Schritt-Diagramm** und ein **GRAFCET**. Wie ein Ablauf angelegt, freigegeben und überarbeitet wird, steht unter [Abläufe freigeben](/handbook/workspace/flow-sequence-release).
@@ -30,7 +30,7 @@ Beim Bearbeiten zeigt ein Schritt rot, was das Speichern ablehnen würde, etwa e
 
 ## Geschätzte Taktzeit
 
-Jeder Schritt zeigt seine geschätzte Dauer aus den Verfahrzeiten der Geräte, den Zeiten seiner Aktionen, den Zeitbedingungen, auf die er wartet, und seiner **Erwartet**-Dauer. Ein Schritt, der auf eine **Text**-Bedingung wartet, braucht eine erwartete Dauer, sonst lautet die Summe „mindestens“. Die Infoleiste zeigt den Takt entlang des ersten Zweigs jedes Schritts, oder des Zweigs, den du mit dem Uhr-Knopf wählst, und den ungünstigsten Fall. **Zeitachse** macht die Spalten des Diagramms so breit wie ihre Dauer.
+Jeder Schritt zeigt seine geschätzte Dauer aus den Verfahrzeiten der Geräte, den Zeiten seiner Aktionen, den Zeitbedingungen, auf die er wartet, und seiner **Erwartet**-Dauer. Ein Schritt, der auf eine **Text**-Bedingung wartet, braucht eine erwartete Dauer, sonst lautet die Summe „mindestens“. Die Infoleiste zeigt den Takt entlang des ersten Zweigs jedes Schritts, oder des Zweigs, den du mit dem Uhr-Knopf wählst, und den ungünstigsten Fall. Bei einem Ablauf mit sehr vielen Verzweigungen steht der ungünstigste Fall mit „mindestens“, weil Glados nicht alle verfolgt. **Zeitachse** macht die Spalten des Diagramms so breit wie ihre Dauer. Ein Schritt mit mehreren Aktionen an einem Gerät endet im Diagramm dort, wohin die letzte speichernde führt.
 
 ## Beispiele
 

@@ -175,7 +175,7 @@ export default {
     atLeast: 'mindestens {time}',
     atLeastUnestimated: 'mindestens {time}, 1 Schritt ohne Schätzung | mindestens {time}, {n} Schritte ohne Schätzung',
     cycleTooltip:
-      'Geschätzte Taktzeit für {variant}, aus den Verfahrzeiten der Geräte, den Zeiten der Aktionen und den erwarteten Dauern der Schritte, entlang der in den Schritten gewählten Zweige.',
+      'Geschätzte Taktzeit für {variant}, aus den Verfahrzeiten der Geräte, den Zeiten der Aktionen und den erwarteten Dauern der Schritte, entlang der in den Schritten gewählten Zweige. Der ungünstigste Fall steht mit "mindestens", wenn der Ablauf mehr Verzweigungen hat, als Glados verfolgt.',
     stepTooltip: 'Geschätzte Dauer des Schritts entlang seines gewählten Zweigs.',
     unestimatedTooltip:
       'Eine Aktion dieses Schritts hat keine Zeit, oder der Schritt wartet auf ein externes Signal; gib ihm eine erwartete Dauer.',

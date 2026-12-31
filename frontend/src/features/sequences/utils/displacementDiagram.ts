@@ -11,7 +11,10 @@ import { TARGET_END, TARGET_NEXT } from '../types/sequence'
  * them, following its driver. The positions of a device's kind are its
  * levels, the first one at the bottom, so a cylinder's retracted position
  * lies below its extended one. Steps are drawn in their order; where a
- * step leads elsewhere than the next one, the column says where.
+ * step leads elsewhere than the next one, the column says where. A step
+ * with several actions on one device ends where the last stored one leads;
+ * a continuous or pulse action is drawn only in a step that stores nothing
+ * for the device.
  */
 
 export interface DiagramLevel {
@@ -156,7 +159,9 @@ function positionTimeline(
     },
   ]
   for (const step of steps) {
-    const action = (step.actions ?? []).find((a) => a.kind === 'device' && a.device_id === device.id)
+    const actions = (step.actions ?? []).filter((a) => a.kind === 'device' && a.device_id === device.id)
+    const stored = actions.filter((a) => (a.qualifier ?? 'stored') === 'stored')
+    const action = stored.at(-1) ?? actions.at(-1)
     if (!action) {
       timeline.push({ from: current, to: current, shape: 'hold', value: null })
       continue

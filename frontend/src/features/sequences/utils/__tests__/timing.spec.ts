@@ -122,4 +122,23 @@ describe('estimateCycle', () => {
   it('has nothing to estimate without steps', () => {
     expect(estimateCycle([], devices, null)).toBeNull()
   })
+
+  it('flags the worst case as a lower bound when the walk is cut short', () => {
+    // Each step leaves through one of two transitions, so 16 steps have 65536 passes.
+    const steps = normalizeSteps(
+      Array.from({ length: 16 }, (_, index) => ({
+        key: `s${index}`,
+        actions: [move(`a${index}`, 11)],
+        transitions: [
+          { key: `ok${index}`, target: index === 15 ? 'end' : 'next', condition: [wait(100)] },
+          { key: `nok${index}`, target: index === 15 ? 'end' : 'next', condition: [wait(200)] },
+        ],
+      })),
+    )
+    expect(estimateCycle(steps, devices, null)?.worstIsLowerBound).toBe(true)
+  })
+
+  it('does not flag a small sequence', () => {
+    expect(estimateCycle(STEPS, devices, null)?.worstIsLowerBound).toBe(false)
+  })
 })
