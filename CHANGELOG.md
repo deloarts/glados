@@ -54,6 +54,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The meeting form cannot be saved when someone else changed the meeting after it was opened. The form says so.
 - A project or product is edited by its designated user also without Write Projects, as the server always allowed. The tooltip of the disabled button names the rule.
 - A browser tab that was open during an update reloads itself at the next page change.
+- The disk space warning also measures the folder of the uploaded files when they are stored locally, and names the fuller folder.
 
 ### Removed
 

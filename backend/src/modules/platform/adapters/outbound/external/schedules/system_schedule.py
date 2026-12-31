@@ -2,7 +2,7 @@
 MaintenanceScheduler: runs three interval jobs as background tasks in each
 worker (src/modules/platform/infrastructure/interval_task.py).
 disk_space_check (15min) calls CheckDiskSpace to warn alert recipients when
-"/" crosses storage.disk_warning_percent. retention_purge (hourly) calls
+"/" or the folder of the uploaded files crosses storage.disk_warning_percent. retention_purge (hourly) calls
 PurgeExpiredRecords under an advisory lock, so only one worker purges per
 hour. agent_token_sweep (hourly) revokes idle agent tokens and warns about
 expiring ones under a lock of its own. Settings are re-read from the
@@ -59,6 +59,9 @@ from src.modules.platform.application.use_cases.system.check_disk_space import C
 from src.modules.platform.application.use_cases.system.purge_expired_records import (
     PurgeExpiredRecords,
 )
+from src.modules.platform.domain.entities.admin_settings.storage import AdminStorageSettings
+from src.modules.platform.domain.value_objects.storage_provider import StorageProvider
+from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.infrastructure.interval_task import run_every
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.infrastructure.redis_client import get_async_redis_client
@@ -77,6 +80,13 @@ class IntervalJob:
     task_name: str
     interval_seconds: float
     run: Callable[[], Awaitable[None]]
+
+
+def _measured_paths(storage: AdminStorageSettings) -> tuple[str, ...]:
+    """The system disk and, when uploads are stored locally, their folder."""
+    if storage.enabled and storage.provider == StorageProvider.LOCAL:
+        return ("/", cfg.storage.local_dir)
+    return ("/",)
 
 
 class MaintenanceScheduler:
@@ -136,6 +146,7 @@ class MaintenanceScheduler:
                         await settings_repo.get_mail(), settings_repo=settings_repo
                     ),
                     replay_guard=RedisReplayGuard(get_async_redis_client()),
+                    paths=_measured_paths(await settings_repo.get_storage()),
                 ).execute()
         except Exception:
             # A bad reading must never kill the recurring job: log and let

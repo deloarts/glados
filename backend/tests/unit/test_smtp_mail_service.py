@@ -492,12 +492,13 @@ class TestOpsAlerts:
     async def test_disk_space_warning_fans_out_with_its_own_context(self):
         service = SmtpMailService(make_mail(alert_recipients=["ops1@example.com"]))
 
-        await service.send_disc_space_warning(42.5, 50.0)
+        await service.send_disc_space_warning(42.5, 50.0, "/app/media")
 
         (instance,) = FakeSMTP.instances
         html = _sent_html(instance)
         assert "42.5" in html
         assert "50.0" in html
+        assert "/app/media" in html
 
     async def test_empty_alert_recipients_is_a_silent_no_op(self):
         service = SmtpMailService(make_mail(alert_recipients=[]))
@@ -509,7 +510,7 @@ class TestOpsAlerts:
     async def test_mail_disabled_is_a_no_op_even_with_recipients_configured(self):
         service = SmtpMailService(make_mail(enabled=False, alert_recipients=["ops1@example.com"]))
 
-        await service.send_disc_space_warning(1.0, 2.0)
+        await service.send_disc_space_warning(1.0, 2.0, "/")
 
         assert FakeSMTP.instances == []
 

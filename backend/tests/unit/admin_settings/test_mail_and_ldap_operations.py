@@ -55,7 +55,7 @@ class FakeMailService:
     async def send_schedule_error(self, task_name, message) -> None:
         raise NotImplementedError
 
-    async def send_disc_space_warning(self, used_gb, total_gb) -> None:
+    async def send_disc_space_warning(self, used_gb, total_gb, path) -> None:
         raise NotImplementedError
 
     async def send_custom(self, to, subject, html_body, cc=None, reply_to=None) -> None:

@@ -287,11 +287,12 @@ MAIL_TEMPLATE_SPECS: dict[MailTemplateKind, MailTemplateSpec] = {
     MailTemplateKind.DISK_SPACE_WARNING: MailTemplateSpec(
         kind=MailTemplateKind.DISK_SPACE_WARNING,
         family=MailTemplateFamily.SYSTEM,
-        variables=("used_gb", "total_gb", "domain"),
+        variables=("used_gb", "total_gb", "path", "domain"),
         default_subject="Glados – Disk space warning",
         sample_context={
             "used_gb": 42.5,
             "total_gb": 50.0,
+            "path": "/",
             "domain": _SAMPLE_DOMAIN,
         },
     ),

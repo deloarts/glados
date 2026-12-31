@@ -110,10 +110,12 @@ class SmtpMailService:
             MailTemplateKind.SCHEDULE_ERROR, task_name=task_name, message=message
         )
 
-    async def send_disc_space_warning(self, used_gb: float, total_gb: float) -> None:
-        log.warning("Disk space warning: %.1f GB used of %.1f GB total.", used_gb, total_gb)
+    async def send_disc_space_warning(self, used_gb: float, total_gb: float, path: str) -> None:
+        log.warning(
+            "Disk space warning: %.1f GB used of %.1f GB total for %r.", used_gb, total_gb, path
+        )
         await self._send_alert(
-            MailTemplateKind.DISK_SPACE_WARNING, used_gb=used_gb, total_gb=total_gb
+            MailTemplateKind.DISK_SPACE_WARNING, used_gb=used_gb, total_gb=total_gb, path=path
         )
 
     async def send_system_mail(
