@@ -35,6 +35,7 @@ class CreatePrinter:
     async def execute(self, actor: User, cmd: CreatePrinterCommand) -> PrinterResult:
         PrinterRules.assert_can_create(actor)
         PrinterRules.assert_host_allowed(cmd.host)
+        ipp_uri_path = PrinterRules.allowed_path(cmd.ipp_uri_path)
 
         for bought_item_id in cmd.bought_item_ids:
             if not await self._bought_items.get_by_id(bought_item_id):
@@ -54,7 +55,7 @@ class CreatePrinter:
             port=cmd.port,
             timeout_seconds=cmd.timeout_seconds,
             transport=cmd.transport,
-            ipp_uri_path=cmd.ipp_uri_path,
+            ipp_uri_path=ipp_uri_path,
             head_dpi=cmd.head_dpi,
             format_convert_factor=cmd.format_convert_factor,
             default_media=cmd.default_media,

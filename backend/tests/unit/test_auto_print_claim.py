@@ -17,7 +17,9 @@ from src.modules.quality.application.use_cases.print_document.handle_event_auto_
 )
 from src.modules.quality.application.use_cases.print_document.print_document import PrintDocument
 from src.modules.quality.domain.entities.print_job import PrintJob
+from src.modules.quality.domain.errors import InvalidPrinterHostError
 from src.modules.quality.domain.errors import PrinterUnreachableError
+from src.modules.quality.domain.errors import PrintRejectedError
 from src.modules.quality.domain.value_objects.print_classifier import PrintClassifier
 from src.modules.quality.domain.value_objects.print_classifier import PrintSides
 from src.modules.quality.ports.outbound.printer_gateway_port import PrintDelivery
@@ -188,9 +190,19 @@ async def test_a_later_delivery_of_a_printed_event_prints_nothing():
     assert gateway.sent == [1]
 
 
-async def test_an_unreachable_printer_finishes_the_claim_as_failed_and_is_not_retried():
+@pytest.mark.parametrize(
+    "refusal",
+    [
+        PrinterUnreachableError("Printer offline."),
+        PrintRejectedError("Printer offline."),
+        InvalidPrinterHostError("Printer offline."),
+    ],
+)
+async def test_an_unreachable_printer_finishes_the_claim_as_failed_and_is_not_retried(
+    refusal: Exception,
+):
     jobs = ClaimingJobRepo()
-    gateway = SlowGateway(raise_on_send=PrinterUnreachableError("Printer offline."))
+    gateway = SlowGateway(raise_on_send=refusal)
 
     await Worker(jobs, gateway, Roots()).handler.execute(delivered(), EVENT_ID)
     await Worker(jobs, SlowGateway(), Roots()).handler.execute(delivered(), EVENT_ID)

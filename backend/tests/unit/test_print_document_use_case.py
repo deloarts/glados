@@ -18,6 +18,8 @@ from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.quality.application.use_cases.print_document.print_document import PrintDocument
 from src.modules.quality.domain.entities.print_job import PrintJob
 from src.modules.quality.domain.entities.printer import Printer
+from src.modules.quality.domain.errors import InvalidPrinterHostError
+from src.modules.quality.domain.errors import PrinterUnreachableError
 from src.modules.quality.domain.value_objects.print_classifier import PrintClassifier
 from src.modules.quality.domain.value_objects.print_classifier import PrintCopiesRule
 from src.modules.quality.domain.value_objects.print_classifier import PrintSides
@@ -477,10 +479,11 @@ class TestPrintDocument:
         assert result.status == "failed"
         assert "not found" in (result.error_message or "")
 
-    async def test_unreachable_printer_writes_a_failed_job_not_a_raise(self):
-        from src.modules.quality.domain.errors import PrinterUnreachableError
-
-        self.gateway = FakePrinterGateway(raise_on_send=PrinterUnreachableError("no route"))
+    @pytest.mark.parametrize(
+        "refusal", [PrinterUnreachableError("no route"), InvalidPrinterHostError("no route")]
+    )
+    async def test_unreachable_printer_writes_a_failed_job_not_a_raise(self, refusal: Exception):
+        self.gateway = FakePrinterGateway(raise_on_send=refusal)
         use_case = PrintDocument(
             self.template_repo,
             self.printer_repo,

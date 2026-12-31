@@ -47,6 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The order page shows the change log of the order.
 - The bill of materials of a project shows one row per item and unit.
 - Assigning a step to an order on the lot page starts with pieces as the unit, like everywhere else.
+- The IPP URI Path of a document printer is now where print jobs are sent. Before, every job went to "/". Check the path of each document printer with Test Print.
 
 ### Removed
 
@@ -87,6 +88,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The dashboard picks its least complete lots from all lots in work, and the infoscreen of due lots no longer drops the most overdue ones.
 - The import of demands finds a short part, supplier or project number that many longer ones contain.
 - The planning exceptions keep an old order line that fell short while its demand is still open.
+- A document printer that answered something unreadable left no failed print job, and an automatic print stayed in "Printing".
 
 ### Security
 

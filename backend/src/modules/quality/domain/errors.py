@@ -181,6 +181,10 @@ class InvalidPrinterHostError(InvalidInputError):
     """The host is not a printer's host name or address, see printer_host.py."""
 
 
+class InvalidPrinterPathError(InvalidInputError):
+    """The IPP path cannot be part of the printer's address, see printer_host.py."""
+
+
 class PrinterUnreachableError(BadRequestError):
     """The printer did not respond, or the connection was refused/timed out."""
 

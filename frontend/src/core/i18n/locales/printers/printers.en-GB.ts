@@ -65,7 +65,7 @@ export default {
         "Set this to whatever the printer's own front-panel Format Convert setting multiplies incoming coordinates by (1 if it is off). Getting this wrong is what makes a label print at the wrong size.",
       ippUriPath: 'IPP URI Path',
       ippUriPathHint:
-        'Some printers only accept the bare root ("/") rather than the usual "/ipp/print".',
+        'Glados sends print jobs to this path on the printer. Most network printers use "/ipp/print", a CUPS queue "/printers/name", some only "/".',
       defaultMedia: 'Default Media',
       location: 'Location',
       vendor: 'Vendor',

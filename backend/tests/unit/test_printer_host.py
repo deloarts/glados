@@ -3,7 +3,9 @@
 import pytest
 
 from src.modules.quality.domain.errors import InvalidPrinterHostError
+from src.modules.quality.domain.services.printer_host import clean_printer_path
 from src.modules.quality.domain.services.printer_host import printer_host_problem
+from src.modules.quality.domain.services.printer_host import printer_path_problem
 from src.modules.quality.domain.services.printer_rules import PrinterRules
 
 
@@ -45,3 +47,24 @@ def test_anything_but_a_host_name_or_address_is_refused(host: str) -> None:
 def test_the_rule_raises_the_invalid_host_error() -> None:
     with pytest.raises(InvalidPrinterHostError):
         PrinterRules.assert_host_allowed("localhost")
+
+
+@pytest.mark.parametrize(
+    ("typed", "cleaned"),
+    [
+        ("", "/"),
+        ("/", "/"),
+        (" /ipp/print ", "/ipp/print"),
+        ("printers/Hall_1", "/printers/Hall_1"),
+    ],
+)
+def test_a_path_is_stored_with_its_leading_slash(typed: str, cleaned: str) -> None:
+    assert clean_printer_path(typed) == cleaned
+    assert printer_path_problem(cleaned) is None
+
+
+@pytest.mark.parametrize(
+    "path", ["/ipp print", "/ipp?x=1", "/ipp#x", "/ipp\nHost: x", "/" + "x" * 200]
+)
+def test_a_path_that_cannot_be_part_of_an_address_is_refused(path: str) -> None:
+    assert printer_path_problem(path) is not None

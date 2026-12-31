@@ -29,6 +29,7 @@ from src.modules.quality.application.services.uploaded_document_roots import Upl
 from src.modules.quality.application.services.uploaded_document_roots import UploadedDocumentRoots
 from src.modules.quality.domain.entities.print_job import PrintJob
 from src.modules.quality.domain.entities.report_journal_entry import ReportJournalEntry
+from src.modules.quality.domain.errors import InvalidPrinterHostError
 from src.modules.quality.domain.errors import PrintDocumentInvalidTypeError
 from src.modules.quality.domain.errors import PrintDocumentKindRefusedError
 from src.modules.quality.domain.errors import PrintDocumentTooLargeError
@@ -128,7 +129,7 @@ class PrintUploadedDocument:
                     printer, cmd.data, "application/pdf", copies, sides=sides
                 )
                 substituted = delivery.attributes_substituted
-            except (PrinterUnreachableError, PrintRejectedError) as exc:
+            except (InvalidPrinterHostError, PrinterUnreachableError, PrintRejectedError) as exc:
                 error_message = str(exc)
 
         job = PrintJob(

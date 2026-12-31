@@ -42,6 +42,7 @@ from src.modules.quality.application.services.print_roots import IPrintRootResol
 from src.modules.quality.domain.entities.print_job import PrintJob
 from src.modules.quality.domain.entities.print_template import PrintTemplate
 from src.modules.quality.domain.entities.printer import Printer
+from src.modules.quality.domain.errors import InvalidPrinterHostError
 from src.modules.quality.domain.errors import PrinterUnreachableError
 from src.modules.quality.domain.errors import PrintRejectedError
 from src.modules.quality.domain.services.printer_rules import PrinterRules
@@ -187,7 +188,7 @@ class PrintDocument:
             await self._gateway.send(
                 printer, rendered.payload, rendered.content_type, attempt.resolved_copies
             )
-        except (PrinterUnreachableError, PrintRejectedError) as exc:
+        except (InvalidPrinterHostError, PrinterUnreachableError, PrintRejectedError) as exc:
             attempt.error_message = str(exc)
 
     async def _save_and_log(

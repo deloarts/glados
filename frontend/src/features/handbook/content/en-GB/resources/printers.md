@@ -21,7 +21,7 @@ Under Resources, **Printers** lists every printer Glados can send to.
 
 Click **New Printer** and fill in **Name**, **Kind**, **Host** and **Port**, a number from 1 to 65535. The other fields are optional. **Host** is the printer's network name or address, and Glados refuses addresses of the server itself and of its own services. **Timeout (seconds)** is how long Glados waits for an answer, 5 by default.
 
-For a label printer, **Head DPI** is the resolution of its print head, 300 by default. **Format Convert Factor** must match the format convert setting on the printer's own panel; a wrong value prints labels at the wrong size. For a document printer, **IPP URI Path** starts at "/" and **Default Media** names the paper the printer uses unless told otherwise. The factor is a whole number from 1 to 8.
+For a label printer, **Head DPI** is the resolution of its print head, 300 by default. **Format Convert Factor** must match the format convert setting on the printer's own panel; a wrong value prints labels at the wrong size. For a document printer, **IPP URI Path** is where Glados sends the job on the printer: most network printers use "/ipp/print", a CUPS queue "/printers/name", some only "/". Click **Test Print** after changing it. **Default Media** names the paper the printer uses unless told otherwise. The factor is a whole number from 1 to 8.
 
 **Location**, **Vendor**, **Model**, **Firmware** and **Note** only describe the printer. **Consumables** lists the bought items it uses up, such as labels, ribbon or toner.
 
@@ -37,7 +37,7 @@ With **Show Actions** on, each row has buttons for both checks, **Edit Printer**
 
 ## Print History {#history}
 
-**Print History** lists what was sent to the printer with **Created**, **Document**, **Record**, **Trigger**, **Copies**, **Status** and **Actor**. **Trigger** says whether the print was **Auto** or **Manual**, and **Status** is **Printing**, **Sent** or **Failed**; point at a failed status to read why. Printing reports is covered in [Exporting and Printing Reports](/handbook/resources/report-export).
+**Print History** lists what was sent to the printer with **Created**, **Document**, **Record**, **Trigger**, **Copies**, **Status** and **Actor**. **Trigger** says whether the print was **Auto** or **Manual**, and **Status** is **Printing**, **Sent** or **Failed**; point at a failed status to read why. A printer that answers something Glados cannot read shows as failed with that reason, often because of a wrong **IPP URI Path**. Printing reports is covered in [Exporting and Printing Reports](/handbook/resources/report-export).
 
 ## Who can do what
 

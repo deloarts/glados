@@ -65,7 +65,7 @@ export default {
         'Auf den Wert setzen, mit dem die FORMAT UMWANDELN-Einstellung des Druckers eingehende Koordinaten multipliziert (1, wenn deaktiviert). Ein falscher Wert lässt Etiketten in falscher Größe drucken.',
       ippUriPath: 'IPP-URI-Pfad',
       ippUriPathHint:
-        'Manche Drucker akzeptieren nur den nackten Pfad ("/") statt des üblichen "/ipp/print".',
+        'Glados schickt Druckaufträge an diesen Pfad am Drucker. Die meisten Netzwerkdrucker nutzen "/ipp/print", eine CUPS-Warteschlange "/printers/Name", manche nur "/".',
       defaultMedia: 'Standardmedium',
       location: 'Standort',
       vendor: 'Hersteller',
