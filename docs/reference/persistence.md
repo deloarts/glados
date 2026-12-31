@@ -78,7 +78,7 @@ The rules for models, repositories, sessions and commits, for soft delete, and f
 ### 1.6 shared statements and paging
 
 - `persistence/statements.py` holds the statements most repositories share.
-- `fetch_page` counts a list query and reads one clamped page of it.
+- `fetch_page` counts a list query and reads one clamped page of it. It ends every ordering with the entity's primary key, so rows with equal sort values never repeat or go missing between pages. A caller whose ordering already ends with the key, and a select that is distinct, grouped or of columns, is left as it is.
 - `order_term` turns a filter's `order_dir` into a sort term with the repository's own default direction.
 - `by_id` selects one row by primary key, optionally `for_update` or `refresh` for `populate_existing`.
 - `load_by_ids` loads the rows a relationship collection is assigned from.

@@ -8,7 +8,9 @@ that records what it is asked to execute.
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.orm import aliased
 from sqlalchemy.orm import selectinload
 
 # Loads every model, so the mappers that name each other by string configure.
@@ -146,6 +148,33 @@ class TestFetchPage:
             f"LIMIT {DEFAULT_PAGE_SIZE + 10} OFFSET 5"
         )
         assert page._with_options == options
+
+    async def _page_sql(self, stmt: Any, *order_by: Any) -> str:
+        db = _RecordingSession(total=0, rows=[])
+        await fetch_page(db, stmt, None, None, *order_by)  # type: ignore[arg-type]
+        return _sql(db.statements[1])
+
+    async def test_fetch_page_ends_a_sort_that_is_not_unique_with_the_key(self) -> None:
+        sql = await self._page_sql(select(CustomerOrmModel), CustomerOrmModel.name.desc())
+        assert "ORDER BY customer_table.name DESC, customer_table.id LIMIT" in sql
+
+    async def test_fetch_page_repeats_no_key_the_statement_already_ends_with(self) -> None:
+        ordered = select(CustomerOrmModel).order_by(CustomerOrmModel.id.desc())
+        assert "ORDER BY customer_table.id DESC LIMIT" in await self._page_sql(ordered)
+
+    async def test_fetch_page_takes_the_key_of_an_alias(self) -> None:
+        newest = aliased(CustomerOrmModel, name="newest")
+        sql = await self._page_sql(select(newest), newest.name)
+        assert "ORDER BY newest.name, newest.id LIMIT" in sql
+
+    async def test_fetch_page_adds_no_key_where_it_is_not_selected(self) -> None:
+        customer = CustomerOrmModel
+        for stmt in (
+            select(customer.name),
+            select(customer).distinct(),
+            select(customer).group_by(customer.name),
+        ):
+            assert "ORDER BY customer_table.name LIMIT" in await self._page_sql(stmt, customer.name)
 
 
 class TestLoadByIds:

@@ -22,6 +22,7 @@ from sqlalchemy import UnaryExpression
 from sqlalchemy import asc
 from sqlalchemy import desc
 from sqlalchemy import func
+from sqlalchemy import inspect
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.interfaces import ORMOption
@@ -63,12 +64,40 @@ async def fetch_page(
 
     The count runs on `stmt` as given, through count_rows. The page adds
     the loader `options`, the `order_by` terms after any ordering `stmt`
-    already carries, and the offset and limit that clamp_page derives from
-    the raw `skip`, `limit` and `min_limit`."""
+    already carries, the entity's key after both, and the offset and limit
+    that clamp_page derives from the raw `skip`, `limit` and `min_limit`."""
     total = await count_rows(db, stmt)
     safe_skip, safe_limit = clamp_page(skip, limit, min_limit=min_limit)
-    page = stmt.options(*options).order_by(*order_by).offset(safe_skip).limit(safe_limit)
+    page = stmt.options(*options).order_by(*order_by)
+    page = page.order_by(*_tie_break(page)).offset(safe_skip).limit(safe_limit)
     return total, (await db.scalars(page)).all()
+
+
+def _tie_break(stmt: Select[Any]) -> list[Any]:
+    """The primary key of the selected entity, unless the ordering of `stmt`
+    ends with it already. Without a unique last term the database may
+    return equal rows in another order for every page, so a list would skip
+    some and repeat others.
+
+    The key is read through the selected entity, which may be an alias. A
+    statement that is DISTINCT, grouped or selects columns gets none, since
+    the key is not among what it selects."""
+    described = stmt.column_descriptions[0]
+    entity = described["entity"]
+    if entity is None or described["expr"] is not entity:
+        return []
+    # SQLAlchemy offers no public way to ask a statement for these.
+    if stmt._distinct or stmt._group_by_clauses:
+        return []
+    keys = [getattr(entity, column.key) for column in inspect(entity).mapper.primary_key]
+    terms = [
+        term.element if isinstance(term, UnaryExpression) else term
+        for term in stmt._order_by_clauses[-len(keys) :]
+    ]
+    ends_with_key = len(terms) == len(keys) and all(
+        key.expression.compare(term) for key, term in zip(keys, terms, strict=True)
+    )
+    return [] if ends_with_key else keys
 
 
 def by_id(
