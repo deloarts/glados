@@ -74,10 +74,11 @@ class SmtpMailService:
         # Without it, _render uses the packaged template files only.
         self._settings_repo = settings_repo
         self._domain = domain if domain is not None else cfg.domain
-        # Set only on the request path, whose callers send after their own
-        # writes are committed. Committing before the SMTP dialogue ends the
-        # read transaction the template lookup opened, so the connection goes
-        # back to the pool for the up to 30 seconds the mail server may take.
+        # Set on the request path and by the notification and digest jobs, whose
+        # callers send after their own writes are committed. Committing before
+        # the SMTP dialogue ends the read transaction the template lookup
+        # opened, so the connection goes back to the pool while the mail
+        # server takes its time.
         self._uow = uow
 
     async def send_welcome(

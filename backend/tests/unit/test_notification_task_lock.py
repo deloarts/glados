@@ -62,7 +62,7 @@ def _patch_common(monkeypatch, *, lock_acquired: bool) -> None:
     monkeypatch.setattr(main_module, "SqlAlchemyEmailNotificationRepository", _no_op_ctor)
     monkeypatch.setattr(main_module, "SqlAlchemyUserRepository", _no_op_ctor)
     monkeypatch.setattr(
-        main_module, "SmtpMailService", lambda mail_settings, settings_repo=None: None
+        main_module, "SmtpMailService", lambda mail_settings, settings_repo=None, uow=None: None
     )
 
 
@@ -121,7 +121,7 @@ async def test_tick_failure_sends_a_schedule_error_alert(monkeypatch):
     monkeypatch.setattr(main_module, "SqlAlchemyNotificationLock", _boom)
     monkeypatch.setattr(main_module, "SqlAlchemyAdminSettingsRepository", FakeAdminSettingsRepo)
     monkeypatch.setattr(
-        main_module, "SmtpMailService", lambda mail_settings, settings_repo=None: None
+        main_module, "SmtpMailService", lambda mail_settings, settings_repo=None, uow=None: None
     )
     monkeypatch.setattr(main_module, "RedisReplayGuard", lambda client: None)
     monkeypatch.setattr(main_module, "get_async_redis_client", lambda: None)
@@ -160,3 +160,28 @@ async def test_tick_failure_alert_itself_never_raises(monkeypatch, glados_caplog
 
     errors = [r for r in glados_caplog.records if r.levelno == logging.ERROR]
     assert any("Failed to send the ops alert" in r.getMessage() for r in errors)
+
+
+async def test_the_tick_gives_the_mail_service_its_unit_of_work(monkeypatch):
+    given: list[object] = []
+
+    class FakeSendPendingNotifications:
+        def __init__(self, *, uow: object, **kwargs: object) -> None:
+            given.append(uow)
+
+        async def execute(self) -> int:
+            return 0
+
+    def mail_service(_mail: object, settings_repo: object = None, uow: object = None) -> object:
+        given.append(uow)
+        return object()
+
+    _patch_common(monkeypatch, lock_acquired=True)
+    monkeypatch.setattr(main_module, "SqlAlchemyUnitOfWork", lambda db: ("uow", db))
+    monkeypatch.setattr(main_module, "SmtpMailService", mail_service)
+    monkeypatch.setattr(main_module, "SendPendingNotifications", FakeSendPendingNotifications)
+
+    await main_module._notification_tick()
+
+    assert len(given) == 2
+    assert given[0] == given[1]

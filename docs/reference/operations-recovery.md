@@ -96,6 +96,7 @@ This file holds the exact rules behind the recovery commands and the security se
 | *Admin Settings → Features → Allow Private Webhook Targets* | On. The always refused targets of [8](#8-webhook-targets-and-signatures) are refused either way. |
 
 - *Mail → Test connection* (`POST /admin/settings/mail/test`) gives a synchronous pass or fail against the relay before the setting takes effect for real mail. Without it a misconfiguration surfaces hours later as silent delivery failures of the background notification digest.
+- The queued notification mails and the morning digest end their database transaction before they talk to the relay. With a slow relay each mail goes out once, and its queue row is deleted after it. Only a crash between the two repeats a mail.
 - *Auth → Test connection* binds with the new settings before they are stored, so a certificate problem is caught by an admin rather than by every user's next sign-in.
 - The webhook target check runs when a subscription is created or edited and again before every delivery, with the setting as it is at that moment ([8](#8-webhook-targets-and-signatures)).
 

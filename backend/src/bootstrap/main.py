@@ -302,7 +302,9 @@ async def _notification_tick() -> None:
             async with SessionLocal() as db:
                 settings_repo = SqlAlchemyAdminSettingsRepository(db)
                 mail_service = SmtpMailService(
-                    await settings_repo.get_mail(), settings_repo=settings_repo
+                    await settings_repo.get_mail(),
+                    settings_repo=settings_repo,
+                    uow=SqlAlchemyUnitOfWork(db),
                 )
                 sent = await SendPendingNotifications(
                     notification_repo=SqlAlchemyEmailNotificationRepository(db),
@@ -504,7 +506,11 @@ async def _send_promise_digest() -> None:
                 return
             async with SessionLocal() as db:
                 settings_repo = SqlAlchemyAdminSettingsRepository(db)
-                mail = SmtpMailService(await settings_repo.get_mail(), settings_repo=settings_repo)
+                mail = SmtpMailService(
+                    await settings_repo.get_mail(),
+                    settings_repo=settings_repo,
+                    uow=SqlAlchemyUnitOfWork(db),
+                )
                 await build_send_promise_digest(db, mail).execute()
     except Exception:
         log.exception("Promise digest job failed.")
