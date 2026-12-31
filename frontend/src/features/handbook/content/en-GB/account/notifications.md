@@ -8,14 +8,14 @@ sourceRefs:
   - frontend/src/features/account/views/AccountPermissionsView.vue
   - frontend/src/shared/utils/permissionGroups.ts
   - backend/src/modules/fulfillment/application/use_cases/production_promise/notifications.py
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Glados tells you when something happens that concerns you, such as an order of yours being canceled or a project assigned to you. These notifications show in the bell at the top of every page and on the Account tab **Notifications**. The Account tab **Permissions** next to it shows what you may do in Glados.
 
 ## Your notifications {#notifications}
 
-The number on the bell counts the notifications you have not read yet. Glados looks for new ones every minute, so a notification can take a moment to appear. Click the bell for the latest ones, or open Account, **Notifications** for the whole list. Each entry shows a title, a short message and when it happened, and an unread one carries a dot. Click an entry to mark it read, or click **Mark all read** to clear the dot from all of them at once.
+The number on the bell counts the notifications you have not read yet. Glados looks for new ones every minute, so a notification can take a moment to appear. Click the bell for the latest ones, or open Account, **Notifications** for the whole list. Each entry shows a title, a short message and when it happened, and an unread one carries a dot. Click an entry to mark it read. One with an arrow at its end also opens the meeting or project it is about, and still does once it is read. Click **Mark all read** to clear the dot from all of them at once.
 
 **Filter by date** narrows the list to a range of days, and **Clear** shows everything again. **Sync** loads new notifications without waiting for the next minute.
 

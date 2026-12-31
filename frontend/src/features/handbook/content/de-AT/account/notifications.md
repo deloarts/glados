@@ -8,14 +8,14 @@ sourceRefs:
   - frontend/src/features/account/views/AccountPermissionsView.vue
   - frontend/src/shared/utils/permissionGroups.ts
   - backend/src/modules/fulfillment/application/use_cases/production_promise/notifications.py
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Glados sagt dir Bescheid, wenn etwas passiert, das dich betrifft, etwa wenn eine Bestellung von dir storniert oder dir ein Projekt zugewiesen wird. Diese Benachrichtigungen erscheinen bei der Glocke oben auf jeder Seite und im Konto-Tab **Benachrichtigungen**. Der Konto-Tab **Berechtigungen** daneben zeigt, was du in Glados darfst.
 
 ## Deine Benachrichtigungen {#notifications}
 
-Die Zahl an der Glocke zählt die Benachrichtigungen, die du noch nicht gelesen hast. Glados schaut jede Minute nach neuen, darum kann eine Benachrichtigung einen Moment brauchen. Klick auf die Glocke für die neuesten, oder öffne Konto, **Benachrichtigungen** für die ganze Liste. Jeder Eintrag zeigt einen Titel, eine kurze Nachricht und wann es passiert ist, und ein ungelesener trägt einen Punkt. Klick auf einen Eintrag, um ihn als gelesen zu markieren, oder auf **Alle als gelesen markieren**, um den Punkt bei allen auf einmal zu entfernen.
+Die Zahl an der Glocke zählt die Benachrichtigungen, die du noch nicht gelesen hast. Glados schaut jede Minute nach neuen, darum kann eine Benachrichtigung einen Moment brauchen. Klick auf die Glocke für die neuesten, oder öffne Konto, **Benachrichtigungen** für die ganze Liste. Jeder Eintrag zeigt einen Titel, eine kurze Nachricht und wann es passiert ist, und ein ungelesener trägt einen Punkt. Klick auf einen Eintrag, um ihn als gelesen zu markieren. Einer mit einem Pfeil am Ende öffnet auch die Besprechung oder das Projekt, um das es geht, und tut das auch noch, wenn er gelesen ist. Klick auf **Alle als gelesen markieren**, um den Punkt bei allen auf einmal zu entfernen.
 
 **Nach Datum filtern** schränkt die Liste auf einen Zeitraum ein, und **Zurücksetzen** zeigt wieder alles. **Synchronisieren** lädt neue Benachrichtigungen, ohne auf die nächste Minute zu warten.
 

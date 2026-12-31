@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
 import ViewsBar from '@/shared/components/resource-view/ViewsBar.vue'
 import { HelpButton } from '@/shared/help'
-import { useNotificationsStore } from '@/features/notifications'
+import { notificationLink, useNotificationsStore } from '@/features/notifications'
+import type { NotificationResponse } from '@/features/notifications'
 import { formatISODateTime } from '@/core/utils/dates'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { useDateRangeTupleFilter } from '@/shared/composables/useDateRangeFilter'
@@ -13,6 +15,7 @@ import type { DateRangeTuple } from '@/shared/composables/useDateRangeFilter'
 
 const { t } = useI18n()
 const store = useNotificationsStore()
+const router = useRouter()
 
 watchLoadingBar(() => store.loading)
 
@@ -44,6 +47,13 @@ const visibleNotifications = computed(() => {
     return true
   })
 })
+
+// The page opens at once, whether or not the entry is marked read yet.
+function open(notification: NotificationResponse): void {
+  if (!notification.is_read) void store.markRead(notification.id)
+  const link = notificationLink(notification)
+  if (link) void router.push(link)
+}
 
 onMounted(() => store.refresh())
 </script>
@@ -103,8 +113,8 @@ onMounted(() => store.refresh())
         <button
           type="button"
           class="notification-item-btn"
-          :disabled="n.is_read"
-          @click="store.markRead(n.id)"
+          :disabled="n.is_read && !notificationLink(n)"
+          @click="open(n)"
         >
           <div class="notification-dot-col">
             <span v-if="!n.is_read" class="unread-dot" />
@@ -114,6 +124,7 @@ onMounted(() => store.refresh())
             <div class="notification-message">{{ n.message }}</div>
             <div class="notification-time">{{ formatISODateTime(n.created_at) }}</div>
           </div>
+          <i v-if="notificationLink(n)" class="mdi mdi-chevron-right notification-chevron" aria-hidden="true" />
         </button>
       </li>
     </ul>
@@ -213,6 +224,12 @@ onMounted(() => store.refresh())
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+}
+
+.notification-chevron {
+  margin-left: auto;
+  align-self: center;
+  color: var(--p-text-muted-color);
 }
 
 .notification-title {

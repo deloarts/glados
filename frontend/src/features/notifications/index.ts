@@ -3,5 +3,6 @@
 
 export { useNotificationsStore } from './stores/notificationsStore'
 export { default as NotificationPanel } from './components/NotificationPanel.vue'
+export { notificationLink } from './utils/notificationLink'
 
 export type { NotificationResponse } from './types/notificationTypes'
