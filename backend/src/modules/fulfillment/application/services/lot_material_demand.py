@@ -30,6 +30,7 @@ from src.modules.fulfillment.application.services.source_item_demand_factory imp
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.source_item_demand_item import SourceItemDemandItem
 from src.modules.fulfillment.domain.services.lifecycle.demand import SOURCE_FILL_RANK
+from src.modules.fulfillment.domain.services.lot_material_rules import counts_pieces
 from src.modules.fulfillment.domain.value_objects.source_item_demand_status import (
     SourceItemDemandStatus,
 )
@@ -46,6 +47,14 @@ from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.services.quantities import quantity_eq
 from src.modules.platform.domain.services.quantities import quantity_gt
 from src.shared_kernel.domain.services.changelog_service import append_changelog
+
+
+def arrived_whole(demand: SourceItemDemandItem) -> bool:
+    """Whether the demand ended because all of it arrived, and nobody ended
+    it by hand."""
+    return (
+        demand.status == SourceItemDemandStatus.FULFILLED and demand.fulfilled_manually_at is None
+    )
 
 
 async def missing_material(
@@ -76,15 +85,16 @@ async def demand_missing_material(
     demands: ISourceItemDemandRepository,
     allocations: ISourceItemAllocationRepository,
     *,
-    at_most: float | None = None,
+    pieces: float | None = None,
 ) -> SourceItemDemandItem | None:
-    """Creates and links a demand for what the lot still lacks
-    (missing_material), at most `at_most` of it, and returns it, or None when
-    nothing is missing. The caller saves the lot and touches the demand as
-    created."""
+    """Creates and links a demand for what the lot still lacks, and returns
+    it, or None when nothing is missing. That is `pieces` when the caller
+    knows how many pieces the lot's material does not cover and the lot's
+    material is demanded in pieces, else missing_material. The caller saves
+    the lot and touches the demand as created."""
     quantity, unit, items_per_unit = await missing_material(lot, demands, allocations)
-    if at_most is not None:
-        quantity = min(quantity, at_most)
+    if pieces is not None and counts_pieces(unit, items_per_unit):
+        quantity = pieces
     if not quantity_gt(quantity, 0.0):
         return None
     demand = await demands.save(

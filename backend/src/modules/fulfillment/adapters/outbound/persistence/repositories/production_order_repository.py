@@ -80,7 +80,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories._lifecyc
     lock_statement,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories._raw_material_coverage import (
-    compute_raw_material_arrived_quantities,
+    read_lot_materials,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.manufacturing_assessment_repository import (
     manufacturing_assessment_load_options,
@@ -942,8 +942,10 @@ class SqlAlchemyProductionOrderRepository:
             order.lot_position_count = count_by_lot.get(order.lot_id, 0)
 
     async def _enrich_waiting_on_raw_material(self, orders: list[ProductionOrder]) -> None:
-        """Batched; only orders on a first position with a raw-material
-        demand cost queries."""
+        """Batched; only orders on a first position of a lot with a
+        raw-material demand cost queries. An order waits while nothing
+        arrived for any demand of its lot, unless a user marked the linked
+        one fulfilled."""
         position_ids = [o.lot_position_id for o in orders]
         if not position_ids:
             return
@@ -952,24 +954,33 @@ class SqlAlchemyProductionOrderRepository:
                 select(
                     LotPositionOrmModel.id,
                     LotPositionOrmModel.sequence,
+                    ProductionLotOrmModel.id,
                     ProductionLotOrmModel.input_demand_id,
                 )
                 .join(ProductionLotOrmModel, LotPositionOrmModel.lot_id == ProductionLotOrmModel.id)
                 .where(LotPositionOrmModel.id.in_(position_ids))
             )
         ).all()
-        demand_by_position = {r[0]: r[2] for r in rows if r[1] == 1 and r[2] is not None}
-        if not demand_by_position:
+        linked_by_position = {
+            position_id: (lot_id, demand_id)
+            for position_id, sequence, lot_id, demand_id in rows
+            if sequence == 1 and demand_id is not None
+        }
+        if not linked_by_position:
             return
 
-        arrived_by_demand = await compute_raw_material_arrived_quantities(
-            self._db, sorted(set(demand_by_position.values()))
+        materials = await read_lot_materials(
+            self._db, sorted({lot_id for lot_id, _ in linked_by_position.values()})
         )
         for order in orders:
-            demand_id = demand_by_position.get(order.lot_position_id)
-            if demand_id is None:
+            linked = linked_by_position.get(order.lot_position_id)
+            if linked is None:
                 continue
-            order.waiting_on_raw_material = arrived_by_demand[demand_id] <= 0
+            lot_id, demand_id = linked
+            order.waiting_on_raw_material = not any(
+                m.arrived > 0 or (m.demand_id == demand_id and m.ended_by_hand)
+                for m in materials[lot_id]
+            )
 
     async def get_by_id(self, id: int) -> ProductionOrder | None:
         orm = await self._db.scalar(

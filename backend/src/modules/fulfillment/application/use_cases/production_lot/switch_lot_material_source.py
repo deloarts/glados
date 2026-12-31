@@ -50,6 +50,7 @@ from src.modules.fulfillment.application.services.allocation_locks import lock_f
 from src.modules.fulfillment.application.services.lifecycle_loader import AggregateIds
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
 from src.modules.fulfillment.application.services.lot_material_demand import LotMaterialDemand
+from src.modules.fulfillment.application.services.lot_material_demand import missing_material
 from src.modules.fulfillment.application.services.source_item_demand_factory import (
     build_source_item_demand,
 )
@@ -211,7 +212,7 @@ class SwitchLotMaterialSource:
         now = now_utc()
 
         # What the new source still has to bring, in the old demand's unit;
-        # None means the whole lot, as for a lot without a placed demand.
+        # None means that nothing arrived for the replaced demand.
         missing: tuple[float, str, float] | None = None
         if old_demand is not None:
             missing = await self._settle_old_demand(actor, old_demand, now)
@@ -299,8 +300,8 @@ class SwitchLotMaterialSource:
         self, actor: User, demand: SourceItemDemandItem, now: datetime
     ) -> tuple[float, str, float] | None:
         """Ends the old demand and returns what the new source still has to
-        bring as (quantity, unit, items per unit), or None for the whole lot
-        (lot_material_demand.py)."""
+        bring as (quantity, unit, items per unit), or None when nothing
+        arrived for this demand."""
         arrived = await self._material.settle(actor, demand, now, reason="source switched")
         if quantity_gt(arrived, 0.0):
             return (max(demand.quantity - arrived, 0.0), demand.unit, demand.items_per_unit)
@@ -376,11 +377,14 @@ class SwitchLotMaterialSource:
         missing: tuple[float, str, float] | None,
         supply: MaterialSupply,
     ) -> None:
-        """The new source's demand: the whole lot, or with `missing` what the
-        replaced demand still lacked, in its unit, never more than a MIXED
+        """The new source's demand: with `missing` what the replaced demand
+        still lacked, in its unit, else what an earlier switch left open, or
+        the whole lot when nothing ever arrived. Never more than a MIXED
         first position makes in house."""
-        quantity, unit, items_per_unit = missing or (lot.quantity, "pcs", 1.0)
-        quantity = capped_to_in_house(lot, supply, quantity)
+        quantity, unit, items_per_unit = missing or await missing_material(
+            lot, self._demands, self._allocations
+        )
+        quantity = capped_to_in_house(lot, supply, quantity, unit, items_per_unit)
         if not quantity_gt(quantity, 0.0):
             return
         demand = build_source_item_demand(

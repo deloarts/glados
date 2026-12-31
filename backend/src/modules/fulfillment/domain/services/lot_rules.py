@@ -82,8 +82,9 @@ def available_input(
     raw_material_arrived: float | None = None,
 ) -> float:
     """Position 1's input is its own quantity, capped by raw_material_arrived
-    when that is given, so the raw-material demand acts as a virtual
-    predecessor. Its quantity is the lot's until pieces are removed further
+    when that is given, the pieces the arrived material is enough for
+    (lot_material_rules.MaterialCover.available), so the raw-material demand
+    acts as a virtual predecessor. Its quantity is the lot's until pieces are removed further
     down the chain: the lot then shrinks while position 1 keeps its
     quantity, because its output also fed the removed pieces. lot_quantity
     stands in when position 1 is not among `positions`. None means
@@ -99,6 +100,17 @@ def available_input(
         return own_quantity
     predecessor = next((p for p in positions if p.sequence == target_sequence - 1), None)
     return predecessor.quantity_completed if predecessor else 0.0
+
+
+def draws_on_our_material(lot: ProductionLot, position: LotPosition) -> bool:
+    """Whether the position is a first one that makes pieces in house from
+    our raw material. A supplier who makes all of it brings the material,
+    and a rework lot has none."""
+    return (
+        position.sequence == 1
+        and position.kind in (LotPositionKind.INTERNAL, LotPositionKind.MIXED)
+        and not lot.is_alteration
+    )
 
 
 def pieces_processed_at(position: LotPosition) -> float:

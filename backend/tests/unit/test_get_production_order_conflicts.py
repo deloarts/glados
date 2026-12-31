@@ -27,6 +27,7 @@ from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
+from tests.unit._lot_materials import LinkedDemandMaterials
 from tests.unit._tenant_settings import TenantSettings
 
 
@@ -159,7 +160,7 @@ class FakeOrderRepo:
         return [self._order] if self._order.lot_position_id in lot_position_ids else []
 
 
-class FakeLotRepo:
+class FakeLotRepo(LinkedDemandMaterials):
     def __init__(self, lot: ProductionLot) -> None:
         self._lot = lot
 

@@ -160,11 +160,9 @@ class MadeLineDelivery:
             return None
         raw_material_arrived = None
         if quantity_gt(delivered_now, 0.0) and draws_on_raw_material(lot, position):
-            raw_material_arrived = (
-                await self._lots.get_raw_material_arrived_quantity(lot.input_demand_id)
-                if lot.input_demand_id is not None
-                else 0.0
-            )
+            cover = (await self._lots.get_material_covers([lot]))[lot.id]
+            if not cover.supplier_brings_own:
+                raw_material_arrived = cover.available
         assert_made_booking_fits(
             order_item,
             lot,

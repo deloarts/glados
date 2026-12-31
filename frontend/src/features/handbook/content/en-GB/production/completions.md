@@ -15,7 +15,7 @@ A completion records how many pieces of a production order were finished on a da
 
 **Quantity Completed** starts with what the order may still book, its quantity less every piece already processed. Enter less for a partial completion. The order stays **In Progress** and becomes **Completed** once all its pieces are booked. **Completion Date** is today by default and can be neither in the future nor before the order was started. **Operator** appears only on a shared account and must name the member who did the work. Someone whose own account was deactivated is no longer offered there. **Note** is optional.
 
-A position can only complete what reached it. The first in-house step needs raw material that has arrived, and every later one needs the good pieces of the position before it. Each completion also keeps the machine the order ran on.
+A position can only complete what reached it. The first in-house step needs raw material that has arrived, and every later one needs the good pieces of the position before it. Material counted in pieces is enough for as many pieces as arrived, and material in metres or kilograms for the share that arrived: with half of the bar in, half of the lot can be booked. What arrived before you switched the material counts as well, and a demand you mark fulfilled counts as complete. A supplier who shares the first step brings the material for the supplier's own pieces. Each completion also keeps the machine the order ran on.
 
 A label that prints one copy per completed piece counts the good pieces of that one booking. A booking without good pieces prints none, and neither does a reversal. Pieces an inspection rejects get no scrap tag by themselves, print one from the lot's page.
 

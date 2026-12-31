@@ -86,6 +86,9 @@ class LotPosition(Entity):
     # and lost, and the pieces they delivered.
     closed_lines_quantity: float = 0.0
     closed_lines_delivered: float = 0.0
+    # Pieces lost at the receipt of all these lines. The position shrank by
+    # them, while the lines' quantities still name them.
+    lines_lost_quantity: float = 0.0
     # Those earlier lines themselves, newest first, for display.
     earlier_order_lines: list[EarlierOrderLine] = field(default_factory=list)
     # The pieces handed to the supplier of an EXTERNAL or MIXED position.

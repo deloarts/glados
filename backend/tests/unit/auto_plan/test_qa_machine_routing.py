@@ -66,7 +66,7 @@ async def test_inspection_order_is_assigned_only_to_a_qa_machine():
         # docstring. This test is exercising QA-machine gating, not
         # material timing, and needs a placeable candidate to prove
         # len(result.proposals) == 1 below (FakeLotRepo.
-        # get_raw_material_arrived_quantity reports abundant supply for
+        # get_raw_material_arrived_quantities reports abundant supply for
         # any demand id).
         input_demand_id=1,
         required_delivery_date=None,

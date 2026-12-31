@@ -30,6 +30,7 @@ from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
+from tests.unit._lot_materials import LinkedDemandMaterials
 from tests.unit._tenant_settings import TenantSettings
 
 
@@ -71,7 +72,7 @@ class FakeDemandRepo:
         return [self._demands[i] for i in ids if i in self._demands]
 
 
-class FakeEmptyRepo:
+class FakeEmptyRepo(LinkedDemandMaterials):
     async def get_by_lot_id(self, lot_id: int) -> list:
         return []
 

@@ -28,6 +28,7 @@ from src.modules.fulfillment.application.dto.production_order_dto import (
 )
 from src.modules.fulfillment.application.mappers.production_lot_mapper import LotMapper
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
+from src.modules.fulfillment.application.services.lot_material_cover import material_available
 from src.modules.fulfillment.application.services.piece_disposition import DispositionOutcome
 from src.modules.fulfillment.application.services.piece_disposition import DispositionRepositories
 from src.modules.fulfillment.application.services.piece_disposition import apply_disposition
@@ -40,7 +41,6 @@ from src.modules.fulfillment.application.use_cases.production_order._locks impor
 from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
     RecomputeMachineSchedule,
 )
-from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.entities.production_order_completion import (
@@ -63,7 +63,6 @@ from src.modules.fulfillment.domain.services.production_order_rules import inspe
 from src.modules.fulfillment.domain.services.production_order_rules import production_order_context
 from src.modules.fulfillment.domain.services.production_order_rules import resolve_operator_id
 from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
-from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.scrap_reason import ScrapReason
 from src.modules.fulfillment.ports.outbound.fulfillment_settings_repository import (
@@ -195,7 +194,7 @@ class ScrapProductionPieces:
         assert_edit_version(order, cmd.expected_edit_version, what=f"Production order #{order.id}")
         assert_edit_version(lot, cmd.expected_lot_edit_version, what=f"Lot #{lot.id}")
 
-        raw_material_arrived = await self._resolve_raw_material_arrived(lot, position)
+        raw_material_arrived = await material_available(self._lots, lot, position)
         assert_scrap_allowed(lot, position, cmd.quantity, actor, raw_material_arrived)
         assert_disposition_keeps_completed(lot, position, cmd.quantity)
 
@@ -300,28 +299,6 @@ class ScrapProductionPieces:
         assert_production_order_action(
             LifecycleAction.SCRAP, order, actor, production_order_context(order, lot_held=held)
         )
-
-    async def _resolve_raw_material_arrived(
-        self, lot: ProductionLot, position: LotPosition
-    ) -> float | None:
-        """Mirrors RecordProductionOrderCompletion's own resolution: only
-        matters for a lot's very first position, INTERNAL/MIXED, sourced
-        from raw material rather than a rework/alteration; every other
-        position's capacity is unconstrained by this (available_input
-        treats None as "unconstrained", the correct default for an
-        alteration lot or a later position, whose availability comes from
-        its predecessor instead)."""
-        if (
-            position.sequence == 1
-            and position.kind in (LotPositionKind.INTERNAL, LotPositionKind.MIXED)
-            and not lot.is_alteration
-        ):
-            return (
-                await self._lots.get_raw_material_arrived_quantity(lot.input_demand_id)
-                if lot.input_demand_id is not None
-                else 0.0
-            )
-        return None
 
     async def _record_completion_and_update_order(
         self,

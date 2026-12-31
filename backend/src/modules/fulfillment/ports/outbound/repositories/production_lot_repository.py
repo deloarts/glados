@@ -18,6 +18,8 @@ from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.lot_position_provision import LotPositionProvision
 from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
+from src.modules.fulfillment.domain.services.lot_material_rules import LotMaterial
+from src.modules.fulfillment.domain.services.lot_material_rules import MaterialCover
 from src.modules.fulfillment.domain.services.scheduling import ExternalForecast
 
 
@@ -269,11 +271,26 @@ class IProductionLotRepository(Protocol):
 
     async def save(self, lot: ProductionLot) -> ProductionLot: ...
     async def next_lot_number(self, template: str) -> str: ...
-    async def get_raw_material_arrived_quantity(self, demand_id: int) -> float: ...
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
-        """get_raw_material_arrived_quantity for many demands in a fixed
-        number of queries. Every requested id has an entry, 0.0 when
+        """What arrived for each demand, in the demand's own unit and in a
+        fixed number of queries. Every requested id has an entry, 0.0 when
         nothing has arrived for it."""
+        ...
+
+    async def get_materials(self, lot_ids: list[int]) -> dict[int, list[LotMaterial]]:
+        """Every not canceled raw material demand of each lot with what
+        arrived for it, by id. Every requested lot has an entry."""
+        ...
+
+    async def get_material_covers(self, lots: Sequence[ProductionLot]) -> dict[int, MaterialCover]:
+        """How many pieces of its first position the material of each lot
+        covers (lot_material_rules.material_cover), in a fixed number of
+        queries. A booking calls it after it locked the lot."""
+        ...
+
+    async def get_ids_with_shared_first_position(self) -> list[int]:
+        """The live lots whose first position is made in house and by a
+        supplier."""
         ...
 
     async def reset_source_approval_for_setting_change(self, enabled: bool) -> int:

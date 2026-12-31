@@ -1,7 +1,7 @@
 """
 The material genealogy of a lot: every receipt of the raw material it
 consumes, read from the delivery rows of the order lines its raw material
-demand is allocated to, with the supplier's batch or heat number, the
+demands are allocated to, the one a source switch ended included, with the supplier's batch or heat number, the
 delivery note and the certificate each receipt recorded. A lot without a
 raw material demand has none.
 """
@@ -43,12 +43,13 @@ class GetLotMaterialReceipts:
         lot = found_or_raise(
             await self._lots.get_by_id(lot_id), LotNotFoundError, f"Lot #{lot_id} not found."
         )
-        if lot.input_demand_id is None:
+        demand_ids = [m.demand_id for m in (await self._lots.get_materials([lot.id]))[lot.id]]
+        if not demand_ids:
             return []
         line_ids = sorted(
             {
                 a.order_item_id
-                for a in await self._source_allocations.get_by_demand_item_id(lot.input_demand_id)
+                for a in await self._source_allocations.get_by_demand_item_ids(demand_ids)
                 if a.order_item_id is not None
             }
         )

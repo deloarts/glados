@@ -1,5 +1,7 @@
 """The lifecycle repositories, lock plan and reconciler of one request."""
 
+from typing import Any
+
 from fastapi import Depends
 
 from src.modules.fulfillment.adapters.inbound.api.deps.repositories import get_allocation_repo
@@ -116,6 +118,20 @@ def get_lifecycle_lock_plan(
     return LockPlan(repositories)
 
 
+def get_source_line_release(
+    repositories: LifecycleRepositories = Depends(get_lifecycle_repositories),
+) -> UnarrivedLineRelease[Any]:
+    """The release of what a source item demand still waits for on its order
+    lines, on the request's session."""
+    return UnarrivedLineRelease(
+        repositories.source_allocations,
+        LineFillRepos(
+            bought=repositories.bought_allocations, source=repositories.source_allocations
+        ),
+        repositories.order_items,
+    )
+
+
 def get_lifecycle_reconciler(
     repositories: LifecycleRepositories = Depends(get_lifecycle_repositories),
     lock_plan: LockPlan = Depends(get_lifecycle_lock_plan),
@@ -132,12 +148,6 @@ def get_lifecycle_reconciler(
         repositories.lots,
         repositories.source_demands,
         repositories.source_allocations,
-        UnarrivedLineRelease(
-            repositories.source_allocations,
-            LineFillRepos(
-                bought=repositories.bought_allocations, source=repositories.source_allocations
-            ),
-            repositories.order_items,
-        ),
+        get_source_line_release(repositories),
     )
     return LifecycleReconciler(repositories, bus, lock_plan=lock_plan, material_followup=followup)

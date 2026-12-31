@@ -10,6 +10,8 @@ from dataclasses import asdict
 from src.modules.fulfillment.application.dto.production_lot_dto import LotPositionBalanceResult
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.errors import LotNotFoundError
+from src.modules.fulfillment.domain.services.lot_material_rules import first_position
+from src.modules.fulfillment.domain.services.lot_rules import draws_on_our_material
 from src.modules.fulfillment.domain.services.position_reconciliation import balance_positions
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import (
     IOrderItemRepository,
@@ -21,6 +23,7 @@ from src.modules.fulfillment.ports.outbound.repositories.production_order_reposi
     IProductionOrderRepository,
 )
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.domain.services.quantities import quantity_gt
 
 
 class GetLotPositionBalances:
@@ -50,11 +53,12 @@ class GetLotPositionBalances:
                 lost_by_position[line.lot_position_id] = (
                     lost_by_position.get(line.lot_position_id, 0.0) + line.quantity_rejected_lost
                 )
-        raw_material_arrived = (
-            await self._lots.get_raw_material_arrived_quantity(lot.input_demand_id)
-            if lot.input_demand_id is not None
-            else None
-        )
+        cover = (await self._lots.get_material_covers([lot]))[lot.id]
+        # Without a demand nothing says how much material the lot had.
+        known = lot.input_demand_id is not None or quantity_gt(cover.covered, 0.0)
+        first = first_position(lot)
+        bounded = known and first is not None and draws_on_our_material(lot, first)
+        raw_material_arrived = cover.available if bounded else None
         return [
             LotPositionBalanceResult(**asdict(balance))
             for balance in balance_positions(

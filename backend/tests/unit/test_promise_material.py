@@ -20,6 +20,7 @@ from src.modules.fulfillment.domain.entities.source_item_allocation import (
 from src.modules.fulfillment.domain.services.promise import MATERIAL_READY
 from src.modules.fulfillment.domain.services.promise import MaterialReadiness
 from src.modules.fulfillment.domain.value_objects.promise_status import MaterialReadinessKind
+from tests.unit._lot_materials import LinkedDemandMaterials
 from tests.unit.test_promise_forecast import _lot
 from tests.unit.test_promise_forecast import _position
 
@@ -39,6 +40,14 @@ class _Repo:
         return call
 
 
+class _Lots(LinkedDemandMaterials):
+    def __init__(self, arrived: float) -> None:
+        self._arrived = arrived
+
+    async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
+        return dict.fromkeys(demand_ids, self._arrived)
+
+
 def _repos(arrived: float = 0.0, lines: list[tuple[date | None, date | None]] = ()) -> Any:
     allocations = [
         SourceItemDemandAllocation(demand_item_id=7, order_item_id=100 + i, quantity=10.0)
@@ -52,7 +61,7 @@ def _repos(arrived: float = 0.0, lines: list[tuple[date | None, date | None]] = 
         SchedulingRepos,
         SimpleNamespace(
             source_item_demands=_Repo(get_by_ids=[SimpleNamespace(id=7)]),
-            lots=_Repo(get_raw_material_arrived_quantities={7: arrived}),
+            lots=_Lots(arrived),
             source_item_allocations=_Repo(get_by_demand_item_ids=allocations),
             order_items=_Repo(get_by_ids=order_items),
         ),

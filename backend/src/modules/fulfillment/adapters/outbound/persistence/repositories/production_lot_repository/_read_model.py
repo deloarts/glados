@@ -139,7 +139,11 @@ class LotReadModelMixin:
         by_position_id: dict[int | None, OrderItemOrmModel] = {}
         closed: dict[int | None, tuple[float, float]] = {}
         earlier_lines: dict[int | None, list[EarlierOrderLine]] = {}
+        lost: dict[int | None, float] = {}
         for row in sorted(rows, key=lambda r: r.id):
+            lost[row.lot_position_id] = (
+                lost.get(row.lot_position_id, 0.0) + row.quantity_rejected_lost
+            )
             earlier = by_position_id.get(row.lot_position_id)
             if earlier is not None:
                 quantity, delivered = closed.get(row.lot_position_id, (0.0, 0.0))
@@ -158,6 +162,7 @@ class LotReadModelMixin:
                 position.closed_lines_quantity, position.closed_lines_delivered = closed.get(
                     position.id, (0.0, 0.0)
                 )
+            position.lines_lost_quantity = lost.get(position.id, 0.0)
             position.earlier_order_lines = earlier_lines.get(position.id, [])
         provisioned = dict(
             (

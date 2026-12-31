@@ -540,7 +540,14 @@ async def _record_left_over(
     when the settled demand counts pieces."""
     if not settled.fulfilled:
         return
-    unused = unused_raw_material(lot, settled.arrived, settled.unit)
+    materials = (await lots.get_materials([lot.id]))[lot.id]
+    earlier = [m for m in materials if m.demand_id != lot.input_demand_id and m.counted_in_pieces]
+    brought = settled.arrived + sum((m.arrived for m in earlier), 0.0)
+    cover = (await lots.get_material_covers([lot]))[lot.id]
+    if cover.supplier_brings_own:
+        # The supplier's pieces count as processed and used none of ours.
+        brought += cover.supplier
+    unused = unused_raw_material(lot, brought, settled.unit)
     if not quantity_gt(unused, 0.0):
         return
     await lots.record_event(

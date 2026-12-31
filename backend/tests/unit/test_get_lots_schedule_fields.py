@@ -94,7 +94,7 @@ NOT_BEFORE = date(2026, 8, 3)
 class FakeLotRepoForGetLots(FakeLotRepo):
     """Adds the one method GetLots itself calls
     (IProductionLotRepository.get_multi) on top of FakeLotRepo's existing
-    get_by_id/get_raw_material_arrived_quantity; no other test module
+    get_by_id/get_raw_material_arrived_quantities; no other test module
     needed it, so it wasn't part of the shared fake."""
 
     async def get_multi(self, filters: LotFilterDto) -> tuple[int, list[ProductionLot]]:

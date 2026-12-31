@@ -127,7 +127,7 @@ def make_lot(
     position needs a demonstrably-arrived quantity or a delivery forecast
     to be plannable at all, `input_demand_id is None` alone means
     neither exists). True sets input_demand_id (FakeLotRepo.
-    get_raw_material_arrived_quantity then reports an abundant supply for
+    get_raw_material_arrived_quantities then reports an abundant supply for
     any demand id); False leaves input_demand_id unset entirely, exactly
     the literal "no demand linked" case, for a fixture deliberately
     testing that gate itself."""

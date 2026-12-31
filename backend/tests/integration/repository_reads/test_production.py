@@ -161,7 +161,9 @@ async def _lots(g: Graph, r: Any) -> None:
     steps = await r.get_steps(lot.id)
     await r.get_step_by_id(steps[0].id)
     await r.maybe_empty.get_raw_material_arrived_quantities([demand.id])
-    await r.get_raw_material_arrived_quantity(demand.id)
+    await r.maybe_empty.get_materials([lot.id])
+    await r.get_material_covers([lot])
+    await r.maybe_empty.get_ids_with_shared_first_position()
     await r.next_lot_number("L-{seq}")
 
 

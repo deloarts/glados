@@ -42,6 +42,7 @@ from src.modules.fulfillment.ports.outbound.repositories.production_order_reposi
     ProductionOrderFilterDto,
 )
 from tests.unit._external_work import external_work_lot_ids
+from tests.unit._lot_materials import LinkedDemandMaterials
 from tests.unit.lifecycle.fake_demand_reconciler import ReconcilerAllocations
 from tests.unit.lifecycle.fake_demand_reconciler import ReconcilerDemands
 from tests.unit.lifecycle.fake_reconciler import EmptyRows
@@ -49,7 +50,7 @@ from tests.unit.lifecycle.fake_reconciler import ReconcilerOrderItems
 from tests.unit.lifecycle.fake_reconciler import ReconcilerOrders
 
 
-class FakeProductionLotRepository:
+class FakeProductionLotRepository(LinkedDemandMaterials):
     def __init__(
         self,
         lots: list[ProductionLot] | None = None,
@@ -68,11 +69,8 @@ class FakeProductionLotRepository:
         # orders from, as the repository does; None leaves them as stored.
         self.production_orders: Any | None = None
 
-    async def get_raw_material_arrived_quantity(self, demand_id: int) -> float:
-        return self._raw_material_arrived_by_demand.get(demand_id, 0.0)
-
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
-        return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
+        return {d: self._raw_material_arrived_by_demand.get(d, 0.0) for d in demand_ids}
 
     async def get_by_id(self, id: int) -> ProductionLot | None:
         return self._lots.get(id)

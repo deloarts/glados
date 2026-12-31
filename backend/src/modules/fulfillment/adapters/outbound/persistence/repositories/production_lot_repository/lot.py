@@ -41,6 +41,9 @@ from src.modules.catalogue.adapters.outbound.persistence.models.source_item_mode
 from src.modules.catalogue.adapters.outbound.persistence.models.source_item_type_model import (
     SourceItemTypeOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.admin_settings_model.production import (
+    AdminProductionSettingsOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.lot_event_model import (
     LotEventOrmModel,
 )
@@ -78,7 +81,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories._raw_mat
     compute_raw_material_arrived_quantities,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories._raw_material_coverage import (
-    compute_raw_material_arrived_quantity,
+    read_lot_materials,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository._external import (
     external_work_page,
@@ -182,8 +185,13 @@ from src.modules.fulfillment.domain.entities.lot_position_provision import LotPo
 from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.errors import LotPositionInUseError
+from src.modules.fulfillment.domain.services.lot_material_rules import LotMaterial
+from src.modules.fulfillment.domain.services.lot_material_rules import MaterialCover
+from src.modules.fulfillment.domain.services.lot_material_rules import first_position
+from src.modules.fulfillment.domain.services.lot_material_rules import material_cover
 from src.modules.fulfillment.domain.services.scheduling import ExternalForecast
 from src.modules.fulfillment.domain.value_objects.lot_status import TERMINAL_LOT_STATUSES
+from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.source_approval_status import SourceApprovalStatus
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import (
     ExternalWorkFilterDto,
@@ -682,11 +690,47 @@ class SqlAlchemyProductionLotRepository(LotReadModelMixin):
             column=ProductionLotOrmModel.lot_number,
         )
 
-    async def get_raw_material_arrived_quantity(self, demand_id: int) -> float:
-        return await compute_raw_material_arrived_quantity(self._db, demand_id)
-
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
         return await compute_raw_material_arrived_quantities(self._db, demand_ids)
+
+    async def get_materials(self, lot_ids: list[int]) -> dict[int, list[LotMaterial]]:
+        return await read_lot_materials(self._db, lot_ids)
+
+    async def get_material_covers(self, lots: Sequence[ProductionLot]) -> dict[int, MaterialCover]:
+        materials = await self.get_materials(sorted({lot.id for lot in lots}))
+        shared = any(
+            (position := first_position(lot)) is not None and position.kind == LotPositionKind.MIXED
+            for lot in lots
+        )
+        # Only a shared first position asks who brings the supplier's material.
+        enabled = await self._supplier_brings_material() if shared else True
+        return {lot.id: material_cover(lot, materials[lot.id], enabled=enabled) for lot in lots}
+
+    async def _supplier_brings_material(self) -> bool:
+        setting = await self._db.scalar(
+            select(AdminProductionSettingsOrmModel.external_first_step_needs_no_material).limit(1)
+        )
+        return True if setting is None else bool(setting)
+
+    async def get_ids_with_shared_first_position(self) -> list[int]:
+        sibling = aliased(LotPositionOrmModel)
+        first = (
+            select(func.min(sibling.sequence))
+            .where(sibling.lot_id == ProductionLotOrmModel.id)
+            .correlate(ProductionLotOrmModel)
+            .scalar_subquery()
+        )
+        rows = await self._db.scalars(
+            select(ProductionLotOrmModel.id)
+            .join(LotPositionOrmModel, LotPositionOrmModel.lot_id == ProductionLotOrmModel.id)
+            .where(
+                LotPositionOrmModel.sequence == first,
+                LotPositionOrmModel.kind == LotPositionKind.MIXED.value,
+                ProductionLotOrmModel.status.not_in(sorted(TERMINAL_LOT_STATUSES)),
+            )
+            .order_by(ProductionLotOrmModel.id)
+        )
+        return list(rows.all())
 
     async def reset_source_approval_for_setting_change(self, enabled: bool) -> int:
         """One bulk UPDATE for the approval toggle, without commit. Turning

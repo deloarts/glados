@@ -30,6 +30,7 @@ from src.modules.fulfillment.application.mappers.production_order_mapper import 
     ProductionOrderMapper,
 )
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
+from src.modules.fulfillment.application.services.lot_material_cover import material_available
 from src.modules.fulfillment.application.services.piece_disposition import DispositionOutcome
 from src.modules.fulfillment.application.services.piece_disposition import DispositionRepositories
 from src.modules.fulfillment.application.services.piece_disposition import apply_disposition
@@ -75,7 +76,6 @@ from src.modules.fulfillment.domain.services.production_order_rules import produ
 from src.modules.fulfillment.domain.services.production_order_rules import resolve_completion_split
 from src.modules.fulfillment.domain.services.production_order_rules import resolve_operator_id
 from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
-from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_order_file_category import (
     ProductionOrderFileCategory,
@@ -410,17 +410,7 @@ class RecordProductionOrderCompletion:
         the position and it has not processed yet."""
         if not quantity_gt(processed, 0.0):
             return
-        raw_material_arrived = None
-        if (
-            position.sequence == 1
-            and position.kind in (LotPositionKind.INTERNAL, LotPositionKind.MIXED)
-            and not lot.is_alteration
-        ):
-            raw_material_arrived = (
-                await self._lots.get_raw_material_arrived_quantity(lot.input_demand_id)
-                if lot.input_demand_id is not None
-                else 0.0
-            )
+        raw_material_arrived = await material_available(self._lots, lot, position)
         assert_completion_within_available(
             position, lot.positions, lot.quantity, processed, raw_material_arrived
         )

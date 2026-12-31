@@ -87,6 +87,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Labels printed per completed quantity count the good pieces of that one booking. The second booking of an order printed labels for all pieces so far. The webhook event `ProductionOrderCompletionRecorded` carries the number as `quantity_accepted`.
 - Manage Production in the lots list counts only what it assigned, keeps the steps it could not assign and says why at each of them.
 - The material source of a lot can be switched after part of the old material arrived. Glados promised this, but refused it as a conflict.
+- The first step of a lot counts all of its material: what arrived before a switch of the source, material ordered in metres or kilograms by the share that arrived, and all of it when the demand was marked fulfilled by hand. Pieces were refused in each of these cases although the material was there.
+- When a supplier makes part of the first step, both shares can be booked in full and in any order. The supplier's pieces used up our material before.
+- When a supplier drops out of the first step after our share of the material arrived, the missing rest is demanded. Turning off the setting that an external first step needs no material does the same.
 - A new priority or delivery date of a lot, a new date of a project, a changed step and a new supplier of an order are planned at once.
 - A crew with a deactivated member can be saved again.
 - The machine calendar and Auto-Plan no longer need the right to read the settings. Without it, the calendar offered made-up working hours and Auto-Plan ignored the company's response time.
