@@ -8,9 +8,12 @@ It runs once a day from the planning settings' digest time on, local to the
 tenant. The marker that it ran is the notification itself: each recipient's
 row carries the day in its source event id, and the notification table
 holds that pair once, so a second worker, a retry or a later tick on the
-same day adds nothing. The digest exists in the app every day; it is also
-mailed when the planning settings turn that on and mail is enabled
-globally, and only to the recipients whose row was new.
+same day adds nothing. A tick after the digest finds those rows and stops,
+so a planner added later that day gets the next one. A day without open
+lots or without a planner leaves no row, and each tick looks again. The
+digest exists in the app every day; it is also mailed when the planning
+settings turn that on and mail is enabled globally, and only to the
+recipients whose row was new.
 """
 
 from dataclasses import dataclass
@@ -121,6 +124,10 @@ class SendPromiseDigest:
         planning = await self._settings.get_planning()
         if local_now.time() < planning.digest_time:
             return 0
+        if await self._notifications.exists_by_source_event_id(
+            digest_source_event_id(local_now.date())
+        ):
+            return 0
         statuses = [s for s in await self._promises.get_all_lot_statuses() if s.frozen_at is None]
         if not statuses:
             return 0
@@ -152,7 +159,9 @@ class SendPromiseDigest:
     ) -> PromiseDigest:
         numbers = {
             lot.id: lot.lot_number
-            for lot in await self._lots.get_by_ids(sorted(s.lot_id for s in statuses))
+            for lot in await self._lots.get_by_ids(
+                sorted(s.lot_id for s in statuses), facts_only=True
+            )
         }
         since = now - timedelta(days=1)
 

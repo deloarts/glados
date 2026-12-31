@@ -277,6 +277,62 @@ async def test_the_digest_reaches_the_planners_once_a_day(db: AsyncSession, crea
     assert "1 red" in rows[0].message
 
 
+async def test_a_tick_after_the_digest_reads_no_lot(
+    db: AsyncSession, create_user, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = await _project(db)
+    lot_id, order_id = await _lot_with_order(db, project, target=date(2026, 3, 1))
+    await build_refresh_promises(db).execute(_outcome(order_id, MONDAY + timedelta(hours=2)))
+    await create_user(
+        username="planner",
+        email="planner@example.com",
+        permissions=[Permission.WRITE_PRODUCTION_PLAN],
+    )
+    morning = datetime(2026, 3, 2, 6, 5, tzinfo=ZONE)
+    reads: list[tuple[list[int], dict[str, bool]]] = []
+    get_by_ids = SqlAlchemyProductionLotRepository.get_by_ids
+
+    async def recording(
+        self: SqlAlchemyProductionLotRepository, ids: list[int], **options: bool
+    ) -> list[ProductionLot]:
+        reads.append((ids, options))
+        return await get_by_ids(self, ids, **options)
+
+    monkeypatch.setattr(SqlAlchemyProductionLotRepository, "get_by_ids", recording)
+
+    assert await build_send_promise_digest(db, None).execute(now=morning) == 1
+    assert reads == [([lot_id], {"facts_only": True})]
+    lot_number = await db.scalar(
+        select(ProductionLotOrmModel.lot_number).where(ProductionLotOrmModel.id == lot_id)
+    )
+    message = await db.scalar(
+        select(NotificationOrmModel.message).where(NotificationOrmModel.type == "promise_digest")
+    )
+    assert lot_number and message and lot_number in message
+
+    later = morning + timedelta(minutes=5)
+    assert await build_send_promise_digest(db, None).execute(now=later) == 0
+    assert len(reads) == 1
+
+
+async def test_a_planner_added_after_the_digest_gets_the_next_one(
+    db: AsyncSession, create_user
+) -> None:
+    project = await _project(db)
+    _lot_id, order_id = await _lot_with_order(db, project, target=date(2026, 3, 1))
+    await build_refresh_promises(db).execute(_outcome(order_id, MONDAY + timedelta(hours=2)))
+    planner = [Permission.WRITE_PRODUCTION_PLAN]
+    await create_user(username="first", email="first@example.com", permissions=planner)
+    morning = datetime(2026, 3, 2, 6, 5, tzinfo=ZONE)
+    assert await build_send_promise_digest(db, None).execute(now=morning) == 1
+
+    await create_user(username="second", email="second@example.com", permissions=planner)
+
+    later = morning + timedelta(hours=1)
+    assert await build_send_promise_digest(db, None).execute(now=later) == 0
+    assert await build_send_promise_digest(db, None).execute(now=morning + timedelta(days=1)) == 2
+
+
 async def _events(db: AsyncSession, event_type: str) -> list[EventOutboxOrmModel]:
     return list(
         (
