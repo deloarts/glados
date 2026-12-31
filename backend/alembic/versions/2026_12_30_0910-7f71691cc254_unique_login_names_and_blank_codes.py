@@ -1,10 +1,11 @@
-"""unique login names and blank codes
+"""unique login names, blank codes and demands of a lot
 
 Revision ID: 7f71691cc254
 Revises: 7c1f0a94be35
 Create Date: 2026-12-30 09:10:00.000000
 
-Two rules the code relied on and the database did not hold.
+Two rules the code relied on and the database did not hold, and one the
+database held too strictly.
 
 Sign-in ignores upper and lower case, but usernames and e-mail addresses were
 unique only as written, so `Alice` could take over the login of `alice`. Two
@@ -17,8 +18,16 @@ administrator should give them a proper name.
 A blank GTIN or VAT ID counts as a value for the unique indexes on live rows, so
 a second item or company without one was refused. Blank values become NULL.
 
-Downgrade drops the two indexes. The new names stay, since they are valid under
-the old schema too, and a NULL is not turned back into a blank.
+A lot could have one raw material demand that is not canceled. A source switch
+after part of the material arrived ends the old demand with what arrived and
+demands the rest, so the insert was refused. The index now leaves out a demand
+that was ended by hand or by such a switch.
+
+Downgrade drops the two indexes on the names and puts the old index on the
+demands back. Where a lot already has two demands the old index cannot hold them,
+so the new one stays and the log says so; the old code works with it too. The new
+names stay, since they are valid under the old schema too, and a NULL is not
+turned back into a blank.
 """
 
 import logging
@@ -44,6 +53,11 @@ _BLANK_CODES = (
     ("supplier_table", "vat_id"),
     ("customer_table", "vat_id"),
 )
+_DEMAND = "source_item_demand_item_table"
+_OLD_DEMAND_INDEX = "uq_source_item_demand_lot_id_active"
+_LIVE_DEMAND_INDEX = "uq_source_item_demand_lot_id_live"
+_NOT_CANCELED = "canceled_at IS NULL"
+_LIVE = f"{_NOT_CANCELED} AND fulfilled_manually_at IS NULL"
 
 
 def _columns(table: str) -> set[str]:
@@ -63,6 +77,21 @@ def _has_index(name: str) -> bool:
         else "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = :name"
     )
     return bind.execute(sa.text(catalogue), {"name": name}).first() is not None
+
+
+def _one_demand_per_lot(name: str, where: str) -> None:
+    op.create_index(
+        name,
+        _DEMAND,
+        ["lot_id"],
+        unique=True,
+        postgresql_where=sa.text(where),
+        sqlite_where=sa.text(where),
+    )
+
+
+def _demands_have_columns() -> bool:
+    return {"lot_id", "canceled_at", "fulfilled_manually_at"} <= _columns(_DEMAND)
 
 
 def _suffixed_username(value: str, suffix: str) -> str:
@@ -134,8 +163,38 @@ def upgrade() -> None:
             sa.update(codes).where(sa.func.trim(codes.c[column]) == "").values({column: None})
         )
 
+    if _demands_have_columns():
+        if not _has_index(_LIVE_DEMAND_INDEX):
+            _one_demand_per_lot(_LIVE_DEMAND_INDEX, _LIVE)
+        if _has_index(_OLD_DEMAND_INDEX):
+            op.drop_index(_OLD_DEMAND_INDEX, table_name=_DEMAND)
+
 
 def downgrade() -> None:
     for index in _NAME_INDEXES.values():
         if _has_index(index):
             op.drop_index(index, table_name=_USER)
+
+    if not _demands_have_columns() or not _has_index(_LIVE_DEMAND_INDEX):
+        return
+    demands = sa.table(_DEMAND, sa.column("lot_id", sa.Integer), sa.column("canceled_at"))
+    twice = (
+        op.get_bind()
+        .execute(
+            sa.select(demands.c.lot_id)
+            .where(demands.c.canceled_at.is_(None))
+            .group_by(demands.c.lot_id)
+            .having(sa.func.count() > 1)
+            .order_by(demands.c.lot_id)
+        )
+        .scalars()
+        .all()
+    )
+    if twice:
+        log.warning(
+            "Kept %s, because lots %s have more than one demand.", _LIVE_DEMAND_INDEX, twice
+        )
+        return
+    if not _has_index(_OLD_DEMAND_INDEX):
+        _one_demand_per_lot(_OLD_DEMAND_INDEX, _NOT_CANCELED)
+    op.drop_index(_LIVE_DEMAND_INDEX, table_name=_DEMAND)

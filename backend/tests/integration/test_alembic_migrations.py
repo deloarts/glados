@@ -24,6 +24,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import Engine
 from sqlalchemy import create_engine
 from sqlalchemy import inspect
 from sqlalchemy import text
@@ -257,5 +258,68 @@ def test_the_unique_login_names_migration_round_trips_on_sqlite(
         engine.dispose()
         command.upgrade(config, "head")
         assert _names() == expected
+    finally:
+        engine.dispose()
+
+
+def _demand_indexes(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        names = connection.execute(
+            text(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'uq_source_item_demand_lot%'"
+            )
+        )
+        return set(names.scalars())
+
+
+def test_a_lot_can_have_an_ended_demand_beside_the_live_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The index on the demands of a lot leaves out a demand ended with what
+    arrived. The downgrade puts the old index back, or keeps the new one when
+    a lot has two demands by then, and a second upgrade works from either."""
+    db_path = tmp_path / "alembic_lot_demands_test.db"
+    monkeypatch.setattr(cfg.database, "url", f"sqlite:///{db_path}")
+    config = _alembic_config()
+    before, old, new = (
+        "7c1f0a94be35",
+        "uq_source_item_demand_lot_id_active",
+        "uq_source_item_demand_lot_id_live",
+    )
+    command.upgrade(config, "head")
+    engine = create_engine(f"sqlite:///{db_path}")
+    insert = text(
+        "INSERT INTO source_item_demand_item_table (created, changes, status, quantity, unit, "
+        "items_per_unit, high_priority, notify_on_delivery, creator_id, lot_id, project_id, "
+        "public_id, fulfilled_manually_at) VALUES ('2026-03-02 08:00:00', '[]', 'open', 1, "
+        "'pcs', 1, 0, 0, 1, 1, 1, :public_id, :ended)"
+    )
+
+    def add(ended: str | None) -> None:
+        with engine.begin() as connection:
+            connection.execute(insert, {"public_id": uuid4().hex, "ended": ended})
+
+    try:
+        assert _demand_indexes(engine) == {new}
+        add("2026-03-02 09:00:00")
+        engine.dispose()
+        command.downgrade(config, before)
+        assert _demand_indexes(engine) == {old}
+        with pytest.raises(IntegrityError):
+            add(None)
+
+        engine.dispose()
+        command.upgrade(config, "head")
+        assert _demand_indexes(engine) == {new}
+        add(None)
+        with pytest.raises(IntegrityError):
+            add(None)
+
+        engine.dispose()
+        command.downgrade(config, before)
+        assert _demand_indexes(engine) == {new}
+        engine.dispose()
+        command.upgrade(config, "head")
+        assert _demand_indexes(engine) == {new}
     finally:
         engine.dispose()
