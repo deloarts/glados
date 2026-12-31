@@ -119,6 +119,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Archiving or restoring a record could write over an edit saved at the same moment.
 - A project or product number with an umlaut was refused in the browser although the pattern allows it.
 - The settings log can be filtered by every area. Seven were missing.
+- A tab whose file could not be loaded kept spinning. It says so now and offers Reload.
 
 ### Security
 

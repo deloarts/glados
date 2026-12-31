@@ -126,7 +126,7 @@ The rules for frontend code: code style, styling, promises, API calls and types,
 - A detail route whose view reads its id once carries `meta.keyBy` with the name of that param. The layout then mounts the page anew for another record and keeps it when only a tab param changes.
 - A form filled from a prop or a store slice that can change while the form is open remembers the record's version when it opens, sends that version and blocks Save with a notice once the record has moved on (`MeetingFormDialog.vue`).
 - A settings form beside an upload fills through `createFormSeed` (`shared/utils/formSeed.ts`), which copies only the fields the server changed and so keeps what is typed but not saved.
-- A route or tab whose built file is gone after an update reloads the page once, at most once a minute (`core/utils/chunkReload.ts`). A new lazy tab gets this through `asyncTab`.
+- A route or tab whose built file is gone after an update reloads the page once, at most once a minute (`core/utils/chunkReload.ts`). A new lazy tab gets this through `asyncTab`, which also shows a message with a Reload button when the file does not arrive.
 
 ## 9 shared components and OpenVue pitfalls
 

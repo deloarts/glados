@@ -42,6 +42,7 @@ export default {
     datesOf: '{column}: dates',
   },
   reload: 'Reload',
+  pageNotLoaded: 'This page could not be loaded.',
   search: 'Search',
   sync: 'Sync',
   groupBy: 'Group by',

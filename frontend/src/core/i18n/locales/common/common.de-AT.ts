@@ -42,6 +42,7 @@ export default {
     datesOf: '{column}: Zeitraum',
   },
   reload: 'Neu laden',
+  pageNotLoaded: 'Diese Seite konnte nicht geladen werden.',
   search: 'Suche',
   sync: 'Synchronisieren',
   groupBy: 'Gruppieren nach',
