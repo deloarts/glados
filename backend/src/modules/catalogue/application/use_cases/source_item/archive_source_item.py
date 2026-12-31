@@ -38,6 +38,7 @@ class ArchiveSourceItem:
         saved = await set_archived(
             entity_id=item_id,
             archived=True,
+            lock=self._items.lock_for_update,
             load=self._items.get_by_id,
             not_found=lambda iid: SourceItemNotFoundError(f"Source item #{iid} not found."),
             save=self._items.save,

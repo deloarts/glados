@@ -114,6 +114,9 @@ class FakeProductionMachineRepository:
             self._machines[m.id] = m
             self._next_id = max(self._next_id, m.id + 1)
 
+    async def lock_for_update(self, id: int) -> None:
+        return None
+
     async def get_by_id(self, id: int) -> ProductionMachine | None:
         return self._machines.get(id)
 

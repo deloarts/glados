@@ -120,6 +120,8 @@ The rules for models, repositories, sessions and commits, for soft delete, and f
 - A Core `UPDATE` passes the listener by, so one that changes a field an edit form sends sets `edit_version = edit_version + 1` itself, as the successor relinks of a catalogue merge do.
 - A repository that saves rows of a child table as part of the row's edit, such as the components of a device, calls `bump_edit_version_by_hand` when only those rows changed.
 - An update use case locks the row with `lock_for_update` (`statements.lock_row`, FOR NO KEY UPDATE) before it reads it, then checks the client's version with `assert_edit_version`, so the version it checks is the one it overwrites.
+- `save` writes every column of the entity. Code that reads a row, then commits or waits for another service, and only then writes, reads the row again with `get_for_update` (lock and `refresh=True`) and works on that copy. A plain `get_by_id` in the same session returns the values of the first read.
+- Archive and restore take the same row lock, through the `lock` argument of `set_archived`, so they do not write over an edit saved at the same moment.
 - Lifecycle rows and projects keep their own rule, where only user edits and irreversible actions move the version ([lifecycle.md section 5](lifecycle.md#5-edit-versions)). Which routes require the version is in [backend-conventions.md section 4](backend-conventions.md#4-dtos-and-schemas).
 
 ## 2 soft delete

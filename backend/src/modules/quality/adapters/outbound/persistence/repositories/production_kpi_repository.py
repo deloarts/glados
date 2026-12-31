@@ -71,6 +71,7 @@ from src.modules.fulfillment.domain.policies.wait_after import StepWait
 from src.modules.fulfillment.domain.policies.wait_after import position_wait_after_minutes
 from src.modules.fulfillment.domain.policies.wait_after import ready_after_wait
 from src.modules.fulfillment.domain.value_objects.interruption_reason import InterruptionReason
+from src.modules.fulfillment.domain.value_objects.lot_status import TERMINAL_LOT_STATUSES
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
@@ -100,11 +101,7 @@ from src.modules.quality.ports.outbound.repositories.production_kpi_repository i
 from src.modules.workspace.adapters.outbound.persistence.models.project_model import ProjectOrmModel
 from src.shared_kernel.domain.services.clock import as_utc
 
-_OPEN_LOT_STATUSES = [
-    status
-    for status in LotStatus.values()
-    if status not in (LotStatus.COMPLETED.value, LotStatus.CANCELED.value, LotStatus.SCRAPPED.value)
-]
+_OPEN_LOT_STATUSES = [s for s in LotStatus.values() if s not in TERMINAL_LOT_STATUSES]
 
 
 def _machine_scope_exists(scope: KpiScope) -> ColumnElement[bool] | None:

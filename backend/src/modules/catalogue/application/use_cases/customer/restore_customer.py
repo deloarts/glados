@@ -50,6 +50,7 @@ class RestoreCustomer:
         saved = await set_archived(
             entity_id=customer_id,
             archived=False,
+            lock=self._customers.lock_for_update,
             load=self._customers.get_by_id,
             not_found=lambda cid: CustomerNotFoundError(f"Customer #{cid} not found."),
             save=self._customers.save,

@@ -34,6 +34,7 @@ class ArchiveProduct:
         saved = await set_archived(
             entity_id=product_id,
             archived=True,
+            lock=self._products.lock_for_update,
             load=self._products.get_by_id,
             not_found=lambda pid: ProductNotFoundError(f"Product #{pid} not found."),
             save=self._products.save,

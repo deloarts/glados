@@ -224,3 +224,27 @@ class TestSetArchivedBeforeSaveOrdering:
         )
 
         assert result.archived is True
+
+
+class TestSetArchivedLock:
+    async def test_the_lock_is_taken_before_the_row_is_read(self):
+        steps: list[str] = []
+        widget = _Widget(id=1, archived=False)
+
+        async def lock(entity_id: int) -> None:
+            steps.append(f"lock {entity_id}")
+
+        async def load(entity_id: int) -> _Widget | None:
+            steps.append(f"read {entity_id}")
+            return widget
+
+        await set_archived(
+            entity_id=1,
+            archived=True,
+            lock=lock,
+            load=load,
+            not_found=lambda eid: _NotFound(f"Widget #{eid} not found."),
+            save=_FakeRepo(widget).save,
+        )
+
+        assert steps == ["lock 1", "read 1"]

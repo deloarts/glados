@@ -55,6 +55,9 @@ from src.modules.fulfillment.domain.value_objects.lot_status import TERMINAL_LOT
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.order_status import OrderItemStatus
 from src.modules.fulfillment.domain.value_objects.order_status import OrderStatus
+from src.modules.fulfillment.domain.value_objects.production_status import (
+    ACTIVE_PRODUCTION_ORDER_STATUSES,
+)
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.ports.outbound.fulfillment_queries import IMachineDowntimeQueries
 from src.modules.fulfillment.ports.outbound.fulfillment_queries import IOrderItemQueries
@@ -157,11 +160,7 @@ _MAX_PRODUCTS = 100
 _MAX_PROJECTS = 200
 
 _OPEN_LOT_STATUSES = [s for s in LotStatus.values() if s not in TERMINAL_LOT_STATUSES]
-_OPEN_QA_STATUSES = [
-    ProductionOrderStatus.QUEUED.value,
-    ProductionOrderStatus.IN_PROGRESS.value,
-    ProductionOrderStatus.PAUSED.value,
-]
+_OPEN_QA_STATUSES = sorted(ACTIVE_PRODUCTION_ORDER_STATUSES)
 _ORDERED_STATUSES = [
     OrderStatus.PARTIALLY_ORDERED.value,
     OrderStatus.ORDERED.value,

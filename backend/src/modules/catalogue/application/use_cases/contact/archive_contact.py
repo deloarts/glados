@@ -32,6 +32,7 @@ class ArchiveContact:
         saved = await set_archived(
             entity_id=contact_id,
             archived=True,
+            lock=self._contacts.lock_for_update,
             load=self._contacts.get_by_id,
             not_found=lambda cid: ContactNotFoundError(f"Contact #{cid} not found."),
             save=self._contacts.save,
@@ -60,6 +61,7 @@ class RestoreContact:
         saved = await set_archived(
             entity_id=contact_id,
             archived=False,
+            lock=self._contacts.lock_for_update,
             load=self._contacts.get_by_id,
             not_found=lambda cid: ContactNotFoundError(f"Contact #{cid} not found."),
             save=self._contacts.save,
