@@ -37,11 +37,6 @@ class DeleteBrandingLogo:
 
         current = await self._repo.get_branding()
 
-        if current.logo_key and self._storage is not None:
-            await delete_storage_object_best_effort(
-                self._storage, current.logo_key, context="removing branding logo"
-            )
-
         saved = await self._repo.save_branding(replace(current, logo_key=None))
 
         await self._repo.append_audit(
@@ -52,6 +47,13 @@ class DeleteBrandingLogo:
             )
         )
         await self._uow.commit()
+
+        # Best-effort and after the commit, so a stored reference never
+        # names a file that is gone.
+        if current.logo_key and self._storage is not None:
+            await delete_storage_object_best_effort(
+                self._storage, current.logo_key, context="removing branding logo"
+            )
 
         log.info("Removed the branding logo.")
         return BrandingSettingsMapper.branding_to_result(saved)

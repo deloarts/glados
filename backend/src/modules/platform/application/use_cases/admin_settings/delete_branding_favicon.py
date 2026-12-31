@@ -37,11 +37,6 @@ class DeleteBrandingFavicon:
 
         current = await self._repo.get_branding()
 
-        if current.favicon_key and self._storage is not None:
-            await delete_storage_object_best_effort(
-                self._storage, current.favicon_key, context="removing branding favicon"
-            )
-
         saved = await self._repo.save_branding(replace(current, favicon_key=None))
 
         await self._repo.append_audit(
@@ -52,6 +47,13 @@ class DeleteBrandingFavicon:
             )
         )
         await self._uow.commit()
+
+        # Best-effort and after the commit, so a stored reference never
+        # names a file that is gone.
+        if current.favicon_key and self._storage is not None:
+            await delete_storage_object_best_effort(
+                self._storage, current.favicon_key, context="removing branding favicon"
+            )
 
         log.info("Removed the branding favicon.")
         return BrandingSettingsMapper.branding_to_result(saved)

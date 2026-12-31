@@ -422,3 +422,15 @@ async def test_get_user_avatar_commits_before_the_download() -> None:
     await uc.execute(user_id=7)
 
     assert log == ["commit", "download:users/avatars/7/abc123.png"]
+
+
+async def test_a_removed_avatar_leaves_the_storage_after_the_commit() -> None:
+    log: list[str] = []
+    repo = SequencedUserRepository(log, [make_user(id=7, avatar_key="users/avatars/7/old.jpg")])
+    uc = DeleteUserAvatar(
+        repo, SequencedStorage(log), FakeUserPdmLinkRepository(), uow=RecordingUow(log)
+    )
+
+    await uc.execute(actor=make_user(id=7), user_id=7)
+
+    assert log == ["save", "commit", "delete:users/avatars/7/old.jpg"]

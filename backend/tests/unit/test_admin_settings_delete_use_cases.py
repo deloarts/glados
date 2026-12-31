@@ -263,3 +263,24 @@ class TestGetLoginBackgroundVideo:
         import inspect
 
         assert list(inspect.signature(GetLoginBackgroundVideo.execute).parameters) == ["self"]
+
+
+# ── The file goes after the commit ────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "use_case_type",
+    [DeleteBrandingFavicon, DeleteBrandingLogo, DeleteLoginBackgroundVideo, DeleteCompanyLogo],
+)
+async def test_the_file_is_kept_when_the_commit_fails(use_case_type):
+    class FailingUnitOfWork(FakeUnitOfWork):
+        async def commit(self) -> None:
+            raise RuntimeError("connection lost")
+
+    storage = FakeStorage()
+    use_case = use_case_type(FakeAdminSettingsRepository(), storage, uow=FailingUnitOfWork())
+
+    with pytest.raises(RuntimeError):
+        await use_case.execute(actor=make_actor([Permission.WRITE_SETTINGS]))
+
+    assert storage.deleted == []

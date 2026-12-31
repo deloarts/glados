@@ -114,6 +114,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - File lists and pictures stayed in the browser tab after signing out.
 - Open pages and infoscreens stayed on old data after a restart of Redis. They read everything again now.
 - Infoscreens with the weather hung for seconds while the weather service did not answer. A failure is remembered for a minute.
+- Removing a logo, favicon, login video or avatar could leave a reference to a deleted file when saving failed.
 
 ### Security
 
