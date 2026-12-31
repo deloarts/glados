@@ -16,7 +16,7 @@ This guide takes a freshly installed Glados to its first finished part. [INSTALL
 ## 1 the first administrator
 
 1. Sign in as `system` with the password from the env file and set up its second factor. This account is the way back in when everything else fails, so keep its password and the authenticator somewhere safe and do not work with it.
-2. Create your own account under **Settings → Users** with **Read Settings** and **Write Settings** ticked directly on the account, sign out and sign in as yourself. Holding both directly keeps you able to change people and groups whatever groups you join later.
+2. Create your own account under **Settings → Users** with **Read Settings** and **Write Settings** ticked directly on the account, sign out and sign in as yourself. You are asked for a second factor again, because every account with **Write Settings** needs one. Holding both directly keeps you able to change people and groups whatever groups you join later.
 
 ## 2 basics that everything else uses
 
@@ -24,7 +24,7 @@ This guide takes a freshly installed Glados to its first finished part. [INSTALL
 2. **Settings → Numbering**, before the first project, item or order exists. A number once given is never used again, so a format changed later leaves two kinds of numbers behind.
 3. **Settings → Security**: minimum password length, idle time and lifetime of a session, and whether everyone needs a second factor. Read [first-steps.md section 2](reference/first-steps.md#2-the-shared-account-of-the-shop-floor) before you require it, because it affects the terminals.
 4. **Settings → Features**: switch off the modules you do not use, so nobody looks for them.
-5. **Settings → Storage and Backup**: check that the first backup ran, then set up a second copy on another machine ([OPERATIONS.md section 3.4](OPERATIONS.md#34-copies-off-the-server)). Until then the page warns that a lost server takes its backups with it.
+5. **Settings → Storage and Backup**: switch **Enabled** on and press **Save**, because file storage is off in a new installation and drawings, logos and inspection reports cannot be uploaded without it. Then check that the first backup ran, then set up a second copy on another machine ([OPERATIONS.md section 3.4](OPERATIONS.md#34-copies-off-the-server)). Until then the page warns that a lost server takes its backups with it.
 
 ## 3 groups and people
 
@@ -74,6 +74,6 @@ Try one real part from end to end before the shop relies on Glados.
 
 1. Create a project and a made item with its steps, for example turning and an inspection.
 2. Create a lot for it, approve the source and order or book the material.
-3. Open **Production → Lots → Manage Production**, choose the machine, click the steps and press **Assign**. The orders appear with dates.
+3. Open **Production → Lots → Manage Production**, choose the machine, click the steps and press **Assign**. The orders appear with dates. The inspection needs no machine: its order came with the lot.
 4. On a terminal, start the order as the shared account, finish it and check the label.
 5. Record the inspection with its report, and look at the lot: all its pieces are done.

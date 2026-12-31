@@ -74,6 +74,8 @@ Background: [reference/operations-storage-and-backup.md](reference/operations-st
 
 **`local`.** Files go to `STORAGE__LOCAL_DIR`. The release compose file sets it to `/app/media`, the `media` volume, together with `STORAGE__LOCAL_REQUIRE_MOUNT=true`, so the backend refuses to write files into the container's own layer if the volume is missing. Nothing needs setting in the env file.
 
+In a new installation file storage is off until an administrator switches **Enabled** on under **Settings → Storage and Backup**.
+
 **`s3` with the bundled SeaweedFS.** Start the stack with `--profile seaweedfs` (or add `seaweedfs` to `COMPOSE_PROFILES`) and set these keys. The SeaweedFS container is started with the same `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` the backend connects with, so the pair is set once. The secret needs at least 24 characters and must not be the sample value; the one-shot `seaweedfs-check` service and the backend refuse to start otherwise, since without a secret SeaweedFS serves its S3 API without authentication. The container creates the bucket `objects` on first start and rejects every other bucket.
 
 | Key                     | Value                                                  |
