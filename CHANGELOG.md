@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The settings tab Storage and Backup shows the state of the backups, the last restore test and the kept backups. It starts a backup, a restore test or a verification, sets the schedule and the retention, and explains how to restore a backup. The alert recipients get a mail when a backup problem appears.
 - The new guide [FIRST_STEPS.md](https://github.com/deloarts/glados/blob/main/docs/FIRST_STEPS.md) leads from the first sign-in to the first finished part, with a table of recommended groups.
 - Webhooks can subscribe to the new event `UserCreated`. A webhook on all events receives it from now on.
+- Manage Production in the lots list shows the setup, the time per piece and the unattended share of each step it assigns. Changed times are saved before the order is created.
 
 ### Changed
 

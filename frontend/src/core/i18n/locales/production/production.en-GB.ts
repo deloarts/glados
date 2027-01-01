@@ -251,6 +251,7 @@ export default {
       unavailable: 'That position is no longer available.',
       selectedCount: '{count} selected',
       clearSelection: 'Clear Selection',
+      stepTimes: 'Times of the Step',
       batchError: 'Not assigned: {items}. Each row says why.',
       assigned: '1 position assigned. | {count} positions assigned.',
       removeFromSelection: 'Remove from Selection',

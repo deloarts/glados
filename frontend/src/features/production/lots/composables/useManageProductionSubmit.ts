@@ -24,6 +24,8 @@ interface Rows {
   blockedReason: (item: SelectedItem) => string | null
   /** The new order of a fresh row. */
   orderInput: (item: SelectedItem) => AssignInternalPositionOrderInput
+  /** Saves the times typed for a fresh row, and calls `onSaved` per step. */
+  saveTimes: (item: SelectedItem, onSaved: () => void) => Promise<void>
   /** Called when a submit left nothing in the selection. */
   onDone: () => void
 }
@@ -79,14 +81,20 @@ export function useManageProductionSubmit(rows: Rows) {
     return { sent: routed.length > 0, error }
   }
 
+  // The times go first, so the new order starts with the right duration, and
+  // a row whose times were refused is not assigned.
   async function assignFresh(item: SelectedItem): Promise<{ sent: boolean; error: unknown }> {
+    let sent = false
     try {
+      await rows.saveTimes(item, () => {
+        sent = true
+      })
       await assignInternalPosition(item.lotId, item.position.id, {
         orders: [rows.orderInput(item)],
       })
       return { sent: true, error: null }
     } catch (error) {
-      return { sent: false, error }
+      return { sent, error }
     }
   }
 

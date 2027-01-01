@@ -10,6 +10,7 @@ import { getMachinePools } from '@/features/production-machines'
 import { useProductionLotsSelectionStore } from '../stores/productionLotsSelectionStore'
 import { useMachineCapability } from '../../composables/useMachineCapability'
 import { rowKey, useManageProductionSubmit } from '../composables/useManageProductionSubmit'
+import { useRowStepTimes } from '../composables/useRowStepTimes'
 import { useLotPositionAssignmentHelpers } from '../composables/useLotPositionAssignmentHelpers'
 import { stepMethodLabel } from '../../utils/lotStepDisplay'
 import { ordersToRoute } from '../../utils/productionOrderConflicts'
@@ -20,6 +21,7 @@ import type { MachinePoolResponse } from '@/features/production-machines'
 import type { SelectedItem } from '../stores/productionLotsSelectionStore'
 import type { AssignInternalPositionOrderInput } from '../../types/productionLotsRequest'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import StepTimesFields from './StepTimesFields.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -213,6 +215,10 @@ watch(
   { immediate: true },
 )
 
+// ── Per-row step times (fresh rows only) ───────────────────────────
+
+const { rowTimes, saveTimes } = useRowStepTimes(() => selectionStore.items)
+
 // ── Submit ───────────────────────────────────────────────────────────
 
 function orderInput(item: SelectedItem): AssignInternalPositionOrderInput {
@@ -231,6 +237,7 @@ const { submitting, errorMessage, rowErrors, canSubmit, clearErrors, submit } =
     isFresh: isFreshAssignRow,
     blockedReason,
     orderInput,
+    saveTimes,
     onDone: () => emit('assigned'),
   })
 
@@ -360,14 +367,27 @@ function onClear(): void {
           </div>
 
           <div v-if="isFreshAssignRow(item)" class="row-fields">
-            <InputNumber
-              v-model="rowQuantities[rowKey(item)]"
-              :min="1"
-              :max="item.position.quantity_remaining"
-              :max-fraction-digits="0"
-              :placeholder="t('production.lots.detail.assignInternal.quantity')"
-              size="small"
-            />
+            <FloatLabel variant="on" class="row-quantity">
+              <InputNumber
+                v-model="rowQuantities[rowKey(item)]"
+                :input-id="`${uid}-quantity-${rowKey(item)}`"
+                :min="1"
+                :max="item.position.quantity_remaining"
+                :max-fraction-digits="0"
+                size="small"
+                fluid
+              />
+              <label :for="`${uid}-quantity-${rowKey(item)}`" class="row-field-label">
+                {{ t('production.lots.detail.assignInternal.quantity') }}
+              </label>
+            </FloatLabel>
+            <template v-for="step in sortedSteps(item.position)" :key="step.id">
+              <StepTimesFields
+                v-if="rowTimes[rowKey(item)]?.[step.id]"
+                v-model="rowTimes[rowKey(item)]![step.id]!"
+                :caption="sortedSteps(item.position).length > 1 ? stepMethodLabel(step) : undefined"
+              />
+            </template>
           </div>
           <div v-else class="order-route-rows">
             <div v-for="order in ordersToRoute(item.position)" :key="order.id" class="order-route-row">
@@ -596,12 +616,26 @@ function onClear(): void {
 }
 
 .row-fields {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-2);
   padding: 0 var(--space-2) var(--space-2);
   border-top: 1px solid var(--p-content-border-color);
-  padding-top: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+// Shares its line with the times of a single step. Several steps have a named
+// line each, which takes the full width.
+.row-quantity {
+  flex: 1 1 4.5rem;
+}
+
+.row-fields > :deep(.step-times:not(.step-times--inline)) {
+  flex: 1 1 100%;
+}
+
+.row-field-label {
+  font-size: var(--font-size-xs);
 }
 
 .order-route-rows {

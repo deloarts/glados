@@ -252,6 +252,7 @@ export default {
       unavailable: 'Diese Position ist nicht mehr verfügbar.',
       selectedCount: '{count} ausgewählt',
       clearSelection: 'Auswahl zurücksetzen',
+      stepTimes: 'Zeiten des Schritts',
       batchError: 'Nicht zugewiesen: {items}. Den Grund zeigt die jeweilige Zeile.',
       assigned: '1 Position zugewiesen. | {count} Positionen zugewiesen.',
       removeFromSelection: 'Aus Auswahl entfernen',
