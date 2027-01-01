@@ -43,6 +43,7 @@ export function useCardEditing(options: {
   // version with the same text, such as a scope change, is no conflict.
   const baseVersion = ref(0)
   const baseBody = ref('')
+  const baseInternal = ref(false)
 
   const storedDraft = ref<CardDraft | null>(userId === null ? null : readCardDraft(userId, cardId()))
   const draftState = computed(() => (editing.value ? 'none' : cardDraftState(options.card(), storedDraft.value)))
@@ -54,8 +55,15 @@ export function useCardEditing(options: {
     internal.value = isInternal
     baseVersion.value = version
     baseBody.value = from
+    baseInternal.value = options.card().internal
     error.value = null
     editing.value = true
+  }
+
+  /** Takes over an internal flag somebody else set, unless the user set it here. */
+  function adoptInternal(card: MeetingCardResponse): void {
+    if (internal.value === baseInternal.value) internal.value = card.internal
+    baseInternal.value = card.internal
   }
 
   function start(): void {
@@ -87,7 +95,9 @@ export function useCardEditing(options: {
     const draft = storedDraft.value
     const card = options.card()
     if (!draft) return
-    begin(draft.body, draft.internal, card.edit_version, card.body)
+    // Which of the two changed the flag is not known, and an internal card
+    // must not become public by a merge of the texts.
+    begin(draft.body, draft.internal || card.internal, card.edit_version, card.body)
     openMerge(card)
   }
 
@@ -123,6 +133,7 @@ export function useCardEditing(options: {
     (card) => {
       if (editing.value && card.edit_version !== baseVersion.value && card.body === baseBody.value) {
         baseVersion.value = card.edit_version
+        adoptInternal(card)
       }
     },
   )
@@ -150,6 +161,7 @@ export function useCardEditing(options: {
 
   async function onConflict(): Promise<void> {
     const fresh = await getMeetingCard(options.meetingId(), cardId())
+    adoptInternal(fresh)
     openMerge(fresh)
   }
 

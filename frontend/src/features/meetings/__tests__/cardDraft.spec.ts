@@ -177,4 +177,57 @@ describe('useCardEditing', () => {
     expect(updateMeetingCard).toHaveBeenLastCalledWith(21, 1, expect.objectContaining({ scope: 'Renamed', expected_edit_version: 4 }))
     scope.stop()
   })
+
+  it('keeps a card internal that somebody else marked while the text was written', async () => {
+    const { editing, current, scope } = setup()
+    updateMeetingCard.mockResolvedValue(makeCard({ edit_version: 5 }))
+
+    editing.start()
+    editing.body.value = 'My text'
+    current.value = makeCard({ edit_version: 4, body: 'Saved text', internal: true })
+    await nextTick()
+    await editing.save()
+
+    expect(updateMeetingCard).toHaveBeenLastCalledWith(21, 1, expect.objectContaining({ body: 'My text', internal: true }))
+    scope.stop()
+  })
+
+  it('keeps the flag the user set over a newer version', async () => {
+    const { editing, current, scope } = setup()
+    updateMeetingCard.mockResolvedValue(makeCard({ edit_version: 5 }))
+
+    editing.start()
+    editing.internal.value = true
+    current.value = makeCard({ edit_version: 4, body: 'Saved text', scope: 'Renamed' })
+    await nextTick()
+    await editing.save()
+
+    expect(updateMeetingCard).toHaveBeenLastCalledWith(21, 1, expect.objectContaining({ internal: true }))
+    scope.stop()
+  })
+
+  it('keeps a card internal through the merge of two texts', async () => {
+    const { editing, scope } = setup()
+    updateMeetingCard.mockRejectedValueOnce(conflict())
+    getMeetingCard.mockResolvedValue(makeCard({ edit_version: 4, body: 'Their text', internal: true }))
+
+    editing.start()
+    editing.body.value = 'My text'
+    await editing.save()
+    updateMeetingCard.mockResolvedValue(makeCard({ edit_version: 5 }))
+    await editing.saveMerged('Merged')
+
+    expect(updateMeetingCard).toHaveBeenLastCalledWith(21, 1, expect.objectContaining({ body: 'Merged', internal: true }))
+    scope.stop()
+  })
+
+  it('keeps a card internal when an older draft is merged into it', () => {
+    writeCardDraft(7, 1, DRAFT)
+    const { editing, scope } = setup(makeCard({ edit_version: 5, body: 'Their newer text', internal: true }))
+
+    editing.mergeDraft()
+
+    expect(editing.internal.value).toBe(true)
+    scope.stop()
+  })
 })

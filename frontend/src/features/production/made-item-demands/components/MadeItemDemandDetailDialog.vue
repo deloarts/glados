@@ -4,6 +4,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { hasAction } from '@/core/utils/lifecycleActions'
 
+import { useAlterationSource } from '../composables/useAlterationSource'
 import { useMadeItemsAllocationsStore } from '../stores/madeItemsAllocationsStore'
 import {
   DEMAND_STATUS_SEVERITY,
@@ -30,8 +31,6 @@ import DemandEditFieldsBlock from '@/shared/components/demands/DemandEditFieldsB
 import { BOUGHT_ITEM_UNIT_CODES, formatUnit } from '@/shared/utils/units'
 import {
   useMadeItemsDemandsStore,
-  useMadeItemsStore,
-  getMadeItems,
   useMadeItemLabel,
   MadeItemSelect,
 } from '@/features/made-items'
@@ -54,7 +53,6 @@ const { format: madeItemLabel } = useMadeItemLabel()
 
 const demandsStore = useMadeItemsDemandsStore()
 const allocationsStore = useMadeItemsAllocationsStore()
-const madeItemsStore = useMadeItemsStore()
 
 interface EditFields extends DemandCommonEditFields {
   is_alteration: boolean
@@ -88,18 +86,7 @@ const unitOptions = useDemandUnitOptions(BOUGHT_ITEM_UNIT_CODES, (code) =>
   t(`boughtItems.units.${code}`),
 )
 
-async function loadAlterationItem(id: number, fields: EditFields): Promise<void> {
-  const cached = madeItemsStore.getById(id)
-  if (cached) {
-    fields.alteration_of_item = cached
-    return
-  }
-
-  const result = await getMadeItems({ id, limit: 1 })
-  if (result.items[0]) {
-    fields.alteration_of_item = result.items[0]
-  }
-}
+const alterationSource = useAlterationSource()
 
 const {
   form: editState,
@@ -127,21 +114,20 @@ const {
   }),
   onOpen: async (demand, fields) => {
     resetFulfillFromStock()
-    const tasks: Promise<unknown>[] = [
+    await Promise.all([
       allocationsStore.fetchSummaries([demand.id]),
       allocationsStore.fetchAllocations(demand.id),
-    ]
-    if (demand.is_alteration && demand.alteration_of_made_item_id) {
-      tasks.push(loadAlterationItem(demand.alteration_of_made_item_id, fields))
-    }
-    await Promise.all(tasks)
+      alterationSource.load(demand).then((item) => {
+        if (item) fields.alteration_of_item = item
+      }),
+    ])
     stockAllocationQuantity.value = currentStockAllocation.value?.quantity ?? null
   },
   save: (id, fields) =>
     demandsStore.update(id, {
       ...demandCommonFieldsToPayload(fields),
       is_alteration: fields.is_alteration,
-      alteration_of_made_item_id: fields.is_alteration ? (fields.alteration_of_item?.id ?? null) : null,
+      alteration_of_made_item_id: fields.is_alteration ? alterationSource.idFor(fields.alteration_of_item) : null,
     }),
   onSaved: (updated) => emit('updated', updated),
   unknownErrorMessage: t('madeItems.demands.detail.errors.unknown'),
