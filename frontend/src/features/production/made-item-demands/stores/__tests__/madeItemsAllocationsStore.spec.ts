@@ -311,4 +311,18 @@ describe('useMadeItemsAllocationsStore', () => {
       expect(store.allocations).toEqual({})
     })
   })
+
+  it('a write that is stored succeeds although the numbers can not be read again', async () => {
+    fulfillFromStockMock.mockResolvedValue(makeFulfillResponse())
+    updateStockMock.mockResolvedValue(makeAllocation())
+    deleteStockMock.mockResolvedValue(undefined)
+    getSummaryBatchMock.mockRejectedValue(new Error('offline'))
+    getAllocationsMock.mockRejectedValue(new Error('offline'))
+    const store = useMadeItemsAllocationsStore()
+
+    await expect(store.fulfillFromStock(1, 2)).resolves.toEqual(makeFulfillResponse())
+    await expect(store.updateStockAllocation(1, 2)).resolves.toBeUndefined()
+    await expect(store.deleteStockAllocation(1)).resolves.toBeUndefined()
+    expect(store.savingAllocation).toBe(false)
+  })
 })

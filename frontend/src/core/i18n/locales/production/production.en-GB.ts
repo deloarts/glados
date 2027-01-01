@@ -238,6 +238,8 @@ export default {
       titleFor: 'Edit Steps of {number}',
       unsaved: 'Unsaved changes, nothing is applied until you click Save.',
       saveError: 'Failed to save the steps. Nothing was changed.',
+      changedElsewhere:
+        'Somebody else changed the steps of this lot. Your unsaved step changes were dropped, please check the steps and enter them again.',
       assignSaveError:
         'Steps saved, but assigning position #{sequence} failed. The remaining picks are still pending, fix and Save again.',
       reassignSaveError:

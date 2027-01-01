@@ -408,3 +408,85 @@ describe('useLotStructureDraft staged assignment (Revision 2)', () => {
     wrapper.unmount()
   })
 })
+
+describe('useLotStructureDraft when the lot is read again', () => {
+  beforeEach(() => {
+    putMock.mockClear()
+    toastAddMock.mockClear()
+  })
+
+  it('keeps unsaved steps while the stored steps are unchanged', async () => {
+    const { result, detailStore, wrapper } = mountDraft(makeLot())
+    await flushPromises()
+    result.appendStep({ role: 'fabrication', fabrication_method_id: 3 })
+    result.editStep(1, { note: 'Deburr' })
+
+    detailStore.lot = makeLot({ status: 'in_progress', quantity_completed: 2 })
+    await flushPromises()
+
+    expect(result.draftSteps.value.map((s) => s.fabrication_method_id)).toEqual([1, 3])
+    expect(result.draftSteps.value[0]!.note).toBe('Deburr')
+    expect(result.isDirty.value).toBe(true)
+    expect(toastAddMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('shows the steps somebody else stored and says that the unsaved ones are gone', async () => {
+    const { result, detailStore, wrapper } = mountDraft(makeLot())
+    await flushPromises()
+    result.editStep(1, { note: 'Deburr' })
+
+    detailStore.lot = makeLot({
+      positions: [makePosition({ steps: [makeStep({ note: 'Polish' }), makeStep({ id: 2 })] })],
+    })
+    await flushPromises()
+
+    expect(result.draftSteps.value.map((s) => s.note)).toEqual(['Polish', null])
+    expect(result.isDirty.value).toBe(false)
+    expect(toastAddMock).toHaveBeenCalledTimes(1)
+    expect(toastAddMock).toHaveBeenCalledWith(expect.objectContaining({ severity: 'warn' }))
+    wrapper.unmount()
+  })
+
+  it('takes over changed steps silently when nothing was unsaved', async () => {
+    const { result, detailStore, wrapper } = mountDraft(makeLot())
+    await flushPromises()
+
+    detailStore.lot = makeLot({
+      positions: [makePosition({ steps: [makeStep({ note: 'Polish' })] })],
+    })
+    await flushPromises()
+
+    expect(result.draftSteps.value[0]!.note).toBe('Polish')
+    expect(toastAddMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('drops the unsaved steps of one lot when another is opened', async () => {
+    const { result, detailStore, wrapper } = mountDraft(makeLot())
+    await flushPromises()
+    result.editStep(1, { note: 'Deburr' })
+
+    detailStore.lot = makeLot({ id: 99 })
+    await flushPromises()
+
+    expect(result.isDirty.value).toBe(false)
+    expect(toastAddMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('is clean after a save, also when the server stored the steps a little differently', async () => {
+    const { result, wrapper } = mountDraft(makeLot())
+    await flushPromises()
+    result.editStep(1, { note: '' })
+    currentLotResponse = makeLot()
+
+    expect(await result.save(1)).toBe(true)
+    await flushPromises()
+
+    expect(putMock).toHaveBeenCalledTimes(1)
+    expect(result.isDirty.value).toBe(false)
+    expect(toastAddMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+})

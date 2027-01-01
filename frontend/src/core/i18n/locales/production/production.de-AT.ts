@@ -239,6 +239,8 @@ export default {
       titleFor: 'Arbeitsschritte von {number} bearbeiten',
       unsaved: 'Ungespeicherte Änderungen, nichts wird übernommen, bis du auf Speichern klickst.',
       saveError: 'Arbeitsschritte konnten nicht gespeichert werden. Es wurde nichts geändert.',
+      changedElsewhere:
+        'Jemand anderes hat die Arbeitsschritte dieses Loses geändert. Deine ungespeicherten Schritte wurden verworfen, prüf die Arbeitsschritte und gib sie noch einmal ein.',
       assignSaveError:
         'Schritte gespeichert, aber die Zuweisung von Position #{sequence} ist fehlgeschlagen. Die übrigen Auswahlen sind weiterhin ausstehend, korrigier sie und speichere erneut.',
       reassignSaveError:

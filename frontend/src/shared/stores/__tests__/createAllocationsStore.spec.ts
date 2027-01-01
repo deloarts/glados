@@ -89,4 +89,29 @@ describe('createAllocationsStore', () => {
     expect(store.getAllocations(999)).toEqual([])
     expect(store.getSummary(999)).toBeUndefined()
   })
+
+  it('a write that is stored succeeds although the numbers can not be read again', async () => {
+    api.autoAllocate.mockResolvedValue({ ok: true })
+    api.fulfillFromStock.mockResolvedValue({ ok: true })
+    api.getSummaryBatch.mockRejectedValue(new Error('offline'))
+    api.getAllocationsForDemand.mockRejectedValue(new Error('offline'))
+    const store = createAllocationsStore('testAlloc7', api)()
+
+    await expect(store.autoAllocate(1)).resolves.toEqual({ ok: true })
+    await expect(store.fulfillFromStock(1, 2)).resolves.toEqual({ ok: true })
+    await expect(store.createAllocation({ demand_item_id: 1 })).resolves.toBeUndefined()
+    await expect(store.updateAllocation(1, 2, 3)).resolves.toBeUndefined()
+    await expect(store.deleteAllocation(1, 2)).resolves.toBeUndefined()
+    await expect(store.updateStockAllocation(1, 2)).resolves.toBeUndefined()
+    await expect(store.deleteStockAllocation(1)).resolves.toBeUndefined()
+    expect(store.savingAllocation).toBe(false)
+  })
+
+  it('a refused write still fails', async () => {
+    api.fulfillFromStock.mockRejectedValue(new Error('not enough stock'))
+    const store = createAllocationsStore('testAlloc8', api)()
+
+    await expect(store.fulfillFromStock(1, 2)).rejects.toThrow('not enough stock')
+    expect(api.getSummaryBatch).not.toHaveBeenCalled()
+  })
 })

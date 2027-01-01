@@ -7,6 +7,7 @@ import {
   updateMadeItemStockAllocation as updateMadeItemStockAllocationRequest,
   deleteMadeItemStockAllocation as deleteMadeItemStockAllocationRequest,
 } from '@/features/made-items'
+import { reloadAfterWrite } from '@/shared/utils/reloadAfterWrite'
 import type {
   MadeItemAllocationResponse,
   MadeItemDemandSummaryResponse,
@@ -44,7 +45,7 @@ export const useMadeItemsAllocationsStore = defineStore('madeItemsAllocations', 
 
     try {
       const result = await fulfillMadeItemDemandFromStock(demandId, quantity)
-      await Promise.all([fetchAllocations(demandId), fetchSummaries([demandId])])
+      await reloadAfterWrite(fetchAllocations(demandId), fetchSummaries([demandId]))
       return result
     } finally {
       const next = new Set(fulfillingFromStock.value)
@@ -69,7 +70,7 @@ export const useMadeItemsAllocationsStore = defineStore('madeItemsAllocations', 
 
     try {
       await updateMadeItemStockAllocationRequest(demandId, quantity)
-      await Promise.all([fetchAllocations(demandId), fetchSummaries([demandId])])
+      await reloadAfterWrite(fetchAllocations(demandId), fetchSummaries([demandId]))
     } finally {
       savingAllocation.value = false
     }
@@ -80,7 +81,7 @@ export const useMadeItemsAllocationsStore = defineStore('madeItemsAllocations', 
 
     try {
       await deleteMadeItemStockAllocationRequest(demandId)
-      await Promise.all([fetchAllocations(demandId), fetchSummaries([demandId])])
+      await reloadAfterWrite(fetchAllocations(demandId), fetchSummaries([demandId]))
     } finally {
       savingAllocation.value = false
     }
