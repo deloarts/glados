@@ -307,9 +307,15 @@ describe('useProductionLotDetailStore', () => {
       label: 'saveStructure',
       verb: 'put',
       url: '/production-lots/1/structure',
-      payload: { positions: [{ steps: [{ id: null, role: 'fabrication' }] }] },
+      payload: {
+        positions: [{ steps: [{ id: null, role: 'fabrication' }] }],
+        expected_edit_version: 0,
+      },
       invoke: (store) =>
-        store.saveStructure(1, { positions: [{ steps: [{ id: null, role: 'fabrication' }] }] }),
+        store.saveStructure(1, {
+          positions: [{ steps: [{ id: null, role: 'fabrication' }] }],
+          expected_edit_version: 0,
+        }),
     },
     {
       label: 'assignPosition',

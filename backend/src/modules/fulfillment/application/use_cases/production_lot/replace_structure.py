@@ -45,6 +45,9 @@ from src.modules.fulfillment.application.use_cases.production_lot.lot_positions 
     lock_structure_edit,
 )
 from src.modules.fulfillment.application.use_cases.production_lot.lot_positions import locked_lot
+from src.modules.fulfillment.application.use_cases.production_lot.lot_positions import (
+    move_structure_version,
+)
 from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
     RecomputeMachineSchedule,
 )
@@ -84,6 +87,7 @@ from src.modules.platform.application.services.schedule_recompute_port import (
     recompute_schedule_after_commit,
 )
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.edit_version import assert_edit_version
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.modules.workspace.ports.outbound.workspace_queries import IProjectQueries
@@ -120,6 +124,7 @@ class ReplaceLotStructure:
     ) -> list[LotPositionResult]:
         lot = await locked_lot(self._reconciler, self._lots, lot_id)
         LotRules.assert_can_edit_structure(actor, lot)
+        assert_edit_version(lot, cmd.expected_edit_version, what=f"Lot #{lot.id}")
 
         current_steps = {s.id: s for s in await self._lots.get_steps(lot_id)}
         current_positions = await self._lots.get_positions(lot_id)
@@ -371,6 +376,7 @@ class ReplaceLotStructure:
         await self._delete_unpreserved_positions(current_positions, preserved_ids)
 
         await self._record_events(actor, lot.id, added, len(removed_steps), updated)
+        await move_structure_version(self._lots, lot)
         self._reconciler.touch_lots([lot.id])
         await self._reconciler.run(actor, now)
 

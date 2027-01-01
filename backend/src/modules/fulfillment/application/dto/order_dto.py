@@ -174,7 +174,7 @@ class CreateOrderItemCommand(BaseModel):
     quantity: float = Field(..., gt=0)
     unit: str = Field(..., min_length=1)
     items_per_unit: float = Field(default=1.0, gt=0)
-    price: int | None = None  # net, in EUR cents
+    price: int | None = Field(default=None, ge=0)  # net, in EUR cents
     note: str | None = None
     expected_delivery_date: date | None = None
     expected_pickup_date: date | None = None
@@ -207,7 +207,7 @@ class UpdateOrderItemCommand(BaseModel):
     quantity: float = Field(..., gt=0)
     unit: str = Field(..., min_length=1)
     items_per_unit: float = Field(default=1.0, gt=0)
-    price: int | None = None
+    price: int | None = Field(default=None, ge=0)
     note: str | None = None
     expected_delivery_date: date | None = None
     expected_pickup_date: date | None = None

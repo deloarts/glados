@@ -399,7 +399,8 @@ async def test_structure_save_persists_the_time_budget_it_spreads(
                         },
                     ]
                 }
-            ]
+            ],
+            "expected_edit_version": await lot_version(planner, lot_id),
         },
     )
     assert saved.status_code == 200, saved.text
@@ -408,6 +409,58 @@ async def test_structure_save_persists_the_time_budget_it_spreads(
         unestimated_id: 20.0,
         estimated_id: None,
     }
+
+
+async def test_a_structure_save_based_on_older_steps_is_refused(
+    planner, db, owner: User, made_item_and_project: tuple[int, int]
+) -> None:
+    made_item_id, project_id = made_item_and_project
+    lot_id = (await _create_lot(planner, made_item_id, project_id))["id"]
+    method_id = await _fabrication_method(planner, "Lapping (persistence test)")
+    _, step_ids = await _seed_position(db, lot_id, owner.id, LotPositionKind.UNASSIGNED, method_id)
+    kept = [{"id": step_id, "fabrication_method_id": method_id} for step_id in step_ids]
+    read = await lot_version(planner, lot_id)
+
+    async def save(steps: list[dict[str, Any]], version: int | None) -> Any:
+        body: dict[str, Any] = {"positions": [{"steps": steps}]}
+        if version is not None:
+            body["expected_edit_version"] = version
+        return await planner.put(f"{BASE}/{lot_id}/structure", json=body)
+
+    first = await save([*kept, {"fabrication_method_id": method_id, "note": "Added first"}], read)
+    second = await save(kept, read)
+    unversioned = await save(kept, None)
+
+    assert first.status_code == 200, first.text
+    assert second.status_code == 409, second.text
+    assert unversioned.status_code == 422, unversioned.text
+    steps = (await _reread(planner, lot_id))["steps"]
+    assert "Added first" in [step["note"] for step in steps]
+
+
+async def test_every_step_write_moves_the_lots_edit_version(
+    planner, db, owner: User, made_item_and_project: tuple[int, int]
+) -> None:
+    made_item_id, project_id = made_item_and_project
+    lot_id = (await _create_lot(planner, made_item_id, project_id))["id"]
+    method_id = await _fabrication_method(planner, "Reaming (persistence test)")
+    _, (first_id, second_id) = await _seed_position(
+        db, lot_id, owner.id, LotPositionKind.UNASSIGNED, method_id
+    )
+    step = {"fabrication_method_id": method_id}
+    url = f"{BASE}/{lot_id}"
+    before = await lot_version(planner, lot_id)
+
+    for response in (
+        await planner.patch(f"{url}/steps/{first_id}", json={**step, "note": "Deburr"}),
+        await planner.put(f"{url}/positions", json={"groups": [[first_id], [second_id]]}),
+        await planner.put(f"{url}/steps/reorder", json={"ordered_step_ids": [second_id, first_id]}),
+        await planner.post(f"{url}/positions", json={"steps": [step]}),
+        await planner.delete(f"{url}/steps/{first_id}"),
+    ):
+        assert response.is_success, response.text
+
+    assert await lot_version(planner, lot_id) == before + 5
 
 
 async def test_order_cancel_persists_the_time_budget_it_withdraws(

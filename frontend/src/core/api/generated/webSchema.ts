@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-30T19:01:39.360Z
+ * Generated: 2026-12-31T17:56:01.777Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -28687,6 +28687,8 @@ export interface components {
         };
         /** ReplaceLotStructureRequest */
         ReplaceLotStructureRequest: {
+            /** Expected Edit Version */
+            expected_edit_version: number;
             /** Positions */
             positions: components["schemas"]["ReplaceLotStructurePositionRequest"][];
         };

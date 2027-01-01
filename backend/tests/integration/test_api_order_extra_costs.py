@@ -272,3 +272,22 @@ async def test_the_costs_of_an_order_without_a_live_line_count_nowhere(client) -
 
     assert summary["total_ordered_cost"] == 0
     assert summary["order_count"] == 0
+
+
+async def test_a_line_takes_no_negative_price(client) -> None:
+    order_id, _ = await _order_with_line(client)
+
+    refused = await client.post(
+        f"{ORDERS}/{order_id}/items",
+        json={
+            "order_id": order_id,
+            "supplier_id": 1,
+            "project_id": client.project_id,
+            "virtual_name": "Plate",
+            "quantity": 1,
+            "unit": "pcs",
+            "price": -4500,
+        },
+    )
+
+    assert refused.status_code == 422, refused.text

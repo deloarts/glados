@@ -46,6 +46,7 @@ from src.modules.fulfillment.domain.value_objects.production_order_file_category
 from src.modules.platform.const import API_WEB
 from src.modules.platform.domain.value_objects.localized_text import LocalizedText
 from src.modules.platform.domain.value_objects.permission import Permission
+from tests.integration._edit_versions import lot_version
 from tests.integration._tenant_day import tenant_today
 from tests.integration.repository_reads._graph import Graph
 from tests.integration.repository_reads._graph import file_fields
@@ -170,14 +171,22 @@ async def test_the_method_of_a_booked_inspection_is_fixed_on_both_routes(
     await inspection.db.commit()
 
     same = await inspection.client.put(
-        f"{LOTS}/{inspection.lot_id}/structure", json={"positions": [{"steps": g} for g in steps]}
+        f"{LOTS}/{inspection.lot_id}/structure",
+        json={
+            "positions": [{"steps": g} for g in steps],
+            "expected_edit_version": await lot_version(inspection.client, inspection.lot_id),
+        },
     )
     step_id = qa.pop("id")
     qa["inspection_method_id"] = second.id
     by_step = await inspection.client.patch(f"{LOTS}/{inspection.lot_id}/steps/{step_id}", json=qa)
     qa["id"] = step_id
     by_structure = await inspection.client.put(
-        f"{LOTS}/{inspection.lot_id}/structure", json={"positions": [{"steps": g} for g in steps]}
+        f"{LOTS}/{inspection.lot_id}/structure",
+        json={
+            "positions": [{"steps": g} for g in steps],
+            "expected_edit_version": await lot_version(inspection.client, inspection.lot_id),
+        },
     )
 
     assert same.status_code == 200, same.text

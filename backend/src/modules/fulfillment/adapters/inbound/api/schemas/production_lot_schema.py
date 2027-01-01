@@ -328,6 +328,9 @@ class ReplaceLotStructurePositionRequest(BaseModel):
 
 class ReplaceLotStructureRequest(BaseModel):
     positions: list[ReplaceLotStructurePositionRequest] = Field(..., min_length=1)
+    # The lot's edit version read; a lot that moved since answers 409, since
+    # the save deletes every step it does not name.
+    expected_edit_version: int
 
 
 class SetLotPositionComplexityRequest(BaseModel):
@@ -339,7 +342,7 @@ class AssignExternalPositionRequest(BaseModel):
     order_id: int = Field(..., gt=0)
     unit: str = Field(..., min_length=1)
     items_per_unit: PositiveQuantity = 1.0
-    price: int | None = None
+    price: int | None = Field(default=None, ge=0)
     expected_delivery_date: date | None = None
     expected_pickup_date: date | None = None
     quantity: PositiveQuantity | None = None

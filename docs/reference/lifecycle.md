@@ -119,7 +119,7 @@ A use case that changes facts or intents follows these steps in order.
 ## 5 edit versions
 
 - Orders, order lines, lots, production orders and projects carry an `edit_version` (`domain/services/edit_version.py`).
-- It moves on a user edit of an editable field and on an irreversible action: cancel, force-complete, close short, reopen, scrap, delivery correction, the merge of production orders, a lot source's approval, rejection or switch, and a project's status move.
+- It moves on a user edit of an editable field and on an irreversible action: cancel, force-complete, close short, reopen, scrap, delivery correction, the merge of production orders, a lot source's approval, rejection or switch, and a project's status move. A lot's version also moves on every write of its steps and positions, so the step editor's save, which deletes the steps it does not name, is refused with 409 when they changed since.
 - It also moves on a split of a production order and a move of a line, which rewrite the row a client may hold without asking for its version.
 - A quote request carries one as well. Every write but its creation moves it, and only the note and deadline, the close, the cancel, the reopen and the award ask for the version read, so two people can record offers side by side.
 - It never moves on a derived status or a planned date.

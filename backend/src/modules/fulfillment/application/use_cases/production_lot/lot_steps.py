@@ -54,6 +54,9 @@ from src.modules.fulfillment.application.use_cases.production_lot.lot_positions 
     lock_structure_edit,
 )
 from src.modules.fulfillment.application.use_cases.production_lot.lot_positions import locked_lot
+from src.modules.fulfillment.application.use_cases.production_lot.lot_positions import (
+    move_structure_version,
+)
 from src.modules.fulfillment.application.use_cases.production_schedule.recompute_machine_schedule import (
     RecomputeMachineSchedule,
 )
@@ -257,6 +260,7 @@ class AddLotStep:
                 entity_id=saved.id,
             )
         )
+        await move_structure_version(self._lots, lot)
         self._reconciler.touch_lots([lot_id])
         await self._reconciler.run(actor, now)
         if self._projects is not None:
@@ -372,6 +376,7 @@ class UpdateLotStep:
 
         saved = await self._lots.save_step(step)
         await self._lots.record_event(event)
+        await move_structure_version(self._lots, lot)
         # Before the resnapshot, which reads the time budget.
         touched_machine_ids: set[int | None] = set()
         if self._projects is not None:
@@ -569,6 +574,7 @@ class DeleteLotStep:
         if remaining_ids:
             await self._lots.reorder_steps(lot_id, remaining_ids)
 
+        await move_structure_version(self._lots, lot)
         self._reconciler.touch_lots([lot_id])
         await self._reconciler.run(actor, now_utc())
         if self._projects is not None:
@@ -647,6 +653,7 @@ class ReorderLotSteps:
         await self._lots.record_event(
             build_lot_event(lot_id, actor, LotEventType.STEPS_REORDERED, "lot", "Steps reordered.")
         )
+        await move_structure_version(self._lots, lot)
         self._reconciler.touch_lots([lot_id])
         await self._reconciler.run(actor, now_utc())
         await self._uow.commit()

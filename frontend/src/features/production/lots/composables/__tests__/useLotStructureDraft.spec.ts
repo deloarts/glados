@@ -489,4 +489,45 @@ describe('useLotStructureDraft when the lot is read again', () => {
     expect(toastAddMock).not.toHaveBeenCalled()
     wrapper.unmount()
   })
+
+  function staleSave(): Error {
+    return Object.assign(new Error('Conflict'), {
+      isAxiosError: true,
+      response: { status: 409, data: { code: 'ConcurrentModificationError', detail: 'Changed.' } },
+    })
+  }
+
+  it('sends the steps again when only something else about the lot changed', async () => {
+    const { result, wrapper } = mountDraft(makeLot({ edit_version: 4 }))
+    await flushPromises()
+    result.editStep(1, { note: 'Deburr' })
+    putMock.mockRejectedValueOnce(staleSave())
+    currentLotResponse = makeLot({ edit_version: 5 })
+
+    expect(await result.save(1)).toBe(true)
+
+    expect(putMock.mock.calls.map(([, body]) => body)).toEqual([
+      expect.objectContaining({ expected_edit_version: 4 }),
+      expect.objectContaining({ expected_edit_version: 5 }),
+    ])
+    wrapper.unmount()
+  })
+
+  it('does not write over steps somebody else stored first', async () => {
+    const { result, wrapper } = mountDraft(makeLot({ edit_version: 4 }))
+    await flushPromises()
+    result.editStep(1, { note: 'Deburr' })
+    putMock.mockRejectedValueOnce(staleSave())
+    currentLotResponse = makeLot({
+      edit_version: 5,
+      positions: [makePosition({ steps: [makeStep(), makeStep({ id: 2 })] })],
+    })
+
+    expect(await result.save(1)).toBe(false)
+
+    expect(putMock).toHaveBeenCalledTimes(1)
+    expect(result.draftSteps.value.map((s) => s.id)).toEqual([1, 2])
+    expect(toastAddMock).toHaveBeenCalledWith(expect.objectContaining({ severity: 'warn' }))
+    wrapper.unmount()
+  })
 })

@@ -723,7 +723,10 @@ class TestLotStructuralMutations:
         lot, _, _ = await _seed_lot_with_internal_order(db, 1)
         response = await client.put(
             f"{LOTS}/{lot.id}/structure",
-            json={"positions": [{"steps": [{"role": "fabrication", "fabrication_method_id": 1}]}]},
+            json={
+                "positions": [{"steps": [{"role": "fabrication", "fabrication_method_id": 1}]}],
+                "expected_edit_version": 0,
+            },
         )
         assert response.status_code == 403
 

@@ -71,6 +71,7 @@ from src.modules.platform.application.services.schedule_recompute_port import (
     recompute_schedule_after_commit,
 )
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.edit_version import bump_edit_version
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.shared_kernel.domain.services.changelog_service import append_changelog
@@ -87,6 +88,14 @@ async def locked_lot(
     return found_or_raise(
         await lots.get_by_id_for_update(lot_id), LotNotFoundError, f"Lot #{lot_id} not found."
     )
+
+
+async def move_structure_version(lots: IProductionLotRepository, lot: ProductionLot) -> None:
+    """Moves the locked lot's edit version, as every write of its steps and
+    positions does, so a structure save that was based on the ones before is
+    refused."""
+    bump_edit_version(lot)
+    await lots.save(lot)
 
 
 async def lock_quote_requests_of_positions(
@@ -244,6 +253,7 @@ class RegroupLotPositions:
                 f"Positions regrouped into {len(cmd.groups)} group(s).",
             )
         )
+        await move_structure_version(self._lots, lot)
         self._reconciler.touch_lots([lot_id])
         await self._reconciler.run(actor, now)
         await self._uow.commit()
@@ -381,6 +391,7 @@ class AppendLotPosition:
                 entity_id=saved_position.id,
             )
         )
+        await move_structure_version(self._lots, lot)
         self._reconciler.touch_lots([lot_id])
         await self._reconciler.run(actor, now)
         await self._uow.commit()

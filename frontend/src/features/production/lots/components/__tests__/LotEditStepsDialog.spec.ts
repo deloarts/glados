@@ -242,6 +242,7 @@ describe('LotEditStepsDialog', () => {
     expect(putMock).toHaveBeenCalledTimes(1)
     expect(putMock).toHaveBeenCalledWith('/production-lots/1/structure', {
       positions: [{ steps: [expect.objectContaining({ id: 1 })] }],
+      expected_edit_version: 0,
     })
 
     wrapper.unmount()

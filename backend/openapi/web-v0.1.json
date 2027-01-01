@@ -4438,6 +4438,7 @@
           "price": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -33519,6 +33520,7 @@
           "price": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -34365,6 +34367,7 @@
           "price": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -51028,6 +51031,10 @@
       },
       "ReplaceLotStructureRequest": {
         "properties": {
+          "expected_edit_version": {
+            "title": "Expected Edit Version",
+            "type": "integer"
+          },
           "positions": {
             "items": {
               "$ref": "#/components/schemas/ReplaceLotStructurePositionRequest"
@@ -51038,7 +51045,8 @@
           }
         },
         "required": [
-          "positions"
+          "positions",
+          "expected_edit_version"
         ],
         "title": "ReplaceLotStructureRequest",
         "type": "object"

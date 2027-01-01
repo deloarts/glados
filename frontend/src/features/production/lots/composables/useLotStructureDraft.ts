@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppToast } from '@/core/composables/useAppToast'
 
@@ -6,7 +6,7 @@ import { useProductionLotDetailStore } from '../stores/productionLotDetailStore'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { parseAssignTargetKey } from '../utils/lotStepAssignOptions'
 import { MADE_ITEM_ORDER_UNIT } from '../../utils/madeItemOrderUnit'
-import { extractApiError } from '@/core/utils/errors'
+import { extractApiError, extractApiErrorCode } from '@/core/utils/errors'
 
 import type { ReplaceLotStructureStepRequest } from '../../types/productionLotsRequest'
 import type {
@@ -351,6 +351,33 @@ export function useLotStructureDraft(lot: Ref<LotResponse | null>) {
     return false
   }
 
+  // Sends the draft with the edit version of the lot it was compared with. A
+  // lot that moved since is read again: when only something else changed, the
+  // draft is still good and goes out once more, otherwise onLotLoaded has
+  // replaced it and said so.
+  async function storeStructure(lotId: number): Promise<boolean> {
+    const send = () =>
+      detailStore.saveStructure(lotId, {
+        positions: draft.value.map((position) => ({ steps: position.steps.map(toPayloadStep) })),
+        expected_edit_version: lot.value?.edit_version ?? 0,
+      })
+    try {
+      await send()
+      return true
+    } catch (e) {
+      if (extractApiErrorCode(e) !== 'ConcurrentModificationError') throw e
+      const before = lot.value
+      saving.value = false
+      await detailStore.refetch()
+      await nextTick()
+      saving.value = true
+      if (lot.value === before) throw e
+      if (!structureDirty.value) return false
+      await send()
+      return true
+    }
+  }
+
   async function save(lotId: number): Promise<boolean> {
     saving.value = true
     try {
@@ -361,9 +388,7 @@ export function useLotStructureDraft(lot: Ref<LotResponse | null>) {
       if (structureDirty.value) {
         const before = lot.value
         // A failure here aborts save() before any pick is applied.
-        await detailStore.saveStructure(lotId, {
-          positions: draft.value.map((position) => ({ steps: position.steps.map(toPayloadStep) })),
-        })
+        if (!(await storeStructure(lotId))) return false
         if (lot.value !== before) rebuildDraft()
       }
 
