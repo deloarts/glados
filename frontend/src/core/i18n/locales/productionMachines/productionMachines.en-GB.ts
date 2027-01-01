@@ -21,6 +21,8 @@ export default {
     vendor: 'Vendor',
     model: 'Model',
     capabilities: 'Capabilities',
+    withoutStaff: 'Hourly Rate Without Staff',
+    withStaff: 'Hourly Rate With Staff',
     maxPartDimension: 'Max Part Dimension',
     note: 'Note',
     created: 'Created',
@@ -65,6 +67,40 @@ export default {
     errors: {
       required: 'Please fill in all required fields.',
       unknown: 'Something went wrong. Please try again.',
+    },
+  },
+  costRates: {
+    explain: 'Explain the hourly rates',
+    manage: 'Machine Hourly Rate',
+    machineTitle: 'Machine Hourly Rate, {name}',
+    labourButton: 'Labour Rates',
+    labourTitle: 'Labour Rates',
+    kinds: {
+      production_labour: 'Production',
+      engineering_labour: 'Engineering',
+    },
+    hints: {
+      production_labour:
+        'What one person in production costs per hour. It holds for the whole company, for work with and without a machine.',
+      engineering_labour:
+        'What one person in engineering costs per hour. It holds for the whole company.',
+    },
+    withoutStaff: 'Without Staff',
+    withStaff: 'With Staff',
+    withStaffHint:
+      'Both per hour and in force today. With Staff adds the production labour rate, in proportion to the tending load of the machine.',
+    labourMissing:
+      'With Staff still needs the production labour rate. Add it in the machine list under Labour Rates.',
+    validFrom: 'Valid From',
+    perHour: 'Per Hour',
+    active: 'Current',
+    empty: 'No hourly rate yet.',
+    add: 'New Hourly Rate',
+    correct: 'Correct Hourly Rate',
+    deleteConfirm: 'Delete the hourly rate {amount} from {date}?',
+    errors: {
+      required: 'Please fill in all required fields.',
+      dayTaken: 'Another hourly rate already starts on this day.',
     },
   },
   planning: {

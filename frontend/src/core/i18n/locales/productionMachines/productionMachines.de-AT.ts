@@ -21,6 +21,8 @@ export default {
     vendor: 'Hersteller',
     model: 'Modell',
     capabilities: 'Fähigkeiten',
+    withoutStaff: 'Stundensatz ohne Personal',
+    withStaff: 'Stundensatz mit Personal',
     maxPartDimension: 'Max. Bauteilgröße',
     note: 'Notiz',
     created: 'Erstellt',
@@ -65,6 +67,40 @@ export default {
     errors: {
       required: 'Bitte alle Pflichtfelder ausfüllen.',
       unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+    },
+  },
+  costRates: {
+    explain: 'Die Stundensätze erklären',
+    manage: 'Maschinenstundensatz',
+    machineTitle: 'Maschinenstundensatz, {name}',
+    labourButton: 'Personalstundensätze',
+    labourTitle: 'Personalstundensätze',
+    kinds: {
+      production_labour: 'Fertigung',
+      engineering_labour: 'Konstruktion',
+    },
+    hints: {
+      production_labour:
+        'Was eine Person in der Fertigung pro Stunde kostet. Gilt für die ganze Firma und für Arbeit mit und ohne Maschine.',
+      engineering_labour:
+        'Was eine Person in der Konstruktion pro Stunde kostet. Gilt für die ganze Firma.',
+    },
+    withoutStaff: 'Ohne Personal',
+    withStaff: 'Mit Personal',
+    withStaffHint:
+      'Beides pro Stunde und heute gültig. Mit Personal kommt der Stundensatz der Fertigung dazu, im Ausmaß des Bedienanteils der Maschine.',
+    labourMissing:
+      'Für Mit Personal fehlt noch der Stundensatz der Fertigung. Leg ihn in der Maschinenliste unter Personalstundensätze an.',
+    validFrom: 'Gültig ab',
+    perHour: 'Pro Stunde',
+    active: 'Aktuell',
+    empty: 'Noch kein Stundensatz.',
+    add: 'Neuer Stundensatz',
+    correct: 'Stundensatz korrigieren',
+    deleteConfirm: 'Den Stundensatz {amount} ab {date} löschen?',
+    errors: {
+      required: 'Bitte alle Pflichtfelder ausfüllen.',
+      dayTaken: 'An diesem Tag beginnt schon ein anderer Stundensatz.',
     },
   },
   planning: {

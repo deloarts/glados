@@ -82,6 +82,12 @@ class Permission:
     # Production machines, machine pools and the tenant holidays
     WRITE_MACHINES = "write:machines"
 
+    # Costs are confidential, so unlike most data reading them needs a
+    # permission of its own. Write covers the hourly rates of machines,
+    # production labour and engineering labour.
+    READ_COSTS = "read:costs"
+    WRITE_COST_RATES = "write:cost_rates"
+
     # Production orders
     WRITE_PRODUCTION_ORDERS = "write:production_orders"
     # Manage covers pinning and unpinning, cancelling others' orders, the
@@ -242,6 +248,8 @@ class Permission:
         MANAGE_LOTS,
         WRITE_INSPECTIONS,
         WRITE_MACHINES,
+        READ_COSTS,
+        WRITE_COST_RATES,
         WRITE_PRODUCTION_ORDERS,
         MANAGE_PRODUCTION_ORDERS,
         WRITE_PRODUCTION_PLAN,

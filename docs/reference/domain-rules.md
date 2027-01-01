@@ -31,6 +31,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
   - [17.4 printing, sending and snapshots](#174-printing-sending-and-snapshots)
 - [18 crews and shifts](#18-crews-and-shifts)
 - [19 learned estimates](#19-learned-estimates)
+- [20 cost rates](#20-cost-rates)
 
 ## 1 items and part numbers
 
@@ -321,3 +322,11 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A snapshot is one run's input: the queues, calendars and pool members, the engine's planning inputs, and the moment treated as now.
 - A walk is one dating run of the whole schedule. A walk the engine cannot finish writes nothing, and the last stored dates stay.
 
+## 20 cost rates
+
+- A cost rate (`cost_rate_table`) is what one hour costs from a day on, in net cents. Its kind is `machine`, which names the machine and covers it without staff, `production_labour` or `engineering_labour`, which hold for one person anywhere in the company.
+- A rate holds until the next one of the same machine or kind of labour starts. A change of costs is a new rate, so the earlier ones stay known.
+- A rate may start in the past. Only one rate of a machine or kind of labour may start on a day (`CostRateDayTakenError`, 409).
+- The day is a calendar day in the tenant's timezone.
+- The cost of a machine with staff is never stored. It is the machine rate plus the production labour rate times the machine's tending load (`hourly_with_staff` in `cost_rate_rules.py`), and empty while no production labour rate holds.
+- Reading needs `read:costs` and every change `write:cost_rates`, both apart from `write:machines`. The rates are on the web surface only, not on `pat`, MCP, terminals or infoscreens.

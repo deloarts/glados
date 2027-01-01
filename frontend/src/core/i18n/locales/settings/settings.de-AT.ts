@@ -272,6 +272,8 @@ export default {
       manageLots: 'Fertigungslose verwalten',
       writeInspections: 'Qualitätsprüfungen erfassen',
       writeMachines: 'Fertigungsmaschinen schreiben',
+      readCosts: 'Kosten lesen',
+      writeCostRates: 'Stundensätze schreiben',
       writeProductionOrders: 'Fertigungsaufträge schreiben',
       manageProductionOrders: 'Fertigungsaufträge verwalten',
       writeProductionPlan: 'Fertigung planen',

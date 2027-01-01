@@ -22,11 +22,12 @@ The groups are a starting point, and none are created on their own. `tests/unit/
 | Quality lead | `write:inspection_methods`, `write:checklists`, `release:checklists`, `manage:checklists`, `write:inspections`, `write:production_orders` |
 | Project office | `write:projects`, `write:meetings`, `read:contacts` |
 
-- Everyone who is signed in can read everything except contacts and settings, so a group names only what its members change.
+- Everyone who is signed in can read everything except contacts, costs and settings, so a group names only what its members change.
 - Inspection is an addition to another group. It books nothing alone, because recording a result also needs `write:production_orders`.
 - Scrapping at an inspection and reversing an inspection result need `write:inspections` too, so a planner who takes results back gets Inspection in addition to Planning.
 - Customers are created with `write:projects` and holidays with `write:machines`, which is why Administration holds both.
 - `write:production_orders` covers booking work and moving it, so the shop floor can also reorder, split, merge and reassign orders in the queue. No narrower permission exists.
+- `read:costs` shows the hourly rates and costs, and `write:cost_rates` changes the rates. No group holds them by default, because an hourly labour rate says something about wages.
 - Give `manage:projects`, `manage:meetings`, the `delete:` permissions and `use:mcp` to single people instead of a group. `write:crew_capacity` lets the leader of a crew change its members without `write:crews`. Without `manage:projects` a project is edited by the person it is assigned to.
 - Nobody can change their own groups, nor the permissions of a group they belong to. The first administrator therefore holds `read:settings` and `write:settings` directly, and `system` adds them to Administration.
 

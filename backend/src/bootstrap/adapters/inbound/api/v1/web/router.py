@@ -52,6 +52,7 @@ from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import bought
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import (
     bought_items_demand_buckets,
 )
+from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import cost_rates
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import crews
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import dashboard
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import external_work
@@ -470,6 +471,7 @@ router.include_router(
     prefix=f"{API_WEB}/production-machine-pools",
     tags=["web/production-machine-pools"],
 )
+router.include_router(cost_rates.router, prefix=f"{API_WEB}/cost-rates", tags=["web/cost-rates"])
 router.include_router(crews.crews_router, prefix=f"{API_WEB}/crews", tags=["web/crews"])
 router.include_router(
     learned_estimates.router,

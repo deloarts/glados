@@ -11,11 +11,13 @@ const { t } = useI18n()
 const { hasPermission } = usePermissions()
 
 const canWrite = computed(() => hasPermission(Permission.WRITE_MACHINES))
+const canReadCosts = computed(() => hasPermission(Permission.READ_COSTS))
 
 const emit = defineEmits<{
   create: []
   'default-calendar': []
   downtimes: []
+  'labour-rates': []
 }>()
 </script>
 
@@ -43,6 +45,14 @@ const emit = defineEmits<{
         severity="contrast"
         text
         @click="emit('downtimes')"
+      />
+      <Button
+        v-if="canReadCosts"
+        :label="t('productionMachines.costRates.labourButton')"
+        icon="mdi mdi-cash-clock"
+        severity="contrast"
+        text
+        @click="emit('labour-rates')"
       />
     </template>
     <template #handbook>

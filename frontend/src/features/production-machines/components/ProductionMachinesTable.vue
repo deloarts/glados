@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -7,6 +7,9 @@ import { storeToRefs } from 'pinia'
 import { TABLE_ROWS_PER_PAGE_OPTIONS } from '@/core/constants/table'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
+import { useErrorToast } from '@/core/composables/useErrorToast'
+import { formatPrice } from '@/core/utils/currency'
+import { getCurrentCostRates } from '../api/costRates'
 import { useProductionMachinesStore } from '../stores/productionMachinesStore'
 import { useFabricationMethodsStore } from '@/features/fabrication-methods'
 import { useLayoutStore } from '@/core/stores/layoutStore'
@@ -24,6 +27,7 @@ import UserDateCell from '@/shared/components/user/UserDateCell.vue'
 import UserDateFilter from '@/shared/components/user/UserDateFilter.vue'
 import { machineStatus, machineStatusSeverity, machineStatusTooltip } from '../utils/machineStatus'
 
+import type { MachineHourlyCostResponse } from '../types/costRateResponse'
 import type { ProductionMachineResponse } from '../types/productionMachinesResponse'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { groupRowsByLabel } from '@/core/utils/tableRowGrouping'
@@ -35,6 +39,7 @@ const emit = defineEmits<{
   manageCalendar: [machine: ProductionMachineResponse]
   managePlanning: [machine: ProductionMachineResponse]
   addDowntime: [machine: ProductionMachineResponse]
+  manageCostRates: [machine: ProductionMachineResponse]
 }>()
 
 const { t } = useI18n()
@@ -64,6 +69,23 @@ onMounted(() => {
 const canWrite = computed(() => hasPermission(Permission.WRITE_MACHINES))
 const canDelete = computed(() => hasPermission(Permission.WRITE_MACHINES))
 const { missing } = useMissingPermission()
+
+// What an hour of each machine costs today, for those who may read costs.
+const canReadCosts = computed(() => hasPermission(Permission.READ_COSTS))
+const hourlyCosts = ref(new Map<number, MachineHourlyCostResponse>())
+const { toastOnError } = useErrorToast()
+
+async function refreshCosts(): Promise<void> {
+  if (!canReadCosts.value) return
+  try {
+    const { machines } = await getCurrentCostRates()
+    hourlyCosts.value = new Map(machines.map((m) => [m.machine_id, m]))
+  } catch (e) {
+    toastOnError()(e)
+  }
+}
+
+watch(canReadCosts, refreshCosts, { immediate: true })
 
 // A machine with queued, in-progress or paused orders is not archived; the
 // boards would lose those orders with it.
@@ -119,7 +141,7 @@ const groupedItems = computed(() => {
   )
 })
 
-defineExpose({ refresh: fetchItems })
+defineExpose({ refresh: fetchItems, refreshCosts })
 
 function statusTooltip(machine: ProductionMachineResponse): string {
   return machineStatusTooltip(machine, t)
@@ -181,6 +203,15 @@ const {
       icon: 'mdi mdi-account-hard-hat-outline',
       command: () => emit('managePlanning', machine),
     },
+    ...(canReadCosts.value
+      ? [
+          {
+            label: t('productionMachines.costRates.manage'),
+            icon: 'mdi mdi-cash-clock',
+            command: () => emit('manageCostRates', machine),
+          },
+        ]
+      : []),
     {
       label: t('productionMachines.downtime.addDowntime'),
       icon: 'mdi mdi-alert-octagon-outline',
@@ -426,6 +457,24 @@ const {
           >
         </div>
       </template>
+    </Column>
+    <Column
+      v-if="canReadCosts"
+      :header="t('productionMachines.columns.withoutStaff')"
+      style="width: 10rem"
+    >
+      <template #body="{ data }">{{
+        formatPrice(hourlyCosts.get((data as ProductionMachineResponse).id)?.without_staff ?? null)
+      }}</template>
+    </Column>
+    <Column
+      v-if="canReadCosts"
+      :header="t('productionMachines.columns.withStaff')"
+      style="width: 10rem"
+    >
+      <template #body="{ data }">{{
+        formatPrice(hourlyCosts.get((data as ProductionMachineResponse).id)?.with_staff ?? null)
+      }}</template>
     </Column>
     <Column :header="t('productionMachines.columns.maxPartDimension')" style="width: 10rem">
       <template #body="{ data }">

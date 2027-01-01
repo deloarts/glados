@@ -709,3 +709,18 @@ class InvalidCrewMemberError(InvalidInputError):
 
 class InvalidPlanningValueError(InvalidInputError):
     """A share outside 0 to 100 percent, or minutes outside a day."""
+
+
+# ── Costs ─────────────────────────────────────────────────────────────
+
+
+class CostRateNotFoundError(NotFoundError):
+    pass
+
+
+class InvalidCostRateError(InvalidInputError):
+    """A machine rate without a machine, or a labour rate with one."""
+
+
+class CostRateDayTakenError(ConflictError):
+    """Another rate of the same machine or labour starts on that day."""

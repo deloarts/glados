@@ -14,6 +14,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.bought_i
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.bought_item_repository.demand_item import (
     SqlAlchemyBoughtItemDemandItemRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.cost_rate_repository import (
+    SqlAlchemyCostRateRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository import (
     SqlAlchemyCrewRepository,
 )
@@ -109,6 +112,9 @@ from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repo
 )
 from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repository import (
     IBoughtItemDemandItemRepository,
+)
+from src.modules.fulfillment.ports.outbound.repositories.cost_rate_repository import (
+    ICostRateRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import IShiftRepository
@@ -235,6 +241,9 @@ get_promise_status_repo: Callable[[AsyncSession], IPromiseStatusRepository] = re
 )
 get_machine_calendar_repo: Callable[[AsyncSession], IMachineCalendarRepository] = repo_factory(
     SqlAlchemyMachineCalendarRepository
+)
+get_cost_rate_repo: Callable[[AsyncSession], ICostRateRepository] = repo_factory(
+    SqlAlchemyCostRateRepository
 )
 get_machine_downtime_repo: Callable[[AsyncSession], IMachineDowntimeRepository] = repo_factory(
     SqlAlchemyMachineDowntimeRepository

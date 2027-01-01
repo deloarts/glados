@@ -270,6 +270,8 @@ export default {
       manageLots: 'Manage Production Lots',
       writeInspections: 'Record QA Inspections',
       writeMachines: 'Write Production Machines',
+      readCosts: 'Read Costs',
+      writeCostRates: 'Write Cost Rates',
       writeProductionOrders: 'Write Production Orders',
       manageProductionOrders: 'Manage Production Orders',
       writeProductionPlan: 'Plan Production',

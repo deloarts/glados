@@ -13,6 +13,7 @@ import MachinePlanningDialog from '../components/MachinePlanningDialog.vue'
 import DefaultCalendarDialog from '../components/DefaultCalendarDialog.vue'
 import MachineDowntimeFormDialog from '../components/MachineDowntimeFormDialog.vue'
 import MachineDowntimesDialog from '../components/MachineDowntimesDialog.vue'
+import CostRatesDialog from '../components/CostRatesDialog.vue'
 
 import type { ProductionMachineResponse } from '../types/productionMachinesResponse'
 
@@ -28,6 +29,9 @@ const planningMachine = ref<ProductionMachineResponse | null>(null)
 const showDowntimeFormDialog = ref(false)
 const downtimeMachine = ref<ProductionMachineResponse | null>(null)
 const showDowntimesDialog = ref(false)
+const showCostRatesDialog = ref(false)
+// None shows the labour rates.
+const costRatesMachine = ref<ProductionMachineResponse | null>(null)
 
 function openCreate(): void {
   editingMachine.value = null
@@ -54,6 +58,11 @@ function openAddDowntime(machine: ProductionMachineResponse): void {
   showDowntimeFormDialog.value = true
 }
 
+function openCostRates(machine: ProductionMachineResponse | null): void {
+  costRatesMachine.value = machine
+  showCostRatesDialog.value = true
+}
+
 function onSaved(): void {
   tableRef.value?.refresh()
 }
@@ -67,6 +76,7 @@ function onSaved(): void {
         @create="openCreate"
         @default-calendar="showDefaultCalendarDialog = true"
         @downtimes="showDowntimesDialog = true"
+        @labour-rates="openCostRates(null)"
       />
     </template>
     <template #views>
@@ -80,6 +90,7 @@ function onSaved(): void {
         @manage-calendar="openCalendar"
         @manage-planning="openPlanning"
         @add-downtime="openAddDowntime"
+        @manage-cost-rates="openCostRates"
       />
     </DeferredTable>
   </PageLayout>
@@ -98,4 +109,9 @@ function onSaved(): void {
     @saved="onSaved"
   />
   <MachineDowntimesDialog v-model:visible="showDowntimesDialog" />
+  <CostRatesDialog
+    v-model:visible="showCostRatesDialog"
+    :machine="costRatesMachine"
+    @changed="tableRef?.refreshCosts()"
+  />
 </template>

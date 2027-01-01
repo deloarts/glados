@@ -14,7 +14,9 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/crew/machine_planning.py
   - backend/src/modules/fulfillment/domain/entities/machine_planning.py
   - frontend/src/features/production-machines/components/MachinePlanningDialog.vue
-lastVerified: 2026-12-30
+  - backend/src/modules/fulfillment/application/use_cases/cost_rate/cost_rates.py
+  - frontend/src/features/production-machines/components/CostRatesDialog.vue
+lastVerified: 2027-01-01
 ---
 
 Die Liste **Fertigungsmaschinen** enthält jede Maschine, auf der die Planung Arbeit einplanen kann. Eine Maschine sagt, welche Fertigungsmethoden sie kann, wann sie arbeitet und wann sie steht, und die Planung legt einen Auftrag nur auf eine Maschine, die alle seine Schritte kann und Arbeitszeit hat.
@@ -40,6 +42,14 @@ Ein Stillstand hält fest, dass eine Maschine nicht arbeiten kann. **Beginn** is
 ## Planung mit Personen {#planning}
 
 **Planung verwalten** findest du im Menü, das ein Rechtsklick auf die Zeile einer Maschine öffnet. **Bedienanteil** sagt, wie viel einer Person die Maschine bindet, während sie bedient läuft, 100 Prozent, solange du nichts änderst. Wer zwei Maschinen gleichzeitig bedient, zählt also an jeder mit 50 Prozent. **Standardanteil ohne Bedienung** ist der Teil der Bearbeitung, der ohne Personen läuft, 0 Prozent, solange du nichts änderst, und gilt für jeden Losschritt, der keinen eigenen Wert hat. Diese beiden liest die [Teamauslastung](/handbook/production/crew-load) schon heute. **Planbarer Anteil**, 90 Prozent, solange du nichts änderst, und **Zeiten ohne Bedienung**, also wann die Maschine über ihren Kalender hinaus ohne anwesende Person laufen darf, liest nur der neue Planer in seinen Vergleichsläufen, sie verschieben also noch keinen geplanten Termin. Jeder Anteil liegt zwischen 0 und 100 Prozent, und die Zeiten ohne Bedienung sind anfangs an jedem Tag geschlossen. Zum Speichern brauchst du **Fertigungsmaschinen schreiben**; ohne sie sind die Felder gesperrt und **Speichern** ist deaktiviert, mit einem Tooltip.
+
+## Stundensätze {#hourly-rates}
+
+Ein Stundensatz sagt, was eine Stunde kostet, ab dem Tag in **Gültig ab** und bis der nächste Satz beginnt. Ändern sich die Kosten, leg einen neuen Satz an, statt den alten zu ändern. Ein Satz darf in der Vergangenheit beginnen. An einem Tag kann nur ein Satz beginnen.
+
+**Maschinenstundensatz** findest du im Menü, das ein Rechtsklick auf die Zeile einer Maschine öffnet, und auf der Seite der Maschine. Er enthält die Kosten der Maschine allein, etwa Abschreibung, Energie, Raum und Wartung, und wird als **Ohne Personal** angezeigt. **Personalstundensätze** in der Werkzeugleiste enthält, was eine Person pro Stunde kostet, ein Satz für **Fertigung** und einer für **Konstruktion**. **Mit Personal** zählt den Satz der Fertigung zur Maschine dazu, im Ausmaß ihres **Bedienanteils**. Eine Maschine mit 42,00 kostet bei einem Personalstundensatz von 50,00 und einem Bedienanteil von 50 Prozent mit Personal 67,00.
+
+Du siehst die Sätze nur mit der Berechtigung **Kosten lesen** und änderst sie mit **Stundensätze schreiben**.
 
 ## Die Liste verwalten
 

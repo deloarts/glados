@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Permission } from '@/core/auth/permissions'
 import { hasAction } from '@/core/utils/lifecycleActions'
+import { usePermissions } from '@/core/composables/usePermissions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
 import InfoBar from '@/shared/components/resource-view/InfoBar.vue'
@@ -16,7 +17,7 @@ import { HelpButton } from '@/shared/help'
 import MachineDetailContent from '../components/MachineDetailContent.vue'
 import { useProductionOrderCancel } from '@/features/production/queue'
 import { usePageTitle } from '@/core/composables/usePageTitle'
-import { MachineDowntimesDialog } from '@/features/production-machines'
+import { CostRatesDialog, MachineDowntimesDialog } from '@/features/production-machines'
 import { formatISODateTime } from '@/core/utils/dates'
 
 import type { MenuItem } from 'openvue/menuitem'
@@ -26,6 +27,9 @@ const route = useRoute()
 const { t } = useI18n()
 
 const showDowntimesDialog = ref(false)
+const showCostRatesDialog = ref(false)
+const { hasPermission } = usePermissions()
+const canReadCosts = computed(() => hasPermission(Permission.READ_COSTS))
 
 const machineId = computed(() => Number(route.params.id))
 
@@ -258,6 +262,15 @@ const printMenuItems = computed<MenuItem[]>(() => [
             text
             @click="showDowntimesDialog = true"
           />
+          <Button
+            v-if="canReadCosts"
+            :label="t('productionMachines.costRates.manage')"
+            icon="mdi mdi-cash-clock"
+            severity="contrast"
+            text
+            :disabled="!machine"
+            @click="showCostRatesDialog = true"
+          />
         </template>
         <template #handbook>
           <HelpButton rounded />
@@ -269,6 +282,7 @@ const printMenuItems = computed<MenuItem[]>(() => [
   </PageLayout>
 
   <MachineDowntimesDialog v-model:visible="showDowntimesDialog" :initial-machine-id="machineId" />
+  <CostRatesDialog v-if="machine" v-model:visible="showCostRatesDialog" :machine="machine" />
 </template>
 
 <style scoped lang="scss">

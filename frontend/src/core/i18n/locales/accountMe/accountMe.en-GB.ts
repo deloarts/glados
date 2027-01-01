@@ -138,6 +138,7 @@ export default {
       sourceItems: 'Source Items Catalogue',
       productionOrders: 'Production Orders',
       machines: 'Production Machines',
+      costs: 'Costs',
       crews: 'Crews and Shifts',
       calculations: 'Calculations',
       checklists: 'Checklists',
@@ -215,6 +216,9 @@ export default {
         'Create and change crews, their leads and methods, shifts, and every person\'s default shift, daily maximum, plannable share, absences and shift exceptions.',
       write_crew_capacity:
         'As a lead of a crew, add and remove its members and keep their default shifts, absences and shift exceptions up to date.',
+      read_costs: 'View hourly rates and costs.',
+      write_cost_rates:
+        'Add, correct and delete the hourly rates of machines, production and engineering.',
       write_machines:
         'Create, update, archive and restore production machines and machine pools, and add, change and delete holidays.',
       read_calculations: 'View the calculations of projects and products, and your own.',

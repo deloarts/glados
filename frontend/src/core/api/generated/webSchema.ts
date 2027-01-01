@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-31T17:56:01.777Z
+ * Generated: 2027-01-01T16:55:23.129Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -3446,6 +3446,65 @@ export interface paths {
         /** Restore Contact */
         post: operations["restore_contact_api_v1_web_contacts__contact_id__restore_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/cost-rates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Cost Rates
+         * @description The rates of one machine or kind of labour, newest start first.
+         */
+        get: operations["read_cost_rates_api_v1_web_cost_rates__get"];
+        put?: never;
+        /** Create Cost Rate */
+        post: operations["create_cost_rate_api_v1_web_cost_rates__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/cost-rates/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Current Cost Rates
+         * @description What an hour of each machine and kind of labour costs today.
+         */
+        get: operations["read_current_cost_rates_api_v1_web_cost_rates_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/cost-rates/{rate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Cost Rate */
+        put: operations["update_cost_rate_api_v1_web_cost_rates__rate_id__put"];
+        post?: never;
+        /** Delete Cost Rate */
+        delete: operations["delete_cost_rate_api_v1_web_cost_rates__rate_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16413,6 +16472,77 @@ export interface components {
             reason?: string | null;
             rejection?: components["schemas"]["RejectionAfterReceiptRequest"] | null;
         };
+        /** CostRateCreateRequest */
+        CostRateCreateRequest: {
+            /** Amount */
+            amount: number;
+            kind: components["schemas"]["CostRateKind"];
+            /** Machine Id */
+            machine_id?: number | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+        };
+        /**
+         * CostRateKind
+         * @enum {string}
+         */
+        CostRateKind: "machine" | "production_labour" | "engineering_labour";
+        /** CostRateResponse */
+        CostRateResponse: {
+            /** Amount */
+            amount: number;
+            /** Changed */
+            changed: string | null;
+            /** Changed By Full Name */
+            changed_by_full_name: string | null;
+            /** Changed By Id */
+            changed_by_id: number | null;
+            /** Changes */
+            changes: string[];
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Creator Full Name */
+            creator_full_name: string;
+            /** Creator Id */
+            creator_id: number;
+            /** Id */
+            id: number;
+            kind: components["schemas"]["CostRateKind"];
+            /** Machine Id */
+            machine_id: number | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Public Id
+             * Format: uuid
+             */
+            public_id: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+        };
+        /** CostRateUpdateRequest */
+        CostRateUpdateRequest: {
+            /** Amount */
+            amount: number;
+            /** Note */
+            note?: string | null;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+        };
         /** CreateAcknowledgementRequest */
         CreateAcknowledgementRequest: {
             /** Enabled */
@@ -16671,6 +16801,20 @@ export interface components {
             name: string;
             /** Note */
             note?: string | null;
+        };
+        /** CurrentCostRatesResponse */
+        CurrentCostRatesResponse: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Engineering Labour */
+            engineering_labour: number | null;
+            /** Machines */
+            machines: components["schemas"]["MachineHourlyCostResponse"][];
+            /** Production Labour */
+            production_labour: number | null;
         };
         /**
          * CurrentSessionResult
@@ -20492,6 +20636,20 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+        };
+        /** MachineHourlyCostResponse */
+        MachineHourlyCostResponse: {
+            /** Machine Id */
+            machine_id: number;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /** With Staff */
+            with_staff: number | null;
+            /** Without Staff */
+            without_staff: number;
         };
         /** MachinePlanningRequest */
         MachinePlanningRequest: {
@@ -40148,6 +40306,155 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ContactResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_cost_rates_api_v1_web_cost_rates__get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["CostRateKind"];
+                machine_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostRateResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_cost_rate_api_v1_web_cost_rates__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostRateCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostRateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_current_cost_rates_api_v1_web_cost_rates_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentCostRatesResponse"];
+                };
+            };
+        };
+    };
+    update_cost_rate_api_v1_web_cost_rates__rate_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rate_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostRateUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostRateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cost_rate_api_v1_web_cost_rates__rate_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rate_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

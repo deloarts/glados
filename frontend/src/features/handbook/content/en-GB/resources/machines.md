@@ -14,7 +14,9 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/crew/machine_planning.py
   - backend/src/modules/fulfillment/domain/entities/machine_planning.py
   - frontend/src/features/production-machines/components/MachinePlanningDialog.vue
-lastVerified: 2026-12-30
+  - backend/src/modules/fulfillment/application/use_cases/cost_rate/cost_rates.py
+  - frontend/src/features/production-machines/components/CostRatesDialog.vue
+lastVerified: 2027-01-01
 ---
 
 The **Production Machines** list holds every machine the schedule can plan work on. A machine says which fabrication methods it can do, when it works and when it is down, and the schedule only places an order on a machine that can do all of its steps and has working time.
@@ -40,6 +42,14 @@ A downtime records that a machine cannot work. **Started At** is required, an em
 ## Planning with people {#planning}
 
 **Manage Planning** is in the menu you open by right-clicking a machine's row. **Tending Load** says how much of a person the machine binds while it runs attended, 100 percent unless you change it, so an operator who tends two machines at once costs 50 percent on each. **Default Unattended Share** is the part of processing that runs without anybody, 0 percent unless you change it, for every lot step that does not set its own. The [Crew Load](/handbook/production/crew-load) reads these two today. **Plannable Share**, 90 percent unless you change it, and **Unattended Hours**, the times the machine may run with nobody present beyond its calendar, are read only by the new scheduler in its comparison runs, so they change no planned date yet. Every share runs from 0 to 100 percent, and the unattended hours start closed on every day. Saving needs **Write Production Machines**; without it the fields are locked and **Save** shows disabled with a tooltip.
+
+## Hourly rates {#hourly-rates}
+
+An hourly rate says what one hour costs, from the day in **Valid From** until the next rate starts. When costs change, add a new rate instead of changing the old one. A rate may start in the past. Only one rate can start on a day.
+
+**Machine Hourly Rate** is in the menu you open by right-clicking a machine's row, and on the machine page. It holds the cost of the machine alone, such as depreciation, energy, space and maintenance, and is shown as **Without Staff**. **Labour Rates** in the toolbar holds what a person costs per hour, one rate for **Production** and one for **Engineering**. **With Staff** adds the production rate to the machine, in proportion to its **Tending Load**. A machine at 42.00 with a labour rate of 50.00 and a tending load of 50 percent costs 67.00 with staff.
+
+You see the rates only with the permission **Read Costs**, and change them with **Write Cost Rates**.
 
 ## Managing the list
 

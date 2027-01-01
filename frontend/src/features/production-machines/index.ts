@@ -4,6 +4,7 @@
 export { getMachinePools } from './api/getMachinePools'
 export { getProductionMachines } from './api/getProductionMachines'
 
+export { default as CostRatesDialog } from './components/CostRatesDialog.vue'
 export { default as MachineDowntimesDialog } from './components/MachineDowntimesDialog.vue'
 
 export type { MachinePoolResponse } from './types/machinePoolsResponse'

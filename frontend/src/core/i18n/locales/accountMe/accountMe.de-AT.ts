@@ -137,6 +137,7 @@ export default {
       sourceItems: 'Katalog (Rohblöcke)',
       productionOrders: 'Fertigungsaufträge',
       machines: 'Fertigungsmaschinen',
+      costs: 'Kosten',
       crews: 'Teams und Schichten',
       calculations: 'Berechnungen',
       checklists: 'Prüflisten',
@@ -217,6 +218,9 @@ export default {
         'Teams, ihre Leitungen und Verfahren sowie Schichten anlegen und ändern, und von jeder Person die Standardschicht, das Tageshöchstmaß, den planbaren Anteil, die Abwesenheiten und die Schichtausnahmen.',
       write_crew_capacity:
         'Als Leitung eines Teams seine Mitglieder hinzufügen und entfernen und ihre Standardschichten, Abwesenheiten und Schichtausnahmen pflegen.',
+      read_costs: 'Stundensätze und Kosten anzeigen.',
+      write_cost_rates:
+        'Stundensätze von Maschinen, Fertigung und Konstruktion anlegen, korrigieren und löschen.',
       write_machines:
         'Fertigungsmaschinen und Maschinenpools erstellen, bearbeiten, archivieren und wiederherstellen sowie Feiertage anlegen, ändern und löschen.',
       read_calculations: 'Berechnungen von Projekten und Produkten sowie deine eigenen anzeigen.',
