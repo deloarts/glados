@@ -460,8 +460,10 @@ describe('AdminSettingsTabNumbering', () => {
     await madePatternInput.setValue('FAB-\\d{2}-\\d{5}')
 
     expect(wrapper.findComponent({ name: 'Message' }).exists()).toBe(true)
+    // The example carries the current year.
+    const yy = String(new Date().getFullYear() % 100).padStart(2, '0')
     expect(wrapper.text()).toContain(
-      i18n.global.t('adminSettings.numbering.externalOverlapWarning', { example: 'FAB-26-00001' }),
+      i18n.global.t('adminSettings.numbering.externalOverlapWarning', { example: `FAB-${yy}-00001` }),
     )
 
     wrapper.unmount()
