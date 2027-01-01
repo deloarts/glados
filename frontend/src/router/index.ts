@@ -437,6 +437,12 @@ const router = createRouter({
       component: () => import('@/features/admin-settings/views/AdminSettingsView.vue'),
       meta: { requiresAdmin: true, titleKey: 'main.sidebar.settings.label' },
     },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'NotFound',
+      component: () => import('@/app/views/NotFoundView.vue'),
+      meta: { phone: true, titleKey: 'common.notFound.title' },
+    },
   ],
 })
 

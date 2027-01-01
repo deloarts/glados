@@ -90,7 +90,7 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 
 | Group | Variable | Purpose |
 | --- | --- | --- |
-| App | `DEBUG` | `false` in production; `true` enables verbose errors and debug behaviour |
+| App | `DEBUG` | `false` in production; `true` is for development only: besides logging every SQL statement it skips the start-up checks of keys and passwords, sends the session cookie without `Secure` and opens the API docs without a sign-in. The backend logs a warning at every start while it is on |
 | App | `DOMAIN` | Public URL, e.g. `https://glados.example.com`, used for absolute links such as in mails. Passkeys are bound to its host name and need `https` (or `http://localhost`); changing the host name later invalidates every registered passkey |
 | App | `LOG_LEVEL` | Minimum level written to stdout: `DEBUG`, `INFO`, `WARNING` or `ERROR` (default `DEBUG`) |
 | App | `LOG_DB_LEVEL` | Minimum level stored in the database and shown in the in-app Logs tab (default `INFO`). Request audit rows are kept regardless of either level |

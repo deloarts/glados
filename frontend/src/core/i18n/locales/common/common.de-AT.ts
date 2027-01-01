@@ -75,6 +75,11 @@ export default {
   unexpectedError: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   closed: 'Geschlossen',
   skipToContent: 'Zum Inhalt springen',
+  notFound: {
+    title: 'Seite nicht gefunden',
+    message: 'Die Seite {path} gibt es nicht. Vielleicht ist der Link veraltet oder vertippt.',
+    home: 'Zur Startseite',
+  },
   emptyState: {
     default: 'Keine Einträge.',
   },

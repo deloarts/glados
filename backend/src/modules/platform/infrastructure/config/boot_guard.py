@@ -15,6 +15,7 @@ from src.modules.platform.infrastructure.config.settings import InitSettings
 from src.modules.platform.infrastructure.config.settings import RetiredLocalStorageSettings
 from src.modules.platform.infrastructure.config.settings import SecuritySettings
 from src.modules.platform.infrastructure.config.settings import StorageSettings
+from src.modules.platform.infrastructure.logging.logger import log
 
 # Values shipped by .env.example / dev docs. A production process must
 # never run with any of these, or with two keys set to the same value.
@@ -42,6 +43,17 @@ MIN_INIT_PASSWORD_LENGTH = 12
 # hostname, so anyone who knows the secret can list and read every stored
 # file; the stack env script generates 32 characters.
 MIN_SEAWEEDFS_SECRET_LENGTH = 24
+
+
+def warn_debug_mode(*, debug: bool) -> None:
+    """Logs at every start that DEBUG switched the checks of this module off,
+    because the flag reads like a log level and would go unnoticed on a real
+    installation."""
+    if debug:
+        log.warning(
+            "DEBUG is on: weak or sample keys and passwords are not refused at start. "
+            "Set DEBUG=false on any installation other people use."
+        )
 
 
 def _assert_long_enough(env_name: str, value: str) -> None:

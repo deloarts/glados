@@ -8,6 +8,7 @@ from src.modules.platform.infrastructure.config.boot_guard import MIN_SEAWEEDFS_
 from src.modules.platform.infrastructure.config.boot_guard import assert_bundled_storage_secret_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_credentials_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_secrets_ok
+from src.modules.platform.infrastructure.config.boot_guard import warn_debug_mode
 from src.modules.platform.infrastructure.config.settings import InitSettings
 from src.modules.platform.infrastructure.config.settings import SecuritySettings
 from src.modules.platform.infrastructure.config.settings import StorageSettings
@@ -199,3 +200,14 @@ def test_a_strong_seaweedfs_secret_passes() -> None:
 
 def test_debug_skips_the_seaweedfs_check() -> None:
     assert_bundled_storage_secret_ok(_storage(None), "seaweedfs", debug=True)
+
+
+def test_debug_is_named_in_a_warning_at_start(glados_caplog) -> None:
+    warn_debug_mode(debug=False)
+    assert glados_caplog.records == []
+
+    warn_debug_mode(debug=True)
+
+    [record] = glados_caplog.records
+    assert record.levelname == "WARNING"
+    assert "DEBUG is on" in record.getMessage()

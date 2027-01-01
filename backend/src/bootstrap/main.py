@@ -214,6 +214,7 @@ from src.modules.platform.infrastructure.config.boot_guard import assert_bundled
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_credentials_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_secrets_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_storage_env_ok
+from src.modules.platform.infrastructure.config.boot_guard import warn_debug_mode
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.infrastructure.events.live_subscriber import LiveEventSubscriber
 from src.modules.platform.infrastructure.events.outbox_relay import OutboxRelay
@@ -635,6 +636,7 @@ def _handle_live_signals(signals: list[LiveSignal]) -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Startup and shutdown logic."""
 
+    warn_debug_mode(debug=cfg.debug)
     assert_production_secrets_ok(cfg.security, debug=cfg.debug)
     assert_production_credentials_ok(cfg.init, cfg.database.url, debug=cfg.debug)
     assert_bundled_storage_secret_ok(cfg.storage, cfg.compose_profiles, debug=cfg.debug)

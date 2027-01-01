@@ -35,13 +35,9 @@ describe('lot detail route ranking', () => {
     expect(resolved.name).toBe('ProductionLots')
   })
 
-  it('does not match a non-numeric id to any route', () => {
-    const resolved = router.resolve('/production/lots/abc')
-
-    // Observed: unlike /procurement, the /production/:tab? catch-all only
-    // spans one segment past /production, so it doesn't reach a 3-segment
-    // path like this one: nothing matches at all (matched: [], name: undefined).
-    expect(resolved.name).toBeUndefined()
-    expect(resolved.matched.length).toBe(0)
+  it('sends a non-numeric id to the not found page', () => {
+    // Unlike /procurement, the /production/:tab? route spans only one segment
+    // past /production, so it does not reach this path.
+    expect(router.resolve('/production/lots/abc').name).toBe('NotFound')
   })
 })

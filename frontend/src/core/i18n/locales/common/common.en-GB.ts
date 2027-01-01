@@ -75,6 +75,11 @@ export default {
   unexpectedError: 'Something went wrong. Please try again.',
   closed: 'Closed',
   skipToContent: 'Skip to main content',
+  notFound: {
+    title: 'Page Not Found',
+    message: 'The page {path} does not exist. The link may be outdated or mistyped.',
+    home: 'Go to the start page',
+  },
   emptyState: {
     default: 'No entries.',
   },
