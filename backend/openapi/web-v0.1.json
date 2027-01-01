@@ -60311,17 +60311,6 @@
             ],
             "title": "Name"
           },
-          "pairing_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pairing Code"
-          },
           "pairing_expires_at": {
             "anyOf": [
               {
@@ -60423,7 +60412,6 @@
           "name",
           "status",
           "mode",
-          "pairing_code",
           "pairing_expires_at",
           "infoscreen_id",
           "infoscreen_name",

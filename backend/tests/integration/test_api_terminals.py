@@ -483,7 +483,7 @@ async def test_terminal_full_lifecycle(
     approved = await _approve(admin, state, None)
     assert approved["status"] == "approved"
     assert approved["approved_by"]["username"] == "admin"
-    assert approved["pairing_code"] is None
+    assert "pairing_code" not in approved
     device_state = (await device_http.get(f"{DEVICE}/state", headers=_bearer(token))).json()
     assert device_state["status"] == "approved"
     assert device_state["pairing_code"] is None

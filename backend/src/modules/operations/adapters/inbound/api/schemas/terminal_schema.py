@@ -196,7 +196,6 @@ class TerminalResponse(EntityResponse):
     name: str | None
     status: TerminalStatusField
     mode: TerminalModeField
-    pairing_code: str | None
     pairing_expires_at: datetime | None
     infoscreen_id: int | None
     infoscreen_name: str | None

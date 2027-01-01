@@ -118,6 +118,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Many tables and dialogs rounded quantities to one decimal, so 0.125 kg read as 0.1.
 - An order line took a negative price.
 - Two planners saving the steps of one lot overwrote each other. The later save is now refused when somebody else changed the steps.
+- The list of waiting terminals showed the pairing code that only the display should tell.
 - A meeting card somebody marked as internal became public again when another person, who was writing in it, saved.
 - A rework demand could not be saved any more once the part it reworks was archived.
 - The unsaved text of a meeting card was offered to the next person who signed in on the same browser.

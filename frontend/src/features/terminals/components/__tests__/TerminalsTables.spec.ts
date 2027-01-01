@@ -255,13 +255,13 @@ describe('TerminalsTable actions', () => {
 })
 
 describe('PendingTerminalsTable', () => {
-  it('shows the pairing code and what the device reported', async () => {
+  it('shows what the device reported, but not where to read its pairing code', async () => {
     const wrapper = mountWithApp(PendingTerminalsTable, {
       props: { terminals: [makePendingTerminal()], canManage: true, missingHint: '' },
     })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('K7M2QX')
+    expect(wrapper.text()).not.toContain('Pairing Code')
     expect(wrapper.text()).toContain('192.168.10.21')
     expect(wrapper.text()).toContain('1920 × 1080')
     expect(wrapper.text()).toContain('Chromium/130')

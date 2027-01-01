@@ -85,6 +85,7 @@ A revoked terminal can still read its state, which then says `revoked`, but gets
 ## 5 pairing and approval
 
 - `POST /terminals/{terminal_id}/approve` needs `manage:terminals` and the pairing code shown on the display.
+- No answer of the admin routes carries the code, not even for `manage:terminals`, since typing it is the proof that the approver stands in front of the display.
 - The code has six characters from an alphabet without 0, O, 1, I and L.
 - The code is unique among pending terminals, enforced by a partial unique index, and lives one hour.
 - The code is compared in constant time, ignoring case and spaces.

@@ -77,7 +77,6 @@ export function matchesTerminalSearch(terminal: TerminalResponse, needle: string
     terminal.name,
     terminal.location,
     terminal.infoscreen_name,
-    terminal.pairing_code,
     device?.computer_model,
     device?.display_make,
     device?.display_model,

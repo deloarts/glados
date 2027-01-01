@@ -31551,8 +31551,6 @@ export interface components {
             mode: "infoscreen" | "kiosk";
             /** Name */
             name: string | null;
-            /** Pairing Code */
-            pairing_code: string | null;
             /** Pairing Expires At */
             pairing_expires_at: string | null;
             /**

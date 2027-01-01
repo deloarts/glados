@@ -91,7 +91,7 @@ async function mountView(permissions: string[]) {
 
 describe('TerminalsView', () => {
   beforeEach(() => {
-    getTerminalsMock.mockResolvedValue([makePendingTerminal(), makeTerminal()])
+    getTerminalsMock.mockResolvedValue([makePendingTerminal({ last_ip: '192.168.1.99' }), makeTerminal()])
     getScreensMock.mockResolvedValue([makeScreen()])
     listKeysMock.mockResolvedValue(keyPage([]))
     getBroadcastsMock.mockResolvedValue([])
@@ -108,7 +108,7 @@ describe('TerminalsView', () => {
     const w = await mountView(['manage:terminals'])
 
     expect(w.get('[data-testid="enrolled-terminals"]').text()).toContain('Hall 1')
-    expect(w.get('[data-testid="enrolled-terminals"]').text()).not.toContain('K7M2QX')
+    expect(w.get('[data-testid="enrolled-terminals"]').text()).not.toContain('192.168.1.99')
     expect(w.find('[data-testid="pending-terminals"]').exists()).toBe(false)
     expect(w.get('[data-testid="terminals-waiting"]').text()).toContain('1')
   })
@@ -119,7 +119,7 @@ describe('TerminalsView', () => {
     await w.get('[data-testid="terminals-waiting"]').trigger('click')
     await flushPromises()
 
-    expect(byTestId('pending-terminals')!.textContent).toContain('K7M2QX')
+    expect(byTestId('pending-terminals')!.textContent).toContain('192.168.1.99')
   })
 
   it('shows no count on the waiting button while nothing waits, and an empty dialog', async () => {
@@ -157,7 +157,7 @@ describe('TerminalsView', () => {
 
   it('reloads all approved terminals after a confirm that names the count', async () => {
     getTerminalsMock.mockResolvedValue([
-      makePendingTerminal(),
+      makePendingTerminal({ last_ip: '192.168.1.99' }),
       makeTerminal({ id: 1 }),
       makeTerminal({ id: 3, name: 'Office' }),
     ])
@@ -180,7 +180,7 @@ describe('TerminalsView', () => {
   })
 
   it('deletes all terminals only after the count is typed', async () => {
-    getTerminalsMock.mockResolvedValue([makePendingTerminal(), makeTerminal()])
+    getTerminalsMock.mockResolvedValue([makePendingTerminal({ last_ip: '192.168.1.99' }), makeTerminal()])
     bulkMock.mockResolvedValue(2)
     const w = await mountView(['manage:terminals'])
 
