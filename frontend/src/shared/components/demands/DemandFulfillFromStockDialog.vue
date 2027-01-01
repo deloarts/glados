@@ -149,6 +149,7 @@ async function onSubmit(): Promise<void> {
           {{ t(`${i18nPrefix}.detail.unallocated`) }}: {{ summary.unallocated }}
           {{ formatUnit(summary.unit) }}
         </span>
+        <span class="hint">{{ t('common.stockNotCounted') }}</span>
       </div>
 
       <Message v-if="successMessage" severity="success" :closable="false">{{

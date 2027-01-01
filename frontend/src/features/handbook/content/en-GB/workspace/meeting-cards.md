@@ -25,7 +25,7 @@ The scope says what a card is about, such as Vacuum gripper or Delivery date. Cl
 
 The editor has two modes over the same text. **Visual** shows the formatting as you type, and the toolbar sets bold, italic, headings, lists, inline code and links. **Markdown** shows the text with its marks, and only headings, bold, italic, lists two levels deep, links, inline code, mentions and images are kept, so any other syntax becomes plain text. Type **@** to mention a Glados user. A mentioned colleague is notified once per card, see [Notifications and Permissions](/handbook/account/notifications#kinds).
 
-**Internal, left out of print and mail** marks a card for your own team only. It carries a lock and is left out of every PDF unless the print or send includes internal cards.
+**Internal, left out of print and mail** marks a card that is not meant for the recipients of the notes. Everyone who is signed in to Glados can still read it. It carries a lock and is left out of every PDF unless the print or send includes internal cards.
 
 ## Decisions and todos
 

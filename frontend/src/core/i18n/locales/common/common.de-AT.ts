@@ -80,6 +80,8 @@ export default {
     message: 'Die Seite {path} gibt es nicht. Vielleicht ist der Link veraltet oder vertippt.',
     home: 'Zur Startseite',
   },
+  stockNotCounted:
+    'Glados führt keinen Lagerstand. Prüf, ob die Menge wirklich im Lager liegt und nicht schon für etwas anderes gebraucht wird.',
   emptyState: {
     default: 'Keine Einträge.',
   },

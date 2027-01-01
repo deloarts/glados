@@ -80,6 +80,8 @@ export default {
     message: 'The page {path} does not exist. The link may be outdated or mistyped.',
     home: 'Go to the start page',
   },
+  stockNotCounted:
+    'Glados keeps no stock level. Check that the quantity really lies on the shelf and is not taken for something else.',
   emptyState: {
     default: 'No entries.',
   },

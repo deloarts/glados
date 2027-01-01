@@ -131,6 +131,7 @@ async function onSubmit(): Promise<void> {
     </template>
 
     <div class="rows-section">
+      <small class="stock-note">{{ t('common.stockNotCounted') }}</small>
       <EmptyState v-if="rows.length === 0" :message="t('boughtItems.demands.stock.empty')" icon="mdi mdi-package-variant-closed" />
 
       <div v-else class="rows-list">
@@ -183,6 +184,10 @@ async function onSubmit(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+.stock-note {
+  color: var(--p-text-muted-color);
+}
+
 .manage-stock-panel {
   flex: 0 0 auto;
   --fill-panel-gap: var(--space-3);

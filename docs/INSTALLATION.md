@@ -101,7 +101,7 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 | Database | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Superuser name, its password and the database the bundled Postgres container creates on first init |
 | Redis | `REDIS__URL` | Redis connection string, e.g. `redis://redis:6379/0` |
 | Redis | `REDIS__SOCKET_TIMEOUT_SECONDS`, `REDIS__SOCKET_CONNECT_TIMEOUT_SECONDS`, `REDIS__MAX_CONNECTIONS`, `REDIS__RETRIES` | Optional client limits; the defaults are in `.env.example` |
-| Security | `SECURITY__SECRET_KEY_PERSISTENT` | Signing key for long-lived tokens and sessions; never commit a real value. Like every key below, at least 32 characters, or the backend refuses to start; `openssl rand -hex 32` makes one |
+| Security | `SECURITY__SECRET_KEY_PERSISTENT` | Signs long-lived tokens and sessions and keys the stored RFID tags; after a change everyone signs in again and every tag has to be assigned again, so back it up with the database. Never commit a real value. Like every key below, at least 32 characters, or the backend refuses to start; `openssl rand -hex 32` makes one |
 | Security | `SECURITY__SECRET_KEY_NON_PERSISTENT` | Signing key for short-lived tokens; never commit a real value |
 | Security | `SECURITY__ENCRYPTION_KEY` | Encrypts secrets stored in the database (SMTP, storage and PDM credentials, webhook secrets, TOTP secrets); must differ from both signing keys; back it up with the database |
 | Security | `SECURITY__ENCRYPTION_KEY_PREVIOUS` | Set only for one restart while rotating the encryption key; see [OPERATIONS.md, section 3](OPERATIONS.md#3-backup) |

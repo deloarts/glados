@@ -25,7 +25,7 @@ Der Bereich sagt, worum es auf einer Karte geht, etwa Vakuumgreifer oder Liefert
 
 Der Editor hat zwei Modi über demselben Text. **Visuell** zeigt die Formatierung beim Schreiben, und die Werkzeugleiste setzt fett, kursiv, Überschriften, Listen, Inline-Code und Links. **Markdown** zeigt den Text mit seinen Zeichen, und nur Überschriften, fett, kursiv, Listen mit zwei Ebenen, Links, Inline-Code, Erwähnungen und Bilder bleiben erhalten, jede andere Syntax wird zu reinem Text. Mit **@** erwähnst du einen Glados-Benutzer. Eine erwähnte Kollegin wird pro Karte einmal benachrichtigt, siehe [Benachrichtigungen und Berechtigungen](/handbook/account/notifications#kinds).
 
-**Intern, nicht im Druck und nicht in der Mail** markiert eine Karte nur für dein eigenes Team. Sie trägt ein Schloss und bleibt aus jedem PDF draußen, außer der Druck oder Versand nimmt interne Karten auf.
+**Intern, nicht im Druck und nicht in der Mail** markiert eine Karte, die nicht für die Empfänger des Protokolls gedacht ist. Wer in Glados angemeldet ist, kann sie trotzdem lesen. Sie trägt ein Schloss und bleibt aus jedem PDF draußen, außer der Druck oder Versand nimmt interne Karten auf.
 
 ## Beschlüsse und Aufgaben
 
