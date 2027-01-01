@@ -26,7 +26,7 @@ Du änderst den Status über **Status** im Bearbeiten-Dialog des Artikels, wofü
 
 Bei einem Artikel aus PDM folgt der Status dem Workflow-Zustand seiner Datei, das Feld ist also gesperrt und sagt „Der Status wird von PDM verwaltet. Verschiebe die Datei in PDM zuerst in einen Ersetzt-Zustand, bevor du einen Nachfolger festlegst." Den Nachfolger selbst setzt weiter du, sobald PDM den Artikel als ersetzt markiert hat.
 
-Archivieren ist vom Status getrennt. **Archivieren** blendet den Artikel aus den Listen aus, **Wiederherstellen** holt ihn zurück, und **Zusammenführen** archiviert den Artikel, der zusammengeführt wird.
+Archivieren ist vom Status getrennt. **Archivieren** blendet den Artikel aus den Listen aus, **Wiederherstellen** holt ihn zurück, und **Zusammenführen** löscht den Artikel, der zusammengeführt wird, endgültig.
 
 ## Beispiele
 

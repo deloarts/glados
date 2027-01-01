@@ -111,7 +111,7 @@ async function mountDialog(props: {
 function confirmButton(wrapper: VueWrapper) {
   return wrapper
     .findAllComponents({ name: 'Button' })
-    .find((b) => b.props('label') === 'Merge & Archive')!
+    .find((b) => b.props('label') === 'Merge & Delete Source')!
 }
 
 function cancelButton(wrapper: VueWrapper) {

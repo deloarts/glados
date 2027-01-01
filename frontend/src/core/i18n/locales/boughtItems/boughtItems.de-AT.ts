@@ -268,11 +268,11 @@ export default {
     },
     merge: {
       title: 'Artikel zusammenführen',
-      sourceLabel: 'Quelle (wird archiviert)',
+      sourceLabel: 'Quelle (wird gelöscht)',
       targetLabel: 'Ziel (alle Referenzen werden hierher verschoben)',
       warning:
-        'Die Quelle wird archiviert. Alle Bedarfe, Bestellpositionen, Artikelgruppen und Dateien werden auf das Ziel übertragen. Archivierte Einträge sind standardmäßig ausgeblendet, können aber wiederhergestellt werden.',
-      confirm: 'Zusammenführen & Archivieren',
+        'Die Quelle wird endgültig gelöscht und kann nicht wiederhergestellt werden. Die Bedarfe, Bestellpositionen, Artikelgruppen, Dateien und Bilder der Quelle werden zum Ziel verschoben.',
+      confirm: 'Zusammenführen & Quelle löschen',
       success: 'Artikel erfolgreich zusammengeführt.',
       targetArchived: 'Das Ziel ist archiviert. Stell es zuerst wieder her oder wähl ein anderes Ziel.',
       targetNotActive:

@@ -436,11 +436,11 @@ export default {
     },
     merge: {
       title: 'Merge Item',
-      sourceLabel: 'Source (will be archived)',
+      sourceLabel: 'Source (will be deleted)',
       targetLabel: 'Target (all references will be moved here)',
       warning:
-        'This will archive the source record and move all its article groups and files to the target. Archived records are hidden by default but can be restored.',
-      confirm: 'Merge & Archive',
+        'The source is deleted for good and cannot be restored. Its lots, demands, article groups, files and pictures move to the target. Its process steps are deleted with it, and the target keeps its own.',
+      confirm: 'Merge & Delete Source',
       success: 'Items merged successfully.',
       targetArchived: 'The target is archived. Restore it first or pick another target.',
       targetNotActive:
