@@ -114,6 +114,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The step diagram of a flow sequence ignored a second action on the same device.
 - Opening and saving a raw document printer switched it to IPP on port 631.
 - A meeting todo being edited lost its text on a refresh, and a new todo lost it when saving failed.
+- The unsaved text of a meeting card was offered to the next person who signed in on the same browser.
 - Unsaved step changes of a lot were lost on every live refresh. They now stay, unless somebody else changed the same steps, which is then said.
 - A material provision, an allocation or a fulfilment from stock that was booked was reported as failed when only the reload after it failed, which invited a second booking.
 - An answer ticked while a checklist was being saved was lost, and so was a step added while a flow sequence was being saved.

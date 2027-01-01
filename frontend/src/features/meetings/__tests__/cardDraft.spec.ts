@@ -32,20 +32,27 @@ afterEach(() => {
 
 describe('card drafts in the browser', () => {
   it('stores, reads and clears a draft per card', () => {
-    expect(writeCardDraft(1, DRAFT)).toBe(true)
+    expect(writeCardDraft(7, 1, DRAFT)).toBe(true)
 
-    expect(readCardDraft(1)).toEqual(DRAFT)
-    expect(readCardDraft(2)).toBeNull()
-    clearCardDraft(1)
-    expect(readCardDraft(1)).toBeNull()
+    expect(readCardDraft(7, 1)).toEqual(DRAFT)
+    expect(readCardDraft(7, 2)).toBeNull()
+    clearCardDraft(7, 1)
+    expect(readCardDraft(7, 1)).toBeNull()
+  })
+
+  it('offers a draft only to the user who wrote it', () => {
+    writeCardDraft(7, 1, DRAFT)
+
+    expect(readCardDraft(8, 1)).toBeNull()
+    expect(readCardDraft(7, 1)).toEqual(DRAFT)
   })
 
   it('reads nothing from a broken or foreign value', () => {
-    localStorage.setItem(cardDraftKey(1), '{not json')
-    localStorage.setItem(cardDraftKey(2), JSON.stringify({ body: 'no version' }))
+    localStorage.setItem(cardDraftKey(7, 1), '{not json')
+    localStorage.setItem(cardDraftKey(7, 2), JSON.stringify({ body: 'no version' }))
 
-    expect(readCardDraft(1)).toBeNull()
-    expect(readCardDraft(2)).toBeNull()
+    expect(readCardDraft(7, 1)).toBeNull()
+    expect(readCardDraft(7, 2)).toBeNull()
   })
 
   it('keeps nothing when storage refuses the write', () => {
@@ -53,7 +60,7 @@ describe('card drafts in the browser', () => {
       throw new Error('QuotaExceededError')
     })
 
-    expect(writeCardDraft(1, DRAFT)).toBe(false)
+    expect(writeCardDraft(7, 1, DRAFT)).toBe(false)
     spy.mockRestore()
   })
 
@@ -73,7 +80,7 @@ describe('useCardEditing', () => {
     const saved = vi.fn<(card: MeetingCardResponse) => void>()
     const scope = effectScope()
     const editing = scope.run(() =>
-      useCardEditing({ meetingId: () => 21, card: () => current.value, onSaved: saved }),
+      useCardEditing({ userId: 7, meetingId: () => 21, card: () => current.value, onSaved: saved }),
     )!
     return { editing, current, saved, scope }
   }
@@ -87,7 +94,7 @@ describe('useCardEditing', () => {
     await nextTick()
     vi.advanceTimersByTime(900)
 
-    expect(readCardDraft(1)).toMatchObject({ editVersion: 3, body: 'Typed text', internal: false })
+    expect(readCardDraft(7, 1)).toMatchObject({ editVersion: 3, body: 'Typed text', internal: false })
     scope.stop()
   })
 
@@ -111,13 +118,13 @@ describe('useCardEditing', () => {
       expected_edit_version: 3,
     })
     expect(saved).toHaveBeenCalledWith(result)
-    expect(readCardDraft(1)).toBeNull()
+    expect(readCardDraft(7, 1)).toBeNull()
     expect(editing.editing.value).toBe(false)
     scope.stop()
   })
 
   it('restores a draft found after a reload', () => {
-    writeCardDraft(1, DRAFT)
+    writeCardDraft(7, 1, DRAFT)
     const { editing, scope } = setup()
 
     expect(editing.draftState.value).toBe('restorable')
@@ -129,7 +136,7 @@ describe('useCardEditing', () => {
   })
 
   it('offers a stale draft for merging with the text saved since', () => {
-    writeCardDraft(1, DRAFT)
+    writeCardDraft(7, 1, DRAFT)
     const { editing, scope } = setup(makeCard({ edit_version: 5, body: 'Their newer text' }))
 
     expect(editing.draftState.value).toBe('stale')

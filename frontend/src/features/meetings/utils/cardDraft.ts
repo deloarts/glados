@@ -5,7 +5,8 @@ import { safeStorage } from '@/core/utils/safeStorage'
  * reload or a lost connection does not lose it. The draft records the card's
  * `edit_version` it was written against: on that same version it can be
  * restored as it is, and on a later one someone saved the card meanwhile, so
- * it is offered for merging instead.
+ * it is offered for merging instead. A draft is offered only to the user who
+ * wrote it, since people share the browser of a meeting room.
  */
 export interface CardDraft {
   editVersion: number
@@ -18,8 +19,8 @@ export type CardDraftState = 'none' | 'restorable' | 'stale'
 
 const PREFIX = 'glados.meetings.cardDraft.'
 
-export function cardDraftKey(cardId: number): string {
-  return `${PREFIX}${cardId}`
+export function cardDraftKey(userId: number, cardId: number): string {
+  return `${PREFIX}${userId}.${cardId}`
 }
 
 function isDraft(value: unknown): value is CardDraft {
@@ -33,8 +34,8 @@ function isDraft(value: unknown): value is CardDraft {
   )
 }
 
-export function readCardDraft(cardId: number): CardDraft | null {
-  const raw = safeStorage.get(cardDraftKey(cardId))
+export function readCardDraft(userId: number, cardId: number): CardDraft | null {
+  const raw = safeStorage.get(cardDraftKey(userId, cardId))
   if (!raw) return null
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -45,16 +46,16 @@ export function readCardDraft(cardId: number): CardDraft | null {
 }
 
 /** Whether the draft was stored; a full or blocked storage keeps nothing. */
-export function writeCardDraft(cardId: number, draft: CardDraft): boolean {
+export function writeCardDraft(userId: number, cardId: number, draft: CardDraft): boolean {
   try {
-    return safeStorage.set(cardDraftKey(cardId), JSON.stringify(draft))
+    return safeStorage.set(cardDraftKey(userId, cardId), JSON.stringify(draft))
   } catch {
     return false
   }
 }
 
-export function clearCardDraft(cardId: number): void {
-  safeStorage.remove(cardDraftKey(cardId))
+export function clearCardDraft(userId: number, cardId: number): void {
+  safeStorage.remove(cardDraftKey(userId, cardId))
 }
 
 /** What a stored draft means for the card as it is now. */
