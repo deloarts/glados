@@ -114,6 +114,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The step diagram of a flow sequence ignored a second action on the same device.
 - Opening and saving a raw document printer switched it to IPP on port 631.
 - A meeting todo being edited lost its text on a refresh, and a new todo lost it when saving failed.
+- The costs of a project or product counted canceled order lines and the extra costs of canceled orders.
 - A meeting card somebody marked as internal became public again when another person, who was writing in it, saved.
 - A rework demand could not be saved any more once the part it reworks was archived.
 - The unsaved text of a meeting card was offered to the next person who signed in on the same browser.

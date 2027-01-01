@@ -230,3 +230,45 @@ async def test_order_extra_costs_count_in_the_project_cost_summary(db, client) -
     # The line of P-410 carries 1000 of the order's 4000, so a quarter of the
     # shipping falls on it, beside its own setup cost.
     assert summary["total_ordered_cost"] == 1000 + 200 + 500
+
+
+async def test_a_canceled_line_counts_in_no_project_cost_summary(client) -> None:
+    order_id, line_id = await _order_with_line(client)  # 4 x 250
+    again = await client.post(
+        f"{ORDERS}/{order_id}/items",
+        json={
+            "order_id": order_id,
+            "supplier_id": 1,
+            "project_id": client.project_id,
+            "virtual_name": "Plate",
+            "quantity": 1,
+            "unit": "pcs",
+            "price": 3000,
+        },
+    )
+    assert again.status_code == 201, again.text
+    await _set(client, order_id, [{"kind": "shipping", "amount": 800}])
+    version = await line_version(client, order_id, line_id)
+    canceled = await client.post(
+        f"{ORDERS}/{order_id}/items/{line_id}/cancel", params={"expected_edit_version": version}
+    )
+    assert canceled.status_code == 200, canceled.text
+
+    summary = (await client.get(f"{API_WEB}/projects/{client.project_id}/summary")).json()
+
+    assert summary["total_ordered_cost"] == 3000 + 800
+
+
+async def test_the_costs_of_an_order_without_a_live_line_count_nowhere(client) -> None:
+    order_id, _ = await _order_with_line(client)
+    await _set(client, order_id, [{"kind": "shipping", "amount": 800}])
+    canceled = await client.put(
+        f"{ORDERS}/{order_id}/cancel",
+        params={"expected_edit_version": await order_version(client, order_id)},
+    )
+    assert canceled.status_code == 200, canceled.text
+
+    summary = (await client.get(f"{API_WEB}/projects/{client.project_id}/summary")).json()
+
+    assert summary["total_ordered_cost"] == 0
+    assert summary["order_count"] == 0
