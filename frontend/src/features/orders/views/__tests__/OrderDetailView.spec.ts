@@ -20,8 +20,12 @@ vi.mock('../../api/getOrder', () => ({
   getOrder: () => getOrderMock(),
 }))
 
+// Everything is allowed unless a test lists the permissions it grants.
+const granted = vi.hoisted(() => ({ only: null as readonly string[] | null }))
 vi.mock('@/core/composables/usePermissions', () => ({
-  usePermissions: () => ({ hasPermission: () => true }),
+  usePermissions: () => ({
+    hasPermission: (permission: string) => granted.only?.includes(permission) ?? true,
+  }),
 }))
 
 // The invoice-missing hint reads the files store the side panel fills; the
@@ -159,6 +163,7 @@ describe('OrderDetailView', () => {
     confirmRequireMock.mockReset()
     filesById = {}
     barFit.collapsedGroups = 0
+    granted.only = null
   })
 
   it('shows the order identity once loaded', async () => {
@@ -338,6 +343,24 @@ describe('OrderDetailView', () => {
     await flushPromises()
 
     expect(markAllItemsOrderedMock).toHaveBeenCalledWith(42)
+  })
+
+  it('opens the collapsed mark-all menu for goods receiving, which may only deliver', async () => {
+    barFit.collapsedGroups = 3
+    granted.only = ['receive:deliveries']
+    getOrderMock.mockResolvedValue(
+      makeOrder({ items: [{ id: 1, status: 'ordered', actions: ['deliver'] } as OrderItemResponse] }),
+    )
+
+    const wrapper = await mountView()
+
+    const markAll = wrapper.findAll('button').find((b) => b.text() === 'Mark All')
+    expect(markAll!.attributes('disabled')).toBeUndefined()
+
+    granted.only = []
+    const without = await mountView()
+    const blocked = without.findAll('button').find((b) => b.text() === 'Mark All')
+    expect(blocked!.attributes('disabled')).toBeDefined()
   })
 
   it('collapses the edit fields first and keeps the mark-all and mail buttons spread out', async () => {
