@@ -21,7 +21,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Permission } from '@/core/auth/permissions'
 import { hasAction } from '@/core/utils/lifecycleActions'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { formatDateOrDash, formatISODateTime } from '@/core/utils/dates'
 import { formatUnit } from '@/shared/utils/units'
 import { useUsersStore } from '@/core/stores/usersStore'
@@ -284,8 +284,8 @@ const rejectedTooltip = computed(() =>
             t('production.lots.detail.record.sourceDemand.arrived')
           }}</span>
           <span class="field-value"
-            >{{ formatDecimal(sourceItemDemandArrived) }} /
-            {{ formatDecimal(sourceItemDemand.quantity) }} {{ formatUnit(sourceItemDemand.unit) }}</span
+            >{{ formatQuantity(sourceItemDemandArrived) }} /
+            {{ formatQuantity(sourceItemDemand.quantity) }} {{ formatUnit(sourceItemDemand.unit) }}</span
           >
         </div>
         <div class="field">
@@ -308,38 +308,38 @@ const rejectedTooltip = computed(() =>
               t('production.lots.detail.record.sourceDemand.allocated')
             }}</span>
             <span class="field-value"
-              >{{ formatDecimal(summary.allocated) }} / {{ formatDecimal(summary.total) }}</span
+              >{{ formatQuantity(summary.allocated) }} / {{ formatQuantity(summary.total) }}</span
             >
           </div>
           <div class="field">
             <span class="field-label">{{
               t('production.lots.detail.record.sourceDemand.ordered')
             }}</span>
-            <span class="field-value">{{ formatDecimal(summary.ordered) }}</span>
+            <span class="field-value">{{ formatQuantity(summary.ordered) }}</span>
           </div>
           <div class="field">
             <span class="field-label">{{
               t('production.lots.detail.record.sourceDemand.inTransit')
             }}</span>
-            <span class="field-value">{{ formatDecimal(summary.in_transit) }}</span>
+            <span class="field-value">{{ formatQuantity(summary.in_transit) }}</span>
           </div>
           <div class="field">
             <span class="field-label">{{
               t('production.lots.detail.record.sourceDemand.delivered')
             }}</span>
-            <span class="field-value">{{ formatDecimal(summary.delivered) }}</span>
+            <span class="field-value">{{ formatQuantity(summary.delivered) }}</span>
           </div>
           <div class="field">
             <span class="field-label">{{
               t('production.lots.detail.record.sourceDemand.fromStock')
             }}</span>
-            <span class="field-value">{{ formatDecimal(summary.fulfilled_from_stock) }}</span>
+            <span class="field-value">{{ formatQuantity(summary.fulfilled_from_stock) }}</span>
           </div>
           <div class="field">
             <span class="field-label">{{
               t('production.lots.detail.record.sourceDemand.unallocated')
             }}</span>
-            <span class="field-value">{{ formatDecimal(summary.unallocated) }}</span>
+            <span class="field-value">{{ formatQuantity(summary.unallocated) }}</span>
           </div>
         </template>
         <div class="field">
@@ -354,7 +354,7 @@ const rejectedTooltip = computed(() =>
           <span class="field-label">{{
             t('production.lots.detail.record.sourceDemand.itemsPerUnit')
           }}</span>
-          <span class="field-value">{{ formatDecimal(sourceItemDemand.items_per_unit) }}</span>
+          <span class="field-value">{{ formatQuantity(sourceItemDemand.items_per_unit) }}</span>
         </div>
         <div v-if="sourceItemDemand.high_priority" class="field">
           <span class="field-label">{{
@@ -395,7 +395,7 @@ const rejectedTooltip = computed(() =>
             <span v-if="row.alloc.order_number" class="field-value"
               >{{ row.alloc.order_number }} · {{ row.alloc.order_supplier_name }}</span
             >
-            <span class="allocation-qty">{{ formatDecimal(row.alloc.quantity) }}</span>
+            <span class="allocation-qty">{{ formatQuantity(row.alloc.quantity) }}</span>
           </div>
           <div v-if="row.item" class="order-dates">
             <span class="field-sublabel">

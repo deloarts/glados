@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 
 import { useLayoutStore } from '@/core/stores/layoutStore'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import EmptyState from '@/shared/components/EmptyState.vue'
 
@@ -74,10 +74,10 @@ function projectStatusLabel(status: string | null): string {
           </template>
         </Column>
         <Column :header="t('catalogue.itemDetail.usedIn.columns.demanded')" style="width: 7rem">
-          <template #body="{ data }">{{ formatDecimal((data as ItemUsageRow).qtyDemanded) }}</template>
+          <template #body="{ data }">{{ formatQuantity((data as ItemUsageRow).qtyDemanded) }}</template>
         </Column>
         <Column :header="t('catalogue.itemDetail.usedIn.columns.fulfilled')" style="width: 7rem">
-          <template #body="{ data }">{{ formatDecimal((data as ItemUsageRow).qtyFulfilled) }}</template>
+          <template #body="{ data }">{{ formatQuantity((data as ItemUsageRow).qtyFulfilled) }}</template>
         </Column>
         <Column :header="t('catalogue.itemDetail.usedIn.columns.orders')" style="width: 12rem">
           <template #body="{ data }">

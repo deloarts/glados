@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { formatDateOrDash, formatDateTimeOrEmpty } from '@/core/utils/dates'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { useOrderFormatters } from '@/features/orders'
 import EmptyState from '@/shared/components/EmptyState.vue'
 
@@ -77,7 +77,7 @@ const { formatPositionPrice, orderStatusSeverity, orderItemStatusSeverity } = us
           </Column>
           <Column :header="t('catalogue.itemDetail.orders.columns.quantity')" style="width: 8rem">
             <template #body="{ data }">
-              {{ formatDecimal((data as ItemOrderRow).orderItem.quantity) }}
+              {{ formatQuantity((data as ItemOrderRow).orderItem.quantity) }}
               {{ formatUnit((data as ItemOrderRow).orderItem.unit) }}
             </template>
           </Column>

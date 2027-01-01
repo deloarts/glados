@@ -56,6 +56,7 @@ import type { MenuItem } from 'openvue/menuitem'
 import type { DemandsTableShellLabels } from '@/shared/components/demands/demandsTableShell'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { DEMAND_STATUSES, DEMAND_STATUS_SEVERITY, isEndedDemandStatus } from '@/core/utils/demandStatus'
+import { formatQuantity } from '@/core/utils/numbers'
 import { formatUnit } from '@/shared/utils/units'
 import {
   useMadeItemsDemandsStore,
@@ -690,9 +691,7 @@ const shellLabels = computed<DemandsTableShellLabels>(() => ({
             <template v-if="summary">
               <div class="alloc-cell">
                 <span class="alloc-numbers">
-                  {{ summary.allocated + summary.fulfilled_from_stock }}
-                  /
-                  {{ summary.total }}
+                  {{ formatQuantity(summary.allocated + summary.fulfilled_from_stock) }} / {{ formatQuantity(summary.total) }}
                   {{ formatUnit(summary.unit) }}
                 </span>
                 <Tag

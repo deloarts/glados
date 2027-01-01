@@ -10,7 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { Permission } from '@/core/auth/permissions'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { InQuotationTag, useOpenQuoteRequestLinks } from '@/features/quote-requests'
@@ -246,7 +246,7 @@ const {
             >
               {{ t('production.lots.detail.positions.order') }}:
               {{ line.order_number }} ({{ line.supplier_name }}),
-              {{ formatDecimal(line.quantity) }} {{ line.unit }}
+              {{ formatQuantity(line.quantity) }} {{ line.unit }}
               <Tag
                 v-if="line.closed_short"
                 :value="t('production.lots.detail.positions.closedShort')"

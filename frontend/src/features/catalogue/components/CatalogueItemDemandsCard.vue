@@ -5,7 +5,7 @@ import type { DataTableRowClickEvent } from 'openvue/datatable'
 
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { DEMAND_STATUS_SEVERITY } from '@/core/utils/demandStatus'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { formatDateOrDash } from '@/core/utils/dates'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import UserDateCell from '@/shared/components/user/UserDateCell.vue'
@@ -90,7 +90,7 @@ function onRowClick(event: DataTableRowClickEvent): void {
           </Column>
           <Column :header="t('catalogue.itemDetail.demands.columns.quantity')" style="width: 8rem">
             <template #body="{ data }">
-              {{ formatDecimal((data as ItemDemandRow).quantity) }}
+              {{ formatQuantity((data as ItemDemandRow).quantity) }}
               {{ formatUnit((data as ItemDemandRow).unit) }}
             </template>
           </Column>

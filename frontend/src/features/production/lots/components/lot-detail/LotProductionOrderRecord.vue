@@ -9,7 +9,7 @@ import { Permission } from '@/core/auth/permissions'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { formatDateOrDash, formatISODate, formatISODateTime } from '@/core/utils/dates'
 import { hasAction } from '@/core/utils/lifecycleActions'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatDecimal, formatQuantity } from '@/core/utils/numbers'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { productionOrderStatusSeverity } from '../../../utils/productionOrderStatus'
 import { pauseCauseLabelKey } from '../../../utils/pauseCauses'
@@ -90,12 +90,12 @@ function completionBreakdown(completion: ProductionOrderCompletionResponse): str
     return null
   }
   const parts = [
-    `${formatDecimal(completion.quantity_accepted)} ${t('production.lots.detail.record.execution.accepted')}`,
-    `${formatDecimal(completion.quantity_rejected)} ${t('production.lots.detail.record.execution.rejected')}`,
+    `${formatQuantity(completion.quantity_accepted)} ${t('production.lots.detail.record.execution.accepted')}`,
+    `${formatQuantity(completion.quantity_rejected)} ${t('production.lots.detail.record.execution.rejected')}`,
   ]
   if (completion.quantity_rework > 0) {
     parts.push(
-      `${formatDecimal(completion.quantity_rework)} ${t('production.lots.detail.record.execution.rework')}`,
+      `${formatQuantity(completion.quantity_rework)} ${t('production.lots.detail.record.execution.rework')}`,
     )
   }
   if (completion.quantity_scrap > 0) {
@@ -103,7 +103,7 @@ function completionBreakdown(completion: ProductionOrderCompletionResponse): str
       ? ` (${t(`production.scrap.reasons.${completion.scrap_reason}`)})`
       : ''
     parts.push(
-      `${formatDecimal(completion.quantity_scrap)} ${t('production.lots.detail.record.execution.scrap')}${reason}`,
+      `${formatQuantity(completion.quantity_scrap)} ${t('production.lots.detail.record.execution.scrap')}${reason}`,
     )
   }
   return parts.join(', ')
@@ -141,8 +141,8 @@ function diffClass(minutes: number | null): string {
         :severity="productionOrderStatusSeverity[row.order.status]"
       />
       <span class="order-progress"
-        >{{ formatDecimal(row.order.quantity_completed) }} /
-        {{ formatDecimal(row.order.quantity) }}</span
+        >{{ formatQuantity(row.order.quantity_completed) }} /
+        {{ formatQuantity(row.order.quantity) }}</span
       >
     </div>
 
@@ -307,7 +307,7 @@ function diffClass(minutes: number | null): string {
           :class="completion.reverses_completion_id != null ? 'mdi-undo-variant' : 'mdi-check-bold'"
           aria-hidden="true"
         />
-        <span class="field-value">{{ formatDecimal(completion.quantity) }}</span>
+        <span class="field-value">{{ formatQuantity(completion.quantity) }}</span>
         <span class="field-sublabel">{{ completion.completion_date }}</span>
         <span class="field-sublabel">{{
           completion.operator?.full_name ?? getEmptyPlaceholder()

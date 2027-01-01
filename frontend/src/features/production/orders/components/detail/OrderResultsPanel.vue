@@ -8,7 +8,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { formatDateOrDash } from '@/core/utils/dates'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { scrapReasonLabelKey } from '@/shared/utils/scrapReasons'
 
@@ -36,15 +36,15 @@ const totals = computed(() =>
 // reads as one short line.
 function breakdown(c: ProductionOrderCompletionResponse): string {
   const parts = [
-    `${formatDecimal(c.quantity_accepted)} ${t('productionOrderDetail.results.accepted')}`,
-    `${formatDecimal(c.quantity_rejected)} ${t('productionOrderDetail.results.rejected')}`,
+    `${formatQuantity(c.quantity_accepted)} ${t('productionOrderDetail.results.accepted')}`,
+    `${formatQuantity(c.quantity_rejected)} ${t('productionOrderDetail.results.rejected')}`,
   ]
   if (c.quantity_rework > 0) {
-    parts.push(`${formatDecimal(c.quantity_rework)} ${t('productionOrderDetail.results.rework')}`)
+    parts.push(`${formatQuantity(c.quantity_rework)} ${t('productionOrderDetail.results.rework')}`)
   }
   if (c.quantity_scrap > 0) {
     const reason = c.scrap_reason ? ` (${t(scrapReasonLabelKey(c.scrap_reason))})` : ''
-    parts.push(`${formatDecimal(c.quantity_scrap)} ${t('productionOrderDetail.results.scrap')}${reason}`)
+    parts.push(`${formatQuantity(c.quantity_scrap)} ${t('productionOrderDetail.results.scrap')}${reason}`)
   }
   return parts.join(', ')
 }
@@ -60,21 +60,21 @@ function breakdown(c: ProductionOrderCompletionResponse): string {
       <div class="totals">
         <div class="field">
           <span class="field-label">{{ t('productionOrderDetail.results.accepted') }}</span>
-          <span class="total-value total-accepted">{{ formatDecimal(totals.accepted) }}</span>
+          <span class="total-value total-accepted">{{ formatQuantity(totals.accepted) }}</span>
         </div>
         <div class="field">
           <span class="field-label">{{ t('productionOrderDetail.results.rejected') }}</span>
           <span class="total-value" :class="{ 'total-rejected': totals.rejected > 0 }">{{
-            formatDecimal(totals.rejected)
+            formatQuantity(totals.rejected)
           }}</span>
         </div>
         <div class="field">
           <span class="field-label">{{ t('productionOrderDetail.results.rework') }}</span>
-          <span class="total-value">{{ formatDecimal(totals.rework) }}</span>
+          <span class="total-value">{{ formatQuantity(totals.rework) }}</span>
         </div>
         <div class="field">
           <span class="field-label">{{ t('productionOrderDetail.results.scrap') }}</span>
-          <span class="total-value">{{ formatDecimal(totals.scrap) }}</span>
+          <span class="total-value">{{ formatQuantity(totals.scrap) }}</span>
         </div>
       </div>
 
@@ -90,7 +90,7 @@ function breakdown(c: ProductionOrderCompletionResponse): string {
                 })
               }}
             </span>
-            <span class="recording-quantity">{{ formatDecimal(c.quantity) }}</span>
+            <span class="recording-quantity">{{ formatQuantity(c.quantity) }}</span>
           </div>
           <span class="muted">{{ breakdown(c) }}</span>
           <span v-if="c.note" class="recording-note">{{ c.note }}</span>

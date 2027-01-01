@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 
 import { formatISODateTime } from '@/core/utils/dates'
 import { formatBytes } from '@/core/utils/bytes'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { Permission } from '@/core/auth/permissions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import FilePreviewDialog from '@/core/components/FilePreviewDialog.vue'
@@ -250,8 +250,8 @@ const productionOrderDetailAssessment = computed(() =>
 
         <span class="field-label">{{ t('production.lots.detail.record.execution.qty') }}</span>
         <span class="position-progress"
-          >{{ formatDecimal(position.quantity_completed) }} /
-          {{ formatDecimal(position.quantity) }}</span
+          >{{ formatQuantity(position.quantity_completed) }} /
+          {{ formatQuantity(position.quantity) }}</span
         >
 
         <span class="field-label">{{
@@ -260,7 +260,7 @@ const productionOrderDetailAssessment = computed(() =>
         <span
           class="position-progress"
           v-tooltip.top="t('production.lots.detail.record.execution.unorderedQtyTooltip')"
-          >{{ formatDecimal(position.quantity_remaining) }}</span
+          >{{ formatQuantity(position.quantity_remaining) }}</span
         >
       </div>
       <div v-if="position.note" class="position-note">{{ position.note }}</div>

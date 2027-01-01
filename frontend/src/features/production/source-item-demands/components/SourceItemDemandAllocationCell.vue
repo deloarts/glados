@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatQuantity } from '@/core/utils/numbers'
 // The Allocated cell of the source item demands table: what is allocated or
 // fulfilled from stock out of the total, a stock marker, and the open rest or
 // a check once nothing is left. Reads the demand's allocation summary. An
@@ -26,7 +27,7 @@ const ended = computed(() => isEndedDemandStatus(props.status))
 <template>
   <div v-if="summary" class="alloc-cell">
     <span class="alloc-numbers">
-      {{ summary.allocated + summary.fulfilled_from_stock }}
+      {{ formatQuantity(summary.allocated + summary.fulfilled_from_stock) }}
       /
       {{ summary.total }}
       {{ unit }}

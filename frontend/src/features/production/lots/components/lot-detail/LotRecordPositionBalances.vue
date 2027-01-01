@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 
 import { getLotPositionBalances } from '../../api/getLotPositionBalances'
 import type { LotPositionBalanceResponse } from '../../../types/productionLotsResponse'
@@ -75,7 +75,7 @@ const QUANTITY_COLUMNS = [
           :header="t(`production.lots.detail.record.balance.${column}`)"
         >
           <template #body="{ data }">
-            {{ formatDecimal((data as LotPositionBalanceResponse)[column]) }}
+            {{ formatQuantity((data as LotPositionBalanceResponse)[column]) }}
           </template>
         </Column>
         <Column :header="t('production.lots.detail.record.balance.difference')">
@@ -85,7 +85,7 @@ const QUANTITY_COLUMNS = [
               v-tooltip.top="t('production.lots.detail.record.balance.differenceHint')"
               class="difference"
             >
-              {{ formatDecimal((data as LotPositionBalanceResponse).difference) }}
+              {{ formatQuantity((data as LotPositionBalanceResponse).difference) }}
             </span>
             <span v-else>0</span>
           </template>

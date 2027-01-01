@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { formatISODateTime } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 
@@ -70,7 +70,7 @@ watch(
         />
         <Column :header="t('production.lots.detail.record.materialReceipts.quantity')">
           <template #body="{ data }">
-            {{ formatDecimal((data as LotMaterialReceiptResponse).quantity) }}
+            {{ formatQuantity((data as LotMaterialReceiptResponse).quantity) }}
             <Tag
               v-if="(data as LotMaterialReceiptResponse).corrects_delivery_id"
               :value="t('production.lots.detail.record.materialReceipts.correction')"

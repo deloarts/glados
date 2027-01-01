@@ -6,7 +6,7 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { formatDateTimeOrDash, formatISODate } from '@/core/utils/dates'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import FilePreviewDialog from '@/core/components/FilePreviewDialog.vue'
@@ -490,7 +490,7 @@ const sourceItemDemandSummary = computed<SourceItemDemandSummaryResponse | null>
                             t('production.lots.detail.record.sourceDemand.ordered')
                           }}</span>
                           <span class="field-value">{{
-                            formatDecimal(sourceItemDemandSummary.ordered)
+                            formatQuantity(sourceItemDemandSummary.ordered)
                           }}</span>
                         </div>
                         <div class="field">
@@ -498,7 +498,7 @@ const sourceItemDemandSummary = computed<SourceItemDemandSummaryResponse | null>
                             t('production.lots.detail.record.sourceDemand.inTransit')
                           }}</span>
                           <span class="field-value">{{
-                            formatDecimal(sourceItemDemandSummary.in_transit)
+                            formatQuantity(sourceItemDemandSummary.in_transit)
                           }}</span>
                         </div>
                         <div class="field">
@@ -506,7 +506,7 @@ const sourceItemDemandSummary = computed<SourceItemDemandSummaryResponse | null>
                             t('production.lots.detail.record.sourceDemand.delivered')
                           }}</span>
                           <span class="field-value">{{
-                            formatDecimal(sourceItemDemandSummary.delivered)
+                            formatQuantity(sourceItemDemandSummary.delivered)
                           }}</span>
                         </div>
                         <div class="field">
@@ -514,7 +514,7 @@ const sourceItemDemandSummary = computed<SourceItemDemandSummaryResponse | null>
                             t('production.machineDetail.source.remaining')
                           }}</span>
                           <span class="field-value">{{
-                            formatDecimal(sourceItemDemandSummary.remaining)
+                            formatQuantity(sourceItemDemandSummary.remaining)
                           }}</span>
                         </div>
                       </div>
