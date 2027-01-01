@@ -72,7 +72,7 @@ class RecordManufacturingAssessment:
         # Recording an assessment edits the production order's record, so it
         # takes the same gate its sibling mutations use (start/pause/cancel/
         # complete), not merely an active session.
-        ProductionOrderRules.assert_can_update(actor, order)
+        ProductionOrderRules.assert_can_write(actor)
         if order.status != ProductionOrderStatus.COMPLETED:
             raise ProductionOrderInvalidStatusTransitionError(
                 f"Production order #{order.id} is {order.status.value!r}; assessments can only be "

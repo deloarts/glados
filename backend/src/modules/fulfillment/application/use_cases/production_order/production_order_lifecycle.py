@@ -293,14 +293,13 @@ class StartProductionOrder(_ProductionOrderLifecycleBase):
         # Checked before any row lock, so a request that cannot succeed fails
         # early. Every check runs again on the locked rows below.
         order = await self._load(production_order_id)
-        ProductionOrderRules.assert_can_update(actor, order)
+        ProductionOrderRules.assert_can_write(actor)
         assert_production_order_action(_start_action(order), order, actor)
 
         scopes = await lock_queue_scopes_first(self._orders, _start_scopes(order, cmd))
         lot, order, position = await self._lock(order)
         if order.machine_id is not None:
             assert_queue_scope_held(scopes, order.machine_id, order.machine_pool_id, order.id)
-        ProductionOrderRules.assert_can_update(actor, order)
         action = _start_action(order)
         assert_production_order_action(action, order, actor)
         machine_id = await self._resolve_start_machine(order, position, cmd, scopes)
@@ -485,11 +484,10 @@ class PauseProductionOrder(_ProductionOrderLifecycleBase):
         self, actor: User, production_order_id: int, cmd: PauseProductionOrderCommand
     ) -> ProductionOrderResult:
         order = await self._load(production_order_id)
-        ProductionOrderRules.assert_can_update(actor, order)
+        ProductionOrderRules.assert_can_write(actor)
         assert_production_order_action(LifecycleAction.PAUSE, order, actor)
 
         lot, order, _position = await self._lock(order)
-        ProductionOrderRules.assert_can_update(actor, order)
         assert_production_order_action(LifecycleAction.PAUSE, order, actor)
 
         operator_id = resolve_operator_id(actor, cmd.operator_id)

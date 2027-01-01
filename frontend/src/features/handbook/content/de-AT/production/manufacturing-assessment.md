@@ -15,7 +15,7 @@ Die **Fertigungsbewertung** fragt die Person, die einen Fertigungsauftrag fertig
 
 ## Wann sie gefragt wird {#when}
 
-Der Dialog öffnet sich von selbst, wenn eine Fertigmeldung den Auftrag fertig macht, er also **Abgeschlossen** ist. Das passiert nach **Abschließen** in der Warteschlange oder auf der Seite einer Maschine und nach **Ergebnis erfassen** an einer QS-Aufgabe, wenn das Ergebnis die letzten Stück abdeckt. Eine Fertigmeldung, nach der noch Stück offen sind, fragt nicht, und eine Fertigmeldung von der Losseite aus auch nicht. Zum Speichern der Bewertung brauchst du **Fertigungsaufträge schreiben**, dieselbe Berechtigung wie für die Fertigmeldung, und bei einem angehefteten Auftrag zusätzlich **Fertigungsaufträge verwalten**. Schaltflächen, für die dir die Berechtigung fehlt, sind deaktiviert und zeigen einen Tooltip.
+Der Dialog öffnet sich von selbst, wenn eine Fertigmeldung den Auftrag fertig macht, er also **Abgeschlossen** ist. Das passiert nach **Abschließen** in der Warteschlange oder auf der Seite einer Maschine und nach **Ergebnis erfassen** an einer QS-Aufgabe, wenn das Ergebnis die letzten Stück abdeckt. Eine Fertigmeldung, nach der noch Stück offen sind, fragt nicht, und eine Fertigmeldung von der Losseite aus auch nicht. Zum Speichern der Bewertung brauchst du **Fertigungsaufträge schreiben**, dieselbe Berechtigung wie für die Fertigmeldung. Schaltflächen, für die dir die Berechtigung fehlt, sind deaktiviert und zeigen einen Tooltip.
 
 ## Was du einträgst {#fields}
 

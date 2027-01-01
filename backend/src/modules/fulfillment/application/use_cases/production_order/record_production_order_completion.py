@@ -301,7 +301,7 @@ class RecordProductionOrderCompletion:
     ) -> None:
         """The checks before the locks, and again on the locked order and
         its lot, which must not be on hold."""
-        ProductionOrderRules.assert_can_update(actor, order)
+        ProductionOrderRules.assert_can_write(actor)
         held = lot is not None and lot.status == LotStatus.ON_HOLD
         assert_production_order_action(
             LifecycleAction.RECORD_COMPLETION,

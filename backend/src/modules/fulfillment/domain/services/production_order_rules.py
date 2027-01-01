@@ -522,14 +522,17 @@ class ProductionOrderRules:
 
     @staticmethod
     def assert_can_write(actor: User) -> None:
-        """The right to update production orders, which a use case checks
-        before it reads the order; assert_can_update adds the pin lock."""
+        """The right to work on production orders: start, pause, book, scrap
+        and assess. A pin fixes the place of an order in the plan, so it does
+        not keep the floor from working on it."""
         assert_has_permission(
             actor, Permission.WRITE_PRODUCTION_ORDERS, "update", "production orders"
         )
 
     @staticmethod
     def assert_can_update(actor: User, order: ProductionOrder) -> None:
+        """The right to change how an order is planned, which a pinned order
+        only grants to planners."""
         ProductionOrderRules.assert_can_write(actor)
         if not actor.has_permission(Permission.MANAGE_PRODUCTION_ORDERS) and order.pinned:
             raise InsufficientPermissionsError(

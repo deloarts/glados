@@ -55,7 +55,7 @@ The board lists the cards by machine. You need it to drag orders between machine
 
 ## Moving and pinning {#pin}
 
-Drag a card by its handle to reorder the queue, or onto another column in the same day, as long as that machine or pool covers its fabrication methods. Dragging needs **Write Production Orders** and is not offered on a phone. **Pin to Top** fixes an order in place: its dates stay, and Auto-Plan leaves it alone unless **Allow overwriting user-planned dates** is on. Pinning needs **Manage Production Orders**.
+Drag a card by its handle to reorder the queue, or onto another column in the same day, as long as that machine or pool covers its fabrication methods. Dragging needs **Write Production Orders** and is not offered on a phone. **Pin to Top** fixes an order in place: its dates stay, and Auto-Plan leaves it alone unless **Allow overwriting user-planned dates** is on. Pinning needs **Manage Production Orders**, and so does moving, splitting or merging a pinned order. The floor starts, pauses and books a pinned order like any other.
 
 ## Starting and resuming {#start}
 

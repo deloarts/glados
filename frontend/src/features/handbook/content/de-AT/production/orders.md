@@ -55,7 +55,7 @@ Das Board listet die Karten nach Maschine. Du brauchst es, um Aufträge zwischen
 
 ## Verschieben und anheften {#pin}
 
-Zieh eine Karte an ihrem Griff, um die Warteschlange umzuordnen, oder auf eine andere Spalte am selben Tag, sofern diese Maschine oder dieser Pool ihre Fertigungsverfahren abdeckt. Ziehen braucht **Fertigungsaufträge schreiben** und geht auf dem Handy nicht. **Nach oben anheften** hält einen Auftrag fest: Seine Termine bleiben, und Auto-Planen lässt ihn in Ruhe, außer **Überschreiben von manuell geplanten Terminen erlauben** ist an. Anheften braucht **Fertigungsaufträge verwalten**.
+Zieh eine Karte an ihrem Griff, um die Warteschlange umzuordnen, oder auf eine andere Spalte am selben Tag, sofern diese Maschine oder dieser Pool ihre Fertigungsverfahren abdeckt. Ziehen braucht **Fertigungsaufträge schreiben** und geht auf dem Handy nicht. **Nach oben anheften** hält einen Auftrag fest: Seine Termine bleiben, und Auto-Planen lässt ihn in Ruhe, außer **Überschreiben von manuell geplanten Terminen erlauben** ist an. Anheften braucht **Fertigungsaufträge verwalten**, ebenso das Verschieben, Teilen oder Zusammenführen eines angehefteten Auftrags. Starten, pausieren und fertigmelden kannst du einen angehefteten Auftrag wie jeden anderen.
 
 ## Starten und fortsetzen {#start}
 
