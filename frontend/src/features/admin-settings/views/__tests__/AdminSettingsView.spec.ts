@@ -232,6 +232,49 @@ describe('AdminSettingsView', () => {
     wrapper.unmount()
   })
 
+  // A tab fills its form from the settings, so without them it would show and
+  // save defaults over what is stored.
+  it('shows no tab that edits the settings until they are loaded', async () => {
+    let resolve!: (value: AllAdminSettings) => void
+    getAllAdminSettingsMock.mockReturnValue(new Promise((r) => (resolve = r)))
+    const router = mountAt('/settings/general')
+    await router.isReady()
+    const wrapper = mountWithApp(AdminSettingsView, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'ProgressSpinner' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'AdminSettingsTabGeneral' }).exists()).toBe(false)
+
+    resolve({} as AllAdminSettings)
+
+    await vi.waitFor(() =>
+      expect(wrapper.findComponent({ name: 'AdminSettingsTabGeneral' }).exists()).toBe(true),
+    )
+    wrapper.unmount()
+  })
+
+  it('offers to load again when that failed, and still opens the other tabs', async () => {
+    getAllAdminSettingsMock.mockRejectedValue(new Error('offline'))
+    const router = mountAt('/settings/general')
+    await router.isReady()
+    const wrapper = mountWithApp(AdminSettingsView, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'Message' }).props('severity')).toBe('error')
+
+    await router.push('/settings/users')
+    await vi.waitFor(() =>
+      expect(wrapper.findComponent({ name: 'AdminSettingsTabUsers' }).exists()).toBe(true),
+    )
+
+    await router.push('/settings/general')
+    await flushPromises()
+    getAllAdminSettingsMock.mockResolvedValue({} as AllAdminSettings)
+    await wrapper.findComponent({ name: 'Message' }).findComponent({ name: 'Button' }).trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.findComponent({ name: 'AdminSettingsTabGeneral' }).exists()).toBe(true),
+    )
+    wrapper.unmount()
+  })
+
   it('updates the route when a different tab is activated', async () => {
     const router = mountAt('/settings/host')
     await router.isReady()

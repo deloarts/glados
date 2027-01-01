@@ -3,10 +3,13 @@ Unit tests for calendar resolution and earliest-start resolution. No database, n
 functions only.
 """
 
+from dataclasses import replace
 from datetime import UTC
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+from itertools import islice
+from itertools import pairwise
 
 import pytest
 
@@ -23,6 +26,7 @@ from src.modules.fulfillment.domain.services.scheduling import schedule_unassign
 from src.modules.fulfillment.domain.services.scheduling import snap_to_working_start
 from src.modules.fulfillment.domain.services.scheduling import validate_weekly_hours
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
+from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
 from src.modules.platform.domain.exceptions import InvalidScheduleCalendarError
 from tests.unit.scheduling_service._helpers import MONDAY
 from tests.unit.scheduling_service._helpers import SATURDAY
@@ -63,6 +67,35 @@ def test_snap_to_working_start_rolls_forward_over_weekend():
     snapped = snap_to_working_start(friday_evening, calendar)
     assert snapped.date() == date(2026, 8, 3)  # next Monday, skips Sat/Sun (0 minutes)
     assert snapped.hour == 8
+
+
+def _round_the_clock_calendar():
+    """Every day full, and overlapping on Mondays and Tuesdays, where the
+    unattended hours of the evening run into the next day."""
+    calendar = build_machine_calendar(dict.fromkeys(range(7), 1440), None, {}, zone=UTC)
+    evening = WorkInterval(20 * 60, 600)
+    weekly = {day: (*calendar.weekly[day], *((evening,) if day < 2 else ())) for day in range(7)}
+    return replace(calendar, weekly=weekly)
+
+
+@pytest.mark.parametrize("days", [1, 6, 7, 8, 40, 400])
+def test_place_on_a_calendar_without_a_pause_ends_after_exactly_the_duration(days):
+    """Also past the week at which the windows are cut."""
+    start = datetime(2026, 7, 28, 9, 30, tzinfo=UTC)
+
+    placed = place(start, days * 1440, _round_the_clock_calendar())
+
+    assert placed == (start, start + timedelta(days=days))
+
+
+def test_working_time_without_a_pause_comes_in_windows_that_touch():
+    start = datetime(2026, 7, 28, 9, 30, tzinfo=UTC)
+
+    windows = list(islice(_round_the_clock_calendar().windows_from(start), 100))
+
+    assert windows[0][0] <= start < windows[0][1]
+    assert all(earlier[1] == later[0] for earlier, later in pairwise(windows))
+    assert max(end - begin for begin, end in windows) <= timedelta(days=9)
 
 
 def test_place_splits_duration_across_multiple_working_days():

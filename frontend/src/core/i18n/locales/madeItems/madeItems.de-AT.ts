@@ -278,6 +278,8 @@ export default {
     },
     manageLots: {
       title: 'Lose verwalten',
+      partlyFailed:
+        'Nichts erstellt, {item} fehlgeschlagen: {reason} | {saved} Los erstellt, {item} fehlgeschlagen: {reason} | {saved} Lose erstellt, {item} fehlgeschlagen: {reason}',
       selectedCount:
         'Keine Bedarfe ausgewählt | 1 Bedarf ausgewählt | {count} Bedarfe ausgewählt',
       noSelection: 'Wähle Bedarfe aus der Tabelle, um sie zu Losen zu bündeln.',
@@ -440,11 +442,11 @@ export default {
     },
     merge: {
       title: 'Teil zusammenführen',
-      sourceLabel: 'Quelle (wird archiviert)',
+      sourceLabel: 'Quelle (wird gelöscht)',
       targetLabel: 'Ziel (alle Referenzen werden hierher verschoben)',
       warning:
-        'Dadurch wird das Quellteil archiviert und alle Artikelgruppen und Dateien werden zum Ziel verschoben. Archivierte Einträge sind standardmäßig ausgeblendet, können aber wiederhergestellt werden.',
-      confirm: 'Zusammenführen & Archivieren',
+        'Das Quellteil wird endgültig gelöscht und kann nicht wiederhergestellt werden. Seine Lose, Bedarfe, Artikelgruppen, Dateien und Bilder werden zum Ziel verschoben. Seine Arbeitsschritte werden mitgelöscht, das Ziel behält seine eigenen.',
+      confirm: 'Zusammenführen & Quelle löschen',
       success: 'Teile erfolgreich zusammengeführt.',
       targetArchived: 'Das Ziel ist archiviert. Stell es zuerst wieder her oder wähl ein anderes Ziel.',
       targetNotActive:

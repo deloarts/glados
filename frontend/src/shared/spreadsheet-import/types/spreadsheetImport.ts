@@ -19,6 +19,23 @@ export interface ImportFieldSpec<K extends string> {
   alwaysRequired?: boolean
 }
 
+/** A cell whose text has two readings (`ambiguous`) or none (`invalid`). */
+export interface ImportCellIssue {
+  /** The field on the row sent to the backend. */
+  payloadKey: string
+  /** The import's own name of the field, for its label. */
+  fieldKey: string
+  kind: 'number' | 'date'
+  issue: 'ambiguous' | 'invalid'
+  /** The text of the cell. */
+  raw: string
+  /** The row cannot do without the field. */
+  required: boolean
+  /** The chosen reading. */
+  value: string | number | null
+  alternative?: string | number
+}
+
 export type ColumnMapping<K extends string> = Partial<Record<K, string | null>>
 
 /** The header and data rows found in a sheet. Rows are keyed by header text. */

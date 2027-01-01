@@ -174,9 +174,10 @@ def closes_short_on_booking(
 
 
 def draws_on_raw_material(lot: ProductionLot, position: LotPosition) -> bool:
-    """Whether a delivery on the position consumes the lot's raw material: a
-    MIXED position 1 draws on ours, a pure EXTERNAL supplier sources its own,
-    and an alteration lot has none."""
+    """Whether a delivery on the position can consume the lot's raw material:
+    a MIXED position 1 draws on ours unless the production settings say that
+    the supplier brings the material, a pure EXTERNAL supplier sources its
+    own, and an alteration lot has none."""
     return (
         position.sequence == 1 and position.kind == LotPositionKind.MIXED and not lot.is_alteration
     )
@@ -198,12 +199,17 @@ def assert_made_booking_fits(
     must be ones the lot can dispose of. `accepted_earlier` maps a position
     to the pieces bookings earlier in the same transaction accepted on it,
     which count as completed here. `raw_material_arrived` is what the lot's
-    input demand received, for a position that draws on raw material."""
+    material that arrived is enough for, for a position that draws on it."""
     positions = _with_accepted(lot.positions, accepted_earlier)
     checked = next(p for p in positions if p.id == position.id)
     if quantity_gt(delivered_now, 0.0):
         assert_completion_within_available(
-            checked, positions, lot.quantity, delivered_now, raw_material_arrived
+            checked,
+            positions,
+            lot.quantity,
+            delivered_now,
+            raw_material_arrived,
+            from_supplier=True,
         )
     if loses_made_pieces(line, quantity_rejected, rejection_outcome):
         assert_delivery_disposition_allowed(lot, position)

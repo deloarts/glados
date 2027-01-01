@@ -23,6 +23,7 @@ from src.modules.external_data.domain.errors import PdmSettingsInvalidError
 from src.modules.external_data.domain.value_objects.pdm_file_sync_state import PdmFileSyncState
 from src.modules.external_data.domain.value_objects.pdm_watched_folder import PdmWatchedFolder
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
+from src.modules.platform.domain.exceptions import StoredSecretRequiredError
 from src.modules.platform.domain.value_objects.permission import Permission
 from tests.factories import make_user
 from tests.unit.admin_settings.fakes import FakeAdminSettingsRepository
@@ -1454,3 +1455,30 @@ class TestUpdatePdmSettings:
         assert result.bought_feature_tree_template == (
             '$PRP:"Glados.ArticleName" - $PRP:"Glados.OrderCode1" - $PRP:"Glados.ManufacturerName"'
         )
+
+
+class TestStoredPassword:
+    def setup_method(self):
+        self.repo = FakeAdminSettingsRepository()
+        self.repo.pdm.base_url = "http://pdm.example.test"
+        self.repo.pdm.vault_name = "Vault"
+        self.repo.pdm.password = "stored"
+        self.actor = make_user(permissions=[Permission.WRITE_SETTINGS])
+        self.use_case = UpdatePdmSettings(
+            self.repo, snapshot_repo=FakePdmFileSnapshotRepository(), uow=FakeUnitOfWork()
+        )
+
+    async def test_a_changed_base_url_without_password_is_refused(self):
+        with pytest.raises(StoredSecretRequiredError):
+            await self.use_case.execute(
+                actor=self.actor,
+                cmd=UpdatePdmSettingsCommand(base_url="http://other.example.test"),
+            )
+        assert self.repo.pdm.base_url == "http://pdm.example.test"
+
+    async def test_a_renamed_vault_keeps_the_stored_password(self):
+        await self.use_case.execute(
+            actor=self.actor,
+            cmd=UpdatePdmSettingsCommand(base_url="http://pdm.example.test", vault_name="Renamed"),
+        )
+        assert (self.repo.pdm.vault_name, self.repo.pdm.password) == ("Renamed", "stored")

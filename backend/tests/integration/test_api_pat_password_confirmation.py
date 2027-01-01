@@ -41,7 +41,7 @@ class TestCreatingAToken:
 
         assert response.status_code == 400, response.text
         assert response.json()["code"] == "PasswordConfirmationFailedError"
-        assert login_attempts.failures["tester|testclient"] == 1
+        assert login_attempts.failures["pair:tester|testclient"] == 1
         assert await _token_count(db) == 0
 
     async def test_with_the_password_succeeds(self, owner, db) -> None:

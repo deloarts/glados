@@ -37,13 +37,6 @@ class DeleteLoginBackgroundVideo:
 
         current = await self._repo.get_branding()
 
-        if current.login_background_video_key and self._storage is not None:
-            await delete_storage_object_best_effort(
-                self._storage,
-                current.login_background_video_key,
-                context="removing login background video",
-            )
-
         saved = await self._repo.save_branding(replace(current, login_background_video_key=None))
 
         await self._repo.append_audit(
@@ -54,6 +47,15 @@ class DeleteLoginBackgroundVideo:
             )
         )
         await self._uow.commit()
+
+        # Best-effort and after the commit, so a stored reference never
+        # names a file that is gone.
+        if current.login_background_video_key and self._storage is not None:
+            await delete_storage_object_best_effort(
+                self._storage,
+                current.login_background_video_key,
+                context="removing login background video",
+            )
 
         log.info("Removed the login background video.")
         return BrandingSettingsMapper.branding_to_result(saved)

@@ -36,6 +36,7 @@ export const LOT_EVENT_ICONS: Record<LotEventType, string> = {
   order_completion_recorded: 'mdi-check-bold',
   order_completion_reversed: 'mdi-undo-variant',
   inspection_recorded: 'mdi-check-decagram',
+  evidence_file_deleted: 'mdi-file-remove-outline',
   pieces_scrapped: 'mdi-delete-alert-outline',
   replacement_skipped: 'mdi-cancel',
   pieces_lost_at_receipt: 'mdi-package-variant-remove',

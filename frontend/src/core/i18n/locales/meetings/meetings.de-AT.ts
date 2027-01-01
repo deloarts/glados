@@ -92,6 +92,8 @@ export default {
   form: {
     newTitle: 'Neue Besprechung',
     editTitle: 'Besprechung bearbeiten',
+    stale:
+      'Jemand hat diese Besprechung geändert, nachdem du das Formular geöffnet hast. Schließ es, öffne „Besprechung bearbeiten“ erneut und trag deine Änderungen noch einmal ein.',
     sections: {
       meeting: 'Besprechung',
       attendees: 'Teilnehmende',
@@ -601,5 +603,7 @@ export default {
     notFound: 'Die Besprechung gibt es nicht oder sie wurde gelöscht.',
     load: 'Die Besprechung konnte nicht geladen werden.',
     listLoad: 'Die Besprechungen konnten nicht geladen werden.',
+    contactReadRequired:
+      'Um einen Kontakt hinzuzufügen, brauchst du die Berechtigung Kontakte lesen. Füge die Person als Gast hinzu oder bitte jemanden, der Kontakte lesen darf.',
   },
 }

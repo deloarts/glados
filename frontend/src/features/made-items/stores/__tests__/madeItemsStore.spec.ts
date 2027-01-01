@@ -111,7 +111,7 @@ describe('useMadeItemsStore', () => {
     getMadeItemsMock.mockRejectedValue(axiosError)
     const store = useMadeItemsStore()
 
-    await store.refresh()
+    await store.refresh({})
 
     expect(store.items).toEqual([])
     expect(store.error).toBe('Internal Server Error')
@@ -148,7 +148,7 @@ describe('useMadeItemsStore', () => {
   it('clear resets items and total', async () => {
     getMadeItemsMock.mockResolvedValue(page([makeItem()], 1))
     const store = useMadeItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     store.clear()
 
@@ -159,7 +159,7 @@ describe('useMadeItemsStore', () => {
   it('getById finds a cached item by id', async () => {
     getMadeItemsMock.mockResolvedValue(page([makeItem({ id: 7 })], 1))
     const store = useMadeItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     expect(store.getById(7)?.id).toBe(7)
     expect(store.getById(999)).toBeUndefined()
@@ -194,7 +194,7 @@ describe('useMadeItemsStore', () => {
       page([makeItem({ id: 1, article_name: 'Source' }), makeItem({ id: 2, article_name: 'Target' })], 2),
     )
     const store = useMadeItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     const merged = makeItem({ id: 2, article_name: 'Merged' })
     mergeMadeItemMock.mockResolvedValue(merged)
@@ -212,7 +212,7 @@ describe('useMadeItemsStore', () => {
       page([makeItem({ id: 1 }), makeItem({ id: 2 })], 2),
     )
     const store = useMadeItemsStore()
-    await store.refresh()
+    await store.refresh({})
     const archived = makeItem({ id: 1, article_name: 'Widget' } as never)
     archiveMadeItemMock.mockResolvedValue(archived)
     const before = store.refreshTrigger
@@ -228,7 +228,7 @@ describe('useMadeItemsStore', () => {
   it('restore calls the API, updates the item in place, and triggers a refetch', async () => {
     getMadeItemsMock.mockResolvedValue(page([makeItem({ id: 1 })], 1))
     const store = useMadeItemsStore()
-    await store.refresh()
+    await store.refresh({})
     const restored = makeItem({ id: 1 })
     restoreMadeItemMock.mockResolvedValue(restored)
     const before = store.refreshTrigger
@@ -246,7 +246,7 @@ describe('useMadeItemsStore', () => {
       page([makeItem({ id: 1, article_name: 'A' }), makeItem({ id: 2, article_name: 'B' })], 2),
     )
     const store = useMadeItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     store.replaceItems([makeItem({ id: 2, article_name: 'B-updated' }), makeItem({ id: 999, article_name: 'Ghost' })])
 
@@ -302,7 +302,7 @@ describe('useMadeItemsStore', () => {
         page([makeItem({ id: 1, revision: 'A', status: 'active', successor_item_id: null })], 1),
       )
       const store = useMadeItemsStore()
-      await store.refresh()
+      await store.refresh({})
 
       const created = makeItem({ id: 2, revision: 'B' })
       createMadeItemRevisionMock.mockResolvedValue(created)
@@ -319,7 +319,7 @@ describe('useMadeItemsStore', () => {
         page([makeItem({ id: 1, revision: 'A', status: 'active', successor_item_id: null })], 1),
       )
       const store = useMadeItemsStore()
-      await store.refresh()
+      await store.refresh({})
 
       createMadeItemRevisionMock.mockResolvedValue(makeItem({ id: 2, revision: 'B' }))
 

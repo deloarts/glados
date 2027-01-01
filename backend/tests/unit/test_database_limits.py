@@ -26,6 +26,7 @@ def test_connect_args_carry_all_three_timeouts() -> None:
 
     assert args["options"] == (
         "-c statement_timeout=30s -c lock_timeout=5s -c idle_in_transaction_session_timeout=60s"
+        " -c jit=off"
     )
     assert args["application_name"] == "glados-host-1"
 
@@ -42,6 +43,7 @@ def test_connect_args_follow_settings_and_zero_disables() -> None:
 
     assert args["options"] == (
         "-c statement_timeout=0s -c lock_timeout=2s -c idle_in_transaction_session_timeout=60s"
+        " -c jit=off"
     )
 
 

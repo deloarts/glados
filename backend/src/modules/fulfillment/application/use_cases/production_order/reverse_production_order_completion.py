@@ -10,7 +10,8 @@ position (assert_completion_reversible): one that rejected pieces, whose
 disposition already changed the lot, and one whose pieces the next position
 already used, completed, rejected or provided to the supplier of an external
 next position, are refused. manage:production_orders is checked before anything
-is read. The production order intent table decides the order statuses and
+is read, and at a position with an inspection step write:inspections is
+needed as well, as for the result it takes back. The production order intent table decides the order statuses and
 that the lot is neither on hold, since a held lot is resumed before its
 record changes, nor finished; a finished lot keeps its record as it ended.
 
@@ -48,6 +49,7 @@ from src.modules.fulfillment.domain.services.production_order_rules import (
 from src.modules.fulfillment.domain.services.production_order_rules import (
     assert_production_order_action,
 )
+from src.modules.fulfillment.domain.services.production_order_rules import inspection_step_for
 from src.modules.fulfillment.domain.services.production_order_rules import production_order_context
 from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
 from src.modules.fulfillment.domain.value_objects.lot_status import TERMINAL_LOT_STATUSES
@@ -118,6 +120,7 @@ class ReverseProductionOrderCompletion:
             LotPositionNotFoundError,
             f"Position #{order.lot_position_id} not found.",
         )
+        inspection_step_for(actor, position, "reverse a result")
         lot, order, position = await lock_lot_and_order(
             self._reconciler, self._lots, self._orders, position, production_order_id
         )

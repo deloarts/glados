@@ -35,6 +35,7 @@ class CrewMemberResult(ResultModel):
     user_id: int
     full_name: str
     is_lead: bool
+    is_active: bool
 
 
 class CrewResult(ResultBase):

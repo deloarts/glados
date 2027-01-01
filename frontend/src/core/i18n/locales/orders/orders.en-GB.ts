@@ -146,6 +146,7 @@ export default {
     markRequestedSuccess: 'Line marked as requested',
     markReadyForPickupSuccess: 'Line marked ready for pickup',
     deliverSuccess: 'Delivery of {quantity} booked',
+    rejectSuccess: 'Rejection of {quantity} booked',
     closeShort: 'Close Short',
     closeShortConfirm: 'Close this line at {delivered} of {quantity}? The supplier sends nothing more for it.',
     closeShortSuccess: 'Line closed short',

@@ -21,7 +21,8 @@ export type ProductionOrderReadyState = 'running' | 'ready' | 'not_ready'
 export type ProductionOrderQuickFilter =
   | 'showCompleted'
   | 'showCanceled'
-  | 'lateOnly'
+  | 'lateDelivery'
+  | 'lateCommitted'
   | 'hideNotReady'
   | 'inspectionsOnly'
 
@@ -48,7 +49,8 @@ type ProductionOrdersFilterFields = {
   // replaces all three.
   showCompleted: boolean
   showCanceled: boolean
-  lateOnly: boolean
+  lateDelivery: boolean
+  lateCommitted: boolean
   hideNotReady: boolean
   inspectionsOnly: boolean
   statuses: ProductionOrderStatus[]
@@ -121,7 +123,8 @@ export const useProductionOrdersFiltersStore = createFiltersStore<
     search: '',
     showCompleted: false,
     showCanceled: false,
-    lateOnly: false,
+    lateDelivery: false,
+    lateCommitted: false,
     hideNotReady: false,
     inspectionsOnly: false,
     statuses: [],

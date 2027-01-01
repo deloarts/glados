@@ -47,6 +47,7 @@ async def _cut_paused_order(
         interruptions=interruptions,  # type: ignore[arg-type]
         source_item_demands=None,  # type: ignore[arg-type]
         source_item_allocations=None,  # type: ignore[arg-type]
+        bought_allocations=None,  # type: ignore[arg-type]
         reconciler=production_order_reconciler(order_repo, lot_repo, bus),
     )
     await _cut_order(

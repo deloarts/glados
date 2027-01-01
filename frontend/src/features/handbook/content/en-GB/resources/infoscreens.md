@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/read/application/use_cases/infoscreen/build_infoscreen_feed.py
   - backend/src/modules/operations/domain/value_objects/infoscreen.py
   - backend/src/modules/operations/application/use_cases/infoscreen/get_infoscreen_feed.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 An infoscreen is what a wall display shows: a set of pages that the TV turns through by itself. You build screens under Resources, **Infoscreens**, and you give a screen to a display on the **Terminals** tab. One screen can run on many displays, and the **Shown On** column lists them. Anyone can look at screens and their preview. Creating, editing and archiving need **Write Infoscreens**, and without it the buttons show disabled with a tooltip. The pages, bars and widgets of a screen are explained in [Infoscreen Pages and Widgets](/handbook/resources/infoscreen-pages).
@@ -26,6 +26,8 @@ A screen never shows the names of people, such as operators or the person who or
 ## Preview and archive
 
 Right click a row for **Edit**, **Preview**, **Display Schedule** and **Archive** or **Restore**. The same actions show as buttons in each row once you turn on **Show Actions** under **Views**. **Preview** opens the last saved version in a new tab, exactly as a TV shows it, so save first to see your changes. **Archive** takes a screen out of the list and out of the choice on the Terminals tab, so give the displays that show it another screen first. **Show Archived** lists archived screens again, and **Restore** brings one back.
+
+A display shows a booking or a new date within about ten seconds. A saved screen, another screen and a message to terminals show at once.
 
 ## Examples
 

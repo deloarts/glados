@@ -230,6 +230,7 @@ from src.modules.platform.adapters.outbound.persistence.public_id_lookup import 
 from src.modules.platform.application.use_cases.notification.handle_event_notifications import (
     register_notification_rules,
 )
+from src.modules.platform.domain.events.user_events import UserCreated
 from src.modules.platform.domain.events.user_events import UserDeactivated
 from src.modules.platform.domain.events.user_events import UserForcedLogout
 from src.modules.platform.domain.events.user_events import UserPermissionsChanged
@@ -377,6 +378,7 @@ def register_all() -> None:
         PrinterUpdated,
         PrinterArchived,
         PrinterRestored,
+        UserCreated,
         UserPermissionsChanged,
         UserDeactivated,
         UserForcedLogout,

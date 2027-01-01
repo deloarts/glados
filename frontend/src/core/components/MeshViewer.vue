@@ -20,6 +20,9 @@ let renderer: WebGLRenderer | null = null
 let controls: OrbitControlsType | null = null
 let animationId: number | null = null
 let resizeObserver: ResizeObserver | null = null
+// Counts the files let go, so an init that is still loading stops instead of
+// building a renderer nobody disposes of.
+let generation = 0
 
 onMounted(() => render())
 onUnmounted(() => dispose())
@@ -36,7 +39,9 @@ watch(
 // A file that does not parse as a mesh stops the spinner and says so,
 // instead of spinning forever.
 function render(): void {
+  const run = generation
   init().catch((e: unknown) => {
+    if (run !== generation) return
     initLoading.value = false
     toastOnError(t('common.filePreview.error'))(e)
   })
@@ -55,14 +60,17 @@ function isThreeMf(buffer: ArrayBuffer): boolean {
 async function init(): Promise<void> {
   if (!canvasRef.value) return
   const canvas = canvasRef.value
+  const run = generation
 
   const arrayBuffer = await props.blob.arrayBuffer()
+  if (run !== generation) return
   const threeMf = isThreeMf(arrayBuffer)
 
   const [THREE, { OrbitControls }] = await Promise.all([
     import('three'),
     import('three/examples/jsm/controls/OrbitControls.js'),
   ])
+  if (run !== generation) return
 
   const width = canvas.clientWidth || 800
   const height = canvas.clientHeight || 800
@@ -100,6 +108,7 @@ async function init(): Promise<void> {
   let model: Object3D
   if (threeMf) {
     const { ThreeMFLoader } = await import('three/examples/jsm/loaders/3MFLoader.js')
+    if (run !== generation) return
     model = new ThreeMFLoader().parse(arrayBuffer)
     // 3MFLoader writes position (and, for colour groups, colour) but never
     // normals, since the format stores none and the loader does not derive them.
@@ -124,6 +133,7 @@ async function init(): Promise<void> {
     })
   } else {
     const { STLLoader } = await import('three/examples/jsm/loaders/STLLoader.js')
+    if (run !== generation) return
     const geometry = new STLLoader().parse(arrayBuffer)
     model = new THREE.Mesh(
       geometry,
@@ -231,6 +241,7 @@ async function init(): Promise<void> {
 }
 
 function dispose(): void {
+  generation += 1
   if (animationId !== null) {
     cancelAnimationFrame(animationId)
     animationId = null

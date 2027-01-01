@@ -16,6 +16,7 @@ from sqlalchemy import exists
 from sqlalchemy import func
 from sqlalchemy import or_
 from sqlalchemy import select
+from sqlalchemy import true
 from sqlalchemy.orm import InstrumentedAttribute
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -58,6 +59,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.order_item_mod
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_machine_model import (
+    ProductionMachineOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_machine_model import (
     machine_fabrication_method_table,
@@ -127,16 +131,28 @@ def _position_remaining_expr(lp: type[LotPositionOrmModel]) -> ColumnElement[flo
     )
 
 
-def _position_actionable_for_machines(lp: type[LotPositionOrmModel]) -> ColumnElement[bool]:
-    """A position the Manage Production panel can act on: unrouted with
-    quantity left, or internal with an order lacking a machine. Manual
-    positions are excluded, since their orders never get a machine.
-    Canceled and completed positions are excluded too, because a forced
-    cascade keeps kind and quantity, so an unrouted position would look
-    open forever."""
+# What ReassignProductionOrderMachine moves: an order nobody is working on.
+_MOVABLE_ORDER_STATUSES = (
+    ProductionOrderStatus.QUEUED.value,
+    ProductionOrderStatus.PAUSED.value,
+)
+
+
+def _position_routable(
+    lp: type[LotPositionOrmModel], orders_take_a_machine: ColumnElement[bool]
+) -> ColumnElement[bool]:
+    """An open position that is unrouted with quantity left, or internal with
+    an order that has neither a machine nor a pool, where
+    `orders_take_a_machine` holds. A pool is a planner's decision, and a
+    running, canceled or completed order can no longer be moved to one.
+    Canceled and completed positions are excluded, because a forced cascade
+    keeps kind and quantity, so an unrouted position would look open
+    forever."""
     needs_machine = exists().where(
         ProductionOrderOrmModel.lot_position_id == lp.id,
         ProductionOrderOrmModel.machine_id.is_(None),
+        ProductionOrderOrmModel.machine_pool_id.is_(None),
+        ProductionOrderOrmModel.status.in_(_MOVABLE_ORDER_STATUSES),
     )
     return and_(
         lp.status.notin_([LotPositionStatus.CANCELED.value, LotPositionStatus.COMPLETED.value]),
@@ -148,10 +164,16 @@ def _position_actionable_for_machines(lp: type[LotPositionOrmModel]) -> ColumnEl
             and_(
                 lp.kind.in_([LotPositionKind.INTERNAL.value, LotPositionKind.MIXED.value]),
                 needs_machine,
-                ~_position_is_manual_predicate(lp),
+                orders_take_a_machine,
             ),
         ),
     )
+
+
+def _position_actionable_for_machines(lp: type[LotPositionOrmModel]) -> ColumnElement[bool]:
+    """A position the Manage Production panel can act on. The orders of a
+    manual position never need a machine."""
+    return _position_routable(lp, ~_position_is_manual_predicate(lp))
 
 
 def _live_lot() -> ColumnElement[bool]:
@@ -283,7 +305,10 @@ def _target_date_expr() -> ColumnElement[dt | None]:
             MadeItemDemandItemOrmModel,
             MadeItemDemandItemOrmModel.id == MadeItemAllocationOrmModel.demand_item_id,
         )
-        .where(MadeItemAllocationOrmModel.lot_id == ProductionLotOrmModel.id)
+        .where(
+            MadeItemAllocationOrmModel.lot_id == ProductionLotOrmModel.id,
+            MadeItemAllocationOrmModel.quantity > 0,
+        )
         .correlate(ProductionLotOrmModel)
         .scalar_subquery()
     )
@@ -583,9 +608,9 @@ def _position_uncovered_by_machine(
 def _position_uncovered_by_pool(
     lp: type[LotPositionOrmModel], pool_id: int | ColumnElement[int] | InstrumentedAttribute[int]
 ) -> ColumnElement[bool]:
-    """True when some pool member lacks a method a machine-requiring step
-    needs, since a pool covers a position only if every member does. The
-    query linter's Cartesian product warning here is benign.
+    """True when some pool member that is not archived lacks a method a
+    machine-requiring step needs, since a pool covers a position only if every
+    such member does. The query linter's Cartesian product warning here is benign.
 
     `.correlate(lp, MachinePoolOrmModel)` is load-bearing for the any-pool
     filter, which nests this EXISTS two levels deep: auto-correlation does
@@ -599,6 +624,8 @@ def _position_uncovered_by_pool(
             LotStepOrmModel.fabrication_method_id == FabricationMethodOrmModel.id,
             FabricationMethodOrmModel.requires_machine.is_(True),
             machine_pool_machine_table.c.pool_id == pool_id,
+            ProductionMachineOrmModel.id == machine_pool_machine_table.c.machine_id,
+            ProductionMachineOrmModel.archived.is_(False),
             ~exists().where(
                 machine_fabrication_method_table.c.machine_id
                 == machine_pool_machine_table.c.machine_id,
@@ -613,7 +640,43 @@ def _position_uncovered_by_pool(
 def _pool_has_machines(
     pool_id: int | ColumnElement[int] | InstrumentedAttribute[int],
 ) -> ColumnElement[bool]:
-    return exists().where(machine_pool_machine_table.c.pool_id == pool_id)
+    """The pool has a member that is not archived."""
+    return exists().where(
+        machine_pool_machine_table.c.pool_id == pool_id,
+        ProductionMachineOrmModel.id == machine_pool_machine_table.c.machine_id,
+        ProductionMachineOrmModel.archived.is_(False),
+    )
+
+
+def _position_inspects(lp: type[LotPositionOrmModel]) -> ColumnElement[bool]:
+    """SQL mirror of production_order_rules.position_requires_qa_machine."""
+    return exists().where(
+        LotStepOrmModel.position_id == lp.id,
+        LotStepOrmModel.role == StepRole.INSPECTION.value,
+    )
+
+
+def _position_for_machine(lp: type[LotPositionOrmModel], machine_id: int) -> ColumnElement[bool]:
+    """An open position the machine could take, mirroring
+    production_order_rules.assert_capability_match: a QA machine takes
+    inspection work and nothing else, and no other machine takes any. An
+    inspection order runs without a machine too, so it never needs one, but it
+    can be given one while it has none."""
+    is_qa_machine = exists().where(
+        ProductionMachineOrmModel.id == machine_id,
+        ProductionMachineOrmModel.is_qa_machine.is_(True),
+    )
+    inspects = _position_inspects(lp)
+    return or_(
+        and_(is_qa_machine, inspects, _position_routable(lp, true())),
+        and_(
+            ~is_qa_machine,
+            ~inspects,
+            ~_position_is_manual_predicate(lp),
+            ~_position_uncovered_by_machine(lp, machine_id),
+            _position_actionable_for_machines(lp),
+        ),
+    )
 
 
 def _coverable_lot_exists(
@@ -626,8 +689,8 @@ def _coverable_lot_exists(
     could take, mirroring the capability rules; an empty pool covers
     nothing.
 
-    For a specific machine or pool, manual positions are excluded
-    explicitly: they need no machine, and the negated EXISTS would count
+    For a specific machine or pool, manual positions of fabrication work are
+    excluded explicitly: they need no machine, and the negated EXISTS would count
     them as covered by everything. The any-pool filter keeps them, matching
     the frontend before a target is picked.
     """
@@ -635,11 +698,10 @@ def _coverable_lot_exists(
     is_manual = _position_is_manual_predicate(lp)
 
     if machine_id is not None:
+        for_machine = _position_for_machine(lp, machine_id)
+        return and_(_live_lot(), exists().where(lp.lot_id == ProductionLotOrmModel.id, for_machine))
+    if pool_id is not None:
         coverage: ColumnElement[bool] = and_(
-            ~is_manual, ~_position_uncovered_by_machine(lp, machine_id)
-        )
-    elif pool_id is not None:
-        coverage = and_(
             ~is_manual, _pool_has_machines(pool_id), ~_position_uncovered_by_pool(lp, pool_id)
         )
     else:

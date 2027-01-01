@@ -337,6 +337,7 @@ from src.modules.platform.adapters.outbound.persistence.lost_race import lost_ra
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.mail_service_port import IMailService
+from src.modules.platform.ports.outbound.replay_guard_port import IReplayGuard
 from src.modules.platform.ports.outbound.repositories.user_repository import IUserRepository
 from src.modules.platform.ports.outbound.storage_port import IStoragePort
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -1359,10 +1360,11 @@ def get_delete_production_order_file_use_case(
     file_repo: IProductionOrderFileRepository = Depends(get_production_order_file_repo),
     storage: IStoragePort | None = Depends(get_optional_storage_adapter),
     order_repo: IProductionOrderRepository = Depends(get_production_order_repo),
+    lot_repo: IProductionLotRepository = Depends(get_production_lot_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> DeleteProductionOrderFile:
     return DeleteProductionOrderFile(
-        file_repo=file_repo, storage=storage, order_repo=order_repo, uow=uow
+        file_repo=file_repo, storage=storage, order_repo=order_repo, lot_repo=lot_repo, uow=uow
     )
 
 
@@ -1483,7 +1485,9 @@ def build_record_plan_baseline(db: AsyncSession) -> RecordPlanBaseline:
     )
 
 
-def build_send_promise_digest(db: AsyncSession, mail: IMailService | None) -> SendPromiseDigest:
+def build_send_promise_digest(
+    db: AsyncSession, mail: IMailService | None, replay_guard: IReplayGuard
+) -> SendPromiseDigest:
     """The morning digest of the promises on one session, for the background
     job that sends it."""
     return SendPromiseDigest(
@@ -1493,6 +1497,7 @@ def build_send_promise_digest(db: AsyncSession, mail: IMailService | None) -> Se
         get_user_repo(db),
         get_inapp_notification_repo(db),
         mail,
+        replay_guard,
         uow=get_unit_of_work(db),
     )
 

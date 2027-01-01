@@ -440,3 +440,43 @@ class TestProcessEntryMissingRole:
     def test_false_for_garbage_top_level(self):
         assert process_entry_missing_role("not json") is False
         assert process_entry_missing_role('{"role": "fabrication"}') is False
+
+
+@pytest.mark.parametrize("raw", ["inf", "-inf", "nan", "1e999"])
+def test_a_mass_that_is_no_finite_number_counts_as_none(raw: str) -> None:
+    assert parse_mass(raw) is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "1e999",
+        "-1",
+        "NaN",
+        "525601",
+        '"inf"',
+        '"nan"',
+        '"-5"',
+        '"99999999999999999999"',
+        '"x"',
+        "true",
+    ],
+)
+def test_an_unusable_estimate_is_dropped_and_the_step_stays(value: str) -> None:
+    raw = (
+        '[{"role": "fabrication", "fabrication_method_id": 1, '
+        f'"estimated_setup_minutes": 15, "estimated_minutes_per_piece": {value}}}]'
+    )
+
+    [step] = parse_processes(raw)
+
+    assert step.estimated_minutes_per_piece is None
+    assert step.estimated_setup_minutes == 15
+
+
+def test_an_estimate_written_as_text_is_read() -> None:
+    raw = '[{"role": "fabrication", "estimated_setup_minutes": "15", "estimated_minutes_per_piece": "1.5"}]'
+
+    [step] = parse_processes(raw)
+
+    assert (step.estimated_setup_minutes, step.estimated_minutes_per_piece) == (15, 1.5)

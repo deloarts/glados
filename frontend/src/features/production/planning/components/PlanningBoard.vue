@@ -16,7 +16,7 @@ import { useI18n } from 'vue-i18n'
 import { formatISODate, weekdayName } from '@/core/utils/dates'
 import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 import { MadeItemThumbnailCell } from '@/features/made-items'
-import { isDropLane, isMovable, isPastCommittedDay } from '../utils/planningBoardLanes'
+import { isDropLane, isMovable } from '../utils/planningBoardLanes'
 import PlanningOrderCard from './PlanningOrderCard.vue'
 
 import type { BoardLane, LaneBlock } from '../utils/planningBoardLanes'
@@ -73,7 +73,7 @@ function blockStyle(block: LaneBlock): Record<string, string> {
 function orderClass(order: ScheduleBoardOrderResponse): string[] {
   return [
     order.committed_day ? 'block--committed' : 'block--provisional',
-    ...(isPastCommittedDay(order) ? ['block--late'] : []),
+    ...(order.committed_day_late ? ['block--late'] : []),
   ]
 }
 
@@ -334,7 +334,17 @@ function hours(minutes: number): string {
             :item-name="block.item.order.made_item_part_number"
             size="2.25rem"
           />
-          <span v-if="block.item.order.pinned || !block.item.order.lot_released" class="block-marks">
+          <span
+            v-if="block.item.order.pinned || !block.item.order.lot_released || block.item.order.delivery_late"
+            class="block-marks"
+          >
+            <i
+              v-if="block.item.order.delivery_late"
+              class="mdi mdi-clock-alert-outline"
+              role="img"
+              :aria-label="t('productionOrders.tags.deliveryLate')"
+              data-testid="planning-block-delivery-late"
+            />
             <i
               v-if="!block.item.order.lot_released"
               class="mdi mdi-flag-outline"
@@ -617,7 +627,7 @@ function hours(minutes: number): string {
   color: var(--p-button-secondary-color);
 }
 
-// After committed, so a forecast past the committed day wins.
+// After committed, so an order that misses its committed day wins.
 .block--late {
   background: color-mix(in srgb, var(--p-button-warn-background) 85%, transparent);
   border-color: var(--p-button-warn-border-color);
@@ -652,8 +662,8 @@ a.block:focus-visible {
   cursor: progress;
 }
 
-// In the top right corner, outside the flow, so it changes no height.
-// The pin and the mark of a lot not released yet, in the top right corner.
+// The pin and the marks of a late delivery and of a lot not released yet, in
+// the top right corner and outside the flow, so they change no height.
 .block-marks {
   position: absolute;
   top: calc(var(--space-1) / 2);

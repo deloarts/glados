@@ -33,7 +33,13 @@ class VerifyEdpConnection:
         SettingsRules.assert_can_write(actor)
         stored = await self._repo.get_edp()
         base_url = normalize_edp_base_url(cmd.base_url) if cmd.base_url else stored.base_url
-        pat = (cmd.pat or "").strip() or stored.pat
+        pat = SettingsRules.kept_secret(
+            (cmd.pat or "").strip() or None,
+            stored.pat,
+            address=base_url,
+            stored_address=stored.base_url,
+            what="token",
+        )
         if not pat:
             raise EdpNotConfiguredError("Enter a personal access token to test the connection.")
         portal = self._portal_factory(EdpConnection(base_url=base_url, pat=pat))

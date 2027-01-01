@@ -63,6 +63,7 @@ from src.modules.fulfillment.domain.services.production_order_rules import asser
 from src.modules.fulfillment.domain.services.production_order_rules import (
     assert_pool_capability_match,
 )
+from src.modules.fulfillment.domain.services.production_order_rules import assert_pool_takes_work
 from src.modules.fulfillment.domain.services.production_order_rules import position_is_manual
 from src.modules.fulfillment.domain.services.scheduling import place
 from src.modules.fulfillment.domain.value_objects.lifecycle_aggregate import LifecycleAggregate
@@ -225,6 +226,7 @@ class PlaceProductionOrder:
                 MachinePoolNotFoundError,
                 f"Machine pool #{cmd.machine_pool_id} not found.",
             )
+            assert_pool_takes_work(pool, order)
             assert_pool_capability_match(pool, position.steps)
             order.machine_id = None
             order.machine_pool_id = cmd.machine_pool_id

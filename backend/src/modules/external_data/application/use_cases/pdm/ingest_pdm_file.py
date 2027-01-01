@@ -52,6 +52,7 @@ from src.modules.external_data.application.services.pdm_skip_reasons import STAT
 from src.modules.external_data.application.services.pdm_variables import map_variables
 from src.modules.external_data.application.use_cases.pdm._ingest_bought import BoughtItemIngestion
 from src.modules.external_data.application.use_cases.pdm._ingest_made import MadeItemIngestion
+from src.modules.external_data.application.use_cases.pdm._ingest_outcome import _LinkedRowChanged
 from src.modules.external_data.domain.entities.admin_settings.pdm import AdminPdmSettings
 from src.modules.external_data.ports.outbound.external_data_settings_repository import (
     IExternalDataSettingsRepository,
@@ -81,6 +82,14 @@ def _target_status(pdm_settings: AdminPdmSettings, payload: PdmFilePayload) -> s
     if payload.state_id in pdm_settings.replaced_state_ids_for(payload.kind):
         return "replaced"
     return None
+
+
+def _overtaken_reason(exc: Exception, part_number: str) -> str:
+    """Why a decision no longer held when its write came, for the log and
+    for the conflict a second loss is parked as."""
+    if isinstance(exc, _LinkedRowChanged):
+        return "the item was changed in Glados while the file was read"
+    return f"part number {part_number} was written by a concurrent ingest"
 
 
 class IngestPdmFile(MadeItemIngestion, BoughtItemIngestion):
@@ -178,24 +187,25 @@ class IngestPdmFile(MadeItemIngestion, BoughtItemIngestion):
 
         try:
             return await apply()
-        except NumberingConflictError:
+        except (NumberingConflictError, _LinkedRowChanged) as exc:
             # The write is rolled back already; the rollback here also
             # covers a path that let the error out before its own.
             await self._uow.rollback()
             log.info(
-                f"PDM ingest {payload.vault_id}/{payload.file_id}: part number "
-                f"{part_number} was written by a concurrent ingest; deciding again."
+                f"PDM ingest {payload.vault_id}/{payload.file_id}: "
+                f"{_overtaken_reason(exc, part_number)}; deciding again."
             )
         try:
             return await apply()
-        except NumberingConflictError:
+        except (NumberingConflictError, _LinkedRowChanged) as exc:
             await self._uow.rollback()
             return await self._conflict(
                 payload,
                 part_number,
                 revision or None,
-                f"part number {part_number} was written by a concurrent ingest",
+                _overtaken_reason(exc, part_number),
                 mapped,
+                keep_link=True,
             )
 
     async def _apply_rules(

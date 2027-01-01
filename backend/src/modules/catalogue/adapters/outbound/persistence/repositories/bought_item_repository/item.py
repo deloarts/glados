@@ -3,6 +3,7 @@ Concrete SQLAlchemy implementation for the BoughtItem aggregate.
 """
 
 from typing import Any
+from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy import ColumnElement
@@ -67,6 +68,7 @@ from src.modules.platform.adapters.outbound.persistence.statements import order_
 # (999 on older builds) when existing_part_numbers is called with a large
 # batch, e.g. the whole part-number registry.
 _PART_NUMBER_CHUNK_SIZE = 500
+_ID_CHUNK_SIZE = 500
 
 # Referencing SupplierOrmModel here has no join dependency of its own: a
 # plain attribute reference only turns into SQL once it reaches
@@ -134,6 +136,19 @@ class SqlAlchemyBoughtItemRepository:
     async def lock_for_update(self, id: int) -> None:
         await lock_row(self._db, BoughtItemOrmModel, id)
 
+    async def get_for_update(self, id: int) -> BoughtItem | None:
+        """The locked row, read past the copy the session may hold."""
+        orm = await self._db.scalar(
+            by_id(
+                BoughtItemOrmModel,
+                id,
+                *bought_item_load_options(),
+                for_update=True,
+                refresh=True,
+            )
+        )
+        return item_orm_to_entity(orm, await _pdf_files(self._db, orm.id)) if orm else None
+
     async def get_by_part_number(self, part_number: str) -> BoughtItem | None:
         orm = await self._db.scalar(
             select(BoughtItemOrmModel)
@@ -145,6 +160,21 @@ class SqlAlchemyBoughtItemRepository:
             .limit(1)
         )
         return item_orm_to_entity(orm, await _pdf_files(self._db, orm.id)) if orm else None
+
+    async def get_pdm_versions(self, ids: list[int]) -> dict[int, tuple[UUID, int | None]]:
+        """The public id and the PDM file version of each item, by item id,
+        with one query per chunk of ids and none of the item's relations."""
+        found: dict[int, tuple[UUID, int | None]] = {}
+        for start in range(0, len(ids), _ID_CHUNK_SIZE):
+            rows = await self._db.execute(
+                select(
+                    BoughtItemOrmModel.id,
+                    BoughtItemOrmModel.public_id,
+                    BoughtItemOrmModel.pdm_file_version,
+                ).where(BoughtItemOrmModel.id.in_(ids[start : start + _ID_CHUNK_SIZE]))
+            )
+            found.update({id: (public_id, version) for id, public_id, version in rows})
+        return found
 
     async def existing_part_numbers(self, part_numbers: list[str]) -> set[str]:
         """Which of `part_numbers` have a live (non-archived) row, without

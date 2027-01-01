@@ -27,6 +27,7 @@ from src.modules.quality.application.use_cases.printer.restore_printer import Re
 from src.modules.quality.application.use_cases.printer.test_print_printer import TestPrintPrinter
 from src.modules.quality.application.use_cases.printer.update_printer import UpdatePrinter
 from src.modules.quality.domain.entities.printer import Printer
+from src.modules.quality.domain.errors import InvalidPrinterPathError
 from src.modules.quality.domain.errors import PrinterNotFoundError
 from src.modules.quality.domain.events.printer_events import PrinterArchived
 from src.modules.quality.domain.events.printer_events import PrinterCreated
@@ -244,6 +245,12 @@ class TestCreatePrinter:
         assert result.name == "Zebra ZT230"
         assert result.id > 0
 
+    async def test_create_stores_the_ipp_path_with_its_leading_slash(self):
+        result = await self.use_case.execute(
+            actor=self.actor, cmd=self._cmd(ipp_uri_path=" ipp/print")
+        )
+        assert result.ipp_uri_path == "/ipp/print"
+
     async def test_creates_printer_with_bought_item_ids(self):
         result = await self.use_case.execute(actor=self.actor, cmd=self._cmd(bought_item_ids=[1]))
         assert result.bought_item_ids == [1]
@@ -313,6 +320,18 @@ class TestUpdatePrinter:
             actor=self.actor, printer_id=1, cmd=UpdatePrinterCommand(name="Zebra ZT230 (Line 2)")
         )
         assert result.name == "Zebra ZT230 (Line 2)"
+
+    async def test_update_cleans_the_ipp_path_and_refuses_one_with_a_space(self):
+        result = await self.use_case.execute(
+            actor=self.actor, printer_id=1, cmd=UpdatePrinterCommand(ipp_uri_path="ipp/print")
+        )
+        assert result.ipp_uri_path == "/ipp/print"
+
+        with pytest.raises(InvalidPrinterPathError):
+            await self.use_case.execute(
+                actor=self.actor, printer_id=1, cmd=UpdatePrinterCommand(ipp_uri_path="/ipp print")
+            )
+        assert self.printer.ipp_uri_path == "/ipp/print"
 
     async def test_updates_bought_item_ids(self):
         result = await self.use_case.execute(

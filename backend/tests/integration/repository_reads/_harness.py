@@ -59,6 +59,8 @@ WRITE_PREFIXES = (
     "close_",
     "shift_",
     "touch_",
+    "stamp_",
+    "bump_",
     "finish",
     "start",
     "prune",

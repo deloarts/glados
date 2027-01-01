@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 
+import { onLogoutReset } from '@/core/stores/resetOnLogout'
 import { getLotsByIds } from '../api/getLotsByIds'
 
 const cache = reactive<Record<number, string>>({})
@@ -38,15 +39,16 @@ function scheduleFlush(): void {
   queueMicrotask(flush)
 }
 
-// Test-only escape hatch: cache/pending/queue are module-level (shared
-// across every useLotNumberCache() call) so state otherwise leaks between
-// specs.
+// The cache is shared by every useLotNumberCache() call, so it is emptied at
+// sign-out, and by specs between tests.
 export function __resetLotNumberCache(): void {
   for (const key of Object.keys(cache)) delete cache[Number(key)]
   pending.clear()
   queuedIds = []
   flushScheduled = false
 }
+
+onLogoutReset('lotNumberCache', __resetLotNumberCache)
 
 export function useLotNumberCache() {
   function lotNumber(id: number): string {

@@ -10,7 +10,7 @@ sourceRefs:
   - frontend/src/features/projects/components/ProjectFormDialog.vue
   - frontend/src/features/workspace/views/ProjectDetailView.vue
   - frontend/src/features/workspace/components/ProjectOverviewTab.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Workspace, **Projects** lists every project: a customer order to build a machine or a part of one, which demands, lots, orders, calculations and checklists belong to. A project usually belongs to a [product](/handbook/workspace/products), the machine it builds, and several projects can share one product. On a phone, Workspace offers only the projects, and a project only its overview.
@@ -27,7 +27,7 @@ A project is edited by its designated user or by anyone with **Manage Projects**
 
 ## The project page {#project-page}
 
-The **Overview** shows the details, the procurement and production figures such as **Total ordered** and **Total delivered**, and links to the other tabs. **Bill of Material** lists the bought items, made items and source items with their demand status. **Orders** lists the supplier orders with the cost for the project, and **Costs** splits it by supplier. **Calculations** and **Checklists** appear while those features are switched on and hold the project's documents, with **New Calculation** and **New Checklist**; see [Revisions and Release](/handbook/workspace/document-revisions).
+The **Overview** shows the details, the procurement and production figures such as **Total ordered** and **Total delivered**, and links to the other tabs. **Bill of Material** lists the bought items, made items and source items with their demand status, one row per item and unit. **Orders** lists the supplier orders with the cost for the project, and **Costs** splits it by supplier. **Calculations** and **Checklists** appear while those features are switched on and hold the project's documents, with **New Calculation** and **New Checklist**; see [Revisions and Release](/handbook/workspace/document-revisions).
 
 ## All Made Parts Ready {#promise}
 

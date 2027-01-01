@@ -19,6 +19,10 @@ import { TARGET_END, TARGET_NEXT } from '../types/sequence'
  * back to a step the pass has already been through is not taken again, so
  * every other loop counts once, and the step leaves through its next
  * alternative instead.
+ *
+ * The worst case tries every alternative up to a limit. A sequence with
+ * more branches than that is only partly tried, so its worst case is the
+ * longest pass found and marked as a lower bound.
  */
 
 export interface StepEstimate {
@@ -39,6 +43,8 @@ export interface CycleEstimate {
   picked: PassEstimate
   /** The longest pass over all alternatives. */
   worst: PassEstimate
+  /** Not every alternative was tried, so the worst case may take longer. */
+  worstIsLowerBound: boolean
 }
 
 /** Step key to the key of the transition the picked pass leaves it through. */
@@ -156,9 +162,13 @@ export function estimateCycle(
 
   // The worst case, every alternative tried.
   let worst: PassEstimate = picked
+  let worstIsLowerBound = false
   let visits = 0
   function walk(at: number, visited: Set<number>, so: PassEstimate): void {
-    if (++visits > MAX_VISITS) return
+    if (++visits > MAX_VISITS) {
+      worstIsLowerBound = true
+      return
+    }
     const step = steps[at] as SequenceStep
     const transitions = step.transitions ?? []
     const taken = transitions.filter((tr) => open(targetIndex(steps, at, tr.target), visited))
@@ -194,7 +204,7 @@ export function estimateCycle(
   }
   walk(0, new Set([0]), { ms: 0, unestimated: 0, stepKeys: [] })
 
-  return { picked, worst }
+  return { picked, worst, worstIsLowerBound }
 }
 
 /** A duration as the page shows it: milliseconds below a second, else seconds with one decimal. */

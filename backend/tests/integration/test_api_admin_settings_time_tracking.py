@@ -233,7 +233,11 @@ async def test_a_changed_service_url_clears_the_confirmed_key(auth_client, provi
     await configure(client)
     await client.post(f"{BASE}/confirm-key", json={"credential_key_id": KEY_ID})
 
-    body = (await client.put(BASE, json={"service_url": "http://other.example.test"})).json()
+    body = (
+        await client.put(
+            BASE, json={"service_url": "http://other.example.test", "api_key": "other-key"}
+        )
+    ).json()
 
     assert body["credential_key_id"] is None and body["credential_public_key"] is None
     assert body["is_ready"] is False
@@ -344,3 +348,29 @@ async def test_capabilities_report_time_tracking_once_ready(auth_client, db, pro
     assert enabled["time_tracking"] is False
     assert ready["time_tracking"] is True
     assert ready["time_tracking_provider_label"] == "Example Time"
+
+
+async def test_a_changed_address_needs_the_api_key_again(auth_client) -> None:
+    client = await auth_client(permissions=Permission.ALL)
+    await client.put(BASE, json={"service_url": SERVICE_URL, "api_key": API_KEY})
+
+    refused = await client.put(BASE, json={"service_url": "https://other.example.test"})
+    saved = await client.put(
+        BASE, json={"service_url": "https://other.example.test", "api_key": "another-key"}
+    )
+
+    assert refused.status_code == 400
+    assert refused.json()["code"] == "StoredSecretRequiredError"
+    assert saved.status_code == 200, saved.text
+
+
+async def test_connection_test_never_sends_the_stored_api_key_elsewhere(
+    auth_client, provider
+) -> None:
+    client = await auth_client(permissions=Permission.ALL)
+    await client.put(BASE, json={"service_url": SERVICE_URL, "api_key": API_KEY})
+
+    refused = await client.post(f"{BASE}/test", json={"service_url": "https://other.example.test"})
+
+    assert refused.json()["code"] == "StoredSecretRequiredError"
+    assert provider.connections == []

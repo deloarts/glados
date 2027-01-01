@@ -20,6 +20,7 @@ from src.modules.fulfillment.application.use_cases.production_order.place_produc
     PlaceProductionOrder,
 )
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
+from src.modules.fulfillment.domain.errors import MachinePoolArchivedError
 from src.modules.fulfillment.domain.errors import ProductionOrderInvalidScheduleError
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.plan_kind import PlanKind
@@ -315,3 +316,13 @@ def test_a_pool_comes_without_a_day_and_every_other_target_with_one(
 ) -> None:
     with pytest.raises(ValueError):
         PlaceProductionOrderCommand.model_validate(target)
+
+
+async def test_an_archived_pool_takes_no_order_from_elsewhere(clock: type[_Clock]) -> None:
+    board = _Board()
+    pool = await board.use_case._pools.get_by_id(10)
+    assert pool is not None
+    pool.archived = True
+
+    with pytest.raises(MachinePoolArchivedError):
+        await board.place(1, machine_pool_id=10)

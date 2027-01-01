@@ -61,12 +61,14 @@ class ProductionOrderFacts:
 
 @dataclass(frozen=True, kw_only=True)
 class PositionLineFacts:
-    """The order line linked to a lot position, with its derived status and
-    its accepted pieces."""
+    """The order line linked to a lot position, with its derived status, its
+    accepted pieces and the pieces lost at its receipt, which its quantity
+    still names."""
 
     status: OrderItemStatus
     quantity: float
     delivered: float
+    lost: float = 0.0
 
 
 @dataclass(frozen=True, kw_only=True)

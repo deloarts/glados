@@ -2,6 +2,8 @@
 interruptions, including the queue_sequence scope locks."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
 from datetime import datetime
 from datetime import tzinfo
 from functools import lru_cache
@@ -68,6 +70,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.production_ord
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_model import (
     ProductionOrderOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.promise_status_model import (
+    LotPromiseStatusOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories._lifecycle_rows import (
     lock_rows,
 )
@@ -75,7 +80,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories._lifecyc
     lock_statement,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories._raw_material_coverage import (
-    compute_raw_material_arrived_quantities,
+    read_lot_materials,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.manufacturing_assessment_repository import (
     manufacturing_assessment_load_options,
@@ -96,6 +101,9 @@ from src.modules.fulfillment.domain.entities.production_order_completion import 
 from src.modules.fulfillment.domain.entities.production_order_interruption import (
     ProductionOrderInterruption,
 )
+from src.modules.fulfillment.domain.services.commitment_rules import is_committed_day_late
+from src.modules.fulfillment.domain.services.order_lateness import delivery_days_late
+from src.modules.fulfillment.domain.services.order_lateness import is_delivery_late
 from src.modules.fulfillment.domain.value_objects.interruption_ended_by import InterruptionEndedBy
 from src.modules.fulfillment.domain.value_objects.interruption_reason import InterruptionReason
 from src.modules.fulfillment.domain.value_objects.pause_cause import PauseCause
@@ -104,6 +112,7 @@ from src.modules.fulfillment.domain.value_objects.production_status import (
 )
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
+from src.modules.fulfillment.domain.value_objects.promise_status import PromiseStatus
 from src.modules.fulfillment.domain.value_objects.scrap_reason import ScrapReason
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     ProductionOrderFilterDto,
@@ -126,10 +135,12 @@ from src.modules.platform.adapters.outbound.persistence.statements import by_id
 from src.modules.platform.adapters.outbound.persistence.statements import fetch_page
 from src.modules.platform.adapters.outbound.persistence.statements import order_term
 from src.modules.platform.adapters.outbound.persistence.tenant_zone import date_filter_zone
+from src.modules.platform.adapters.outbound.persistence.tenant_zone import read_tenant_zone
 from src.modules.platform.adapters.outbound.persistence.user_loading import load_user
 from src.modules.platform.adapters.outbound.persistence.user_loading import user_orm_to_entity
 from src.modules.platform.domain.exceptions import ConcurrentModificationError
 from src.modules.workspace.adapters.outbound.persistence.models.project_model import ProjectOrmModel
+from src.shared_kernel.domain.services.clock import today_in
 
 # ── ORM <-> Entity converters ────────────────────────────────────────
 
@@ -404,6 +415,7 @@ def _order_entity_to_dict(o: ProductionOrder) -> dict[str, Any]:
 # ── Production orders list: filters, groups and sorts ───────────────
 
 _WAITING_STATUSES = (ProductionOrderStatus.QUEUED.value, ProductionOrderStatus.PAUSED.value)
+_ENDED_STATUSES = sorted(TERMINAL_PRODUCTION_ORDER_STATUSES)
 
 _PRIORITY_RANK = {
     UrgencyClass.CRITICAL.value: 0,
@@ -436,31 +448,62 @@ def _not_ready_expression() -> ColumnElement[bool]:
     return and_(order.status.in_(_WAITING_STATUSES), order.ready_to_start == false())
 
 
-def _late_expression(late_before: datetime) -> ColumnElement[bool]:
-    """The queue board's Overdue in SQL. A queued order is late when it is
-    planned to start before `late_before`, the first instant of the
-    tenant's today. A paused order is late when it last began running
-    before it, the later of its first start and its latest resume, or,
-    never started, when it was planned to start before it. An undated
-    queued order, a running one and a finished one are never late."""
+@dataclass(frozen=True)
+class _LateContext:
+    """What the two late rules are judged by, resolved once per list read so
+    the filter, the sort and the fields of the rows agree. `committed_ends`
+    maps every committed day still ahead to the instant it ends."""
+
+    today: date
+    committed_ends: dict[date, datetime]
+
+
+def _delivery_late_expression(today: date) -> ColumnElement[bool]:
+    """order_lateness.is_delivery_late in SQL."""
     order = ProductionOrderOrmModel
-    interruption = ProductionOrderInterruptionOrmModel
-    last_resume = (
-        select(func.max(interruption.resumed_at))
-        .where(interruption.production_order_id == order.id)
+    promise = LotPromiseStatusOrmModel
+    late_lot = (
+        select(promise.id)
+        .join(LotPositionOrmModel, LotPositionOrmModel.lot_id == promise.lot_id)
+        .where(
+            LotPositionOrmModel.id == order.lot_position_id,
+            promise.frozen_at.is_(None),
+            promise.target_date.is_not(None),
+            or_(promise.status == PromiseStatus.RED.value, promise.target_date < today),
+        )
         .correlate(order)
-        .scalar_subquery()
+        .exists()
     )
-    running_since = case((last_resume > order.actual_start, last_resume), else_=order.actual_start)
-    return or_(
-        and_(
-            order.status == ProductionOrderStatus.QUEUED.value,
-            order.planned_start < late_before,
+    return and_(order.status.notin_(_ENDED_STATUSES), late_lot)
+
+
+def _committed_late_expression(late: _LateContext) -> ColumnElement[bool]:
+    """commitment_rules.is_committed_day_late in SQL. The end of a day in the
+    tenant's timezone is computed per committed day, since the databases
+    share no way to do it in the query."""
+    order = ProductionOrderOrmModel
+    return and_(
+        order.status == ProductionOrderStatus.QUEUED.value,
+        order.committed_plan_id.is_not(None),
+        order.committed_day.is_not(None),
+        or_(
+            order.committed_day < late.today,
+            *(
+                and_(order.committed_day == day, order.planned_start >= end)
+                for day, end in late.committed_ends.items()
+            ),
         ),
-        and_(
-            order.status == ProductionOrderStatus.PAUSED.value,
-            func.coalesce(running_since, order.planned_start) < late_before,
-        ),
+    )
+
+
+def _delivery_target_date() -> Any:
+    """The target date of the order's lot, as its promise reads it."""
+    return (
+        select(LotPromiseStatusOrmModel.target_date)
+        .join(LotPositionOrmModel, LotPositionOrmModel.lot_id == LotPromiseStatusOrmModel.lot_id)
+        .where(LotPositionOrmModel.id == ProductionOrderOrmModel.lot_position_id)
+        .correlate(ProductionOrderOrmModel)
+        .scalar_subquery()
     )
 
 
@@ -618,7 +661,9 @@ def _rank(column: Any, ranks: dict[str, int]) -> Any:
     return case(ranks, value=column, else_=len(ranks))
 
 
-def _apply_list_filters(q: Any, filters: ProductionOrderFilterDto) -> Any:
+def _apply_list_filters(
+    q: Any, filters: ProductionOrderFilterDto, late: _LateContext | None
+) -> Any:
     """The production orders list's own filters."""
     order = ProductionOrderOrmModel
     if filters.ids:
@@ -629,8 +674,12 @@ def _apply_list_filters(q: Any, filters: ProductionOrderFilterDto) -> Any:
         q = q.where(order.machine_id.in_(filters.machine_ids))
     if filters.machine_pool_ids:
         q = q.where(order.machine_pool_id.in_(filters.machine_pool_ids))
-    if filters.late_only and filters.late_before is not None:
-        q = q.where(_late_expression(filters.late_before))
+    if filters.late_kinds and late is not None:
+        kinds = {
+            "delivery": _delivery_late_expression(late.today),
+            "committed_day": _committed_late_expression(late),
+        }
+        q = q.where(or_(*(kinds[kind] for kind in filters.late_kinds)))
     if filters.hide_not_ready:
         q = q.where(not_(_not_ready_expression()))
     if filters.ready_states:
@@ -716,7 +765,7 @@ def _group_terms(group_by: str | None) -> list[Any]:
     return []
 
 
-def _sort_terms(filters: ProductionOrderFilterDto) -> list[Any]:
+def _sort_terms(filters: ProductionOrderFilterDto, late: _LateContext | None) -> list[Any]:
     """The list's order after any grouping. Without order_by the queue
     sequence, as every queue reads it."""
     order = ProductionOrderOrmModel
@@ -728,9 +777,15 @@ def _sort_terms(filters: ProductionOrderFilterDto) -> list[Any]:
     }
     match filters.order_by:
         case "late":
+            # The late deliveries by their target date, then the missed
+            # committed days, then the rest.
             terms: list[Any] = []
-            if filters.late_before is not None:
-                terms.append(asc(case((_late_expression(filters.late_before), 0), else_=1)))
+            if late is not None:
+                delivery = _delivery_late_expression(late.today)
+                terms = [
+                    asc(case((delivery, 0), (_committed_late_expression(late), 1), else_=2)),
+                    asc(case((delivery, _delivery_target_date()))).nulls_last(),
+                ]
             return [
                 *terms,
                 asc(order.planned_start).nulls_last(),
@@ -755,6 +810,37 @@ def _sort_terms(filters: ProductionOrderFilterDto) -> list[Any]:
     return [asc(order.queue_sequence)]
 
 
+async def enrich_order_lateness(db: AsyncSession, orders: list[ProductionOrder]) -> None:
+    """Sets the two kinds of late on every open order, with the target date
+    and the days the delivery is late. One query for the promises of the
+    lots, and none for a page of finished orders."""
+    live = [order for order in orders if order.status not in TERMINAL_PRODUCTION_ORDER_STATUSES]
+    if not live:
+        return
+    zone = await read_tenant_zone(db)
+    today = today_in(zone)
+    promise = LotPromiseStatusOrmModel
+    rows = await db.execute(
+        select(promise.lot_id, promise.status, promise.target_date, promise.forecast_finish).where(
+            promise.lot_id.in_({order.lot_id for order in live}), promise.frozen_at.is_(None)
+        )
+    )
+    promises = {row.lot_id: row for row in rows}
+    for order in live:
+        order.committed_day_late = is_committed_day_late(order, order.planned_start, today, zone)
+        row = promises.get(order.lot_id)
+        if row is None or row.target_date is None:
+            continue
+        order.delivery_target_date = row.target_date
+        order.delivery_late = is_delivery_late(
+            order.status, PromiseStatus(row.status), row.target_date, today
+        )
+        if order.delivery_late:
+            order.delivery_days_late = delivery_days_late(
+                row.target_date, row.forecast_finish, today, zone
+            )
+
+
 # ══════════════════════════════════════════════════════════════════════
 # ProductionOrder repository
 # ══════════════════════════════════════════════════════════════════════
@@ -772,6 +858,7 @@ class SqlAlchemyProductionOrderRepository:
         needs."""
         entity = order_orm_to_entity(orm)
         await self._enrich_waiting_on_raw_material([entity])
+        await enrich_order_lateness(self._db, [entity])
         await self._enrich_lot_position_count([entity])
         await self._enrich_assessments([entity], refresh=refresh)
         await self._enrich_interruptions([entity], refresh=refresh)
@@ -784,6 +871,7 @@ class SqlAlchemyProductionOrderRepository:
         already holds are re-read, as for _to_entity."""
         entities = [order_orm_to_entity(r) for r in rows]
         await self._enrich_waiting_on_raw_material(entities)
+        await enrich_order_lateness(self._db, entities)
         await self._enrich_lot_position_count(entities)
         await self._enrich_assessments(entities, refresh=refresh)
         await self._enrich_interruptions(entities, refresh=refresh)
@@ -854,8 +942,10 @@ class SqlAlchemyProductionOrderRepository:
             order.lot_position_count = count_by_lot.get(order.lot_id, 0)
 
     async def _enrich_waiting_on_raw_material(self, orders: list[ProductionOrder]) -> None:
-        """Batched; only orders on a first position with a raw-material
-        demand cost queries."""
+        """Batched; only orders on a first position of a lot with a
+        raw-material demand cost queries. An order waits while nothing
+        arrived for any demand of its lot, unless a user marked the linked
+        one fulfilled."""
         position_ids = [o.lot_position_id for o in orders]
         if not position_ids:
             return
@@ -864,24 +954,33 @@ class SqlAlchemyProductionOrderRepository:
                 select(
                     LotPositionOrmModel.id,
                     LotPositionOrmModel.sequence,
+                    ProductionLotOrmModel.id,
                     ProductionLotOrmModel.input_demand_id,
                 )
                 .join(ProductionLotOrmModel, LotPositionOrmModel.lot_id == ProductionLotOrmModel.id)
                 .where(LotPositionOrmModel.id.in_(position_ids))
             )
         ).all()
-        demand_by_position = {r[0]: r[2] for r in rows if r[1] == 1 and r[2] is not None}
-        if not demand_by_position:
+        linked_by_position = {
+            position_id: (lot_id, demand_id)
+            for position_id, sequence, lot_id, demand_id in rows
+            if sequence == 1 and demand_id is not None
+        }
+        if not linked_by_position:
             return
 
-        arrived_by_demand = await compute_raw_material_arrived_quantities(
-            self._db, sorted(set(demand_by_position.values()))
+        materials = await read_lot_materials(
+            self._db, sorted({lot_id for lot_id, _ in linked_by_position.values()})
         )
         for order in orders:
-            demand_id = demand_by_position.get(order.lot_position_id)
-            if demand_id is None:
+            linked = linked_by_position.get(order.lot_position_id)
+            if linked is None:
                 continue
-            order.waiting_on_raw_material = arrived_by_demand[demand_id] <= 0
+            lot_id, demand_id = linked
+            order.waiting_on_raw_material = not any(
+                m.arrived > 0 or (m.demand_id == demand_id and m.ended_by_hand)
+                for m in materials[lot_id]
+            )
 
     async def get_by_id(self, id: int) -> ProductionOrder | None:
         orm = await self._db.scalar(
@@ -1100,7 +1199,8 @@ class SqlAlchemyProductionOrderRepository:
         term = (filters.search or "").strip()
         if term:
             q = q.where(_search_predicate(term))
-        q = _apply_list_filters(q, filters)
+        late = await self._late_context(filters)
+        q = _apply_list_filters(q, filters, late)
 
         zone = await date_filter_zone(
             self._db,
@@ -1117,11 +1217,33 @@ class SqlAlchemyProductionOrderRepository:
             filters.skip,
             filters.limit,
             *_group_terms(filters.group_by),
-            *_sort_terms(filters),
+            *_sort_terms(filters, late),
             desc(ProductionOrderOrmModel.id),
             options=production_order_load_options(),
         )
         return total, await self._to_entities(list(rows))
+
+    async def _late_context(self, filters: ProductionOrderFilterDto) -> _LateContext | None:
+        """Read only for a list that filters or sorts by lateness. The
+        committed days ahead are few, since commitments reach a set number of
+        days."""
+        if not filters.late_kinds and filters.order_by != "late":
+            return None
+        zone = await read_tenant_zone(self._db)
+        today = today_in(zone)
+        order = ProductionOrderOrmModel
+        days = await self._db.scalars(
+            select(order.committed_day)
+            .where(
+                order.status == ProductionOrderStatus.QUEUED.value,
+                order.committed_plan_id.is_not(None),
+                order.committed_day >= today,
+            )
+            .distinct()
+        )
+        return _LateContext(
+            today, {day: day_after_utc(day, zone) for day in days if day is not None}
+        )
 
     def _apply_row_filters(self, q: Any, filters: ProductionOrderFilterDto, zone: tzinfo) -> Any:
         """The column filters of the production orders list, each as one

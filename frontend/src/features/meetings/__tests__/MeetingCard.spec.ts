@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import type { VueWrapper } from '@vue/test-utils'
 
+import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { mountWithApp } from '@/test-utils/mountWithApp'
+import { userWithPermissions } from '@/test-utils/factories'
 import { makeCard, makeMeeting } from './meetingFixtures'
 import type { MeetingCardResponse } from '../types/meetingResponse'
 import type { MeetingCardUpdateRequest } from '../types/meetingRequest'
@@ -29,7 +32,11 @@ for (const proto of [Range.prototype, Element.prototype]) {
 let wrapper: VueWrapper | null = null
 
 function mountCard(card: MeetingCardResponse = makeCard()) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useCurrentUserStore().user = { ...userWithPermissions([]), id: 7 }
   wrapper = mountWithApp(MeetingCard, {
+    pinia,
     attachTo: document.body,
     props: {
       meeting: makeMeeting({ cards: [card] }),
@@ -108,7 +115,7 @@ describe('MeetingCard', () => {
 
   it('offers a draft left from before a reload', async () => {
     localStorage.setItem(
-      'glados.meetings.cardDraft.1',
+      'glados.meetings.cardDraft.7.1',
       JSON.stringify({ editVersion: 3, body: 'Unsaved draft', internal: false, savedAt: '2026-11-10T09:00:00Z' }),
     )
     const view = mountCard()
@@ -119,5 +126,16 @@ describe('MeetingCard', () => {
     await flushPromises()
 
     expect(view.find('.ProseMirror').text()).toContain('Unsaved draft')
+  })
+
+  it('does not offer the draft of somebody else who used this browser', async () => {
+    localStorage.setItem(
+      'glados.meetings.cardDraft.8.1',
+      JSON.stringify({ editVersion: 3, body: 'Unsaved draft', internal: true, savedAt: '2026-11-10T09:00:00Z' }),
+    )
+    const view = mountCard()
+    await flushPromises()
+
+    expect(view.find('[data-testid="meeting-card-draft"]').exists()).toBe(false)
   })
 })

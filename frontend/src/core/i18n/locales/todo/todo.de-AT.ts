@@ -55,6 +55,10 @@ export default {
       title: '{item} bestellen',
       subtitle: 'Projekt {project} · Menge {quantity}',
     },
+    planDemand: {
+      title: 'Los für {item} planen',
+      subtitle: 'Projekt {project} · Menge {quantity}',
+    },
     startProductionOrder: {
       title: '{lotNumber} · {partNumber} starten',
       subtitle: '{machine} · Position {position}/{count}',

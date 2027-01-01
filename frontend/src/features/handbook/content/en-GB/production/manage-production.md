@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/reassign_production_order_machine.py
   - backend/src/modules/fulfillment/domain/services/production_order_rules.py
   - backend/src/modules/fulfillment/domain/services/lifecycle/intents.py
-lastVerified: 2026-11-10
+lastVerified: 2027-01-01
 ---
 
 Manage Production commits lot positions to in-house work. Click **Manage Production** on the Lots tab to work through steps across many lots. On a single lot, click **Manage** and open **Manage Production**, or click **Assign Internally** on a position to open **Assign Position Internally**. Each assignment creates queued production orders for the shop floor. **Manage Production** needs **Write Production Lots** and **Write Production Orders**, because assigning creates production orders, and shows disabled with a tooltip naming the one you lack.
@@ -17,9 +17,15 @@ A position that needs a machine is committed to a machine or, more often, to a m
 
 ## Committing a position {#commit}
 
-Pick a machine or pool under **Machine or pool**, and every selected row goes there. Steps you checked before picking stay checked when it can make them. With the **Smart Filter** on, picking one also narrows the list to lots it can make. If you pick nothing, each row goes to its best fitting pool, shown next to the row, and a banner says so before you click **Assign**. A row that no pool can make is disabled, and its tooltip names the fabrication methods nobody covers. A position whose steps are all manual takes **Queue without a machine**, and an inspection position goes only to a QA machine.
+Pick a machine or pool under **Machine or pool**, and every selected row goes there. Steps you checked before picking stay checked when it can make them. With the **Smart Filter** on, picking one also narrows the list to lots it can make. If you pick nothing, each row goes to its best fitting pool, shown next to the row, and a banner says so before you click **Assign**. A row that cannot be sent says why, for example that no pool covers its methods or that its order needs a machine. **Assign** sends every other row, and a row that was refused stays in the list with its reason. A position whose steps are all manual takes **Queue without a machine**, and an inspection position goes only to a QA machine. With a QA machine picked, you can also click inspection steps whose order has no machine yet.
 
-**Quantity** takes whole pieces up to the remaining quantity. On the Lots tab, archived machines and pools are not offered, because they take no new orders. On a single lot they are listed last, but they take no new orders either. In **Assign Position Internally** you can split a position over several machines with **Add Machine**, each with its own **Quantity**, while **Assigned** and **Remaining** show what is left. Positions whose production order still has no machine are listed under **Needs a Machine**.
+**Quantity** takes whole pieces up to the remaining quantity. On the Lots tab, archived machines and pools are not offered, because they take no new orders. On a single lot and when an order is started they are listed last with their tag and cannot be picked. In **Assign Position Internally** you can split a position over several machines with **Add Machine**, each with its own **Quantity**, while **Assigned** and **Remaining** show what is left. Positions whose production order still has no machine are listed under **Needs a Machine**.
+
+## Correcting the times {#times}
+
+On the Lots tab each new assignment also shows **Setup (min)**, **Per Piece (min)** and **Unattended (%)** of its step, and a position with several steps shows them for each step. **Assign** saves the times you changed first and then creates the order, so the order starts with the right duration. If the times cannot be saved, the row is not assigned and stays with its reason.
+
+The times belong to the step of this lot. A change also applies to the step's other queued and paused orders, also when you assign only some of the pieces, but not to the made item, so the next lot starts with the item's own times. An empty **Unattended (%)** takes the machine's default, see [Unattended share of a step](/handbook/production/lots#unattended). A row that only gives an existing order a machine shows no times.
 
 ## From the step list {#step-list}
 

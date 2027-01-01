@@ -40,6 +40,8 @@ from src.modules.platform.adapters.inbound.api.schemas.base import ResponseModel
 from src.modules.platform.adapters.inbound.api.schemas.base import expand_change_window
 from src.modules.platform.adapters.inbound.api.schemas.localized_text_schema import ResolvedLabel
 from src.modules.platform.adapters.inbound.api.schemas.pagination_schema import PageParams
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import EstimateMinutes
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import WholeEstimateMinutes
 from src.modules.platform.adapters.inbound.api.schemas.user_schema import PublicUserResponse
 from src.modules.platform.domain.exceptions import DomainError
 
@@ -77,8 +79,8 @@ class MadeItemProcessCreateRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = None
-    estimated_minutes_per_piece: float | None = None
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
     group_index: int | None = None
 
     @model_validator(mode="after")
@@ -359,8 +361,8 @@ class MadeItemProcessUpdateRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = None
-    estimated_minutes_per_piece: float | None = None
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
 
     @model_validator(mode="after")
     def validate_role_shape(self) -> "MadeItemProcessUpdateRequest":

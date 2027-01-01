@@ -34,7 +34,7 @@ scripts/bump_version.sh X.Y.Z
 
 The bump script accepts any major; only the release scripts insist on `0.Y.Z` ([reference/releasing-ci.md section 4](reference/releasing-ci.md#4-release-scripts)).
 
-The first release is `v0.1.0`. From its tag on, `backend/openapi/pat-v0.1.json` is frozen ([section 5](#5-the-pat-snapshot-check)), and Glados runs against production databases: released migrations are immutable and every later migration carries the production data forward ([DEVELOPMENT.md section 6](DEVELOPMENT.md#6-database-migrations)).
+The first release is `v0.1.0`. From its tag on, `backend/openapi/pat-v0.1.json` is frozen ([section 5](#5-the-pat-snapshot-check)). It was never installed anywhere; the release after it is the first one to install. From that one on Glados runs against production databases: released migrations are immutable and every later migration carries the production data forward ([DEVELOPMENT.md section 6](DEVELOPMENT.md#6-database-migrations)).
 
 Released versions follow `0.Y.Z`, with a meaning specific to this project:
 
@@ -254,6 +254,7 @@ None of this is visible to an operator running the stack directly, it all happen
 
 - `GET /health` (unauthenticated) returns `{"status":"ok","version":"0.1.0"}`, reflecting whichever image tag is actually running.
 - The frontend compares its own build version against the backend's `/health` response on boot (the full `X.Y.Z`, not just `major.minor`) and shows a persistent "server/app version mismatch" banner if they disagree (the dev placeholder version `0.0.0` is excluded from the check). In practice this means either a stale cached frontend bundle, or `BACKEND_VERSION` / `FRONTEND_VERSION` image overrides in the deployment that no longer agree.
+- A browser tab that was open during the update reloads itself at its next page change, because the files of the old build are gone.
 
 For how an operator picks a version to pull and upgrades to it, see [INSTALLATION.md, section 8](INSTALLATION.md#8-upgrade).
 

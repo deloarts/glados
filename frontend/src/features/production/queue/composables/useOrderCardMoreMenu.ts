@@ -22,6 +22,7 @@ export function useOrderCardMoreMenu(options: {
   order: () => ProductionOrderResponse
   writeBlocked: ComputedRef<string>
   manageBlocked: ComputedRef<string>
+  scrapBlocked: ComputedRef<string>
   run: Record<OrderCardMenuAction, () => void>
   openExpectedSetup: () => void
 }): ComputedRef<MenuItem[]> {
@@ -71,6 +72,8 @@ export function useOrderCardMoreMenu(options: {
       items.push({
         label: t('productionQueue.card.actions.scrap'),
         icon: 'mdi mdi-delete-alert-outline',
+        disabled: options.scrapBlocked.value !== '',
+        title: options.scrapBlocked.value || undefined,
         command: options.run.scrap,
       })
     }

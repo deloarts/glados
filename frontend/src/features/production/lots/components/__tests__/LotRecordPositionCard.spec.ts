@@ -396,6 +396,43 @@ describe('LotRecordPositionCard', () => {
     wrapper.unmount()
   })
 
+  it('names the operator, not the shared account, as the one who ended the order', async () => {
+    const person = (id: number, full_name: string) => ({
+      id,
+      public_id: `3333333${id}-3333-3333-3333-333333333333`,
+      username: full_name,
+      full_name,
+      has_avatar: false,
+    })
+    const wrapper = mountCard({
+      position: makePosition(),
+      orders: [
+        makeOrder({
+          status: 'completed',
+          completions: [
+            {
+              id: 1,
+              quantity: 5,
+              quantity_accepted: 5,
+              quantity_rejected: 0,
+              quantity_rework: 0,
+              quantity_scrap: 0,
+              operator_id: 2,
+              operator: person(2, 'Anna Bogus'),
+              recorded_by_id: 3,
+              recorded_by: person(3, 'QA Terminal'),
+            } as NonNullable<ProductionOrderResponse['completions']>[number],
+          ],
+        }),
+      ],
+    })
+
+    await flushPromises()
+
+    expect(wrapper.text()).toMatch(/Ended by: Anna Bogus/i)
+    wrapper.unmount()
+  })
+
   it('shows the completion operator', async () => {
     const wrapper = mountCard({
       position: makePosition(),

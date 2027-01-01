@@ -5,9 +5,11 @@
 export { getDataImportProfile } from './api/getDataImportProfile'
 export { default as SpreadsheetColumnNamesButton } from './components/SpreadsheetColumnNamesButton.vue'
 export { default as SpreadsheetDropzone } from './components/SpreadsheetDropzone.vue'
+export { default as ImportCellIssues } from './components/ImportCellIssues.vue'
 export { default as SpreadsheetMappingStep } from './components/SpreadsheetMappingStep.vue'
 export {
   autoMapColumns,
+  buildCheckedRows,
   buildRowsFromMapping,
   hasRequiredColumns,
   toDateString,
@@ -25,6 +27,7 @@ export type {
   ColumnMapping,
   DataImportProfile,
   DataImportType,
+  ImportCellIssue,
   ImportFieldSpec,
   SpreadsheetImportErrorCode,
   SpreadsheetTable,

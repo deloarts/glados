@@ -148,6 +148,12 @@ class ProductionOrder(Entity):
     # Pause and resume cycles, oldest first; read-only here.
     interruptions: list[ProductionOrderInterruption] = field(default_factory=list)
     waiting_on_raw_material: bool = False
+    # The two kinds of late (order_lateness.py, commitment_rules.py), as of
+    # the read. The target date is the one of the lot's promise.
+    delivery_late: bool = False
+    committed_day_late: bool = False
+    delivery_target_date: date | None = None
+    delivery_days_late: int | None = None
     # Computed on read: Start would accept the order on state grounds,
     # ignoring the actor's permissions.
     can_start: bool = False

@@ -5,13 +5,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { useConfirm } from 'openvue/useconfirm'
 import { useMediaQuery } from '@vueuse/core'
 
-import { Permission } from '@/core/auth/permissions'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { usePageTitle } from '@/core/composables/usePageTitle'
-import { usePermissions } from '@/core/composables/usePermissions'
 import { useHostStore } from '@/core/host/stores/hostStore'
-import { useCurrentUserStore } from '@/core/stores/currentUserStore'
+import { useDesignatedEditRights } from '@/shared/composables/useDesignatedEditRights'
 import { extractApiError } from '@/core/utils/errors'
 import { ProductDeviceDialog } from '@/features/product-devices'
 import type { ProductDevice } from '@/features/product-devices'
@@ -101,13 +99,10 @@ const {
 
 // A device opened from the start state, edited as on the product's devices
 // tab: by a manager, or by its designated user, while the product is live.
-const { hasPermission } = usePermissions()
-const currentUserStore = useCurrentUserStore()
+const editRights = useDesignatedEditRights()
 const canEditDevices = computed(() => {
   const product = doc.product.value
-  if (!product || product.archived) return false
-  if (hasPermission(Permission.MANAGE_PROJECTS)) return true
-  return hasPermission(Permission.WRITE_PROJECTS) && product.designated_user_id === currentUserStore.user?.id
+  return !product?.archived && editRights.canEdit(product)
 })
 const deviceVisible = ref(false)
 const openedDevice = ref<ProductDevice | undefined>(undefined)

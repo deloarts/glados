@@ -52,12 +52,15 @@ class SourceItemDemandItemOrmModel(ChangedByColumns, Base):
     # lot in one transaction. The index reads the cancel intent, canceled_at,
     # which the cancel records before that insert.
     __table_args__ = (
+        # One demand per lot that still waits for material. A demand ended
+        # with what arrived, by a source switch for example, stays beside the
+        # one for the rest.
         Index(
-            "uq_source_item_demand_lot_id_active",
+            "uq_source_item_demand_lot_id_live",
             "lot_id",
             unique=True,
-            postgresql_where=text("canceled_at IS NULL"),
-            sqlite_where=text("canceled_at IS NULL"),
+            postgresql_where=text("canceled_at IS NULL AND fulfilled_manually_at IS NULL"),
+            sqlite_where=text("canceled_at IS NULL AND fulfilled_manually_at IS NULL"),
         ),
     )
 

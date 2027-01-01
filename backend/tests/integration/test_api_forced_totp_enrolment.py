@@ -244,6 +244,24 @@ class TestConfirmCompletesTheFlow:
         assert user is not None
         assert user.totp_enabled is True
 
+    async def test_a_forced_logout_during_the_enrolment_refuses_the_session(
+        self, client, forced, db, monkeypatch
+    ):
+        """The code is right, so 2FA is on, but the sign-in itself ends."""
+        stamp = SqlAlchemyUserRepository.stamp_login
+
+        async def signed_out_meanwhile(self, user_id: int, **expected: object) -> bool:
+            await self._db.execute(text("UPDATE user_table SET token_version = 7"))
+            return await stamp(self, user_id, **expected)
+
+        monkeypatch.setattr(SqlAlchemyUserRepository, "stamp_login", signed_out_meanwhile)
+        response = await self._enrol(client, forced)
+
+        assert response.status_code == 401
+        assert "access_token" not in response.json()
+        sessions = await db.scalar(text("SELECT COUNT(*) FROM user_session_table"))
+        assert sessions == 0
+
     async def test_the_next_login_takes_the_normal_2fa_path(self, client, forced):
         await self._enrol(client, forced)
 

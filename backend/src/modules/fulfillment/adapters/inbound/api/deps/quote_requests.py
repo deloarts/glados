@@ -282,11 +282,15 @@ def get_upload_offer_file_use_case(
 
 
 def get_delete_offer_file_use_case(
+    row_repo: IQuoteRequestSupplierRepository = Depends(get_quote_request_supplier_repo),
+    request_repo: IQuoteRequestRepository = Depends(get_quote_request_repo),
     file_repo: IQuoteRequestFileRepository = Depends(get_quote_request_file_repo),
     storage: IStoragePort | None = Depends(get_optional_storage_adapter),
     uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> DeleteOfferFile:
-    return DeleteOfferFile(file_repo, storage, uow=uow)
+    return DeleteOfferFile(
+        file_repo, storage, row_repo=row_repo, request_repo=request_repo, uow=uow
+    )
 
 
 def get_download_offer_file_use_case(

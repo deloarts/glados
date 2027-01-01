@@ -1,5 +1,7 @@
 import axios from 'axios'
+import type { InternalAxiosRequestConfig } from 'axios'
 
+import { currentSignIn } from '@/core/session/signIn'
 import { idleHeaders } from '@/core/session/userActivity'
 import { useConnectionStore } from '@/core/stores/connectionStore'
 
@@ -29,12 +31,21 @@ const api = axios.create({
 
 api.defaults.headers.common[CSRF_HEADER_NAME] = CSRF_HEADER_VALUE
 
+// The sign-in each request was sent under, see signIn.ts.
+const sentUnder = new WeakMap<InternalAxiosRequestConfig, number>()
+
 // Every request says how long the user has been idle, so a request the app
 // sends on its own does not keep the session alive (see userActivity.ts).
 api.interceptors.request.use((config) => {
   for (const [name, value] of Object.entries(idleHeaders())) config.headers.set(name, value)
+  sentUnder.set(config, currentSignIn())
   return config
 })
+
+function belongsToCurrentSignIn(config: InternalAxiosRequestConfig | undefined): boolean {
+  const signIn = config && sentUnder.get(config)
+  return signIn === undefined || signIn === currentSignIn()
+}
 
 // A session ending mid-visit sends the user to sign in. The store is
 // imported lazily to avoid an import cycle through the router. Login uses
@@ -57,7 +68,11 @@ api.interceptors.response.use(
       }
     }
 
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      belongsToCurrentSignIn(error.config)
+    ) {
       const { useCurrentUserStore } = await import('@/core/stores/currentUserStore')
       useCurrentUserStore().sessionExpired()
     }

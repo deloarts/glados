@@ -508,12 +508,12 @@ function onRowContextMenu(event: DataTableRowContextMenuEvent): void {
   <MadeItemCreateForm
     v-model:visible="showCopyForm"
     :copy-from="copyFromItem"
-    @created="madeItemsStore.refresh()"
+    @created="madeItemsStore.triggerRefresh()"
   />
   <MadeItemCreateForm
     v-model:visible="showRevisionForm"
     :revision-of="revisionOfItem"
-    @created="madeItemsStore.refresh()"
+    @created="madeItemsStore.triggerRefresh()"
   />
   <ItemChangelogDialog
     v-model:visible="showChangelogDialog"

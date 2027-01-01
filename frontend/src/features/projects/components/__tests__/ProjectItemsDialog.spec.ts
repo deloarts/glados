@@ -227,4 +227,22 @@ describe('ProjectItemsDialog', () => {
 
     wrapper.unmount()
   })
+
+  it('shows one row per unit of an item', async () => {
+    getDemandsMock.mockResolvedValue({
+      items: [
+        makeDemand({ item_id: 1, quantity: 5, unit: 'M' }),
+        makeDemand({ id: 2, item_id: 1, quantity: 2, unit: 'PCS' }),
+        makeDemand({ id: 3, item_id: 1, quantity: 1, unit: 'PCS' }),
+      ],
+    })
+    const wrapper = mountDialog({ visible: false })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    const rows = wrapper.findComponent({ name: 'DataTable' }).props('value') as { qtyDemanded: number }[]
+    expect(rows.map((r) => r.qtyDemanded).sort()).toEqual([3, 5])
+
+    wrapper.unmount()
+  })
 })

@@ -41,6 +41,7 @@ Before changing code, read the guide section for the idea and the reference file
 | EPLAN Data Portal and the spreadsheet import settings | `docs/EPLAN_DATA_PORTAL_INTEGRATION.md` | `eplan-data-portal.md` |
 | Branching, release PRs, versioning, `pat` snapshot gate | `docs/RELEASING.md` | `releasing-ci.md`, `releasing-github-setup.md` |
 | Why the code is shaped this way | `docs/adr/` | |
+| Setting up a new installation in the app, recommended groups | `docs/FIRST_STEPS.md` | `first-steps.md` |
 | Ops: install, operations, infrastructure | `docs/INSTALLATION.md`, `docs/OPERATIONS.md`, `docs/INFRASTRUCTURE.md` | `installation-*.md`, `operations-*.md` |
 
 When a rule you need is missing from `docs/`, add it there, not here: a concept to the guide,

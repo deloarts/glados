@@ -5,6 +5,7 @@ from fastapi import Depends
 from src.modules.catalogue.adapters.inbound.api.deps.repositories import get_inspection_method_repo
 from src.modules.catalogue.ports.outbound.catalogue_queries import IInspectionMethodQueries
 from src.modules.fulfillment.adapters.inbound.api.deps.lifecycle import get_lifecycle_reconciler
+from src.modules.fulfillment.adapters.inbound.api.deps.lifecycle import get_source_line_release
 from src.modules.fulfillment.adapters.inbound.api.deps.production import (
     get_recompute_machine_schedule_use_case,
 )
@@ -19,6 +20,7 @@ from src.modules.fulfillment.adapters.inbound.api.deps.repositories import (
     get_source_item_demand_repo,
 )
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
+from src.modules.fulfillment.application.services.lot_material_demand import LineRelease
 from src.modules.fulfillment.application.services.lot_material_restore import RestoreLotMaterial
 from src.modules.fulfillment.application.use_cases.admin_settings.get_planning_settings import (
     GetPlanningSettings,
@@ -67,6 +69,7 @@ def get_update_production_settings_use_case(
     source_allocation_repo: ISourceItemAllocationRepository = Depends(
         get_source_item_allocation_repo
     ),
+    line_release: LineRelease = Depends(get_source_line_release),
     reconciler: LifecycleReconciler = Depends(get_lifecycle_reconciler),
 ) -> UpdateProductionSettings:
     return UpdateProductionSettings(
@@ -76,7 +79,7 @@ def get_update_production_settings_use_case(
         uow=uow,
         recompute_schedule=recompute,
         material_restore=RestoreLotMaterial(
-            lot_repo, source_demand_repo, source_allocation_repo, reconciler
+            lot_repo, source_demand_repo, source_allocation_repo, line_release, reconciler
         ),
     )
 

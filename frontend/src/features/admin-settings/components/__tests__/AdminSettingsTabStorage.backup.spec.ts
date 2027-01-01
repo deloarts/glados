@@ -60,6 +60,16 @@ describe('AdminSettingsTabStorage backup section', () => {
     for (const mock of [getMock, putMock, postMock]) mock.mockReset()
   })
 
+  it('warns while there is no copy anywhere else', async () => {
+    const overview = makeBackupOverview()
+    for (const enabled of [false, true]) {
+      overview.status!.cloud = { ...overview.status!.cloud, enabled }
+      const wrapper = await mountTab(overview)
+      expect(wrapper.find('[data-testid="backup-no-second-copy"]').exists()).toBe(!enabled)
+      wrapper.unmount()
+    }
+  })
+
   it('says that backups are off on a server without Ark and offers no run', async () => {
     const wrapper = await mountTab({
       enabled: false,

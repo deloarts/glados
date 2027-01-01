@@ -1,8 +1,11 @@
 from datetime import UTC
 from datetime import datetime
 
+import pytest
+
 from src.modules.platform.domain.value_objects.localized_text import LocalizedText
 from src.modules.workspace.domain.entities.plc_environment import PlcEnvironment
+from src.modules.workspace.domain.entities.plc_manual_tag import PlcManualTag
 from src.modules.workspace.domain.entities.product_device import ProductDevice
 from src.modules.workspace.domain.entities.product_device import ProductDeviceComponent
 from src.modules.workspace.domain.entities.product_device_kind import ProductDeviceKind
@@ -10,6 +13,7 @@ from src.modules.workspace.domain.entities.product_device_kind import ProductDev
 from src.modules.workspace.domain.entities.product_device_kind import ProductDeviceKindSignal
 from src.modules.workspace.domain.services.plc_naming import build_tags
 from src.modules.workspace.domain.services.plc_naming import convert
+from src.modules.workspace.domain.services.plc_naming import data_type_of
 from src.modules.workspace.domain.services.plc_naming import longest_tag_length
 from src.modules.workspace.domain.value_objects.plc_environment_settings import TIA_CONVERSIONS
 from src.modules.workspace.domain.value_objects.plc_environment_settings import TIA_EXPORT_COLUMNS
@@ -176,3 +180,88 @@ def test_build_tags_ends_a_kind_signal_with_its_plc_name_and_describes_it_by_its
 def test_longest_tag_length_counts_prefix_name_and_longest_position_name() -> None:
     # "fdi_" (4) + "B01_B_Zylinder_P1" (17) + "_" + "Einfahren" (9)
     assert longest_tag_length("B01-B Zylinder P1", _kind(), _environment()) == 31
+
+
+@pytest.mark.parametrize(
+    ("address", "signal_type", "expected"),
+    [
+        ("I150.0", "di", "Bool"),
+        ("%Q24.1", "do", "Bool"),
+        ("E 3.0", "di", "Bool"),
+        ("%ix0.0", "di", "Bool"),
+        ("IB10", "di", "Byte"),
+        ("QW100", "ao", "Word"),
+        ("PIW256", "ai", "Word"),
+        ("MD20", "bus", "DWord"),
+        # A data block ends in B and is no byte.
+        ("DB10", "bus", ""),
+        ("I150", "di", ""),
+        ("IW100.1", "ai", ""),
+        ("T5", "di", ""),
+        (None, "di", "Bool"),
+        (None, "do", "Bool"),
+        (None, "ai", ""),
+        (None, "bus", ""),
+    ],
+)
+def test_data_type_of(address: str | None, signal_type: str, expected: str) -> None:
+    assert data_type_of(address, signal_type) == expected
+
+
+def _manual(address: str | None, signal_type: ProductDeviceSignalType = DI) -> PlcManualTag:
+    return PlcManualTag(
+        id=5,
+        created=NOW,
+        changed=NOW,
+        product_id=1,
+        name="diHupe",
+        signal_type=signal_type,
+        safety=False,
+        address=address,
+        comment="Horn",
+        sort_order=0,
+        creator_id=1,
+    )
+
+
+def test_build_tags_marks_two_tags_on_one_address() -> None:
+    device = _device(
+        1,
+        "Zylinder",
+        [
+            ProductDeviceSignal(DI, "a", address="I150.0"),
+            ProductDeviceSignal(DI, "b", address="%i 150.0"),
+            ProductDeviceSignal(DI, "c", address="I150.1"),
+        ],
+    )
+    tags = build_tags([device], {1: _kind()}, _environment())
+    assert [t.address_duplicate for t in tags] == [True, True, False]
+    assert not any(t.duplicate for t in tags)
+
+
+def test_tags_without_an_address_are_not_marked() -> None:
+    device = _device(1, "Zylinder", [ProductDeviceSignal(DI, "a"), ProductDeviceSignal(DI, "b")])
+    tags = build_tags([device], {1: _kind()}, _environment())
+    assert [t.address_duplicate for t in tags] == [False, False]
+
+
+def test_tags_in_one_data_block_are_not_marked() -> None:
+    device = _device(
+        1,
+        "Zylinder",
+        [
+            ProductDeviceSignal(DI, "a", address="DB10"),
+            ProductDeviceSignal(DI, "b", address="DB10"),
+        ],
+    )
+    tags = build_tags([device], {1: _kind()}, _environment())
+    assert [t.address_duplicate for t in tags] == [False, False]
+
+
+def test_a_manual_tag_gets_its_type_and_shares_the_mark() -> None:
+    device = _device(1, "Zylinder", [ProductDeviceSignal(DI, "a", address="IW100")])
+    tags = build_tags([device], {1: _kind()}, _environment(), [_manual("%IW100")])
+    assert [(t.manual_id, t.data_type, t.address_duplicate) for t in tags] == [
+        (None, "Word", True),
+        (5, "Word", True),
+    ]

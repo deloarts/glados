@@ -879,3 +879,152 @@ async def test_quote_request_changelog_is_readable(graph: Graph, auth_client: An
     assert any("cancel" in line.lower() for line in lines)
     assert missing.status_code == 404
     assert missing.json()["code"] == "QuoteRequestNotFoundError"
+
+
+async def _two_line_request(buyer: Any, graph: Graph, suppliers: list[int]) -> dict:
+    lines = [
+        await _bought_line(graph, 1.0, await _open_demand(graph, 1.0), 1.0),
+        await _bought_line(graph, 1.0, await _open_demand(graph, 1.0), 1.0),
+    ]
+    return await _request(buyer, graph, lines, suppliers)
+
+
+async def _booked_costs(buyer: Any, awarded: Any) -> list[int]:
+    assert awarded.status_code == 200, awarded.text
+    order_id = awarded.json()["orders"][0]["order_id"]
+    order = (await buyer.get(f"{ORDERS}/{order_id}")).json()
+    return [c["amount"] for c in order["extra_costs"]]
+
+
+async def test_second_award_to_the_same_supplier_books_the_freight_once(
+    graph: Graph, buyer: Any
+) -> None:
+    acme = await graph.supplier()
+    request = await _two_line_request(buyer, graph, [acme.id])
+    first, second = (line["id"] for line in request["lines"])
+    row = request["suppliers"][0]
+    await _offer(
+        buyer,
+        request,
+        row,
+        {first: 100, second: 200},
+        extra_costs=[
+            {"kind": "shipping", "amount": 1500},
+            {"kind": "setup", "amount": 400, "line_id": second},
+        ],
+    )
+
+    assert await _booked_costs(buyer, await _award(buyer, request, {first: row["id"]})) == [1500]
+    assert await _booked_costs(buyer, await _award(buyer, request, {second: row["id"]})) == [400]
+
+
+async def test_a_voided_first_award_lets_the_freight_be_booked_again(
+    graph: Graph, buyer: Any
+) -> None:
+    acme = await graph.supplier()
+    request = await _two_line_request(buyer, graph, [acme.id])
+    first, second = (line["id"] for line in request["lines"])
+    row = request["suppliers"][0]
+    await _offer(
+        buyer,
+        request,
+        row,
+        {first: 100, second: 200},
+        extra_costs=[{"kind": "shipping", "amount": 1500}],
+    )
+    awarded = await _award(buyer, request, {first: row["id"]})
+    order = (await buyer.get(f"{ORDERS}/{awarded.json()['orders'][0]['order_id']}")).json()
+    [item] = order["items"]
+    canceled = await buyer.post(
+        f"{ORDERS}/{order['id']}/items/{item['id']}/cancel",
+        params={"expected_edit_version": item["edit_version"]},
+    )
+    assert canceled.status_code == 200, canceled.text
+
+    assert await _booked_costs(buyer, await _award(buyer, request, {second: row["id"]})) == [1500]
+
+
+async def test_award_with_the_version_from_before_an_offer_change_is_refused(
+    graph: Graph, buyer: Any
+) -> None:
+    acme = await graph.supplier()
+    request = await _two_line_request(buyer, graph, [acme.id])
+    line_id, row = request["lines"][0]["id"], request["suppliers"][0]
+    seen = await _offer(buyer, request, row, {line_id: 100})
+    await _offer(buyer, request, row, {line_id: 900})
+
+    refused = await buyer.post(
+        f"{RFQ}/{request['id']}/award",
+        json={
+            "awards": [{"line_id": line_id, "supplier_row_id": row["id"]}],
+            "expected_edit_version": seen["edit_version"],
+        },
+    )
+
+    assert refused.status_code == 409
+    assert "an offer may differ now" in refused.json()["detail"]
+
+
+async def test_two_buyers_save_offers_one_after_the_other_without_a_version(
+    graph: Graph, buyer: Any
+) -> None:
+    acme, bolt = await graph.supplier(), await _second_supplier(graph)
+    request = await _two_line_request(buyer, graph, [acme.id, bolt])
+    line_id = request["lines"][0]["id"]
+    for price, row in enumerate(request["suppliers"], start=100):
+        await _offer(buyer, request, row, {line_id: price})
+
+    stored = (await buyer.get(f"{RFQ}/{request['id']}")).json()
+    assert [row["quotes"][0]["unit_price"] for row in stored["suppliers"]] == [100, 101]
+
+
+async def test_close_with_the_version_from_before_a_line_change_is_refused(
+    graph: Graph, buyer: Any
+) -> None:
+    acme = await graph.supplier()
+    request = await _two_line_request(buyer, graph, [acme.id])
+    changed = await buyer.put(
+        f"{RFQ}/{request['id']}/lines/{request['lines'][0]['id']}", json={"quantity": 3}
+    )
+    assert changed.status_code == 200, changed.text
+
+    refused = await buyer.post(
+        f"{RFQ}/{request['id']}/close", params={"expected_edit_version": request["edit_version"]}
+    )
+
+    assert refused.status_code == 409
+
+
+async def test_every_request_write_moves_the_edit_version(graph: Graph, buyer: Any) -> None:
+    acme, bolt = await graph.supplier(), await _second_supplier(graph)
+    request = await _two_line_request(buyer, graph, [acme.id])
+    assert request["edit_version"] == 0
+    url = f"{RFQ}/{request['id']}"
+    first, second = (line["id"] for line in request["lines"])
+    row = request["suppliers"][0]["id"]
+    line = await _bought_line(graph, 1.0, await _open_demand(graph, 1.0), 1.0)
+    offer = {"quotes": [{"line_id": first, "unit_price": 100}]}
+    writes: list[tuple[str, str, dict]] = [
+        ("PUT", url, {"json": {"note": "Urgent", "expected_edit_version": 0}}),
+        ("POST", f"{url}/lines", {"json": {"lines": [line]}}),
+        ("PUT", f"{url}/lines/{first}", {"json": {"quantity": 2}}),
+        ("POST", f"{url}/lines/{second}/drop", {}),
+        ("POST", f"{url}/lines/{second}/restore", {}),
+        ("DELETE", f"{url}/lines/{second}", {}),
+        (
+            "POST",
+            f"{url}/lines/{first}/substitute",
+            {"json": {"bought_item_id": await _other_bought_item(graph)}},
+        ),
+        ("POST", f"{url}/suppliers", {"json": {"supplier_ids": [bolt]}}),
+        ("POST", f"{url}/suppliers/{row}/sent", {}),
+        ("PUT", f"{url}/suppliers/{row}/offer", {"json": offer}),
+        ("DELETE", f"{url}/suppliers/{row}", {}),
+    ]
+    for expected, (method, path, body) in enumerate(writes, start=1):
+        if path.endswith("/offer"):
+            lines = (await buyer.get(url)).json()["lines"]
+            body["json"]["quotes"][0]["line_id"] = lines[-1]["id"]
+        response = await buyer.request(method, path, **body)
+        assert response.status_code == 200, (method, path, response.text)
+        assert response.json()["edit_version"] == expected, (method, path)

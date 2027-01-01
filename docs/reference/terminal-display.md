@@ -36,6 +36,7 @@ What a display receives in its device state and how the `/infoscreen` page behav
 - The page renders no app shell, not even for its first frame.
 - It runs one runtime per page load that signs in, follows the device state and loads the feed.
 - On the live stream a `terminals` or `terminal-broadcasts` signal refetches the state and any other signal refetches the feed, debounced.
+- Signals read the feed at most once in 10 seconds, with one more read at the end when signals came meanwhile. A change of a screen itself reads it without that wait.
 - A 60 second poll of both state and feed is the fallback.
 
 ### 2.2 the starting screen

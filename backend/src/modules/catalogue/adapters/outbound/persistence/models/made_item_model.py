@@ -60,7 +60,8 @@ class MadeItemOrmModel(EditVersionColumn, Base):
     # unique for made items, TOTAL, archived rows included, unlike
     # the `uq_*_active` partial indexes elsewhere in this file's siblings.
     # A number is only ever freed by part_number_registry.release_if_unused
-    # (a hard delete), never by a soft delete. Partial only on
+    # (a hard delete, a merge, a renumbering or a claim by PDM), never by a
+    # soft delete. Partial only on
     # `part_number IS NOT NULL`: an external/PDM row may still be
     # part_number=None before it is matched. Declared on the model so every
     # schema built from it, the integration suite's Base.metadata.create_all

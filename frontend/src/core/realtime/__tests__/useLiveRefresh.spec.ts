@@ -182,4 +182,142 @@ describe('useLiveRefresh', () => {
 
     scope.stop()
   })
+
+  describe('while a refetch runs', () => {
+    // Every call stays open until the test ends it.
+    function openRefetch() {
+      const calls: { resolve: () => void; reject: (error: Error) => void }[] = []
+      const refetch = vi.fn<() => Promise<void>>(
+        () => new Promise<void>((resolve, reject) => calls.push({ resolve, reject })),
+      )
+      return { calls, refetch }
+    }
+
+    it('starts no second refetch and runs once more afterwards', async () => {
+      const { calls, refetch } = openRefetch()
+      const scope = setup(refetch)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+      emit('lots')
+      await vi.advanceTimersByTimeAsync(500)
+      expect(refetch).toHaveBeenCalledTimes(1)
+
+      calls[0]!.resolve()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(refetch).toHaveBeenCalledTimes(2)
+
+      calls[1]!.resolve()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(refetch).toHaveBeenCalledTimes(2)
+      scope.stop()
+    })
+
+    it('covers a signal still waiting for its pause with the run afterwards', async () => {
+      const { calls, refetch } = openRefetch()
+      const scope = setup(refetch)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+      emit('orders')
+
+      calls[0]!.resolve()
+      await vi.advanceTimersByTimeAsync(0)
+      calls[1]!.resolve()
+      await vi.advanceTimersByTimeAsync(5000)
+
+      expect(refetch).toHaveBeenCalledTimes(2)
+      scope.stop()
+    })
+
+    it('runs once more after a refetch that failed', async () => {
+      const { calls, refetch } = openRefetch()
+      const scope = setup(refetch)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+
+      calls[0]!.reject(new Error('offline'))
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(refetch).toHaveBeenCalledTimes(2)
+      scope.stop()
+    })
+
+    it('waits with the refetch of a reconnect', async () => {
+      const { calls, refetch } = openRefetch()
+      const scope = setup(refetch)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+
+      fakeReconnectCount.value++
+      await nextTick()
+      expect(refetch).toHaveBeenCalledTimes(1)
+
+      calls[0]!.resolve()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(refetch).toHaveBeenCalledTimes(2)
+      scope.stop()
+    })
+
+    it('gives up on a refetch that never comes back', async () => {
+      const { calls, refetch } = openRefetch()
+      const scope = setup(refetch)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(29_999)
+      expect(refetch).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(1)
+      expect(refetch).toHaveBeenCalledTimes(2)
+
+      // The late answer of the first does not end the wait for the second.
+      calls[0]!.resolve()
+      await vi.advanceTimersByTimeAsync(0)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+      expect(refetch).toHaveBeenCalledTimes(2)
+      scope.stop()
+    })
+
+    it('does not refetch after its scope ended', async () => {
+      const { calls, refetch } = openRefetch()
+      const scope = setup(refetch)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+
+      scope.stop()
+      calls[0]!.resolve()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(refetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('holds the extra refetch while paused', async () => {
+      const { calls, refetch } = openRefetch()
+      const saving = ref(false)
+      const scope = setup(refetch, { paused: () => saving.value })
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+      emit('orders')
+      await vi.advanceTimersByTimeAsync(500)
+
+      saving.value = true
+      calls[0]!.resolve()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(refetch).toHaveBeenCalledTimes(1)
+
+      saving.value = false
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(500)
+      expect(refetch).toHaveBeenCalledTimes(2)
+      scope.stop()
+    })
+  })
 })

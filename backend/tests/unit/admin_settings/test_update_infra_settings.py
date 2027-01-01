@@ -249,6 +249,7 @@ class TestUpdateStorageSettings:
 class TestUpdateMailSettings:
     def setup_method(self):
         self.repo = FakeAdminSettingsRepository()
+        self.repo.mail.host = "smtp.example.com"
         self.repo.mail.password = "original-password"
         self.actor = make_user(permissions=[Permission.WRITE_SETTINGS])
         self.use_case = UpdateMailSettings(self.repo, uow=FakeUnitOfWork())

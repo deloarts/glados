@@ -9,8 +9,7 @@ import type {
   ScheduleConflict,
 } from '@/features/production'
 import type { ProjectedSpan } from '@/features/production'
-import type { LotSummaryResponse } from '@/features/production'
-import type { MeetingTodoSourceResponse } from '../types/todoSourcesResponse'
+import type { MeetingTodoSourceResponse, TodoLotSourceResponse } from '../types/todoSourcesResponse'
 import type { TodoBucket, TodoCategory, TodoTask, TodoTaskKind } from '../types/todoTask'
 
 // chase_raw_material is a shop floor task because it means production is
@@ -79,7 +78,7 @@ export interface BuildTodoTasksParams {
   sourceDemands: SourceItemDemandResponse[]
   productionOrders: ProductionOrderResponse[]
   productionSchedule: Map<number, ProjectedSpan>
-  lots: LotSummaryResponse[]
+  lots: TodoLotSourceResponse[]
   // The user's own open todos of valid meetings, left out by callers that
   // show no meetings.
   meetingTodos?: MeetingTodoSourceResponse[]
@@ -216,23 +215,28 @@ export function buildTodoTasks(params: BuildTodoTasksParams): TodoTask[] {
   }
 
   // ── Demands awaiting ordering ──────────────────────────────────────
+  // Bought items and raw material are ordered, made items get a lot.
+  const orderIt = { key: 'orderDemand', permission: Permission.WRITE_ORDERS } as const
+  const planIt = { key: 'planDemand', permission: Permission.WRITE_LOTS } as const
+
   function pushDemand(
     demand: BoughtItemDemandResponse | MadeItemDemandResponse | SourceItemDemandResponse,
     label: string,
     idPrefix: string,
     route: string,
+    task: { key: 'orderDemand' | 'planDemand'; permission: string },
   ): void {
     if (demand.status !== 'open') return
     push({
       id: `${idPrefix}-${demand.id}`,
       kind: 'order_demand',
-      titleKey: 'todo.tasks.orderDemand.title',
+      titleKey: `todo.tasks.${task.key}.title`,
       titleParams: { item: label },
-      subtitleKey: 'todo.tasks.orderDemand.subtitle',
+      subtitleKey: `todo.tasks.${task.key}.subtitle`,
       subtitleParams: { project: demand.project_number, quantity: demand.quantity },
       dueDate: demand.desired_delivery_date ? toLocalDayStart(demand.desired_delivery_date) : null,
       route,
-      permission: Permission.WRITE_DEMAND_ITEMS,
+      permission: task.permission,
       highPriority: demand.high_priority,
     })
   }
@@ -243,6 +247,7 @@ export function buildTodoTasks(params: BuildTodoTasksParams): TodoTask[] {
       demand.item_article_name,
       'order-bought-demand',
       '/procurement/bought-items-demand',
+      orderIt,
     )
   }
   for (const demand of params.madeDemands) {
@@ -251,6 +256,7 @@ export function buildTodoTasks(params: BuildTodoTasksParams): TodoTask[] {
       demand.item_article_name,
       'order-made-demand',
       '/procurement/made-items-demand',
+      planIt,
     )
   }
   for (const demand of params.sourceDemands) {
@@ -259,6 +265,7 @@ export function buildTodoTasks(params: BuildTodoTasksParams): TodoTask[] {
       sourceDemandLabel(demand),
       'order-source-demand',
       '/procurement/source-items-demand',
+      orderIt,
     )
   }
 

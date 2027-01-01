@@ -208,4 +208,35 @@ describe('MadeItemsDemandsManageLots', () => {
       action: { label: 'Open Lot', run: expect.any(Function) },
     })
   })
+
+  it('keeps the failed row with its entries, drops the saved one and names both', async () => {
+    const { wrapper, procurementStore } = mountPanel()
+    useProductionLotsStore().create = vi
+      .fn<() => Promise<ReturnType<typeof makeLotResponse>>>()
+      .mockResolvedValueOnce(makeLotResponse({ id: 7, lot_number: 'LOT-7' }))
+      .mockRejectedValueOnce({
+        response: { data: { detail: 'Demand #2 is covered.' } },
+        isAxiosError: true,
+      })
+    procurementStore.selectedDemands = [
+      makeMadeItemDemandResponse({ id: 1, quantity: 5, made_item_id: 1 }),
+      makeMadeItemDemandResponse({ id: 2, quantity: 3, made_item_id: 2, item_part_number: 'PN-2' }),
+    ]
+    await flushPromises()
+    wrapper.findAll('.row-controls')[1]!.findComponent(InputNumber).vm.$emit('update:modelValue', 9)
+    await flushPromises()
+    successMock.mockClear()
+
+    const button = wrapper.findAll('button').find((b) => b.text() === 'Create Lots')
+    await button!.trigger('click')
+    await flushPromises()
+
+    expect(procurementStore.selectedDemands.map((d) => d.id)).toEqual([2])
+    expect(wrapper.findAll('.row-card')).toHaveLength(1)
+    expect(wrapper.get('.row-controls').findComponent(InputNumber).props('modelValue')).toBe(9)
+    expect(successMock).toHaveBeenCalledOnce()
+    expect(wrapper.text()).toContain('1 lot created')
+    expect(wrapper.text()).toContain('PN-2')
+    expect(wrapper.text()).toContain('Demand #2 is covered.')
+  })
 })

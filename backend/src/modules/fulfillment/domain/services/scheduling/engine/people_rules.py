@@ -159,9 +159,15 @@ def _people_phase_rules(
 
 
 def _inside(start: datetime, end: datetime, calendar: MachineCalendar) -> bool:
-    """Whether the stretch lies inside one working window of the calendar."""
+    """Whether the stretch lies inside working time without a pause, which
+    the calendar may hand out as several windows that touch."""
+    reached = start
     for window_start, window_end in calendar.windows_from(start):
-        return window_start <= start and end <= window_end
+        if window_start > reached:
+            return False
+        reached = window_end
+        if end <= reached:
+            return True
     return False
 
 

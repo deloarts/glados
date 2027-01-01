@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Supplier lines to settle</title>
+  <title>Promises this morning</title>
   <style>
     body { margin: 0; padding: 0; background: #f4f4f4; font-family: Arial, sans-serif; }
     .wrapper { max-width: 560px; margin: 40px auto; background: #ffffff; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
@@ -36,7 +36,7 @@
       <ul>{% for lot in unknown_lots %}<li>{{ lot }}</li>{% endfor %}</ul>
       {% endif %}
       {% if not red_lots and not yellow_lots and not unknown_lots %}
-      <p>Every open lot is on track.</p>
+      <p>Every open lot is safe.</p>
       {% endif %}
       {% if turned_red %}
       <p>Red since yesterday: {{ turned_red | join(", ") }}.</p>

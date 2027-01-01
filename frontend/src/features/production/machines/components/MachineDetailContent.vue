@@ -240,17 +240,14 @@ const itemLoading = ref(false)
 watch(
   () => primaryCurrentOrder.value?.made_item_id ?? null,
   async (id) => {
-    if (id === null) {
-      madeItem.value = null
-      return
-    }
-    itemLoading.value = true
-    try {
-      const page = await getMadeItems({ id, limit: 1 })
-      madeItem.value = page.items[0] ?? null
-    } finally {
-      itemLoading.value = false
-    }
+    // No card rather than the part of the order before.
+    madeItem.value = null
+    itemLoading.value = id !== null
+    if (id === null) return
+    const page = await getMadeItems({ id, limit: 1 }).catch(() => null)
+    if ((primaryCurrentOrder.value?.made_item_id ?? null) !== id) return
+    madeItem.value = page?.items[0] ?? null
+    itemLoading.value = false
   },
   { immediate: true },
 )
@@ -525,8 +522,8 @@ async function onPrint(classifier: OrderPrintClassifier): Promise<void> {
 }
 
 // ── Live updates ──
-function refreshLive(resources: { machines?: boolean; pools?: boolean; orders?: boolean }): void {
-  void store.refreshLive(resources).catch(() => {})
+function refreshLive(resources: { machines?: boolean; pools?: boolean; orders?: boolean }): Promise<void> {
+  return store.refreshLive(resources).catch(() => {})
 }
 
 useLiveRefresh([LiveResource.PRODUCTION_MACHINES], () => refreshLive({ machines: true }))
@@ -536,7 +533,7 @@ useLiveRefresh([LiveResource.PRODUCTION_ORDERS, LiveResource.PRODUCTION_LOTS], (
   // and re-fetch every visible lot.
   lotsById.value = new Map()
   requestedLotIds.clear()
-  refreshLive({ orders: true })
+  return refreshLive({ orders: true })
 })
 
 defineExpose({

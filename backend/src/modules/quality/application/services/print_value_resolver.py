@@ -7,6 +7,7 @@ DownloadPrintDocument so preview, print and download always compute values
 the same way.
 """
 
+import math
 from datetime import date
 from datetime import datetime
 from typing import Any
@@ -22,6 +23,15 @@ from src.modules.quality.ports.outbound.docket_renderer_port import IDocketRende
 from src.shared_kernel.domain.services.clock import today_utc
 
 
+def _number(value: float) -> str:
+    """Every digit before the point and up to six behind it, the precision
+    quantities are stored with. A value that is no number prints blank."""
+    if not math.isfinite(value):
+        return ""
+    text = f"{value:.6f}".rstrip("0").rstrip(".")
+    return "0" if text == "-0" else text
+
+
 def _stringify(value: Any) -> str:
     if value is None:
         return ""
@@ -32,7 +42,7 @@ def _stringify(value: Any) -> str:
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, float):
-        return f"{value:g}"
+        return _number(value)
     return str(value)
 
 

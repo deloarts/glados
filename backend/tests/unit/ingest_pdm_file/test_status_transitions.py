@@ -4,6 +4,7 @@ TestSuccessorClearing and TestNewestRevisionSelection. No database, no
 HTTP. All dependencies replaced with in-memory fakes.
 """
 
+from src.modules.catalogue.domain.events.made_item_events import MadeItemStatusChanged
 from src.modules.catalogue.domain.value_objects.bought_item_status import BoughtItemCatalogueStatus
 from src.modules.catalogue.domain.value_objects.data_source import DataSource
 from src.modules.catalogue.domain.value_objects.made_item_status import MadeItemCatalogueStatus
@@ -44,8 +45,7 @@ class TestObsoleteTransition:
         assert stored.pdm_file_version == 2
         assert stored.pdm_sync_state == PdmSyncState.SYNCED.value
         assert rig.uow.commits == 1
-        assert len(rig.bus.published) == 1
-        assert isinstance(rig.bus.published[0], PdmFileIngested)
+        assert [type(e) for e in rig.bus.published] == [PdmFileIngested, MadeItemStatusChanged]
         assert rig.bus.published[0].action == "status"
 
     async def test_existing_bought_item_flips_to_inactive(self):

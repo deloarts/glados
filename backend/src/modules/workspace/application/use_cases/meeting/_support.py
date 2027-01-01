@@ -17,6 +17,7 @@ from src.modules.catalogue.ports.outbound.catalogue_settings_repository import (
 )
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.platform.ports.outbound.storage_port import IStoragePort
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.modules.workspace.application.dto.meeting_dto import MeetingAttendeeInput
@@ -38,6 +39,7 @@ from src.modules.workspace.domain.entities.meeting import MeetingEvent
 from src.modules.workspace.domain.entities.meeting import MeetingFile
 from src.modules.workspace.domain.entities.meeting import MeetingTodo
 from src.modules.workspace.domain.entities.meeting import MeetingTodoOwner
+from src.modules.workspace.domain.errors import ContactReadRequiredError
 from src.modules.workspace.domain.errors import MeetingCardNotFoundError
 from src.modules.workspace.domain.errors import MeetingDecisionNotFoundError
 from src.modules.workspace.domain.errors import MeetingInvalidInputError
@@ -238,13 +240,26 @@ async def meeting_result(ports: MeetingPorts, meeting: Meeting) -> MeetingResult
 _AttendeeKey = tuple[str, int]
 
 
+def _require_new_contact_allowed(actor: User) -> None:
+    """Naming a contact copies its name and address into the meeting, where
+    everyone reads them, so it takes the permission to read contacts."""
+    if not actor.has_permission(Permission.READ_CONTACTS):
+        raise ContactReadRequiredError(
+            "Adding a contact needs the read:contacts permission. Add the person as a guest."
+        )
+
+
 async def resolve_attendees(
-    ports: MeetingPorts, inputs: list[MeetingAttendeeInput], existing: list[MeetingAttendee]
+    ports: MeetingPorts,
+    actor: User,
+    inputs: list[MeetingAttendeeInput],
+    existing: list[MeetingAttendee],
 ) -> list[MeetingAttendee]:
     """The attendees as the request lists them. Users must exist, contacts
     must exist and, when new to the meeting, not be archived, and a guest
     needs a name. A user or contact already on the meeting keeps its row,
-    and a contact keeps the copy of its name and address."""
+    and a contact keeps the copy of its name and address. A contact new to
+    the meeting needs an actor who may read contacts."""
     if len(inputs) > ATTENDEES_MAX:
         raise MeetingInvalidInputError(f"A meeting has at most {ATTENDEES_MAX} attendees.")
     by_user = {a.user_id: a for a in existing if a.user_id is not None}
@@ -257,6 +272,8 @@ async def resolve_attendees(
         for i in inputs
         if i.kind == MeetingAttendeeKind.CONTACT and i.contact_id is not None
     ]
+    if any(contact_id not in by_contact for contact_id in contact_ids):
+        _require_new_contact_allowed(actor)
     contacts = {c.id: c for c in await ports.contacts.get_by_ids(contact_ids)}
 
     seen: set[_AttendeeKey] = set()
@@ -329,18 +346,26 @@ def _guest_attendee(
 
 
 async def resolve_todo_owners(
-    ports: MeetingPorts, inputs: list[MeetingTodoOwnerInput], existing: list[MeetingTodoOwner]
+    ports: MeetingPorts,
+    actor: User,
+    meeting: Meeting,
+    inputs: list[MeetingTodoOwnerInput],
+    existing: list[MeetingTodoOwner],
 ) -> list[MeetingTodoOwner]:
     """The owners of a todo: users that exist and contacts that exist. A
     contact new to the todo must not be archived and leaves a copy of its
-    name; one the todo had keeps its copy."""
+    name; one the todo had keeps its copy. A contact that is neither on the
+    todo nor an attendee of the meeting needs an actor who may read contacts."""
     for item in inputs:
         if (item.user_id is None) == (item.contact_id is None):
             raise MeetingInvalidInputError("A todo owner is either a user or a contact.")
     users = await ports.meetings.get_users({i.user_id for i in inputs if i.user_id is not None})
     contact_ids = [i.contact_id for i in inputs if i.contact_id is not None]
-    contacts = {c.id: c for c in await ports.contacts.get_by_ids(contact_ids)}
     known = {o.contact_id: o for o in existing if o.contact_id is not None}
+    on_meeting = {a.contact_id for a in meeting.attendees}
+    if any(i not in known and i not in on_meeting for i in contact_ids):
+        _require_new_contact_allowed(actor)
+    contacts = {c.id: c for c in await ports.contacts.get_by_ids(contact_ids)}
     owners: list[MeetingTodoOwner] = []
     seen: set[tuple[int | None, int | None]] = set()
     for item in inputs:
@@ -357,13 +382,17 @@ async def resolve_todo_owners(
         if item.contact_id in known:
             owners.append(known[item.contact_id])
             continue
-        contact = contacts.get(item.contact_id)
-        if contact is None:
-            raise MeetingInvalidInputError(f"Contact #{item.contact_id} not found.")
-        if contact.archived:
-            raise MeetingInvalidInputError(f"Contact #{item.contact_id} is archived.")
-        owners.append(MeetingTodoOwner(id=0, contact_id=contact.id, name=contact.name))
+        owners.append(_new_contact_owner(item.contact_id, contacts))
     return owners
+
+
+def _new_contact_owner(contact_id: int, contacts: dict[int, Contact]) -> MeetingTodoOwner:
+    contact = contacts.get(contact_id)
+    if contact is None:
+        raise MeetingInvalidInputError(f"Contact #{contact_id} not found.")
+    if contact.archived:
+        raise MeetingInvalidInputError(f"Contact #{contact_id} is archived.")
+    return MeetingTodoOwner(id=0, contact_id=contact.id, name=contact.name)
 
 
 # ── Cards ─────────────────────────────────────────────────────────────

@@ -31,6 +31,7 @@ from src.modules.quality.domain.entities.calculation import Calculation
 from src.modules.quality.domain.entities.print_job import PrintJob
 from src.modules.quality.domain.entities.printer import Printer
 from src.modules.quality.domain.errors import CalculationNotFoundError
+from src.modules.quality.domain.errors import InvalidPrinterHostError
 from src.modules.quality.domain.errors import PrintDocumentInvalidTypeError
 from src.modules.quality.domain.errors import PrintDocumentTooLargeError
 from src.modules.quality.domain.errors import PrinterUnreachableError
@@ -300,10 +301,13 @@ class TestPrintUploadedDocument:
         assert result.status == "failed"
         assert result.printer_id is None
 
+    @pytest.mark.parametrize(
+        "refusal", [PrinterUnreachableError("timed out"), InvalidPrinterHostError("timed out")]
+    )
     async def test_print_uploaded_document_unreachable_printer_writes_a_failed_job(
-        self,
+        self, refusal: Exception
     ) -> None:
-        self.gateway = FakePrinterGateway(raise_on_send=PrinterUnreachableError("timed out"))
+        self.gateway = FakePrinterGateway(raise_on_send=refusal)
 
         result = await self.use_case().execute(make_user(), self.command())
 

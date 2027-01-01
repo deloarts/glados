@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 
 import { HelpButton } from '@/shared/help'
 import { extractApiError } from '@/core/utils/errors'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { productionErrorKey } from '../../../utils/productionErrors'
 import { useProductionLotDetailStore } from '../../stores/productionLotDetailStore'
 
@@ -72,7 +72,7 @@ async function submit(): Promise<void> {
     </template>
     <div class="reverse-body">
       <p v-if="completion" class="reverse-summary">
-        {{ formatDecimal(completion.quantity) }} · {{ completion.completion_date }} ·
+        {{ formatQuantity(completion.quantity) }} · {{ completion.completion_date }} ·
         {{ order?.production_order_number }}
       </p>
       <p class="reverse-hint">{{ t('production.lots.detail.record.execution.reverseHint') }}</p>

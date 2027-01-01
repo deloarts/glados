@@ -4,8 +4,18 @@ import backupEnGB from './backup.en-GB'
 export default {
   title: 'System Settings',
   saved: 'Settings saved.',
+  loading: 'Loading the settings',
+  loadFailed: 'The settings could not be loaded, so there is nothing to change yet.',
   errors: {
     unknown: 'Something went wrong. Please try again.',
+    secretRequired: {
+      password:
+        'The address changed, so the stored password is not sent there. Enter the password again.',
+      apiKey:
+        'The address changed, so the stored API key is not sent there. Enter the API key again.',
+      token:
+        'The address changed, so the stored token is not sent there. Enter the token again.',
+    },
   },
   tabs: {
     'eplan-data-portal': 'EPLAN Data Portal',
@@ -308,7 +318,7 @@ export default {
     notSet: 'Not set',
     diskWarningPercent: 'Disk Space Warning Threshold',
     diskWarningPercentHint:
-      '0 disables disk-space monitoring. Warnings go to the alert recipients on the Mail tab.',
+      '0 disables the check. Glados measures the system disk and the folder of the uploaded files and warns about the fuller one. Warnings go to the alert recipients on the Mail tab.',
     testConnection: 'Test Connection',
     testSuccess: 'Connection successful',
     testFailed: 'Connection failed',
@@ -657,7 +667,13 @@ export default {
     softDeleteCleanupDays: 'Soft-Delete Cleanup (days)',
     meetingRetentionDays: 'Meeting Retention (days)',
     meetingRetentionHint:
-      'Meetings that started longer ago are purged nightly with their cards, files and snapshots. 0 keeps them.',
+      'Meetings that started longer ago are deleted within the hour with their cards, files and snapshots. 0 keeps them.',
+    meetingConfirm: {
+      header: 'Delete Older Meetings?',
+      message:
+        'Within the hour, every meeting older than {days} day is deleted for good, with its open todos, decisions and files. | Within the hour, every meeting older than {days} days is deleted for good, with its open todos, decisions and files.',
+      accept: 'Save and Delete',
+    },
   },
   numbering: {
     formatPlaceholdersHint:
@@ -734,6 +750,8 @@ export default {
     projectNumberPattern: 'Project Number Pattern',
     productNumberPattern: 'Product Number Pattern',
     patternSamplePlaceholder: 'Test a number…',
+    patternTestHint:
+      'The test runs in your browser. For a number with umlauts or similar characters the server decides when it is saved.',
     patternResult: {
       off: 'No enforcement',
       invalid: 'Not a valid expression',
@@ -1107,7 +1125,7 @@ export default {
         pollIntervalMinutes: 'Poll Interval (min)',
         ingestConcurrency: 'Parallel Ingests',
         ingestConcurrencyHint:
-          'How many changed files a synchronisation processes at once. More is faster but puts more load on the PDM server.',
+          'How many changed files a synchronisation processes at once. More is faster but puts more load on the PDM server. Glados uses at most as many as its database connections allow, four with the default settings.',
         coldFolderMaxMultiplier: 'Cold Folder Backoff (x)',
         coldFolderMaxMultiplierHint:
           'A watched folder with no changes across consecutive polls is checked less often, up to this many times the poll interval.',

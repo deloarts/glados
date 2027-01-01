@@ -2,11 +2,13 @@
 
 from fastapi import Depends
 
+from src.modules.platform.adapters.inbound.api.deps.bindings import get_schedule_recompute
 from src.modules.platform.adapters.inbound.api.deps.bindings import get_user_held_credentials
 from src.modules.platform.adapters.inbound.api.deps.database import get_transactional_event_bus
 from src.modules.platform.adapters.inbound.api.deps.database import get_unit_of_work
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_api_key_repo
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_api_key_usage_log_repo
+from src.modules.platform.adapters.inbound.api.deps.repositories import get_passkey_repo
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_pat_repo
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_pat_usage_log_repo
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_platform_settings_repo
@@ -16,10 +18,10 @@ from src.modules.platform.adapters.inbound.api.deps.repositories import get_user
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_user_repo
 from src.modules.platform.adapters.inbound.api.deps.repositories import get_user_session_repo
 from src.modules.platform.adapters.inbound.api.deps.services import get_login_attempt_tracker
-from src.modules.platform.adapters.inbound.api.deps.services import get_mail_service
 from src.modules.platform.adapters.inbound.api.deps.services import get_optional_ldap_authenticator
 from src.modules.platform.adapters.inbound.api.deps.services import get_optional_storage_adapter
 from src.modules.platform.adapters.inbound.api.deps.services import get_security_audit
+from src.modules.platform.application.services.schedule_recompute_port import ScheduleRecompute
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.application.use_cases.api_key.create_api_key import CreateApiKey
 from src.modules.platform.application.use_cases.api_key.get_api_key import GetApiKey
@@ -57,13 +59,11 @@ from src.modules.platform.application.use_cases.user_group.user_groups import Cr
 from src.modules.platform.application.use_cases.user_group.user_groups import DeleteUserGroup
 from src.modules.platform.application.use_cases.user_group.user_groups import ListUserGroups
 from src.modules.platform.application.use_cases.user_group.user_groups import UpdateUserGroup
-from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.infrastructure.security.hashing import aget_hash
 from src.modules.platform.infrastructure.security.hashing import averify_hash
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.ldap_authenticator_port import ILdapAuthenticator
 from src.modules.platform.ports.outbound.login_attempt_tracker_port import ILoginAttemptTracker
-from src.modules.platform.ports.outbound.mail_service_port import IMailService
 from src.modules.platform.ports.outbound.platform_settings_repository import (
     IPlatformSettingsRepository,
 )
@@ -71,6 +71,7 @@ from src.modules.platform.ports.outbound.repositories.api_key_repository import 
 from src.modules.platform.ports.outbound.repositories.api_key_usage_log_repository import (
     IApiKeyUsageLogRepository,
 )
+from src.modules.platform.ports.outbound.repositories.passkey_repository import IPasskeyRepository
 from src.modules.platform.ports.outbound.repositories.pat_repository import IPatRepository
 from src.modules.platform.ports.outbound.repositories.pat_usage_log_repository import (
     IPatUsageLogRepository,
@@ -95,7 +96,7 @@ from src.modules.platform.ports.outbound.user_held_credentials_port import IUser
 
 def get_create_user_use_case(
     user_repo: IUserRepository = Depends(get_user_repo),
-    mail_service: IMailService = Depends(get_mail_service),
+    event_bus: IEventBus = Depends(get_transactional_event_bus),
     settings_repo: IPlatformSettingsRepository = Depends(get_platform_settings_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
     group_repo: IUserGroupRepository = Depends(get_user_group_repo),
@@ -103,7 +104,7 @@ def get_create_user_use_case(
 ) -> CreateUser:
     return CreateUser(
         user_repo=user_repo,
-        mail_service=mail_service,
+        event_bus=event_bus,
         hash_fn=aget_hash,
         settings_repo=settings_repo,
         uow=uow,
@@ -143,10 +144,12 @@ def get_update_user_use_case(
     pat_repo: IPatRepository = Depends(get_pat_repo),
     password_confirmation: PasswordConfirmation = Depends(get_password_confirmation),
     audit: SecurityAudit = Depends(get_security_audit),
+    settings_repo: IPlatformSettingsRepository = Depends(get_platform_settings_repo),
+    passkey_repo: IPasskeyRepository = Depends(get_passkey_repo),
+    recompute: ScheduleRecompute = Depends(get_schedule_recompute),
 ) -> UpdateUser:
     return UpdateUser(
         user_repo=user_repo,
-        min_password_length=cfg.security.min_pw_len,
         hash_fn=aget_hash,
         session_repo=session_repo,
         trusted_device_repo=trusted_device_repo,
@@ -158,6 +161,9 @@ def get_update_user_use_case(
         pat_repo=pat_repo,
         password_confirmation=password_confirmation,
         audit=audit,
+        settings_repo=settings_repo,
+        passkey_repo=passkey_repo,
+        recompute_schedule=recompute,
     )
 
 
@@ -187,6 +193,11 @@ def get_delete_user_use_case(
     uow: IUnitOfWork = Depends(get_unit_of_work),
     time_tracking_credentials_repo: IUserHeldCredentials = Depends(get_user_held_credentials),
     audit: SecurityAudit = Depends(get_security_audit),
+    session_repo: IUserSessionRepository = Depends(get_user_session_repo),
+    trusted_device_repo: ITrustedDeviceRepository = Depends(get_trusted_device_repo),
+    pat_repo: IPatRepository = Depends(get_pat_repo),
+    event_bus: IEventBus = Depends(get_transactional_event_bus),
+    recompute: ScheduleRecompute = Depends(get_schedule_recompute),
 ) -> DeleteUser:
     return DeleteUser(
         user_repo=user_repo,
@@ -194,6 +205,11 @@ def get_delete_user_use_case(
         uow=uow,
         time_tracking_credentials_repo=time_tracking_credentials_repo,
         audit=audit,
+        session_repo=session_repo,
+        trusted_device_repo=trusted_device_repo,
+        pat_repo=pat_repo,
+        event_bus=event_bus,
+        recompute_schedule=recompute,
     )
 
 
@@ -222,6 +238,7 @@ def get_force_logout_user_use_case(
     event_bus: IEventBus = Depends(get_transactional_event_bus),
     uow: IUnitOfWork = Depends(get_unit_of_work),
     audit: SecurityAudit = Depends(get_security_audit),
+    passkey_repo: IPasskeyRepository = Depends(get_passkey_repo),
 ) -> ForceLogoutUser:
     return ForceLogoutUser(
         user_repo=user_repo,
@@ -232,6 +249,7 @@ def get_force_logout_user_use_case(
         event_bus=event_bus,
         uow=uow,
         audit=audit,
+        passkey_repo=passkey_repo,
     )
 
 
@@ -242,6 +260,7 @@ def get_force_logout_all_users_use_case(
     trusted_device_repo: ITrustedDeviceRepository = Depends(get_trusted_device_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
     audit: SecurityAudit = Depends(get_security_audit),
+    passkey_repo: IPasskeyRepository = Depends(get_passkey_repo),
 ) -> ForceLogoutAllUsers:
     return ForceLogoutAllUsers(
         user_repo=user_repo,
@@ -250,6 +269,7 @@ def get_force_logout_all_users_use_case(
         trusted_device_repo=trusted_device_repo,
         uow=uow,
         audit=audit,
+        passkey_repo=passkey_repo,
     )
 
 

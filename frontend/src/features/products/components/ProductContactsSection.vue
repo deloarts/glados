@@ -9,10 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { ContactLinksSection } from '@/features/contacts'
 import type { ContactLinksApi, LinkedContactRow } from '@/features/contacts'
 import { LiveResource } from '@/core/realtime/resources'
-import { Permission } from '@/core/auth/permissions'
-import { usePermissions } from '@/core/composables/usePermissions'
-import { useCurrentUserStore } from '@/core/stores/currentUserStore'
-import { useMissingPermission } from '@/shared/composables/useMissingPermission'
+import { useDesignatedEditRights } from '@/shared/composables/useDesignatedEditRights'
 import type { LiveSignal } from '@/core/realtime/types'
 import {
   getProductContacts,
@@ -28,22 +25,11 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { hasPermission } = usePermissions()
-const currentUserStore = useCurrentUserStore()
-const { missing } = useMissingPermission()
 
-// Linking follows the product's own edit rights: a manager, or its designated user with write rights.
-const canWrite = computed(
-  () =>
-    hasPermission(Permission.MANAGE_PROJECTS) ||
-    (hasPermission(Permission.WRITE_PROJECTS) &&
-      props.product.designated_user_id === currentUserStore.user?.id),
-)
-const writeBlocked = computed(() => {
-  if (canWrite.value) return ''
-  if (!hasPermission(Permission.WRITE_PROJECTS)) return missing(Permission.WRITE_PROJECTS)
-  return t('resources.products.detail.editDesignatedOnly')
-})
+// Linking follows the product's own edit rights: a project manager or its designated user.
+const { canEdit } = useDesignatedEditRights()
+const canWrite = computed(() => canEdit(props.product))
+const writeBlocked = computed(() => (canWrite.value ? '' : t('resources.products.detail.editDesignatedOnly')))
 
 const api = computed<ContactLinksApi<ProductContactResponse>>(() => {
   const id = props.product.id

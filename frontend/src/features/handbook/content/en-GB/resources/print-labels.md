@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/quality/domain/services/zpl_template.py
   - backend/src/modules/quality/application/use_cases/print_document/print_document.py
   - backend/src/modules/quality/application/use_cases/print_document/handle_event_auto_print.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Under Resources, **Print Labels** holds one row per kind of label: **Source Item Label**, **Bought Item Label**, **Made Item Label**, **Production Order Label**, **Lot Label** and **Scrap Tag**. The rows are fixed; you only set each one up.
@@ -18,11 +18,11 @@ Under Resources, **Print Labels** holds one row per kind of label: **Source Item
 
 Right-click a row and choose **Edit Label**. **Trigger** is **Manual only** or one of the events that fit this label. **Printer** offers only label printers; an archived one is listed last with a warning. **Auto-print** stays greyed out until a trigger is chosen, and a label that is not **Enabled** never prints.
 
-**Copies Rule** decides how many copies one print makes. **Fixed** prints **Fixed Copies**. **Per occurrence quantity** prints one copy per piece delivered or completed, and **Per lot quantity** one per piece of the lot; each label offers only the rules that suit it. **Max Copies** caps any single print. A label printed by hand always makes **Fixed Copies**.
+**Copies Rule** decides how many copies one print makes. **Fixed** prints **Fixed Copies**. **Per occurrence quantity** prints one copy per piece delivered or per good piece of a completion, and **Per lot quantity** one per piece of the lot; each label offers only the rules that suit it. **Max Copies** caps any single print. A label printed by hand always makes **Fixed Copies**.
 
 ## The content
 
-**ZPL Source** holds the label in the label printer language ZPL; type it in or **Upload** a .zpl or .txt file. Every name in curly braces is a placeholder, and **Field Map** links each one to a piece of this label's data, such as the part number. Enter a **Record ID** in the preview pane to see the label for a real record. **Import from file** and **Export to file** move a label between systems, and only an imported file sets the label size.
+**ZPL Source** holds the label in the label printer language ZPL; type it in or **Upload** a .zpl or .txt file. Every name in curly braces is a placeholder, and **Field Map** links each one to a piece of this label's data, such as the part number. Enter a **Record ID** in the preview pane to see the label for a real record. **Import from file** and **Export to file** move a label between systems, and only an imported file sets the label size. Numbers print with up to six decimals and without trailing zeros. The preview draws at most 5000 dots per side and says when it cut a label.
 
 Saving checks that trigger and copies rule suit this label, every placeholder is mapped, the source is a complete label and the printer is a label printer. **Clear Content** empties the source, the field map and the size and switches the label off, but keeps its trigger, printer and **Auto-print**.
 

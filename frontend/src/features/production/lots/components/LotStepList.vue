@@ -18,6 +18,7 @@ import { useInspectionMethodsStore } from '@/features/inspection-methods'
 import { OrderCreateForm, OrderDetailDialog } from '@/features/orders'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
+import { MAX_ESTIMATE_MINUTES } from '@/shared/utils/estimates'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import ProductionOrderCompletionDialog from '../../components/ProductionOrderCompletionDialog.vue'
 import SetPlannedDateDialog from './SetPlannedDateDialog.vue'
@@ -37,6 +38,7 @@ import type {
   PendingReassignments,
 } from '../composables/useLotStructureDraft'
 import type { LotPositionResponse, LotStepResponse } from '../../types/productionLotsResponse'
+import { hasBookedPieces } from '../../utils/bookedPieces'
 import { sortedBySequence } from '../../utils/sequence'
 
 const props = defineProps<{
@@ -186,13 +188,20 @@ function rowClass(data: LotStepResponse): string | undefined {
 }
 
 // Mirrors the backend's assignment guards. On an assigned position only a
-// fabrication method change and deleting a step are blocked.
+// fabrication method change and deleting a step are blocked, and an
+// inspection method stays once pieces are booked under it.
 function isPositionUnassigned(step: LotStepResponse): boolean {
   return positionForStep(step)?.kind === 'unassigned'
 }
 
-function isMethodLocked(step: LotStepResponse): boolean {
-  return step.role === 'fabrication' && !isPositionUnassigned(step)
+function methodLockedReason(step: LotStepResponse): string {
+  if (step.role === 'inspection') {
+    const position = positionForStep(step)
+    return position && hasBookedPieces(position.production_orders)
+      ? t('production.errors.inspectionMethodLocked')
+      : ''
+  }
+  return isPositionUnassigned(step) ? '' : t('production.lots.detail.steps.assignedFieldLockedTooltip')
 }
 
 const canReorder = computed(() => !props.readonly && props.positions.length > 1)
@@ -274,7 +283,7 @@ const canReorder = computed(() => !props.readonly && props.positions.length > 1)
           <LotStepMethodCell
             :step="data as LotStepResponse"
             :readonly="readonly"
-            :locked="isMethodLocked(data as LotStepResponse)"
+            :locked-reason="methodLockedReason(data as LotStepResponse)"
             @change="(patch) => onFieldChange(data as LotStepResponse, patch)"
           />
         </template>
@@ -336,6 +345,7 @@ const canReorder = computed(() => !props.readonly && props.positions.length > 1)
           <InputNumber
             :model-value="(data as LotStepResponse).estimated_setup_minutes"
             :min="0"
+            :max="MAX_ESTIMATE_MINUTES"
             :disabled="readonly"
             fluid
             @update:model-value="
@@ -352,6 +362,7 @@ const canReorder = computed(() => !props.readonly && props.positions.length > 1)
           <InputNumber
             :model-value="(data as LotStepResponse).estimated_minutes_per_piece"
             :min="0"
+            :max="MAX_ESTIMATE_MINUTES"
             :min-fraction-digits="0"
             :max-fraction-digits="2"
             :locale="localeTag()"

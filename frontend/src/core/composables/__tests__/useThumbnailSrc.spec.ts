@@ -141,4 +141,51 @@ describe('useThumbnailSrc', () => {
 
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:fake-1')
   })
+
+  it('drops a picture that arrives after the item changed', async () => {
+    const { wrapper, filesByItem, fetchBlobMock, src } = mountComposable(1)
+    const answers: ((blob: Blob) => void)[] = []
+    fetchBlobMock.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+    filesByItem[1] = [{ id: 10, category: 'thumbnail' }]
+    filesByItem[2] = [{ id: 20, category: 'thumbnail' }]
+    await flushPromises()
+    await wrapper.setProps({ itemId: 2 })
+
+    answers[1]!(new Blob(['second']))
+    await flushPromises()
+    answers[0]!(new Blob(['first']))
+    await flushPromises()
+
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
+    expect(src()).toBe('blob:fake-1')
+  })
+
+  it('shows no picture of the item before while the next one loads', async () => {
+    const { wrapper, filesByItem, fetchBlobMock, src } = mountComposable(1)
+    fetchBlobMock.mockResolvedValueOnce(new Blob(['x']))
+    filesByItem[1] = [{ id: 10, category: 'thumbnail' }]
+    filesByItem[2] = [{ id: 20, category: 'thumbnail' }]
+    await flushPromises()
+    expect(src()).toBe('blob:fake-1')
+
+    fetchBlobMock.mockReturnValueOnce(new Promise(() => {}))
+    await wrapper.setProps({ itemId: 2 })
+    await flushPromises()
+
+    expect(src()).toBeNull()
+  })
+
+  it('creates no URL after unmount', async () => {
+    const { wrapper, filesByItem, fetchBlobMock } = mountComposable(1)
+    let answer: (blob: Blob) => void = () => {}
+    fetchBlobMock.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    filesByItem[1] = [{ id: 10, category: 'thumbnail' }]
+    await flushPromises()
+
+    wrapper.unmount()
+    answer(new Blob(['x']))
+    await flushPromises()
+
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+  })
 })

@@ -8,11 +8,13 @@ import { makeMadeItemDemandResponse } from '@/test-utils/factories'
 
 const getMock = vi.fn<(url: string, config?: { params?: Record<string, unknown> }) => Promise<unknown>>()
 const postMock = vi.fn<(url: string, body?: unknown) => Promise<unknown>>()
+const putMock = vi.fn<(url: string, body?: unknown) => Promise<unknown>>()
 
 vi.mock('@/core/api', () => ({
   default: {
     get: (url: string, config?: { params?: Record<string, unknown> }) => getMock(url, config),
     post: (url: string, body?: unknown) => postMock(url, body),
+    put: (url: string, body?: unknown) => putMock(url, body),
   },
 }))
 
@@ -115,6 +117,35 @@ describe('MadeItemDemandDetailDialog', () => {
     const select = wrapper.findComponent(MadeItemSelect)
     expect(select.props('modelValue')).toMatchObject({ id: 2, article_name: 'Base plate' })
 
+    wrapper.unmount()
+  })
+
+  it('keeps the source of a rework whose part was archived or can not be read', async () => {
+    const demand = makeDemand({
+      is_alteration: true,
+      alteration_of_made_item_id: 2,
+      actions: ['edit_quantity'],
+    })
+    putMock.mockReset().mockResolvedValue({ data: demand })
+    const readOther = getMock.getMockImplementation()!
+    getMock.mockImplementation((url, config) =>
+      url === '/made-items/'
+        ? Promise.resolve({ data: { items: [], total: 0, limit: 1, skip: 0 } })
+        : readOther(url, config),
+    )
+    const wrapper = mountDialog(demand)
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    expect(getMock).toHaveBeenCalledWith('/made-items/', {
+      params: expect.objectContaining({ id: 2, include_archived: true }),
+    })
+    const save = wrapper.findAllComponents({ name: 'Button' }).filter((b) => b.props('label') === 'Save').at(-1)!
+    await save.trigger('click')
+    await flushPromises()
+
+    expect(putMock).toHaveBeenCalledTimes(1)
+    expect(putMock.mock.calls[0]![1]).toMatchObject({ is_alteration: true, alteration_of_made_item_id: 2 })
     wrapper.unmount()
   })
 })

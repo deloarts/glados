@@ -76,6 +76,11 @@ class TestSessionTokenAttribution:
 
         assert _extract_user_id(request) == 7
 
+    def test_reads_the_user_id_from_the_bearer_header_with_a_lower_case_scheme(self):
+        request = _request({"Authorization": f"bearer {self._token()}"})
+
+        assert _extract_user_id(request) == 7
+
     def test_reads_the_user_id_from_the_session_cookie_when_no_bearer_header(self):
         request = _request({"Cookie": f"{SESSION_COOKIE}={self._token()}"})
 

@@ -783,6 +783,7 @@ class World:
             self.lines,
             floor.source_demands,
             floor.source_allocations,
+            self.bought_allocations,
         )
         return CancelMadeItemDemand(
             floor.made_demands,

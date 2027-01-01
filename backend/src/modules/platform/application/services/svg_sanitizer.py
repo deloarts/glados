@@ -16,7 +16,6 @@ processing instructions are not kept. What comes out is a plain drawing.
 """
 
 import re
-from collections.abc import Iterable
 from xml.etree import ElementTree as ET
 
 from defusedxml import ElementTree as DefusedET
@@ -64,9 +63,13 @@ _HREF_ATTRIBUTES = frozenset({"href", f"{{{XLINK_NS}}}href"})
 _KEPT_NAMESPACED = frozenset({f"{{{XLINK_NS}}}href", f"{{{XML_NS}}}space"})
 _ATTRIBUTE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_.:-]*$")
 _RASTER_DATA_URL = re.compile(r"^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$")
-_URL_FUNCTION = re.compile(r"url\(\s*(['\"]?)(.*?)\1\s*\)", re.IGNORECASE | re.DOTALL)
+# Without a closing bracket a reference runs to the end of the value, as in a browser.
+_URL_FUNCTION = re.compile(r"url\(([^)]*)\)?", re.IGNORECASE)
 _CSS_IMPORT = re.compile(r"@import[^;]*;?", re.IGNORECASE)
 _CSS_DANGEROUS = re.compile(r"expression\s*\(|javascript:|behavior\s*:|-moz-binding", re.IGNORECASE)
+
+# No drawing comes near it, and the cleaner and the optimizer walk the tree recursively.
+_MAX_DEPTH = 200
 
 
 class SvgRejectedError(ValueError):
@@ -84,7 +87,7 @@ def _clean_urls(value: str) -> str:
     """Keeps `url(#id)` references and blanks every other `url()`."""
 
     def replace(match: re.Match[str]) -> str:
-        target = match.group(2).strip()
+        target = match.group(1).strip().strip("'\"").strip()
         return match.group(0) if target.startswith("#") else "none"
 
     return _URL_FUNCTION.sub(replace, value)
@@ -125,34 +128,33 @@ def _clean_attributes(element: ET.Element, element_local: str) -> None:
             element.attrib[name] = _clean_urls(value)
 
 
-def _clean_children(element: ET.Element) -> None:
+def _clean_children(element: ET.Element, depth: int = 1) -> None:
     """Cleans the children of `element` in place, unwrapping or dropping
-    the ones outside the allowlist."""
-    index = 0
-    while index < len(element):
-        child = element[index]
+    the ones outside the allowlist. The kept ones are collected and set once,
+    since removing them one by one takes quadratic time."""
+    if depth > _MAX_DEPTH:
+        raise SvgRejectedError(f"The drawing is nested deeper than {_MAX_DEPTH} levels.")
+    kept: list[ET.Element] = []
+    pending = list(reversed(element))
+    while pending:
+        child = pending.pop()
         if not isinstance(child.tag, str):
             # Comments and processing instructions.
-            del element[index]
             continue
         namespace, local = _local(child.tag)
         if namespace == SVG_NS and local in UNWRAPPED_ELEMENTS:
-            grandchildren: Iterable[ET.Element] = list(child)
-            del element[index]
-            for offset, grandchild in enumerate(grandchildren):
-                element.insert(index + offset, grandchild)
+            pending.extend(reversed(child))
             continue
         if namespace != SVG_NS or local not in ALLOWED_ELEMENTS:
-            del element[index]
             continue
         _clean_attributes(child, local)
         if local == "style":
             child.text = _clean_css(child.text or "")
-            for grandchild in list(child):
-                child.remove(grandchild)
+            child[:] = []
         else:
-            _clean_children(child)
-        index += 1
+            _clean_children(child, depth + 1)
+        kept.append(child)
+    element[:] = kept
 
 
 def sanitize_svg(data: bytes) -> bytes:

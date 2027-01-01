@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
 
+import { resetAllStores } from '@/core/stores/resetOnLogout'
 import { createItemPicturesStore } from '../createItemPicturesStore'
 import type { ItemPicture, ItemPictureInUse, ItemPicturesApi } from '../api'
 import type { LiveSignal } from '@/core/realtime/types'
@@ -97,5 +98,25 @@ describe('createItemPicturesStore', () => {
     await flushPromises()
 
     expect(store.getShown(4)?.source).toBe('data_portal')
+  })
+
+  it('forgets its pictures on logout and drops an answer that arrives later', async () => {
+    const api = makeApi()
+    api.list.mockResolvedValue([picture()])
+    const store = createItemPicturesStore('pictures-logout', api, 'things')()
+    await store.fetchPictures(1)
+    expect(store.getPictures(1)).toHaveLength(1)
+    let answer: (shown: ItemPictureInUse[]) => void = () => {}
+    api.listInUse.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const reading = store.fetchShown(2)
+    await flushPromises()
+
+    resetAllStores()
+    answer([{ item_id: 2, picture_id: 7, source: 'cad_rendering' }])
+    await reading
+
+    expect(store.getPictures(1)).toEqual([])
+    expect(store.getShown(1)).toBeUndefined()
+    expect(store.getShown(2)).toBeUndefined()
   })
 })

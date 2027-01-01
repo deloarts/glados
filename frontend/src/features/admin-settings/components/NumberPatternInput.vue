@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { hasNonAsciiCharacter } from '@/shared/utils/numberPattern'
 import { hasPipeInCharacterClass, testNumberPattern } from '../utils/numberPatternTest'
 
 /**
@@ -40,6 +41,9 @@ const result = computed(() => testNumberPattern(pattern.value, sample.value))
       {{ t(`adminSettings.numbering.patternResult.${result}`) }}
     </span>
   </div>
+  <small v-if="pattern && hasNonAsciiCharacter(sample)" class="pattern-hint" data-testid="pattern-test-hint">
+    {{ t('adminSettings.numbering.patternTestHint') }}
+  </small>
   <Message v-if="hasPipeInCharacterClass(pattern)" severity="warn" :closable="false">
     {{ t('adminSettings.numbering.pipeInClassWarning') }}
   </Message>
@@ -56,6 +60,10 @@ const result = computed(() => testNumberPattern(pattern.value, sample.value))
 .pattern-sample {
   max-width: 12rem;
   font-family: monospace;
+}
+
+.pattern-hint {
+  color: var(--p-text-muted-color);
 }
 
 .pattern-result {

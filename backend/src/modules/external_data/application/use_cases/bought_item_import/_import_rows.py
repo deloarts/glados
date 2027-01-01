@@ -160,6 +160,17 @@ def file_shape_errors(row: BatchBoughtItemRowInput) -> list[str]:
     return errors
 
 
+def missing_value_errors(values: RowValues) -> list[str]:
+    """What the item of a looked-up row still lacks, when neither the portal
+    nor the file has it."""
+    errors: list[str] = []
+    if not values.order_code_1:
+        errors.append("Order code is required, the EPLAN Data Portal has none for this part.")
+    if not values.article_name:
+        errors.append("Article name is required, the EPLAN Data Portal has none for this part.")
+    return errors
+
+
 def lookup_shape_errors(row: BatchBoughtItemRowInput) -> list[str]:
     """A row looked up in the portal needs something to look it up by."""
     errors: list[str] = []

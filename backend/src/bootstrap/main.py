@@ -9,6 +9,8 @@ claim. Stored files are only ever served through authenticated routes.
 
 import asyncio
 from collections.abc import AsyncIterator
+from collections.abc import Awaitable
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
@@ -199,6 +201,7 @@ from src.modules.platform.application.use_cases.webhook.dispatch_event_to_webhoo
     DispatchEventToWebhooks,
 )
 from src.modules.platform.const import API_MCP
+from src.modules.platform.const import MAX_JSON_BODY_BYTES
 from src.modules.platform.const import VERSION
 from src.modules.platform.const import VERSION_HEADER
 from src.modules.platform.domain.entities.log_entry import LogEntry
@@ -211,9 +214,11 @@ from src.modules.platform.infrastructure.config.boot_guard import assert_bundled
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_credentials_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_production_secrets_ok
 from src.modules.platform.infrastructure.config.boot_guard import assert_storage_env_ok
+from src.modules.platform.infrastructure.config.boot_guard import warn_debug_mode
 from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.infrastructure.events.live_subscriber import LiveEventSubscriber
 from src.modules.platform.infrastructure.events.outbox_relay import OutboxRelay
+from src.modules.platform.infrastructure.events.registry import CONSUMER_GROUPS
 from src.modules.platform.infrastructure.events.stream_trimmer import TRIM_INTERVAL_SECONDS
 from src.modules.platform.infrastructure.events.stream_trimmer import trim_events_stream
 from src.modules.platform.infrastructure.events.worker import EventWorker
@@ -298,7 +303,9 @@ async def _notification_tick() -> None:
             async with SessionLocal() as db:
                 settings_repo = SqlAlchemyAdminSettingsRepository(db)
                 mail_service = SmtpMailService(
-                    await settings_repo.get_mail(), settings_repo=settings_repo
+                    await settings_repo.get_mail(),
+                    settings_repo=settings_repo,
+                    uow=SqlAlchemyUnitOfWork(db),
                 )
                 sent = await SendPendingNotifications(
                     notification_repo=SqlAlchemyEmailNotificationRepository(db),
@@ -341,7 +348,9 @@ async def _handle_notification_event(event: DomainEvent, message_id: str) -> Non
             email_notification_repo=SqlAlchemyEmailNotificationRepository(db),
             user_repo=SqlAlchemyUserRepository(db),
             mail_service=SmtpMailService(
-                await settings_repo.get_mail(), settings_repo=settings_repo
+                await settings_repo.get_mail(),
+                settings_repo=settings_repo,
+                uow=SqlAlchemyUnitOfWork(db),
             ),
             admin_settings_repo=settings_repo,
             uow=SqlAlchemyUnitOfWork(db),
@@ -500,8 +509,14 @@ async def _send_promise_digest() -> None:
                 return
             async with SessionLocal() as db:
                 settings_repo = SqlAlchemyAdminSettingsRepository(db)
-                mail = SmtpMailService(await settings_repo.get_mail(), settings_repo=settings_repo)
-                await build_send_promise_digest(db, mail).execute()
+                mail = SmtpMailService(
+                    await settings_repo.get_mail(),
+                    settings_repo=settings_repo,
+                    uow=SqlAlchemyUnitOfWork(db),
+                )
+                await build_send_promise_digest(
+                    db, mail, RedisReplayGuard(get_async_redis_client())
+                ).execute()
     except Exception:
         log.exception("Promise digest job failed.")
 
@@ -575,6 +590,17 @@ async def _handle_pdm_sync_event(event: DomainEvent, message_id: str) -> None:
         )
 
 
+# The handler of every consumer group. A group without one fails at startup.
+_EVENT_HANDLERS: dict[str, Callable[[DomainEvent, str], Awaitable[None]]] = {
+    "notifications": _handle_notification_event,
+    "webhooks": _handle_webhook_event,
+    "auto_print": _handle_auto_print_event,
+    "pdm_sync": _handle_pdm_sync_event,
+    "schedule": _handle_schedule_event,
+    "edp_pictures": _handle_edp_picture_event,
+}
+
+
 def _make_outbox_relay() -> OutboxRelay:
     """Wires the outbox relay. Redis connects lazily, so a missing Redis
     never breaks startup; events accumulate and drain once it returns."""
@@ -610,6 +636,7 @@ def _handle_live_signals(signals: list[LiveSignal]) -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Startup and shutdown logic."""
 
+    warn_debug_mode(debug=cfg.debug)
     assert_production_secrets_ok(cfg.security, debug=cfg.debug)
     assert_production_credentials_ok(cfg.init, cfg.database.url, debug=cfg.debug)
     assert_bundled_storage_secret_ok(cfg.storage, cfg.compose_profiles, debug=cfg.debug)
@@ -676,27 +703,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # The bundled meeting notifications, the retention purge of meetings
         # and the nightly sweep of unreferenced meeting files.
         *MeetingScheduler().start(),
-        asyncio.create_task(
-            EventWorker(
-                redis_client, group="notifications", handler=_handle_notification_event
-            ).run(),
-            name="event-worker:notifications",
-        ),
-        asyncio.create_task(
-            EventWorker(redis_client, group="webhooks", handler=_handle_webhook_event).run(),
-            name="event-worker:webhooks",
-        ),
-        asyncio.create_task(
-            EventWorker(redis_client, group="auto_print", handler=_handle_auto_print_event).run(),
-            name="event-worker:auto_print",
-        ),
-        asyncio.create_task(
-            EventWorker(redis_client, group="pdm_sync", handler=_handle_pdm_sync_event).run(),
-            name="event-worker:pdm_sync",
-        ),
-        asyncio.create_task(
-            EventWorker(redis_client, group="schedule", handler=_handle_schedule_event).run(),
-            name="event-worker:schedule",
+        *(
+            asyncio.create_task(
+                EventWorker(redis_client, group=group, handler=_EVENT_HANDLERS[group]).run(),
+                name=f"event-worker:{group}",
+            )
+            for group in CONSUMER_GROUPS
         ),
         asyncio.create_task(
             run_every(TICK_SECONDS, ScheduleTick(_walk_schedule, _tenant_today), "schedule_tick"),
@@ -714,12 +726,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             run_every(LEARNING_SAMPLES_TICK_SECONDS, _sync_learning_samples, "learning_samples"),
             name="learning-samples",
         ),
-        asyncio.create_task(
-            EventWorker(
-                redis_client, group="edp_pictures", handler=_handle_edp_picture_event
-            ).run(),
-            name="event-worker:edp_pictures",
-        ),
     ]
 
     # 7. Live row-sync: attach change-capture listeners to every SessionLocal
@@ -728,7 +734,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     register_change_tracking(SessionLocal)
     background_tasks.append(
         asyncio.create_task(
-            LiveEventSubscriber(redis_client, handler=_handle_live_signals).run(),
+            LiveEventSubscriber(
+                redis_client,
+                handler=_handle_live_signals,
+                on_resubscribed=get_live_hub().resync_all,
+            ).run(),
             name="live-subscriber",
         )
     )
@@ -841,17 +851,21 @@ def create_app() -> FastAPI:
     # Adds its own middleware, so it must come before the routers.
     instrument(app)
 
-    app.include_router(auth_router)
-    app.include_router(web_router)
-    app.include_router(pat_router)
-    app.include_router(key_router)
-    app.include_router(public_router)
+    # The body limit of every route that sets none itself (upload_limits.py).
+    # Given to the routers and not to the app, whose own limit sits outside
+    # the middleware, so a refusal would carry no request id and look like a
+    # crash to UnhandledExceptionMiddleware.
+    for router in (auth_router, web_router, pat_router, key_router, public_router):
+        app.include_router(router, max_body_size=MAX_JSON_BODY_BYTES)
 
     # The MCP surface for AI agents, one route for every method the
     # transport answers. Bearer tokens only, see AgentAuthMiddleware.
     app.router.routes.append(
         Route(
-            API_MCP, build_agent_app(), methods=["GET", "POST", "DELETE"], include_in_schema=False
+            API_MCP,
+            build_agent_app(),
+            methods=["GET", "POST", "DELETE"],
+            include_in_schema=False,
         )
     )
 

@@ -78,7 +78,7 @@ The rules for models, repositories, sessions and commits, for soft delete, and f
 ### 1.6 shared statements and paging
 
 - `persistence/statements.py` holds the statements most repositories share.
-- `fetch_page` counts a list query and reads one clamped page of it.
+- `fetch_page` counts a list query and reads one clamped page of it. It ends every ordering with the entity's primary key, so rows with equal sort values never repeat or go missing between pages. A caller whose ordering already ends with the key, and a select that is distinct, grouped or of columns, is left as it is.
 - `order_term` turns a filter's `order_dir` into a sort term with the repository's own default direction.
 - `by_id` selects one row by primary key, optionally `for_update` or `refresh` for `populate_existing`.
 - `load_by_ids` loads the rows a relationship collection is assigned from.
@@ -120,6 +120,8 @@ The rules for models, repositories, sessions and commits, for soft delete, and f
 - A Core `UPDATE` passes the listener by, so one that changes a field an edit form sends sets `edit_version = edit_version + 1` itself, as the successor relinks of a catalogue merge do.
 - A repository that saves rows of a child table as part of the row's edit, such as the components of a device, calls `bump_edit_version_by_hand` when only those rows changed.
 - An update use case locks the row with `lock_for_update` (`statements.lock_row`, FOR NO KEY UPDATE) before it reads it, then checks the client's version with `assert_edit_version`, so the version it checks is the one it overwrites.
+- `save` writes every column of the entity. Code that reads a row, then commits or waits for another service, and only then writes, reads the row again with `get_for_update` (lock and `refresh=True`) and works on that copy. A plain `get_by_id` in the same session returns the values of the first read.
+- Archive and restore take the same row lock, through the `lock` argument of `set_archived`, so they do not write over an edit saved at the same moment.
 - Lifecycle rows and projects keep their own rule, where only user edits and irreversible actions move the version ([lifecycle.md section 5](lifecycle.md#5-edit-versions)). Which routes require the version is in [backend-conventions.md section 4](backend-conventions.md#4-dtos-and-schemas).
 
 ## 2 soft delete
@@ -149,7 +151,7 @@ The rules for models, repositories, sessions and commits, for soft delete, and f
 - A field added to an existing domain event gets a default for at least one release, so a payload written before the deploy and still waiting in the outbox or on the stream decodes. The default can go once a release has shipped with every publisher passing the field.
 - Consumers must not rely on the order of events. The relay publishes a batch in id order, but ids are assigned at insert and rows become visible at commit, so a transaction that took a lower id can commit after a higher one was relayed, and a republished event lands behind newer ones.
 - If Redis loses its data, relayed rows stay in the outbox for 30 days, and `admin republish-outbox` puts them back ([operations-recovery.md section 6.1](operations-recovery.md#61-republishing-outbox-events)).
-- The SSE live path runs beside it. Committed changes are published on the Redis Pub/Sub channel `glados:live`, picked up by `LiveEventSubscriber` and pushed by the SSE hub (`adapters/inbound/api/live/hub.py`, at most five connections per user and process) to the frontend's `useLiveRefresh` and `useLiveRows`. An open stream checks its session again every minute without counting that as activity: it ends once the session is revoked, expired or its user deactivated, and takes over the user's current permissions otherwise.
+- The SSE live path runs beside it. Committed changes are published on the Redis Pub/Sub channel `glados:live`, picked up by `LiveEventSubscriber` and pushed by the SSE hub (`adapters/inbound/api/live/hub.py`, at most five connections per user and process, where a sixth closes the oldest) to the frontend's `useLiveRefresh` and `useLiveRows`. An open stream checks its session again every minute without counting that as activity: it ends once the session is revoked, expired or its user deactivated, and takes over the user's current permissions otherwise.
 - There is one commit model and one bus factory.
 - A use case that writes owns an `IUnitOfWork`, takes `get_transactional_event_bus` from Platform's `deps/database.py`, and publishes its events before `uow.commit()`. The bus stages the event row in the open transaction, so the write and its event commit or roll back together.
 - The bus never commits on its own.

@@ -123,7 +123,7 @@ class TestPasswordStep:
     async def test_lockout(self, client, create_user, db, login_attempts, glados_caplog):
         await _seed_security(db)
         await create_user()
-        login_attempts.locks["tester|testclient"] = 600
+        login_attempts.locks["pair:tester|testclient"] = 600
 
         response = await _login(client, "Tester")
 
@@ -146,8 +146,8 @@ class TestPasswordStep:
         assert _warnings(glados_caplog) == [
             "Failed password login attempt for identifier 'tester'."
         ]
-        assert login_attempts.failures["tester"] == 1
-        assert login_attempts.failures["tester|testclient"] == 1
+        assert login_attempts.failures["user:tester"] == 1
+        assert login_attempts.failures["pair:tester|testclient"] == 1
 
     async def test_unknown_name(self, client, create_user, db, login_attempts, glados_caplog):
         await _seed_security(db)
@@ -160,7 +160,7 @@ class TestPasswordStep:
         assert _warnings(glados_caplog) == [
             "Failed password login attempt for identifier 'Nobody'."
         ]
-        assert login_attempts.failures["nobody"] == 1
+        assert login_attempts.failures["user:nobody"] == 1
 
     async def test_inactive_account(self, client, create_user, db, glados_caplog):
         await _seed_security(db)

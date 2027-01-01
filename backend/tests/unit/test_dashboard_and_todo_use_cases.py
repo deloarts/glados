@@ -16,7 +16,6 @@ from pydantic import BaseModel
 from src.modules.fulfillment.application.dto.bought_item_demand_dto import DemandItemResult
 from src.modules.fulfillment.application.dto.made_item_demand_dto import MadeItemDemandItemResult
 from src.modules.fulfillment.application.dto.order_dto import OrderResult
-from src.modules.fulfillment.application.dto.production_lot_dto import LotSummaryResult
 from src.modules.fulfillment.application.dto.source_item_demand_dto import SourceItemDemandResult
 from src.modules.fulfillment.application.use_cases.dashboard.get_dashboard_summary import (
     SPEND_WINDOW_DAYS,
@@ -26,8 +25,12 @@ from src.modules.fulfillment.application.use_cases.dashboard.get_dashboard_summa
 )
 from src.modules.fulfillment.application.use_cases.todo.get_todo_sources import TODO_HORIZON_DAYS
 from src.modules.fulfillment.application.use_cases.todo.get_todo_sources import GetTodoSources
+from src.modules.fulfillment.domain.entities.promise_status import LotPromiseStatus
 from src.modules.fulfillment.domain.services.extra_cost_rules import PricedLine
+from src.modules.fulfillment.domain.value_objects.promise_status import PromiseReason
+from src.modules.fulfillment.domain.value_objects.promise_status import PromiseStatus
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import OrderSpendFacts
+from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import TodoLotRow
 from src.modules.platform.const import MAX_PAGE_SIZE
 
 VIENNA = ZoneInfo("Europe/Vienna")
@@ -122,20 +125,80 @@ class _Page:
         self.items = items
 
 
+def _lot_row(id: int) -> TodoLotRow:
+    return TodoLotRow(
+        id=id,
+        lot_number=f"L-{id}",
+        quantity=5.0,
+        quantity_completed=0.0,
+        status="draft",
+        priority="normal",
+        required_delivery_date=None,
+        target_date=None,
+        made_item_part_number="PN-1",
+        made_item_article_name="Shaft",
+        made_item_revision="A",
+        demand_status="",
+        project_number="P-1",
+        source_approval_status="not_required",
+    )
+
+
+class _TodoLots:
+    """The lots of the horizon, plus any other lot asked for by id."""
+
+    def __init__(self, *in_horizon: int) -> None:
+        self._in_horizon = in_horizon
+        self.calls: list[tuple[date, list[int]]] = []
+
+    async def get_todo_rows(self, horizon: date, also_ids: Any = ()) -> list[TodoLotRow]:
+        self.calls.append((horizon, list(also_ids)))
+        others = [i for i in also_ids if i not in self._in_horizon]
+        return [_lot_row(i) for i in [*self._in_horizon, *others]]
+
+
+def _red_promise(lot_id: int) -> LotPromiseStatus:
+    walked = datetime(2026, 11, 4, 6, 0, tzinfo=UTC)
+    return LotPromiseStatus(
+        id=lot_id,
+        lot_id=lot_id,
+        status=PromiseStatus.RED,
+        reason=PromiseReason.QUEUE,
+        deciding_position_id=None,
+        estimated=False,
+        assumed=False,
+        forecast_finish=None,
+        target_date=TODAY,
+        status_since=walked,
+        pending_status=None,
+        pending_since=None,
+        walk_at=walked,
+        computed_at=walked,
+    )
+
+
+class _Promises:
+    def __init__(self, *red: int) -> None:
+        self._red = red
+
+    async def get_lot_ids_with_status(self, status: PromiseStatus) -> list[int]:
+        return list(self._red) if status is PromiseStatus.RED else []
+
+    async def get_lot_statuses_by_lot_ids(self, lot_ids: list[int]) -> list[Any]:
+        return [_red_promise(i) for i in lot_ids if i in self._red]
+
+
 class _PagedList:
     """A list use case over `total` rows of `result`, built without
     validation, that records each filter it got."""
 
-    def __init__(self, result: type[BaseModel], total: int, *, as_tuple: bool = False) -> None:
+    def __init__(self, result: type[BaseModel], total: int) -> None:
         self._rows = [result.model_construct(id=i) for i in range(total)]
-        self._as_tuple = as_tuple
         self.filters: list[Any] = []
 
     def _page(self, filters: Any) -> Any:
         self.filters.append(filters)
         items = self._rows[filters.skip : filters.skip + filters.limit]
-        if self._as_tuple:
-            return len(self._rows), items
         return _Page(len(self._rows), items)
 
     async def get_many(self, filters: Any) -> Any:
@@ -145,19 +208,20 @@ class _PagedList:
         return self._page(filters)
 
 
-def _todo(orders: _PagedList, lots: _PagedList) -> GetTodoSources:
+def _todo(orders: _PagedList, lots: _TodoLots, promises: _Promises | None = None) -> GetTodoSources:
     return GetTodoSources(
         orders=cast(Any, orders),
         bought_demands=cast(Any, _PagedList(DemandItemResult, 0)),
         made_demands=cast(Any, _PagedList(MadeItemDemandItemResult, 1)),
         source_demands=cast(Any, _PagedList(SourceItemDemandResult, 0)),
         lots=cast(Any, lots),
+        promises=cast(Any, promises),
     )
 
 
 async def test_the_todo_sources_read_every_page_with_the_horizon_filter() -> None:
     orders = _PagedList(OrderResult, MAX_PAGE_SIZE + 3)
-    lots = _PagedList(LotSummaryResult, 2, as_tuple=True)
+    lots = _TodoLots(1, 2)
 
     result = await _todo(orders, lots).execute(TODAY, include_lots=True)
 
@@ -166,13 +230,31 @@ async def test_the_todo_sources_read_every_page_with_the_horizon_filter() -> Non
     assert len(result.orders) == MAX_PAGE_SIZE + 3
     assert [f.skip for f in orders.filters] == [0, MAX_PAGE_SIZE]
     assert {f.todo_horizon for f in orders.filters} == {horizon}
-    assert len(result.lots) == 2
+    assert [lot.id for lot in result.lots] == [1, 2]
+    assert lots.calls == [(horizon, [])]
 
 
 async def test_the_todo_sources_skip_the_lots_unless_asked() -> None:
-    lots = _PagedList(LotSummaryResult, 2, as_tuple=True)
+    lots = _TodoLots(1, 2)
 
     result = await _todo(_PagedList(OrderResult, 0), lots).execute(TODAY, include_lots=False)
 
     assert result.lots == []
-    assert lots.filters == []
+    assert lots.calls == []
+
+
+async def test_the_todo_lots_are_the_horizon_rows_and_the_red_ones() -> None:
+    lots = _TodoLots(1, 2)
+
+    result = await _todo(_PagedList(OrderResult, 0), lots, _Promises(2, 9)).execute(
+        TODAY, include_lots=True
+    )
+
+    assert [(lot.id, lot.promise is not None) for lot in result.lots] == [
+        (1, False),
+        (2, True),
+        (9, True),
+    ]
+    promise = result.lots[1].promise
+    assert promise is not None
+    assert (promise.status, promise.frozen) == (PromiseStatus.RED, False)

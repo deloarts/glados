@@ -2,7 +2,11 @@
 Concrete SQLAlchemy implementation for the OrderItem aggregate.
 """
 
+from typing import Any
+
+from sqlalchemy import ColumnElement
 from sqlalchemy import asc
+from sqlalchemy import exists
 from sqlalchemy import func
 from sqlalchemy import or_
 from sqlalchemy import select
@@ -11,11 +15,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import ORMOption
 
+from src.modules.fulfillment.adapters.outbound.persistence.models.bought_item_allocation_model import (
+    BoughtItemAllocationOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.bought_item_demand_item_model import (
+    BoughtItemDemandItemOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.order_extra_cost_model import (
     OrderExtraCostOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.order_item_model import (
     OrderItemOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_allocation_model import (
+    SourceItemAllocationOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_demand_item_model import (
+    SourceItemDemandItemOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories._lifecycle_rows import (
     lock_rows,
@@ -33,6 +49,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.order_re
     order_item_orm_to_entity,
 )
 from src.modules.fulfillment.domain.entities.order_item import OrderItem
+from src.modules.fulfillment.domain.services.demand_status_rules import FINISHED_DEMAND_STATUSES
 from src.modules.fulfillment.domain.value_objects.order_status import OrderItemStatus
 from src.modules.fulfillment.domain.value_objects.order_status import OrderLineType
 from src.modules.platform.adapters.outbound.persistence.statements import by_id
@@ -56,6 +73,17 @@ def _load_options(facts_only: bool) -> tuple[ORMOption, ...]:
 # ══════════════════════════════════════════════════════════════════════
 # OrderItem repository
 # ══════════════════════════════════════════════════════════════════════
+
+
+def _supplies_open_demand(allocation: Any, demand: Any) -> ColumnElement[bool]:
+    """The line is allocated to a demand that still waits for its pieces."""
+    return exists().where(
+        allocation.order_item_id == OrderItemOrmModel.id,
+        demand.id == allocation.demand_item_id,
+        demand.canceled_at.is_(None),
+        demand.fulfilled_manually_at.is_(None),
+        demand.status.notin_(sorted(FINISHED_DEMAND_STATUSES)),
+    )
 
 
 class SqlAlchemyOrderItemRepository:
@@ -118,6 +146,14 @@ class SqlAlchemyOrderItemRepository:
                     or_(
                         OrderItemOrmModel.quantity_rejected_lost > 0,
                         OrderItemOrmModel.closed_short_at.is_not(None),
+                    ),
+                    or_(
+                        _supplies_open_demand(
+                            BoughtItemAllocationOrmModel, BoughtItemDemandItemOrmModel
+                        ),
+                        _supplies_open_demand(
+                            SourceItemAllocationOrmModel, SourceItemDemandItemOrmModel
+                        ),
                     ),
                 )
                 .order_by(OrderItemOrmModel.changed.desc(), OrderItemOrmModel.id.desc())

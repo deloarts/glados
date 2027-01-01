@@ -46,6 +46,12 @@ def is_unusable_hash(hashed: str | None) -> bool:
     return not hashed or hashed.startswith(UNUSABLE_PASSWORD_PREFIX)
 
 
+# The digest of random bytes nobody kept, at the cost gensalt() uses. A login
+# that has no password to check runs one check against it, so the time of the
+# answer does not tell whether the name exists.
+DECOY_PASSWORD_HASH = "$2b$12$I6r6oI.f7SuaviVln4Oeq.SDa5JzgEyAuLiXgqzsT9jcDz8PWfq5q"
+
+
 # The most input bcrypt reads; anything after it never affected a hash.
 BCRYPT_MAX_INPUT_BYTES = 72
 

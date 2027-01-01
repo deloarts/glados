@@ -20,9 +20,7 @@ class AdminSettingsAuditEntry(Entity):
     changed_at: datetime
     changed_by_id: int | None
     changed_by_username: str | None
-    settings_domain: str  # host | mail | auth | storage | security | features | branding |
-    # notifications | maintenance | retention | orders | made_items | production | banner |
-    # pdm | time_tracking | stock
+    settings_domain: str  # the key of the settings area the change belongs to
     summary: str
 
     @classmethod

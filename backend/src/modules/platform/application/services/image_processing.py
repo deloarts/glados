@@ -11,9 +11,11 @@ channel and the result must be square with a transparent background.
 """
 
 import io
+from array import array
+from bisect import bisect_right
 
 from PIL import Image
-from PIL import ImageDraw
+from PIL import ImageChops
 from PIL import UnidentifiedImageError
 
 __all__ = [
@@ -33,6 +35,10 @@ MAX_IMAGE_PIXELS = 40_000_000
 
 _WHITE_BACKGROUND_TOLERANCE = 24
 _TRANSPARENT: tuple[int, int, int, int] = (0, 0, 0, 0)
+
+# The most runs of background pixels the fill visits. A picture that needs
+# more is speckle and has no plain background, so it stays as it is.
+_MAX_FILL_RUNS = 2_000_000
 
 
 class ImageTooLargeError(ValueError):
@@ -103,11 +109,81 @@ def _remove_white_background(image: Image.Image) -> None:
     if width == 0 or height == 0:
         return
 
-    corners = {(0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)}
+    corners = ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1))
     for corner in corners:
         pixel = image.getpixel(corner)
         if isinstance(pixel, tuple) and _is_near_white(pixel):
-            ImageDraw.floodfill(image, corner, _TRANSPARENT, thresh=_WHITE_BACKGROUND_TOLERANCE)
+            region = _connected_region(_similar_mask(image, pixel), corner)
+            if region is None:
+                return
+            image.paste(_TRANSPARENT, (0, 0), region)
+
+
+def _similar_mask(image: Image.Image, colour: tuple[int, ...]) -> Image.Image:
+    """255 where the channels of a pixel differ from `colour` by no more than
+    the tolerance in sum, else 0."""
+    red, green, blue, alpha = ImageChops.difference(
+        image, Image.new("RGBA", image.size, colour)
+    ).split()
+    # The sum stops at 255, far above the tolerance.
+    total = ImageChops.add(ImageChops.add(red, green), ImageChops.add(blue, alpha))
+    return total.point([255 if v <= _WHITE_BACKGROUND_TOLERANCE else 0 for v in range(256)])
+
+
+class _Runs:
+    """The runs of set pixels in one row of a mask, and which were visited."""
+
+    def __init__(self, data: bytes, row_start: int, row_end: int) -> None:
+        self.starts = array("I")
+        self.ends = array("I")
+        position = data.find(b"\xff", row_start, row_end)
+        while position != -1:
+            end = data.find(b"\x00", position, row_end)
+            end = row_end if end == -1 else end
+            self.starts.append(position - row_start)
+            self.ends.append(end - row_start)
+            position = data.find(b"\xff", end, row_end)
+        self.seen = bytearray(len(self.starts))
+
+
+def _connected_region(mask: Image.Image, seed: tuple[int, int]) -> Image.Image | None:
+    """The set pixels of `mask` reachable from `seed` over the four direct
+    neighbours, as a mask of the same size. It moves from run to run instead of
+    from pixel to pixel, which takes a fraction of a second for a photo. None
+    when the region has more than _MAX_FILL_RUNS runs."""
+    width, height = mask.size
+    data = mask.tobytes()
+    out = bytearray(width * height)
+    rows: dict[int, _Runs] = {}
+
+    def runs_of(y: int) -> _Runs:
+        if y not in rows:
+            rows[y] = _Runs(data, y * width, (y + 1) * width)
+        return rows[y]
+
+    x, y = seed
+    first = bisect_right(runs_of(y).starts, x) - 1
+    runs_of(y).seen[first] = 1
+    stack = [(y, first)]
+    visited = 0
+    while stack:
+        visited += 1
+        if visited > _MAX_FILL_RUNS:
+            return None
+        y, index = stack.pop()
+        start, end = rows[y].starts[index], rows[y].ends[index]
+        out[y * width + start : y * width + end] = b"\xff" * (end - start)
+        for neighbour in (y - 1, y + 1):
+            if not 0 <= neighbour < height:
+                continue
+            runs = runs_of(neighbour)
+            candidate = max(bisect_right(runs.starts, start) - 1, 0)
+            while candidate < len(runs.starts) and runs.starts[candidate] < end:
+                if runs.ends[candidate] > start and not runs.seen[candidate]:
+                    runs.seen[candidate] = 1
+                    stack.append((neighbour, candidate))
+                candidate += 1
+    return Image.frombytes("L", mask.size, bytes(out))
 
 
 def _is_near_white(pixel: tuple[int, ...]) -> bool:

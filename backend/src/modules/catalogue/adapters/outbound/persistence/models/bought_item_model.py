@@ -65,7 +65,8 @@ class BoughtItemOrmModel(EditVersionColumn, ChangedByColumns, Base):
     # Postgres's normalised rendering.
     # `part_number` uniqueness is TOTAL, archived rows included, unlike
     # gtin above, because a number is only ever freed by
-    # part_number_registry.release_if_unused (a hard delete). Partial only
+    # part_number_registry.release_if_unused (a hard delete, a merge, a
+    # renumbering or a claim by PDM). Partial only
     # on `part_number IS NOT NULL`: a row may be part_number=None before
     # PDM assigns or claims one.
     __table_args__ = (

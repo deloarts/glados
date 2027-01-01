@@ -148,3 +148,50 @@ describe('MeetingTagInput', () => {
     input.unmount()
   })
 })
+
+describe('MeetingFormDialog and the changes of a colleague', () => {
+  const notice = () => document.body.querySelector('[data-testid="meeting-form-stale"]')
+  const saveButton = () => document.body.querySelector<HTMLButtonElement>('[data-testid="meeting-form-save"]')
+
+  it('sends the version the form was opened with', async () => {
+    await openDialog({ meeting: makeMeeting({ edit_version: 4 }) })
+    save()
+    await flushPromises()
+
+    expect(api.updateMeeting).toHaveBeenCalledWith(21, expect.objectContaining({ expected_edit_version: 4 }))
+  })
+
+  it('shows the notice and blocks Save when the meeting changed while the form is open', async () => {
+    const dialog = await openDialog({ meeting: makeMeeting({ edit_version: 4 }) })
+    expect(notice()).toBeNull()
+
+    await dialog.setProps({ meeting: makeMeeting({ edit_version: 5, location: 'Room Thames' }) })
+
+    expect(notice()?.textContent).toContain('Someone changed this meeting')
+    expect(saveButton()?.disabled).toBe(true)
+  })
+
+  it('does not show the notice while its own save runs', async () => {
+    let answer: (meeting: ReturnType<typeof makeMeeting>) => void = () => {}
+    vi.mocked(api.updateMeeting).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const dialog = await openDialog({ meeting: makeMeeting({ edit_version: 4 }) })
+    save()
+    await flushPromises()
+
+    await dialog.setProps({ meeting: makeMeeting({ edit_version: 5 }) })
+    expect(notice()).toBeNull()
+
+    answer(makeMeeting({ edit_version: 5 }))
+    await flushPromises()
+    expect(dialog.emitted('saved')).toHaveLength(1)
+  })
+
+  it('shows the notice text on a 409', async () => {
+    vi.mocked(api.updateMeeting).mockRejectedValue({ response: { status: 409, data: {} }, isAxiosError: true })
+    await openDialog({ meeting: makeMeeting() })
+    save()
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('Someone changed this meeting after you opened the form.')
+  })
+})

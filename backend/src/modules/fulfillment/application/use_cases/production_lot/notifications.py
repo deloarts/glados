@@ -54,6 +54,8 @@ async def _on_supplier_lines_to_settle(
         f"Lot {event.lot_number} was {ended}; settle its supplier lines with the "
         f"supplier ({'; '.join(parts)})."
     )
+    if event.open_lines:
+        message += " Cancel the open lines with the supplier; a raw material line can stay on order for other demands."
     recipients = await sender.users_with_permission(Permission.WRITE_ORDERS)
     for user in recipients:
         await sender.notify(

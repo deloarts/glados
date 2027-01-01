@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 
 import { useAppToast } from '@/core/composables/useAppToast'
 import { useLotDetail } from '@/shared/composables/useLotDetail'
-import { useSubmitAction } from '@/shared/composables/useSubmitAction'
+import { saveRowsInOrder, withoutSavedDemands } from '@/shared/utils/saveRows'
+import { extractApiError } from '@/core/utils/errors'
 import { roundTo } from '@/core/utils/numbers'
 import { dateToParam, earlierDate, toLocalDayStart } from '@/core/utils/dates'
 import { useMadeItemsProcurementStore } from '../stores/madeItemsProcurementStore'
@@ -94,7 +95,17 @@ function applyGlobalOverwrites(): void {
   }
 }
 
+/** The same demands with the same open amounts, so what was entered on the
+ * row still fits. */
+function sameDemands(row: EditableRow, other: EditableRow): boolean {
+  const amounts = (r: EditableRow) => r.demands.map((d) => `${d.id}:${d.maxQuantity}`).join()
+  return amounts(row) === amounts(other)
+}
+
+// Rebuilt from the selection whenever it changes; what the planner entered
+// stays on every row whose demands are the same as before.
 function rebuildRows(): void {
+  const previous = editableRows.value
   const map = new Map<string, EditableRow>()
 
   for (const d of procurementStore.selectedDemands) {
@@ -130,7 +141,9 @@ function rebuildRows(): void {
     }
   }
 
-  editableRows.value = [...map.values()]
+  editableRows.value = [...map.values()].map(
+    (row) => previous.find((kept) => sameDemands(kept, row)) ?? row,
+  )
   applyGlobalOverwrites()
 }
 
@@ -148,7 +161,8 @@ function removeDemand(demandId: number): void {
 
 const priorityOptions = LOT_PRIORITIES.map((p) => ({ value: p, label: p }))
 
-const { submitting, errorMessage, run } = useSubmitAction()
+const submitting = ref(false)
+const errorMessage = ref<string | null>(null)
 const toast = useAppToast()
 const { openLotDetail } = useLotDetail()
 
@@ -175,25 +189,42 @@ async function onSubmit(): Promise<void> {
   )
   if (rows.length === 0) return
 
-  await run(async () => {
-    const created: LotResponse[] = []
-    for (const row of rows) {
-      const lot = await lotsStore.create({
-        made_item_id: row.made_item_id,
-        project_id: row.project.id,
-        quantity: row.quantity,
-        priority: row.priority,
-        required_delivery_date: dateToParam(row.requiredDeliveryDate),
-        demand_allocations: row.demands
-          .filter((d) => d.quantity > 0)
-          .map((d) => ({ demand_item_id: d.id, quantity: d.quantity })),
-      })
-      created.push(lot)
+  submitting.value = true
+  errorMessage.value = null
+  const { saved, results, failure } = await saveRowsInOrder(rows, (row) =>
+    lotsStore.create({
+      made_item_id: row.made_item_id,
+      project_id: row.project.id,
+      quantity: row.quantity,
+      priority: row.priority,
+      required_delivery_date: dateToParam(row.requiredDeliveryDate),
+      demand_allocations: row.demands
+        .filter((d) => d.quantity > 0)
+        .map((d) => ({ demand_item_id: d.id, quantity: d.quantity })),
+    }),
+  )
+  submitting.value = false
+  notifyCreated(results)
+  if (saved.length > 0) procurementStore.triggerRefresh()
+
+  if (failure) {
+    // The saved rows leave the panel, so a retry creates none of them twice.
+    if (saved.length > 0) {
+      procurementStore.selectedDemands = withoutSavedDemands(procurementStore.selectedDemands, saved)
     }
-    procurementStore.clearSelection()
-    procurementStore.triggerRefresh()
-    notifyCreated(created)
-  }, t('madeItems.demands.manageLots.errors.unknown'))
+    errorMessage.value = t(
+      'madeItems.demands.manageLots.partlyFailed',
+      {
+        saved: saved.length,
+        item: madeItemLabel(failure.row.item_part_number, failure.row.item_revision),
+        reason:
+          extractApiError(failure.error) ?? t('madeItems.demands.manageLots.errors.unknown'),
+      },
+      saved.length,
+    )
+    return
+  }
+  procurementStore.clearSelection()
 }
 </script>
 

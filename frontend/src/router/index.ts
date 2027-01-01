@@ -5,6 +5,7 @@ import type { RouteLocationNormalized } from 'vue-router'
 // unauthenticated visitor sees, so there is no logged-in app shell already
 // on screen to cover a chunk-fetch delay; it must be ready immediately.
 import { LoginView, resolveStartPageRoute } from '@/features/auth'
+import { isChunkLoadError, reloadOnceFor } from '@/core/utils/chunkReload'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { MODULE_FLAGS, type ModuleFeature } from '@/core/host/moduleFeatures'
@@ -192,7 +193,11 @@ const router = createRouter({
       path: '/workspace/projects/:id/:tab?',
       name: 'ProjectDetail',
       component: () => import('@/features/workspace/views/ProjectDetailView.vue'),
-      meta: { phone: { param: 'tab', tabs: ['overview'] }, titleKey: 'pageTitles.projectDetail' },
+      meta: {
+        phone: { param: 'tab', tabs: ['overview'] },
+        keyBy: 'id',
+        titleKey: 'pageTitles.projectDetail',
+      },
     },
     {
       path: '/workspace/products/:id(\\d+)/sequences/:sequenceId(\\d+)/:view(initial|diagram|grafcet)?',
@@ -269,7 +274,7 @@ const router = createRouter({
       path: '/procurement/orders/:id(\\d+)',
       name: 'OrderDetail',
       component: () => import('@/features/orders/views/OrderDetailView.vue'),
-      meta: { phone: true, titleKey: 'pageTitles.orderDetail' },
+      meta: { phone: true, keyBy: 'id', titleKey: 'pageTitles.orderDetail' },
     },
     {
       // Registered before the catch-all below for the same reason as the
@@ -277,7 +282,7 @@ const router = createRouter({
       path: '/procurement/quotes/:id(\\d+)',
       name: 'QuoteRequestDetail',
       component: () => import('@/features/quote-requests/views/QuoteRequestDetailView.vue'),
-      meta: { phone: true, titleKey: 'pageTitles.quoteRequestDetail' },
+      meta: { phone: true, keyBy: 'id', titleKey: 'pageTitles.quoteRequestDetail' },
     },
     {
       path: '/procurement/:section?/:tab?',
@@ -313,7 +318,12 @@ const router = createRouter({
       path: '/production/lots/:id(\\d+)',
       name: 'LotDetail',
       component: () => import('@/features/production/lots/views/LotDetailView.vue'),
-      meta: { phone: true, requiresProductionPlanning: true, titleKey: 'pageTitles.lotDetail' },
+      meta: {
+        phone: true,
+        keyBy: 'id',
+        requiresProductionPlanning: true,
+        titleKey: 'pageTitles.lotDetail',
+      },
     },
     {
       path: '/production/orders/board',
@@ -426,6 +436,12 @@ const router = createRouter({
       name: 'Settings',
       component: () => import('@/features/admin-settings/views/AdminSettingsView.vue'),
       meta: { requiresAdmin: true, titleKey: 'main.sidebar.settings.label' },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'NotFound',
+      component: () => import('@/app/views/NotFoundView.vue'),
+      meta: { phone: true, titleKey: 'common.notFound.title' },
     },
   ],
 })
@@ -560,8 +576,9 @@ router.afterEach(() => {
   stopRouterLoading()
 })
 
-router.onError(() => {
+router.onError((error, to) => {
   stopRouterLoading()
+  if (isChunkLoadError(error)) void reloadOnceFor(to.fullPath)
 })
 
 export default router

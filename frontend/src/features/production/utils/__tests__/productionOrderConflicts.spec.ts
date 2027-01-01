@@ -5,6 +5,7 @@ import {
   conflictSeverity,
   conflictTooltipKey,
   orderConflicts,
+  ordersToRoute,
   ordersWithoutMachine,
 } from '../productionOrderConflicts'
 import { i18n } from '@/core/i18n'
@@ -114,5 +115,37 @@ describe('ordersWithoutMachine', () => {
     it('leaves the conflicts alone without a material wait', () => {
       expect(orderConflicts({ conflicts: null, waiting_on_raw_material: false })).toEqual([])
     })
+  })
+})
+
+describe('ordersToRoute', () => {
+  const open = { machine_id: null, machine_pool_id: null, status: 'queued' as const, conflicts: [] }
+  const inspection = [{ role: 'inspection' }]
+
+  it('returns the orders that wait for a machine', () => {
+    const waiting = { ...open, id: 1, conflicts: ['no_machine_assigned'] }
+    const position = { steps: [{ role: 'fabrication' }], production_orders: [waiting, { ...open, id: 2 }] }
+    expect(ordersToRoute(position)).toEqual([waiting])
+  })
+
+  it('returns the inspection orders without machine and pool that are not running', () => {
+    const queued = { ...open, id: 1 }
+    const paused = { ...open, id: 2, status: 'paused' as const }
+    const position = {
+      steps: inspection,
+      production_orders: [
+        queued,
+        paused,
+        { ...open, id: 3, status: 'in_progress' as const },
+        { ...open, id: 4, status: 'completed' as const },
+        { ...open, id: 5, machine_id: 8 },
+        { ...open, id: 6, machine_pool_id: 9 },
+      ],
+    }
+    expect(ordersToRoute(position)).toEqual([queued, paused])
+  })
+
+  it('returns nothing without a position', () => {
+    expect(ordersToRoute(undefined)).toEqual([])
   })
 })

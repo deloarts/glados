@@ -115,11 +115,16 @@ def _is_word(char: str) -> bool:
     return char.isalnum()
 
 
-def _find_closer(s: str, start: int, delimiter: str) -> int:
+def _find_closer(s: str, start: int, delimiter: str, dead: dict[str, int]) -> int:
     """The index of the delimiter that closes one opened before `start`: one
     preceded by a non-space, not part of a longer run of the same character
     for a single delimiter, and for an underscore not followed by a word
-    character. -1 when there is none. Code spans are skipped."""
+    character. -1 when there is none. Code spans are skipped.
+
+    `dead` remembers per delimiter from where on a search found nothing, so a
+    text full of unclosed markers is not read to its end for each of them."""
+    if start >= dead.get(delimiter, len(s) + 1):
+        return -1
     char = delimiter[0]
     width = len(delimiter)
     i = start
@@ -145,6 +150,7 @@ def _find_closer(s: str, start: int, delimiter: str) -> int:
             i += run
             continue
         i += 1
+    dead[delimiter] = start
     return -1
 
 
@@ -190,6 +196,8 @@ class _InlineParser:
         self.nodes: list[_Inline] = []
         self.buf: list[str] = []
         self.i = 0
+        # Where the search for a closing marker already failed, see _find_closer.
+        self.dead: dict[str, int] = {}
 
     def parse(self) -> list[_Inline]:
         while self.i < len(self.s):
@@ -306,7 +314,7 @@ class _InlineParser:
         )
         if opens:
             width = 2 if run >= 2 else 1
-            end = _find_closer(s, i + width, char * width)
+            end = _find_closer(s, i + width, char * width, self.dead)
             if end != -1:
                 inner = _parse_inline(s[i + width : end], self.refs, in_link=self.in_link)
                 self._emit(_Strong(inner) if width == 2 else _Em(inner))
@@ -326,7 +334,7 @@ _LINE_START_ESCAPES = (
     (re.compile(r"^(\d+)([.)])(\s|$)"), r"\1\\\2\3"),
     (re.compile(r"^(=+\s*)$"), r"\\\1"),
 )
-_TABLE_DELIMITER = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$")
+_TABLE_DELIMITER_CELL = re.compile(r":?-+:?")
 
 
 def _escape_text(text: str) -> str:
@@ -344,8 +352,15 @@ def _escape_text(text: str) -> str:
     return _ESCAPED.sub(replace, text)
 
 
+def _is_table_delimiter(text: str) -> bool:
+    """Whether a line reads as the row under a table's head, such as `|-|:-:|`."""
+    row = text.strip().removeprefix("|").removesuffix("|")
+    cells = [cell.strip() for cell in row.split("|")]
+    return len(cells) > 1 and all(_TABLE_DELIMITER_CELL.fullmatch(cell) for cell in cells)
+
+
 def _escape_line_start(text: str) -> str:
-    if _TABLE_DELIMITER.match(text):
+    if _is_table_delimiter(text):
         text = text.replace("|", "\\|")
     for pattern, replacement in _LINE_START_ESCAPES:
         text = pattern.sub(replacement, text, count=1)
@@ -401,8 +416,19 @@ def _serialise(nodes: list[_Inline], *, continuation: str = "", at_line_start: b
 
 # ── Blocks ────────────────────────────────────────────────────────────
 
-_HEADING_RE = re.compile(r"^ {0,3}### +(.*?)(?: +#+)? *$")
+_HEADING_RE = re.compile(r"^ {0,3}### +(.*)$")
 _ITEM_RE = re.compile(r"^( *)([-*+]|\d{1,9}[.)])(?: +(.*))?$")
+
+
+def _heading_text(line: str) -> str:
+    """The text of a heading line without its closing hashes, which count only
+    after a space. Empty for any other line."""
+    match = _HEADING_RE.match(line)
+    if match is None:
+        return ""
+    text = match.group(1).rstrip(" ")
+    bare = text.rstrip("#")
+    return (bare if bare.endswith(" ") else text).strip()
 
 
 @dataclass
@@ -500,10 +526,10 @@ def _parse_blocks(source: str) -> list[_Block]:
         current = None
         last_item = None
         after_blank = False
-        heading = _HEADING_RE.match(line)
-        if heading is not None and heading.group(1).strip():
+        heading = _heading_text(line)
+        if heading:
             paragraph = None
-            blocks.append(_Heading(heading.group(1).strip()))
+            blocks.append(_Heading(heading))
             continue
         if paragraph is None:
             paragraph = []

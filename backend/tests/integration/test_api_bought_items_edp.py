@@ -26,6 +26,7 @@ from src.modules.external_data.domain.entities.admin_settings.eplan_data_portal 
 from src.modules.external_data.domain.value_objects.eplan_data_portal import EdpNumberMatch
 from src.modules.external_data.domain.value_objects.eplan_data_portal import EdpPart
 from src.modules.external_data.ports.outbound.eplan_data_portal_port import EdpConnection
+from src.modules.platform.adapters.outbound.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.platform.const import API_WEB
 from src.modules.platform.domain.value_objects.permission import Permission
 from tests.integration._edit_versions import row_version
@@ -316,3 +317,41 @@ async def test_edp_search_needs_no_bought_item_write_permission(auth_client, fes
 
     assert search.status_code == 200, search.text
     assert created.status_code == 403
+
+
+async def test_search_and_picture_end_their_transaction_before_the_portal_call(
+    buyer, festo, portal, monkeypatch
+) -> None:
+    steps: list[str] = []
+    rollback = SqlAlchemyUnitOfWork.rollback
+    search, get_parts = portal.search, portal.get_parts
+
+    async def recording_rollback(self: SqlAlchemyUnitOfWork) -> None:
+        steps.append("rollback")
+        await rollback(self)
+
+    async def recording_search(query: str, limit: int) -> list[EdpPart]:
+        steps.append("portal")
+        return await search(query, limit)
+
+    async def recording_parts(part_ids: list[int]) -> list[EdpPart]:
+        steps.append("portal")
+        return await get_parts(part_ids)
+
+    async def fetch_picture(url: str) -> bytes | None:
+        return b"png"
+
+    monkeypatch.setattr(SqlAlchemyUnitOfWork, "rollback", recording_rollback)
+    portal.search, portal.get_parts = recording_search, recording_parts
+    portal.fetch_picture = fetch_picture
+    monkeypatch.setitem(PARTS, 1, replace(PARTS[1], picture_url="https://blob.example.test/p.png"))
+
+    found = await buyer.get(f"{EDP}/search", params={"q": "DSNU"})
+    assert found.status_code == 200
+    # The reads after the call find the supplier in a transaction of their own.
+    assert found.json()["hits"][0]["draft"]["manufacturer_id"] == festo
+    assert steps == ["rollback", "portal"]
+
+    steps.clear()
+    assert (await buyer.get(f"{EDP}/parts/1/picture")).status_code == 200
+    assert steps == ["rollback", "portal"]

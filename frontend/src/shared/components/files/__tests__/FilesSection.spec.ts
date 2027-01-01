@@ -5,6 +5,7 @@ import Tooltip from 'openvue/tooltip'
 
 
 import FilesSection from '../FilesSection.vue'
+import type { SectionFile } from '../fileCategorySpec'
 import type { FilesStoreInstance } from '@/core/stores/createFilesStore'
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import { answerConfirmations } from '@/test-utils/confirmations'
@@ -39,6 +40,7 @@ function mountSection(overrides: {
   filesStore?: FilesStoreInstance<TestFile, string>
   canEdit?: boolean
   missingHint?: string
+  deleteLock?: (file: SectionFile) => string
 } = {}) {
   const filesStore =
     overrides.filesStore ??
@@ -53,6 +55,7 @@ function mountSection(overrides: {
       multi: [{ key: 'documents', labelKey: 'common.files.noDocuments', accent: 'blue', icon: 'mdi mdi-file' }],
       canEdit: overrides.canEdit ?? true,
       missingHint: overrides.missingHint,
+      deleteLock: overrides.deleteLock,
       fetchBlob: vi.fn<(itemId: number, fileId: number) => Promise<Blob>>().mockResolvedValue(new Blob(['x'])),
     },
     global: {
@@ -268,5 +271,18 @@ describe('FilesSection', () => {
     confirmations.stop()
 
     expect(filesStore.remove).not.toHaveBeenCalled()
+  })
+
+  it('locks the delete of a file the caller names a reason for', () => {
+    const filesStore = makeFilesStore([
+      { id: 1, file_name: 'a.pdf', mime_type: 'application/pdf', size_bytes: 1, category: 'documents' },
+      { id: 2, file_name: 'b.pdf', mime_type: 'application/pdf', size_bytes: 1, category: 'documents' },
+    ])
+    const wrapper = mountSection({ filesStore, deleteLock: (file) => (file.id === 1 ? 'Keep it.' : '') })
+
+    const [first, second] = wrapper.findAll('[data-testid="file-delete"]')
+    expect(first!.attributes('disabled')).toBeDefined()
+    expect((first!.element.parentElement as HTMLElement & { $_ptooltipValue?: string }).$_ptooltipValue).toBe('Keep it.')
+    expect(second!.attributes('disabled')).toBeUndefined()
   })
 })

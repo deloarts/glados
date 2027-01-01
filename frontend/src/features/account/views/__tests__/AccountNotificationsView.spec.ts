@@ -21,6 +21,12 @@ vi.mock('@/features/notifications/api/markNotificationRead', () => ({
   markNotificationRead: (id: number) => markNotificationReadMock(id),
 }))
 
+const pushMock = vi.fn<(path: string) => void>()
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useRouter: () => ({ push: pushMock }),
+}))
+
 import AccountNotificationsView from '../AccountNotificationsView.vue'
 
 const t = i18n.global.t
@@ -167,6 +173,38 @@ describe('AccountNotificationsView', () => {
     expect(wrapper.find('.notification-item').exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'ViewsBar' }).props('hasActiveFilters')).toBe(false)
 
+    wrapper.unmount()
+  })
+
+  it('opens the meeting of an entry and marks it read', async () => {
+    getNotificationsMock.mockResolvedValue([makeNotification({ id: 42, meeting_id: 7 })])
+    // The page opens without waiting for this answer.
+    markNotificationReadMock.mockReturnValue(new Promise(() => {}))
+    const wrapper = await mountView()
+
+    await wrapper.find('.notification-item-btn').trigger('click')
+
+    expect(markNotificationReadMock).toHaveBeenCalledWith(42)
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith('/meetings/7')
+    wrapper.unmount()
+  })
+
+  it('still opens the target of a read entry', async () => {
+    getNotificationsMock.mockResolvedValue([makeNotification({ is_read: true, project_id: 3 })])
+    const wrapper = await mountView()
+
+    await wrapper.find('.notification-item-btn').trigger('click')
+
+    expect(markNotificationReadMock).not.toHaveBeenCalled()
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith('/workspace/projects/3')
+    wrapper.unmount()
+  })
+
+  it('disables a read entry that leads nowhere', async () => {
+    getNotificationsMock.mockResolvedValue([makeNotification({ is_read: true })])
+    const wrapper = await mountView()
+
+    expect(wrapper.find('.notification-item-btn').attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
 })

@@ -34,6 +34,7 @@ from src.modules.fulfillment.application.use_cases.production_order.reassign_pro
 from src.modules.fulfillment.application.use_cases.production_order.reorder_production_orders import (
     ReorderProductionOrders,
 )
+from src.modules.fulfillment.domain.errors import MachinePoolArchivedError
 from src.modules.fulfillment.domain.errors import MachinePoolNotFoundError
 from src.modules.fulfillment.domain.errors import ProductionOrderInvalidStatusTransitionError
 from src.modules.fulfillment.domain.errors import ProductionOrderNoMachineAssignedError
@@ -122,6 +123,27 @@ class TestReassignProductionOrderMachineWithPool:
         cmd = ReassignProductionOrderMachineCommand(machine_pool_id=11)
         with pytest.raises(MachineCapabilityMismatchError):
             await self.use_case.execute(self.actor, production_order_id=1, cmd=cmd)
+
+    async def test_an_archived_pool_takes_no_new_order_and_keeps_its_own(self):
+        self.pool_repo._pools[10].archived = True
+        cmd = ReassignProductionOrderMachineCommand(machine_pool_id=10)
+        with pytest.raises(MachinePoolArchivedError):
+            await self.use_case.execute(self.actor, production_order_id=1, cmd=cmd)
+
+        self.order_repo._orders[1].machine_pool_id = 10
+        result = await self.use_case.execute(self.actor, production_order_id=1, cmd=cmd)
+        assert (result.machine_id, result.machine_pool_id) == (None, 10)
+
+    async def test_an_archived_member_does_not_limit_the_pool(self):
+        unable = make_machine(id=2, fabrication_method_ids=[99])
+        self.pool_repo._pools[10].machines.append(unable)
+        cmd = ReassignProductionOrderMachineCommand(machine_pool_id=10)
+        with pytest.raises(MachineCapabilityMismatchError):
+            await self.use_case.execute(self.actor, production_order_id=1, cmd=cmd)
+
+        unable.archived = True
+        result = await self.use_case.execute(self.actor, production_order_id=1, cmd=cmd)
+        assert result.machine_pool_id == 10
 
     async def test_reassign_to_machine_keeps_existing_pool_provenance(self):
         """Mirrors the Start dialog's resolution: resolving a
@@ -239,6 +261,14 @@ class TestAssignInternalPositionWithPool:
         order = (await self.order_repo.get_by_lot_position_id(1))[0]
         assert order.machine_pool_id == 1
         assert order.machine_id is None
+
+    async def test_an_archived_pool_takes_no_work(self):
+        self.pool_repo._pools[1].archived = True
+        cmd = AssignInternalPositionCommand(
+            orders=[AssignInternalPositionOrderInput(machine_pool_id=1, quantity=10.0)]
+        )
+        with pytest.raises(MachinePoolArchivedError):
+            await self.use_case.execute(self.actor, lot_id=1, position_id=1, cmd=cmd)
 
     async def test_rejects_unknown_pool(self):
         cmd = AssignInternalPositionCommand(

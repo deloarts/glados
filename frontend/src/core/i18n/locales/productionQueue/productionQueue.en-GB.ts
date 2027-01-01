@@ -47,7 +47,7 @@ export default {
     printDocketFailed: 'Could not print the docket.',
     pinError: 'Failed to update the pin.',
     committed: 'Committed for {date}',
-    committedLate: 'Committed for {date}, now forecast later',
+    committedLate: 'Committed for {date}, will not start that day',
     uncommitError: 'Failed to uncommit the order.',
     cancelError: 'Failed to cancel the order.',
     cancelConfirm: {
@@ -205,6 +205,8 @@ export default {
     submit: 'Start',
     selectMachine: 'Machine',
     selectMachinePlaceholder: 'Select a machine',
+    someArchived: 'Archived machines take no new work.',
+    allArchived: 'Every machine of this pool is archived. Tell the planner.',
     poolHint: 'This order was pool-assigned to {pool}, pick which machine to run it on.',
     errors: {
       unknown: 'Something went wrong. Please try again.',

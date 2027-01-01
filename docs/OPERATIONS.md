@@ -1,6 +1,6 @@
 # operations
 
-This guide is the runbook for a running Glados deployment: where the data lives, file storage, backup and restore, the recovery commands, Portainer specifics and monitoring. Installing and upgrading are in [INSTALLATION.md](INSTALLATION.md). Each section keeps the commands an operator types and links to a reference file for the internals. The commands use the production compose file; on a development stack, write `docker compose -f docker-compose.dev.yml` in place of `docker compose`.
+This guide is the runbook for a running Glados deployment: where the data lives, file storage, backup and restore, the recovery commands, Portainer specifics and monitoring. Installing and upgrading are in [INSTALLATION.md](INSTALLATION.md). Each section keeps the commands an operator types and links to a reference file for the internals. The commands use the production compose file; on a development stack, write `docker compose -f docker-compose.dev.yml` in place of `docker compose`. The restore in [section 4](#4-restore) needs the production file, because the development stack has no `ark-restore`.
 
 - [operations](#operations)
   - [1 named volumes](#1-named-volumes)
@@ -59,7 +59,7 @@ All persistent data lives in Docker named volumes under `/var/lib/docker/volumes
 
 ## 2 storage providers
 
-Uploaded files go to one of two providers. Which one is active is kept in the database; how to reach it comes from the env file only. **Admin Settings → Storage and Backup** shows both read-only, never the secret key, and the connection can only be changed by editing the env file (in Portainer, the stack env) and redeploying.
+Uploaded files go to one of two providers. Which one is active is kept in the database; how to reach it comes from the env file only. **Settings → Storage and Backup** shows both read-only, never the secret key, and the connection can only be changed by editing the env file (in Portainer, the stack env) and redeploying.
 
 | Provider | Best for                                                                      |
 | -------- | ----------------------------------------------------------------------------- |
@@ -74,6 +74,8 @@ Background: [reference/operations-storage-and-backup.md](reference/operations-st
 
 **`local`.** Files go to `STORAGE__LOCAL_DIR`. The release compose file sets it to `/app/media`, the `media` volume, together with `STORAGE__LOCAL_REQUIRE_MOUNT=true`, so the backend refuses to write files into the container's own layer if the volume is missing. Nothing needs setting in the env file.
 
+In a new installation file storage is off until an administrator switches **Enabled** on under **Settings → Storage and Backup**.
+
 **`s3` with the bundled SeaweedFS.** Start the stack with `--profile seaweedfs` (or add `seaweedfs` to `COMPOSE_PROFILES`) and set these keys. The SeaweedFS container is started with the same `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` the backend connects with, so the pair is set once. The secret needs at least 24 characters and must not be the sample value; the one-shot `seaweedfs-check` service and the backend refuse to start otherwise, since without a secret SeaweedFS serves its S3 API without authentication. The container creates the bucket `objects` on first start and rejects every other bucket.
 
 | Key                     | Value                                                  |
@@ -87,7 +89,7 @@ Background: [reference/operations-storage-and-backup.md](reference/operations-st
 
 The endpoint and the key pair are set together or not at all; the backend refuses to start with only part of them, and outside debug mode with the sample secret. It also refuses to start when the database names `s3` and the env has no S3 connection.
 
-**Upgrading from a version that kept the connection in the database.** Before updating the stack, copy the values Admin Settings → Storage shows there (endpoint, bucket, access key, region) into the `STORAGE__*` keys, and the secret key as well. For the bundled SeaweedFS, move the values of `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` to `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` and remove the old keys: the stack no longer reads them, and SeaweedFS starts with the `STORAGE__` pair. The update removes the saved connection from the database without comparing it with the env, so check the bucket and the endpoint before you update. `LOCAL_STORAGE__BASE_DIR` is no longer read; the backend refuses to start while it is set without `STORAGE__LOCAL_DIR`. The value `seaweedfs` of the provider becomes `s3`. An installation on Azure Blob Storage, which is no longer supported, must move its files to `local` or `s3` with the previous version first.
+**Upgrading from a version that kept the connection in the database.** Before updating the stack, copy the values Settings → Storage shows there (endpoint, bucket, access key, region) into the `STORAGE__*` keys, and the secret key as well. For the bundled SeaweedFS, move the values of `SEAWEEDFS_ACCESS_KEY` and `SEAWEEDFS_SECRET_KEY` to `STORAGE__ACCESS_KEY` and `STORAGE__SECRET_KEY` and remove the old keys: the stack no longer reads them, and SeaweedFS starts with the `STORAGE__` pair. The update removes the saved connection from the database without comparing it with the env, so check the bucket and the endpoint before you update. `LOCAL_STORAGE__BASE_DIR` is no longer read; the backend refuses to start while it is set without `STORAGE__LOCAL_DIR`. The value `seaweedfs` of the provider becomes `s3`. An installation on Azure Blob Storage, which is no longer supported, must move its files to `local` or `s3` with the previous version first.
 
 ### 2.2 switching providers
 
@@ -105,7 +107,7 @@ Background: [reference/operations-storage-and-backup.md](reference/operations-st
 
 **Keys.** `ARK_TOKEN`, `ARK_SECRET_KEY` and `ARK_DB_PASSWORD` are required, each at least 32 random characters and different from the others (`openssl rand -hex 32`). `scripts/create_stack_env.py` generates them. The compose file sets `ARK_URL` for the backend. Keep all of them in a password manager with the rest of the env file.
 
-**The tab.** **Admin Settings → Storage and Backup** shows Ark's state and problems, the last backup and restore test, the next run and the kept backups. **Back Up Now**, **Test Restore** and **Verify Backups** start a run at once. Users with `write:settings` change the schedule and the retention there:
+**The tab.** **Settings → Storage and Backup** shows Ark's state and problems, the last backup and restore test, the next run and the kept backups. **Back Up Now**, **Test Restore** and **Verify Backups** start a run at once. Users with `write:settings` change the schedule and the retention there:
 
 | Setting | Default |
 | ------- | ------- |
@@ -219,7 +221,7 @@ A restore runs on the server and is started through the stack's variables, so it
 
 ### 4.1 restoring a backup
 
-1. **Pick the backup** in **Admin Settings → Storage and Backup** and click **How to Restore**. The dialog shows the variables of the next step filled in.
+1. **Pick the backup** in **Settings → Storage and Backup** and click **How to Restore**. The dialog shows the variables of the next step filled in.
 
 2. **Set the variables** in the env file, in Portainer in the stack's environment variables:
 
@@ -242,9 +244,17 @@ A restore runs on the server and is started through the stack's variables, so it
 > [!IMPORTANT]
 > A restore also rolls back the number counters, while the PDM vault and the
 > printed labels keep the numbers drawn after the backup. When the PDM
-> integration is enabled, run a PDM poll from **Admin Settings → SolidWorks
+> integration is enabled, run a PDM poll from **Settings → SolidWorks
 > PDM** before users create items again, so the numbers PDM already holds are
 > registered before the counters hand them out a second time.
+
+> [!IMPORTANT]
+> A restore also brings back the accounts as they were at the backup. An
+> account deactivated since then is active again, a password reset since then
+> has its old password, and old sessions, access tokens and passkeys work
+> again. Repeat the deactivations, permission changes and password resets made
+> since the backup, then use **Terminate All Sessions** in **Settings →
+> Users**.
 
 **The files** go back to where Glados reads them: the `media` volume, or the bucket the `STORAGE__*` keys name. Files uploaded after the backup stay. `ARK_RESTORE_FILES=missing` writes back only files that are gone, and `none` restores the database alone.
 
@@ -303,7 +313,7 @@ Background: [reference/operations-recovery.md](reference/operations-recovery.md)
 
 ### 5.1 re-enabling password sign-in
 
-Password sign-in is the only interactive login method, so switching off *Admin Settings → Security → allow local login* stops every ordinary user signing in with `403`. The UI warns before saving, but it can still happen by accident. There are two ways back:
+Password sign-in is the only interactive login method, so switching off *Settings → Security → allow local login* stops every ordinary user signing in with `403`. The UI warns before saving, but it can still happen by accident. There are two ways back:
 
 1. **Sign in as the system user.** It is exempt from the setting and can switch it back on. Its password is `INIT__PASSWORD` in the env file.
 2. **Run the command**, which needs no login and changes nothing if password sign-in is already on:
@@ -349,7 +359,9 @@ At its next login the system account shows a fresh QR code and enrols again. Its
 
 #### 5.2.2 removing a user's passkeys
 
-A passkey (Windows Hello, Touch ID, a security key) signs in without password and TOTP code. Users manage their own under *Account → Passkeys*. When a device is lost or stolen, an administrator with `write:settings` removes all of a user's passkeys in **Settings → Users → (select user) → Remove Passkeys**. Like the 2FA reset this leaves the sessions intact, so terminate them too if the device may be in someone else's hands. Deactivating the account blocks passkey sign-in at once.
+A passkey (Windows Hello, Touch ID, a security key) signs in without password and TOTP code. Users manage their own under *Account → Passkeys*. When a device is lost or stolen, an administrator with `write:settings` removes all of a user's passkeys in **Settings → Users → (select user) → Remove Passkeys**. Like the 2FA reset this leaves the sessions intact. **Terminate Session** in the same list ends the sessions, access tokens and trusted devices and removes the passkeys in one step, which is the right answer when the device may be in someone else's hands. Deactivating the account blocks passkey sign-in at once.
+
+When someone leaves who signed in through the directory, blocking them there is not enough, above all for a shared account of the shop floor: follow [operations-recovery.md section 4.2](reference/operations-recovery.md#42-when-someone-leaves-and-signs-in-through-the-directory).
 
 Passkeys are bound to the host name in `DOMAIN` and need `https`, see [INSTALLATION.md, section 5](INSTALLATION.md#5-configuration). The system account cannot hold passkeys.
 
@@ -357,7 +369,7 @@ Background: [reference/operations-recovery.md](reference/operations-recovery.md)
 
 ### 5.3 releasing login lockouts
 
-With *Admin Settings → Security → max login attempts* above 0, repeated failed sign-ins for one user from one address lock that address out for that user, and further attempts from there answer `429` until the lock expires after *lockout duration minutes*. From any other address the user only waits a short, growing delay of at most a minute, so nobody can shut an account out everywhere by failing on purpose. An address that fails on many usernames is locked for 15 minutes regardless of the setting. A new install ships with 5 attempts and 15 minutes; `0` disables the per-user limits.
+With *Settings → Security → max login attempts* above 0, repeated failed sign-ins for one user from one address lock that address out for that user, and further attempts from there answer `429` until the lock expires after *lockout duration minutes*. From any other address the user only waits a short, growing delay of at most a minute, so nobody can shut an account out everywhere by failing on purpose. An address that fails on many usernames is locked for 15 minutes regardless of the setting. A new install ships with 5 attempts and 15 minutes; `0` disables the per-user limits.
 
 Release locks early with:
 
@@ -377,13 +389,13 @@ Background: [reference/operations-recovery.md](reference/operations-recovery.md)
 
 ### 5.4 SMTP certificate verification
 
-*Admin Settings → Mail → verify certificate* makes outbound SMTP validate the relay's TLS certificate, so an invalid certificate fails the send. New installs ship with it on; turning it off is the opt-out for an internal relay on a private CA. Before turning it on for a relay of uncertain configuration, run *Admin Settings → Mail → Test connection*, which reports pass or fail at once instead of letting the background notification digest fail silently hours later.
+*Settings → Mail → verify certificate* makes outbound SMTP validate the relay's TLS certificate, so an invalid certificate fails the send. New installs ship with it on; turning it off is the opt-out for an internal relay on a private CA. Before turning it on for a relay of uncertain configuration, run *Settings → Mail → Test connection*, which reports pass or fail at once instead of letting the background notification digest fail silently hours later.
 
 Background: [reference/operations-recovery.md](reference/operations-recovery.md).
 
 ### 5.5 LDAP certificate verification
 
-*Admin Settings → Auth → verify certificate* makes an LDAPS or StartTLS bind validate the directory's certificate. New installs ship with it on. Run *Admin Settings → Auth → Test connection* before saving a change to it against a live directory, because it binds with the new settings before they are stored.
+*Settings → Authentication → verify certificate* makes an LDAPS or StartTLS bind validate the directory's certificate. New installs ship with it on. Run *Settings → Authentication → Test connection* before saving a change to it against a live directory, because it binds with the new settings before they are stored.
 
 > [!WARNING]
 > Enabling verification untested on an install bound against an internal CA
@@ -395,7 +407,7 @@ Background: [reference/operations-recovery.md](reference/operations-recovery.md)
 
 ### 5.6 private webhook targets
 
-Glados never sends a webhook to the local host, a link-local or cloud metadata address, or the stack's own network and services, whatever the settings say. *Admin Settings → Features → Allow Private Webhook Targets* decides whether a webhook may reach private ranges such as RFC 1918, where other servers of the company network live. New installs ship with it on; turn it off when every receiver is on the internet. The target is checked when a subscription is created or edited and again before every delivery, and a refused delivery shows *Refused* in the delivery log. How a receiver checks the signature is in [reference/operations-recovery.md section 8](reference/operations-recovery.md#8-webhook-targets-and-signatures).
+Glados never sends a webhook to the local host, a link-local or cloud metadata address, or the stack's own network and services, whatever the settings say. *Settings → Features → Allow Private Webhook Targets* decides whether a webhook may reach private ranges such as RFC 1918, where other servers of the company network live. New installs ship with it on; turn it off when every receiver is on the internet. The target is checked when a subscription is created or edited and again before every delivery, and a refused delivery shows *Refused* in the delivery log. How a receiver checks the signature is in [reference/operations-recovery.md section 8](reference/operations-recovery.md#8-webhook-targets-and-signatures).
 
 Background: [reference/operations-recovery.md](reference/operations-recovery.md).
 
@@ -522,11 +534,11 @@ Points specific to running the stack from a Portainer stack rather than the CLI:
 - **Stack environment variables.** `ENV_FILE=stack.env` makes `docker-compose.yml` load the `stack.env` file Portainer writes from the stack's variables (the default is `.env`). `COMPOSE_PROFILES` enables profiles without a `--profile` flag, comma-joined, e.g. `COMPOSE_PROFILES=seaweedfs,pgadmin`. Verify the exact field name and behaviour on your Portainer version first.
 - **Profiles for operations.** `maintenance` starts the idle `glados-maintenance-1` for the `admin` commands ([6.1](#61-maintenance-container)). `ark-restore` runs a restore ([4.1](#41-restoring-a-backup)). `pgadmin` with `PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD` starts `glados-pgadmin-1`; a Portainer host usually has no SSH for the tunnel in [5.7](#57-database-console-pgadmin), so this is the case for `PGADMIN_BIND=0.0.0.0`. Remove each of them again once done.
 - **Common commands.** `docker compose logs -f backend` is Containers → `glados-backend-1` → Logs, and `docker compose ps` is Stacks → glados or Containers.
-- **Registry credentials.** Pulling the images from a private GHCR registry needs credentials under Registries in Portainer, not in the stack file, see [INSTALLATION.md](INSTALLATION.md).
+- **Registry credentials.** The published images are public and need none. Images of your own in a private registry need credentials under Registries in Portainer, not in the stack file.
 
 ### 6.1 maintenance container
 
-The `maintenance` service is an idle container with the backend's image, environment, volumes and network that runs neither migrations nor the app. Use it for the `admin` commands ([5](#5-recovery-commands)) while the backend does not start:
+The `maintenance` service is an idle container with the backend's image, environment and volumes that runs neither migrations nor the app. It is on the internal network only and does not know Ark, so never run `alembic upgrade` in it: the dump before the migration would be missing. Use it for the `admin` commands ([5](#5-recovery-commands)) while the backend does not start:
 
 1. Add `maintenance` to the stack's `COMPOSE_PROFILES`, comma-joined with anything already there, and **Update the stack**, so `glados-maintenance-1` is created.
 2. Containers → `glados-maintenance-1` → Console → command `/bin/sh`, user `glados` → Connect, and run `/entrypoint.sh admin <subcommand> …`. Calling the entrypoint script by its path runs the dispatch a Console session otherwise skips.
@@ -545,9 +557,9 @@ The application writes every log line to **stdout**: `docker compose logs -f bac
 
 Set either one to `DEBUG` to troubleshoot without touching the other, then restart the backend. Request audit rows (writes, PAT and API-key calls) are stored regardless of both settings. A database outage never slows requests down because of logging; lines that cannot be stored are dropped and counted.
 
-**Retention.** Old rows are deleted hourly according to **Admin Settings → Retention**: `log_table` after the log retention period, and the PAT and API-key usage logs and the settings audit after the audit retention period (`0` keeps them forever). Lot history and the security log are never purged.
+**Retention.** Old rows are deleted hourly according to **Settings → Retention**: `log_table` after the log retention period, and the PAT and API-key usage logs and the settings audit after the audit retention period (`0` keeps them forever). Lot history and the security log are never purged.
 
-**Security log.** Logins and refused logins, login throttling, logouts and ended sessions, account, permission and group changes, tokens and keys created and revoked, and password, 2FA and passkey changes are recorded in **Admin Settings → Security Log**, which every holder of `read:settings` can read. Unlike the app log it survives the retention and log rotation. What it records and how its size stays bounded: [reference/operations-monitoring.md section 1.5](reference/operations-monitoring.md#15-the-security-log).
+**Security log.** Logins and refused logins, login throttling, logouts and ended sessions, account, permission and group changes, tokens and keys created and revoked, and password, 2FA and passkey changes are recorded in **Settings → Security Log**, which every holder of `read:settings` can read. Unlike the app log it survives the retention and log rotation. What it records and how its size stays bounded: [reference/operations-monitoring.md section 1.5](reference/operations-monitoring.md#15-the-security-log).
 
 **Format.** `LOG_FORMAT=text` (the default) writes human-readable lines such as `2026-07-13 02:00:00,123 | INFO | rid=a1b2c3d4 | user=i000(id=7) | glados
 | HTTP GET /api/v1/web/orders → 200 [12.3ms]`. `LOG_FORMAT=json` writes one

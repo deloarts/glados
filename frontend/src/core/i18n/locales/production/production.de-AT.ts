@@ -239,6 +239,8 @@ export default {
       titleFor: 'Arbeitsschritte von {number} bearbeiten',
       unsaved: 'Ungespeicherte Änderungen, nichts wird übernommen, bis du auf Speichern klickst.',
       saveError: 'Arbeitsschritte konnten nicht gespeichert werden. Es wurde nichts geändert.',
+      changedElsewhere:
+        'Jemand anderes hat die Arbeitsschritte dieses Loses geändert. Deine ungespeicherten Schritte wurden verworfen, prüf die Arbeitsschritte und gib sie noch einmal ein.',
       assignSaveError:
         'Schritte gespeichert, aber die Zuweisung von Position #{sequence} ist fehlgeschlagen. Die übrigen Auswahlen sind weiterhin ausstehend, korrigier sie und speichere erneut.',
       reassignSaveError:
@@ -250,7 +252,8 @@ export default {
       unavailable: 'Diese Position ist nicht mehr verfügbar.',
       selectedCount: '{count} ausgewählt',
       clearSelection: 'Auswahl zurücksetzen',
-      batchError: 'Zuweisung fehlgeschlagen: {items}. Der Rest wurde zugewiesen, siehe Tabelle.',
+      stepTimes: 'Zeiten des Schritts',
+      batchError: 'Nicht zugewiesen: {items}. Den Grund zeigt die jeweilige Zeile.',
       assigned: '1 Position zugewiesen. | {count} Positionen zugewiesen.',
       removeFromSelection: 'Aus Auswahl entfernen',
     },
@@ -792,6 +795,7 @@ export default {
           supplierSourcedTooltip:
             'Ein Lieferant fertigt die erste Position und bringt das Material mit, daher ist kein Bedarf nötig.',
         },
+        loadFailed: 'Das konnte nicht geladen werden. Lade die Seite neu.',
         materialReceipts: {
           title: 'Materialeingänge',
           none: 'Noch kein Eingang des Rohmaterials dieses Loses.',
@@ -827,6 +831,8 @@ export default {
           reverseReason: 'Grund',
           reverseNoPermission:
             'Zum Stornieren einer Fertigmeldung brauchst du die Berechtigung Fertigungsaufträge verwalten.',
+          reverseNoInspectionPermission:
+            'Zum Stornieren eines Prüfergebnisses brauchst du zusätzlich die Berechtigung Qualitätsprüfungen erfassen.',
           reversalOf: 'Storno von #{id}',
           reversed: 'storniert',
           title: 'Ausführung',
@@ -962,6 +968,7 @@ export default {
           order_completion_recorded: 'Fertigmeldung erfasst',
           order_completion_reversed: 'Fertigmeldung storniert',
           inspection_recorded: 'Prüfung erfasst',
+          evidence_file_deleted: 'Messprotokoll gelöscht',
           pieces_scrapped: 'Teile verschrottet',
           replacement_skipped: 'Neufertigungs-Los übersprungen',
           lot_status_changed: 'Losstatus geändert',
@@ -1003,6 +1010,7 @@ export default {
             'Position {position} dem Fertigungsauftrag {list} zugewiesen. | Position {position} den Fertigungsaufträgen {list} zugewiesen.',
           step_added: 'Schritt {step} hinzugefügt.',
           step_updated: 'Schritt {step} aktualisiert.',
+          step_method_changed: 'Prüfmethode von Schritt {step} von {from} auf {to} geändert.',
           step_deleted: 'Schritt {step} gelöscht.',
           steps_reordered: 'Schritte neu geordnet.',
           order_started: 'Fertigungsauftrag {order} gestartet.',
@@ -1016,6 +1024,8 @@ export default {
             'Fertigmeldung über {quantity} Stück auf Fertigungsauftrag {order} storniert.',
           inspection_recorded:
             'Prüfung ({method}) auf Fertigungsauftrag {order}: {accepted} in Ordnung, {rejected} abgelehnt.',
+          evidence_file_deleted:
+            'Messprotokoll {file} von Fertigungsauftrag {order} gelöscht.',
         },
       },
       steps: {
@@ -1136,6 +1146,9 @@ export default {
           'Keine Maschine oder Pool ausgewählt: Jede Position, die eine Maschine benötigt, wird unten automatisch dem am besten passenden Pool zugewiesen.',
         resolvedPool: '→ {pool}',
         noPoolTooltip: 'Kein Pool deckt {methods} ab.',
+        nothingToAssign: 'Noch nichts zuzuweisen. Wähle ein Ziel, das die gewählten Schritte abdeckt.',
+        orderNeedsMachine: 'Dieser Auftrag braucht eine Maschine. Wähle eine Maschine als Ziel.',
+        targetCannot: '{target} kann {methods} nicht.',
         errors: {
           unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
         },
@@ -1368,8 +1381,23 @@ export default {
       saveFailed: 'Die erwartete Komplexität konnte nicht gespeichert werden',
     },
   },
+  // Why an archived machine or pool cannot be picked.
+  archivedTarget: {
+    machine: 'Archiviert. Wähle eine andere Maschine oder stelle diese wieder her.',
+    pool: 'Archiviert. Wähle einen anderen Pool oder stelle diesen wieder her.',
+  },
   // Messages for the error codes the production routes answer with.
   errors: {
+    poolArchived:
+      'Dieser Pool wurde inzwischen archiviert und nimmt keine neue Arbeit an. Wähle einen anderen Pool oder stelle diesen wieder her.',
+    machineArchived:
+      'Diese Maschine wurde inzwischen archiviert und nimmt keine neue Arbeit an. Wähle eine andere Maschine oder stelle diese wieder her.',
     lotOnHold: 'Das Los ist pausiert. Setz es zuerst fort.',
+    inspectionPermission:
+      'Was bei einer Prüfung mit einem Teil passiert, ist eine QS-Entscheidung. Dafür brauchst du die Berechtigung Qualitätsprüfungen erfassen. Frag jemanden aus der Prüfung.',
+    inspectionMethodLocked:
+      'Unter dieser Prüfmethode sind schon Ergebnisse gebucht, deshalb bleibt sie. Wer Fertigungsaufträge verwalten und Qualitätsprüfungen erfassen darf, kann ein Ergebnis ohne abgelehnte Teile stornieren. Sonst bleibt das Ergebnis bestehen, und du hältst die Korrektur in der Notiz des Loses fest.',
+    lastMeasurementReport:
+      'Das ist das einzige Messprotokoll einer gebuchten Prüfung. Lade zuerst das richtige hoch und lösche dann dieses.',
   },
 }

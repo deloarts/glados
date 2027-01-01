@@ -137,23 +137,25 @@ _seq = itertools.count(1)
 # Fixed round-trip budgets for the seeded schedule, the same for every
 # lot count. A per-lot lookup creeping back in makes the larger
 # parametrization exceed them. The board and the recompute each read the
-# planning settings once too, for the engine's planning inputs.
-_WALK_INPUT_STATEMENTS = 45
-_BOARD_STATEMENTS = 73
+# planning settings once too, for the engine's planning inputs. Every read of
+# whole orders adds two for their lateness, the timezone and the promises.
+# Every read of the lots' material adds one for the demands of the lots.
+_WALK_INPUT_STATEMENTS = 46
+_BOARD_STATEMENTS = 77
 # The recompute, and a confirmed Auto-Plan draft through it, also reads the
 # ids of the lots with external work; their rows come with the batch reads.
 # Before dating it releases the lots the release mode releases, reading the
 # committed horizon, the material of the unreleased ones in one batch and
 # stamping them at once.
-_RECOMPUTE_STATEMENTS = 87
+_RECOMPUTE_STATEMENTS = 92
 # An Auto-Plan run places the candidates and dates its draft in memory,
 # reading the inputs once for the placement and once for the dating, plus
 # the open orders before and after it and the lots of the orders it re-dated.
 # It writes nothing.
-_AUTO_PLAN_EXECUTE_STATEMENTS = 151
+_AUTO_PLAN_EXECUTE_STATEMENTS = 162
 # The confirm locks and reads the draft's queues again, writes the
 # placements in one batch and then runs the recompute.
-_AUTO_PLAN_CONFIRM_STATEMENTS = 130
+_AUTO_PLAN_CONFIRM_STATEMENTS = 141
 
 
 @pytest.fixture(autouse=True)
@@ -670,7 +672,7 @@ async def test_facts_only_reads_give_the_same_contexts_as_full_reads(
             built.unassigned,
             built.prefetch.target_date_by_lot,
             built.prefetch.material_ready_at_by_lot,
-            built.prefetch.raw_material_arrived_by_demand,
+            built.prefetch.material_available_by_lot,
             {
                 position.id: pieces_processed_at(position)
                 for lot in built.prefetch.lots_by_id.values()
@@ -811,8 +813,13 @@ async def test_batched_lookups_match_their_single_row_counterparts(db, create_us
 
     arrived = await repos.lots.get_raw_material_arrived_quantities([*demand_ids, 999_999])
     for demand_id in demand_ids:
-        assert arrived[demand_id] == await repos.lots.get_raw_material_arrived_quantity(demand_id)
+        alone = await repos.lots.get_raw_material_arrived_quantities([demand_id])
+        assert arrived[demand_id] == alone[demand_id]
     assert arrived[999_999] == 0.0
+
+    covers = await repos.lots.get_material_covers(lots)
+    for lot in lots:
+        assert covers[lot.id] == (await repos.lots.get_material_covers([lot]))[lot.id]
 
     batched_allocations = await repos.made_item_allocations.get_by_lot_ids(lot_ids)
     single_allocations = [

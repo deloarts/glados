@@ -45,7 +45,8 @@ class TerminalMapper:
     def to_result(t: Terminal, *, power: DisplayPowerState, identifying: bool) -> TerminalResult:
         """`identifying` says whether the reader holds manage:terminals and
         so may see the fingerprint, the addresses, the serials and the
-        hostname."""
+        hostname. The pairing code is in no result, since typing it proves
+        that the approver stands in front of the display."""
         override_active = display_power_rules.override_active(t, now_utc())
         return TerminalResult(
             id=t.id,
@@ -53,7 +54,6 @@ class TerminalMapper:
             name=t.name,
             status=cast(TerminalStatusValue, t.status),
             mode=cast(TerminalModeValue, t.mode),
-            pairing_code=t.pairing_code,
             pairing_expires_at=t.pairing_expires_at,
             infoscreen_id=t.infoscreen_id,
             infoscreen_name=t.infoscreen_name,

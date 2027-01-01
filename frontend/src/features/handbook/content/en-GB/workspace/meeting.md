@@ -11,14 +11,14 @@ sourceRefs:
   - backend/src/modules/workspace/application/use_cases/meeting/meetings.py
   - backend/src/modules/workspace/domain/services/meeting_rules.py
   - backend/src/modules/workspace/domain/services/meeting_tags.py
-lastVerified: 2026-11-11
+lastVerified: 2026-12-30
 ---
 
 The page of a meeting holds its notes. The bar at the top shows the number, whether the meeting is valid, its name, date, time and location, the project or product it belongs to, **Sent** and **Printed** once the notes went out, and the meeting's tags. On the left are the cards with the notes, explained in [Meeting Cards](/handbook/workspace/meeting-cards). On the right are the **Meeting** card with the attendees, the **Documents** and the **Distribution**, which [Printing and Sending Meeting Notes](/handbook/workspace/meeting-distribution) explains. **Back to Meeting Notes** returns to the tab.
 
 ## Attendees and their status
 
-**Edit Meeting** opens the form with **Name**, **Date**, **Start**, **End**, **Location** and **Tags**, which are explained under [Meeting Notes](/handbook/workspace/meeting-notes). Under **Attendees** you type a name and pick a Glados user, a contact or, for anyone else, **Add "…" as Guest** with an optional e-mail address. A guest can be kept with **Save "…" as a New Contact**. Each attendee is **Present**, **Excused** or **Distribution**, which means the person receives the notes without attending. Offering contacts needs the permission **Read Contacts**.
+**Edit Meeting** opens the form with **Name**, **Date**, **Start**, **End**, **Location** and **Tags**, which are explained under [Meeting Notes](/handbook/workspace/meeting-notes). Under **Attendees** you type a name and pick a Glados user, a contact or, for anyone else, **Add "…" as Guest** with an optional e-mail address. A guest can be kept with **Save "…" as a New Contact**. Each attendee is **Present**, **Excused** or **Distribution**, which means the person receives the notes without attending. Offering contacts needs the permission **Read Contacts**. Adding a contact who is not on the meeting yet needs **Read Contacts**, since the notes show the contact's name and address to everyone; a guest needs no permission of its own. When someone else saves the meeting while your form is open, the form says so and cannot be saved. Close it, open **Edit Meeting** again and repeat your changes.
 
 A guest who asks to be forgotten is removed with **Anonymise Guest** on the **Meeting** card, which needs **Manage Meetings**.
 

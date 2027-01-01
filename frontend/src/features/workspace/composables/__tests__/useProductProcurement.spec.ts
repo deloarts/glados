@@ -52,6 +52,19 @@ describe('useProductProcurement', () => {
     expect(procurement.loading.value).toBe(false)
   })
 
+  it('reads past the first page of orders', async () => {
+    const all = Array.from({ length: 620 }, (_, i) => ({ id: i + 1 }))
+    getOrders.mockImplementation((params) => {
+      const { skip, limit } = params as { skip: number; limit: number }
+      return Promise.resolve({ items: all.slice(skip, skip + limit), total: all.length, skip, limit })
+    })
+    const procurement = useProductProcurement(ref(9))
+
+    await procurement.ensureLoaded()
+
+    expect(procurement.orders.value).toHaveLength(620)
+  })
+
   it('loads again for another product and drops the old lists', async () => {
     const productId = ref(9)
     const procurement = useProductProcurement(productId)

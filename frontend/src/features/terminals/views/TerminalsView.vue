@@ -99,7 +99,7 @@ const overrideTarget = computed(
 )
 
 function label(terminal: TerminalResponse): string {
-  return terminal.name ?? terminal.pairing_code ?? t('terminals.unnamed')
+  return terminal.name ?? terminal.last_ip ?? t('terminals.unnamed')
 }
 
 function openApprove(terminal: TerminalResponse): void {

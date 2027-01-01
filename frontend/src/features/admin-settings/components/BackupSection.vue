@@ -106,6 +106,15 @@ onUnmounted(store.close)
 
     <template v-if="store.overview && status">
       <Message
+        v-if="!status.cloud.enabled"
+        severity="warn"
+        :closable="false"
+        data-testid="backup-no-second-copy"
+      >
+        {{ t('adminSettings.backup.noSecondCopy') }}
+      </Message>
+
+      <Message
         v-for="problem in status.problems"
         :key="problem.code"
         :severity="problem.severity === 'error' ? 'error' : 'warn'"
@@ -278,7 +287,7 @@ onUnmounted(store.close)
           />
         </span>
         <span v-else>
-          <Tag :value="t('adminSettings.backup.cloudOff')" severity="secondary" />
+          <Tag :value="t('adminSettings.backup.cloudOff')" severity="warn" />
         </span>
       </div>
 

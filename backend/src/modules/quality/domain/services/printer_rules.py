@@ -9,7 +9,10 @@ from src.modules.platform.domain.services.crud_permission_rules import assert_ha
 from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.quality.domain.entities.printer import Printer
 from src.modules.quality.domain.errors import InvalidPrinterHostError
+from src.modules.quality.domain.errors import InvalidPrinterPathError
+from src.modules.quality.domain.services.printer_host import clean_printer_path
 from src.modules.quality.domain.services.printer_host import printer_host_problem
+from src.modules.quality.domain.services.printer_host import printer_path_problem
 from src.modules.quality.domain.value_objects.printer_kind import PrinterKind
 
 
@@ -39,6 +42,16 @@ class PrinterRules:
         problem = printer_host_problem(host)
         if problem:
             raise InvalidPrinterHostError(problem)
+
+    @staticmethod
+    def allowed_path(path: str) -> str:
+        """The IPP path as a printer stores it. One that cannot be part of
+        an address is refused."""
+        cleaned = clean_printer_path(path)
+        problem = printer_path_problem(cleaned)
+        if problem:
+            raise InvalidPrinterPathError(problem)
+        return cleaned
 
     @staticmethod
     def out_of_use_problem(printer: Printer) -> str | None:

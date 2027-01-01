@@ -481,7 +481,7 @@ class="fit-fields"
             </div>
             <div class="field">
               <label :for="id('copies-fixed')">{{ t(`${p}.editor.fields.copiesFixed`) }}</label>
-              <InputNumber :id="id('copies-fixed')" v-model="form.copiesFixed" :min="1" fluid />
+              <InputNumber :id="id('copies-fixed')" v-model="form.copiesFixed" :min="1" :max="10000" fluid />
             </div>
             <div class="field">
               <label :for="id('max-copies')">{{ t(`${p}.editor.fields.maxCopies`) }}</label>
@@ -489,6 +489,7 @@ class="fit-fields"
                 :id="id('max-copies')"
                 v-model="form.maxCopies"
                 :min="1"
+                :max="10000"
                 fluid
                 v-tooltip.top="t(`${p}.editor.fields.maxCopiesHint`)"
               />

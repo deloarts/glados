@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2026-12-28T11:45:53.692Z
+ * Generated: 2026-12-31T17:56:01.777Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -6121,6 +6121,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/orders/{order_id}/changelog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Order Changelog */
+        get: operations["read_order_changelog_api_v1_web_orders__order_id__changelog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/orders/{order_id}/deliver-all-items": {
         parameters: {
             query?: never;
@@ -11797,7 +11814,8 @@ export interface paths {
         };
         /**
          * List User Groups
-         * @description Every user group with its permissions and members, by name.
+         * @description Every user group with its members, by name. The permissions of a group
+         *     are listed for readers of the settings only.
          */
         get: operations["list_user_groups_api_v1_web_user_groups__get"];
         put?: never;
@@ -12404,7 +12422,8 @@ export interface paths {
         post?: never;
         /**
          * Force Logout All Users
-         * @description Force-logout all non-system active users. Requires write:settings.
+         * @description Force-logout all non-system active users and remove their passkeys,
+         *     except those of the caller. Requires write:settings.
          */
         delete: operations["force_logout_all_users_api_v1_web_users_sessions_delete"];
         options?: never;
@@ -12510,7 +12529,8 @@ export interface paths {
         post?: never;
         /**
          * Force Logout User
-         * @description Force-logout a user by invalidating all their active sessions and PAT.
+         * @description Force-logout a user: ends all their sessions, access tokens and trusted
+         *     devices and removes their passkeys.
          */
         delete: operations["force_logout_user_api_v1_web_users__user_id__session_delete"];
         options?: never;
@@ -16580,6 +16600,8 @@ export interface components {
         CrewMemberResponse: {
             /** Full Name */
             full_name: string;
+            /** Is Active */
+            is_active: boolean;
             /** Is Lead */
             is_lead: boolean;
             /** User Id */
@@ -16859,7 +16881,7 @@ export interface components {
          * @description One line of a date's explanation.
          * @enum {string}
          */
-        DateTermKind: "after_step" | "raw_material" | "late_arrival" | "response_time" | "target_lot" | "target_demand" | "safety_margin" | "later_step" | "wait_after" | "back_by" | "lead_time" | "latest_pickup" | "supplier_date" | "result";
+        DateTermKind: "after_step" | "raw_material" | "late_arrival" | "ready_now" | "response_time" | "target_lot" | "target_demand" | "safety_margin" | "later_step" | "wait_after" | "back_by" | "lead_time" | "latest_pickup" | "supplier_date" | "result";
         /**
          * DateTermResult
          * @description One line of how a date comes about (external_work_explanation).
@@ -19379,7 +19401,7 @@ export interface components {
          * @description What kind of thing happened to a lot (or one of its owned children).
          * @enum {string}
          */
-        LotEventType: "lot_created" | "lot_updated" | "lot_material_source_switched" | "lot_canceled" | "lot_completed" | "lot_held" | "lot_resumed" | "lot_released" | "lot_scrapped" | "lot_status_changed" | "lot_source_approved" | "lot_source_rejected" | "lot_closed_short" | "rework_lot_created" | "replacement_lot_created" | "pieces_scrapped" | "replacement_skipped" | "pieces_lost_at_receipt" | "wip_dropped" | "raw_material_left_over" | "positions_regrouped" | "position_appended" | "position_assigned_external" | "position_unassigned_external" | "position_provision_recorded" | "position_assigned_internal" | "step_added" | "step_updated" | "step_deleted" | "steps_reordered" | "order_started" | "order_paused" | "order_canceled" | "order_split" | "order_merged" | "order_completion_recorded" | "order_completion_reversed" | "inspection_recorded";
+        LotEventType: "lot_created" | "lot_updated" | "lot_material_source_switched" | "lot_canceled" | "lot_completed" | "lot_held" | "lot_resumed" | "lot_released" | "lot_scrapped" | "lot_status_changed" | "lot_source_approved" | "lot_source_rejected" | "lot_closed_short" | "rework_lot_created" | "replacement_lot_created" | "pieces_scrapped" | "replacement_skipped" | "pieces_lost_at_receipt" | "wip_dropped" | "raw_material_left_over" | "positions_regrouped" | "position_appended" | "position_assigned_external" | "position_unassigned_external" | "position_provision_recorded" | "position_assigned_internal" | "step_added" | "step_updated" | "step_deleted" | "steps_reordered" | "order_started" | "order_paused" | "order_canceled" | "order_split" | "order_merged" | "order_completion_recorded" | "order_completion_reversed" | "inspection_recorded" | "evidence_file_deleted";
         /** LotLearnedEstimatesResponse */
         LotLearnedEstimatesResponse: {
             mode: components["schemas"]["LearningMode"];
@@ -25507,6 +25529,8 @@ export interface components {
         PlcTagResponse: {
             /** Address */
             address: string | null;
+            /** Address Duplicate */
+            address_duplicate: boolean;
             /** Comment */
             comment: string;
             /** Component Id */
@@ -27369,6 +27393,11 @@ export interface components {
             committed: boolean;
             /** Committed Day */
             committed_day: string | null;
+            /**
+             * Committed Day Late
+             * @default false
+             */
+            committed_day_late: boolean;
             /** Completions */
             completions: components["schemas"]["ProductionOrderCompletionResponse"][];
             /** Conflicts */
@@ -27383,6 +27412,15 @@ export interface components {
             creator: components["schemas"]["PublicUserResponse"] | null;
             /** Creator Id */
             creator_id: number;
+            /** Delivery Days Late */
+            delivery_days_late: number | null;
+            /**
+             * Delivery Late
+             * @default false
+             */
+            delivery_late: boolean;
+            /** Delivery Target Date */
+            delivery_target_date: string | null;
             /**
              * Edit Version
              * @default 0
@@ -28649,6 +28687,8 @@ export interface components {
         };
         /** ReplaceLotStructureRequest */
         ReplaceLotStructureRequest: {
+            /** Expected Edit Version */
+            expected_edit_version: number;
             /** Positions */
             positions: components["schemas"]["ReplaceLotStructurePositionRequest"][];
         };
@@ -28965,8 +29005,22 @@ export interface components {
         ScheduleBoardOrderResponse: {
             /** Committed Day */
             committed_day: string | null;
+            /**
+             * Committed Day Late
+             * @default false
+             */
+            committed_day_late: boolean;
             /** Conflicts */
             conflicts: components["schemas"]["ScheduleConflictReason"][];
+            /** Delivery Days Late */
+            delivery_days_late: number | null;
+            /**
+             * Delivery Late
+             * @default false
+             */
+            delivery_late: boolean;
+            /** Delivery Target Date */
+            delivery_target_date: string | null;
             /** Edit Version */
             edit_version: number;
             /** Estimated Duration Minutes */
@@ -29597,6 +29651,8 @@ export interface components {
             /** Empty Value Placeholder */
             empty_value_placeholder: string;
             features: components["schemas"]["FeatureFlags"];
+            /** Ldap Enabled */
+            ldap_enabled: boolean;
             /** Mail Attachment Limit Mb */
             mail_attachment_limit_mb: number;
             /** Mail Enabled */
@@ -31495,8 +31551,6 @@ export interface components {
             mode: "infoscreen" | "kiosk";
             /** Name */
             name: string | null;
-            /** Pairing Code */
-            pairing_code: string | null;
             /** Pairing Expires At */
             pairing_expires_at: string | null;
             /**
@@ -31832,10 +31886,45 @@ export interface components {
             year: number;
         };
         /**
+         * TodoLotSourceResponse
+         * @description A lot with what its task shows. Its positions, steps and conflicts are
+         *     left to the lots endpoints.
+         */
+        TodoLotSourceResponse: {
+            /** Demand Status */
+            demand_status: string;
+            /** Id */
+            id: number;
+            /** Lot Number */
+            lot_number: string;
+            /** Made Item Article Name */
+            made_item_article_name: string;
+            /** Made Item Part Number */
+            made_item_part_number: string;
+            /** Made Item Revision */
+            made_item_revision: string;
+            priority: components["schemas"]["UrgencyClass"];
+            /** Project Number */
+            project_number: string;
+            promise: components["schemas"]["LotPromiseResponse"] | null;
+            /** Quantity */
+            quantity: number;
+            /** Quantity Completed */
+            quantity_completed: number;
+            /** Required Delivery Date */
+            required_delivery_date: string | null;
+            /** Source Approval Status */
+            source_approval_status: string;
+            /** Status */
+            status: string;
+            /** Target Date */
+            target_date: string | null;
+        };
+        /**
          * TodoSourcesResponse
          * @description Every order, demand and lot that can give a Todo task on or before
          *     `horizon`, a day in the tenant's timezone, as their list endpoints show
-         *     them but without the lifecycle actions. Rows that can never give a task,
+         *     them but without the lifecycle actions, and the lots as slim rows. Rows that can never give a task,
          *     such as delivered orders or fulfilled demands, are left out. The meeting
          *     todos are the signed-in user's open ones, due by `horizon` or undated.
          */
@@ -31848,7 +31937,7 @@ export interface components {
              */
             horizon: string;
             /** Lots */
-            lots: components["schemas"]["LotSummaryResponse"][];
+            lots: components["schemas"]["TodoLotSourceResponse"][];
             /** Made Demands */
             made_demands: components["schemas"]["MadeItemDemandResponse"][];
             /** Meeting Todos */
@@ -32870,6 +32959,8 @@ export interface components {
             password?: string | null;
             /** Permissions */
             permissions?: string[] | null;
+            /** Remove Passkeys */
+            remove_passkeys?: boolean | null;
             /** Rfid */
             rfid?: string | null;
             start_page?: components["schemas"]["StartPage"] | null;
@@ -45884,6 +45975,37 @@ export interface operations {
             };
         };
     };
+    read_order_changelog_api_v1_web_orders__order_id__changelog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     deliver_all_order_items_api_v1_web_orders__order_id__deliver_all_items_put: {
         parameters: {
             query?: {
@@ -48994,7 +49116,7 @@ export interface operations {
                 created_to?: string | null;
                 changed_from?: string | null;
                 changed_to?: string | null;
-                order_by?: ("id" | "lot_number" | "created" | "quantity") | null;
+                order_by?: ("id" | "lot_number" | "created" | "quantity" | "progress") | null;
                 order_dir?: ("asc" | "desc") | null;
                 coverable_by_machine_id?: number | null;
                 coverable_by_pool_id?: number | null;
@@ -51319,7 +51441,7 @@ export interface operations {
                 estimated_minutes_max?: number | null;
                 planned_end_from?: string | null;
                 planned_end_to?: string | null;
-                late_only?: boolean;
+                late_kinds?: ("delivery" | "committed_day")[] | null;
                 hide_not_ready?: boolean;
                 group_by?: ("lot" | "project" | "customer" | "item" | "machine" | "pool" | "priority" | "status" | "planned" | "ready") | null;
                 order_by?: ("id" | "production_order_number" | "created" | "queue_sequence" | "planned_start" | "priority" | "lot_number" | "late") | null;

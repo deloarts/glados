@@ -83,17 +83,41 @@ describe('ProductionOrdersTable', () => {
     expect(text).toContain('Ready')
   })
 
-  it('marks only the late orders', async () => {
+  it('marks only the orders the server calls late for their delivery', async () => {
     const wrapper = mountTable(
       [
         makeProductionOrderResponse({ id: 1, planned_start: '2020-01-01T08:00:00Z' }),
-        makeProductionOrderResponse({ id: 2, planned_start: '2099-01-01T08:00:00Z' }),
+        makeProductionOrderResponse({
+          id: 2,
+          planned_start: '2099-01-01T08:00:00Z',
+          delivery_late: true,
+          delivery_target_date: '2098-12-31',
+          delivery_days_late: 1,
+        }),
       ],
       [LOT],
     )
     await flushPromises()
 
-    expect(wrapper.findAll('[data-testid="order-row-late"]')).toHaveLength(1)
+    const tags = wrapper.findAll('[data-testid="order-row-delivery-late"]')
+    expect(tags).toHaveLength(1)
+    expect(tags[0]!.text()).toBe('Delivery Late')
+  })
+
+  it('marks a committed order without a planned start that missed its day', async () => {
+    const wrapper = mountTable(
+      [
+        makeProductionOrderResponse({
+          committed: true,
+          committed_day: '2020-01-01',
+          committed_day_late: true,
+        }),
+      ],
+      [LOT],
+    )
+    await flushPromises()
+
+    expect(wrapper.find('.committed-mark--late').exists()).toBe(true)
   })
 
   it('heads each group with its label', async () => {

@@ -14,11 +14,11 @@ import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { useMachineCapability } from '../../composables/useMachineCapability'
 import { useLotPositionAssignmentHelpers } from '../composables/useLotPositionAssignmentHelpers'
 import { stepMethodLabel } from '../../utils/lotStepDisplay'
+import { productionErrorKey } from '../../utils/productionErrors'
 import { ordersWithoutMachine } from '../../utils/productionOrderConflicts'
 import { HelpButton } from '@/shared/help'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
-import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
-import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSelectionWarning.vue'
+import AssignTargetOption from '../../components/AssignTargetOption.vue'
 
 import type { ProductionMachineResponse } from '@/features/production-machines'
 import type { MachinePoolResponse } from '@/features/production-machines'
@@ -45,7 +45,6 @@ const {
   poolCoversPosition,
   getCapableMachines,
   positionHasExternalMethods,
-  candidatePoolsForPosition,
 } = useMachineCapability()
 
 // ── Machine / pool selection ────────────────────────────────────────────
@@ -74,10 +73,14 @@ const selectedPool = computed<MachinePoolResponse | null>(
   () => pools.value.find((p) => p.id === selectedPoolId.value) ?? null,
 )
 
-// Archived machines and pools stay selectable, sorted last.
-const { sortedOptions: machineOptions, isArchived: isMachineArchived } =
-  useArchivableOptions(machines)
-const { sortedOptions: poolOptions, isArchived: isPoolArchived } = useArchivableOptions(pools)
+// Archived machines and pools are listed last and closed, since neither takes
+// new work.
+const { sortedOptions: machineOptions } = useArchivableOptions(machines)
+const { sortedOptions: poolOptions } = useArchivableOptions(pools)
+
+function isArchived(option: { archived: boolean }): boolean {
+  return option.archived
+}
 
 // The same archived-last rule for plain arrays.
 function sortArchivedLast<T extends { archived: boolean }>(items: T[]): T[] {
@@ -200,6 +203,12 @@ function isDisabled(position: LotPositionResponse): boolean {
 const assigningId = ref<number | null>(null)
 const errorMessage = ref<string | null>(null)
 
+function errorText(e: unknown): string {
+  const key = productionErrorKey(e)
+  if (key) return t(key)
+  return extractApiError(e) ?? t('production.lots.detail.manageProduction.errors.unknown')
+}
+
 async function assign(position: LotPositionResponse): Promise<void> {
   if (isDisabled(position)) return
   if (selectedTarget.value) {
@@ -232,8 +241,7 @@ async function doAssign(position: LotPositionResponse, target: AssignTarget): Pr
     const created = t('production.lots.detail.assignInternal.success', 1)
     toast.success(t('production.lots.detail.manageProduction.title'), created)
   } catch (e) {
-    errorMessage.value =
-      extractApiError(e) ?? t('production.lots.detail.manageProduction.errors.unknown')
+    errorMessage.value = errorText(e)
   } finally {
     assigningId.value = null
   }
@@ -260,6 +268,7 @@ function capableMachinesFor(position: LotPositionResponse): ProductionMachineRes
 // covering pools and capable machines.
 interface TargetOption {
   key: string
+  kind: 'machine' | 'pool'
   label: string
   archived: boolean
 }
@@ -272,12 +281,19 @@ interface TargetGroup {
 
 function orderTargetGroupsFor(position: LotPositionResponse): TargetGroup[] {
   const groups: TargetGroup[] = []
-  const candidatePools = sortArchivedLast(candidatePoolsForPosition(position, pools.value))
+  const candidatePools = sortArchivedLast(
+    pools.value.filter((pool) => poolCoversPosition(position, pool)),
+  )
   if (candidatePools.length > 0) {
     groups.push({
       key: 'pools',
       label: t('production.lots.detail.manageProduction.poolsGroup'),
-      items: candidatePools.map((p) => ({ key: `pool:${p.id}`, label: p.name, archived: p.archived })),
+      items: candidatePools.map((p) => ({
+        key: `pool:${p.id}`,
+        kind: 'pool',
+        label: p.name,
+        archived: p.archived,
+      })),
     })
   }
   const candidateMachines = sortArchivedLast(capableMachinesFor(position))
@@ -287,6 +303,7 @@ function orderTargetGroupsFor(position: LotPositionResponse): TargetGroup[] {
       label: t('production.lots.detail.manageProduction.machinesGroup'),
       items: candidateMachines.map((m) => ({
         key: `machine:${m.id}`,
+        kind: 'machine',
         label: m.internal_name,
         archived: m.archived,
       })),
@@ -297,16 +314,6 @@ function orderTargetGroupsFor(position: LotPositionResponse): TargetGroup[] {
 
 const orderTargetSelections = reactive<Record<number, string | null>>({})
 const routingOrderId = ref<number | null>(null)
-
-// Option keys are composite, so archived state is looked up per position.
-function isOrderTargetArchived(position: LotPositionResponse, orderId: number): boolean {
-  const key = orderTargetSelections[orderId]
-  if (!key) return false
-  const option = orderTargetGroupsFor(position)
-    .flatMap((group) => group.items)
-    .find((item) => item.key === key)
-  return !!option?.archived
-}
 
 async function assignOrderMachine(orderId: number): Promise<void> {
   const key = orderTargetSelections[orderId] ?? null
@@ -322,8 +329,7 @@ async function assignOrderMachine(orderId: number): Promise<void> {
     await detailStore.refetch()
     delete orderTargetSelections[orderId]
   } catch (e) {
-    errorMessage.value =
-      extractApiError(e) ?? t('production.lots.detail.manageProduction.errors.unknown')
+    errorMessage.value = errorText(e)
   } finally {
     routingOrderId.value = null
   }
@@ -374,6 +380,7 @@ async function assignOrderMachine(orderId: number): Promise<void> {
             :options="machineOptions"
             option-label="internal_name"
             option-value="id"
+            :option-disabled="isArchived"
             :loading="loadingMachines"
             :placeholder="t('production.lots.detail.assignInternal.selectMachine')"
             show-clear
@@ -381,15 +388,12 @@ async function assignOrderMachine(orderId: number): Promise<void> {
             size="small"
           >
             <template #option="{ option }">
-              <span>{{ option.internal_name }}</span>
-              <ArchivedOptionTag v-if="option.archived" />
+              <AssignTargetOption kind="machine" :label="option.internal_name" :archived="option.archived" />
             </template>
             <template #value>
               <span v-if="selectedMachine">{{ selectedMachine.internal_name }}</span>
-              <ArchivedOptionTag v-if="selectedMachine?.archived" />
             </template>
           </Select>
-          <ArchivedSelectionWarning v-if="isMachineArchived(selectedMachine)" />
         </div>
         <div class="target-selector">
           <label :id="`${uid}-select-pool-label`" :for="`${uid}-select-pool`" class="field-label">
@@ -403,6 +407,7 @@ async function assignOrderMachine(orderId: number): Promise<void> {
             :options="poolOptions"
             option-label="name"
             option-value="id"
+            :option-disabled="isArchived"
             :loading="loadingPools"
             :placeholder="t('production.lots.detail.manageProduction.selectPoolPlaceholder')"
             show-clear
@@ -410,15 +415,12 @@ async function assignOrderMachine(orderId: number): Promise<void> {
             size="small"
           >
             <template #option="{ option }">
-              <span>{{ option.name }}</span>
-              <ArchivedOptionTag v-if="option.archived" />
+              <AssignTargetOption kind="pool" :label="option.name" :archived="option.archived" />
             </template>
             <template #value>
               <span v-if="selectedPool">{{ selectedPool.name }}</span>
-              <ArchivedOptionTag v-if="selectedPool?.archived" />
             </template>
           </Select>
-          <ArchivedSelectionWarning v-if="isPoolArchived(selectedPool)" />
         </div>
       </div>
     </div>
@@ -536,6 +538,7 @@ async function assignOrderMachine(orderId: number): Promise<void> {
                 :options="orderTargetGroupsFor(position)"
                 option-label="label"
                 option-value="key"
+                :option-disabled="isArchived"
                 option-group-label="label"
                 option-group-children="items"
                 :placeholder="t('production.lots.detail.manageProduction.selectTargetPlaceholder')"
@@ -543,11 +546,9 @@ async function assignOrderMachine(orderId: number): Promise<void> {
                 fluid
               >
                 <template #option="{ option }">
-                  <span>{{ option.label }}</span>
-                  <ArchivedOptionTag v-if="option.archived" />
+                  <AssignTargetOption :kind="option.kind" :label="option.label" :archived="option.archived" />
                 </template>
               </Select>
-              <ArchivedSelectionWarning v-if="isOrderTargetArchived(position, order.id)" />
             </div>
             <Button
               :label="t('production.lots.detail.manageProduction.assignMachine')"
@@ -597,7 +598,7 @@ async function assignOrderMachine(orderId: number): Promise<void> {
   gap: var(--space-1);
 }
 
-/* Each selector spans the same three rows (label, select, warning), so a
+/* Each selector spans the same two rows (label, select), so a
    label that wraps keeps both selects on one line. */
 .target-selectors {
   display: grid;
@@ -607,7 +608,7 @@ async function assignOrderMachine(orderId: number): Promise<void> {
 
 .target-selector {
   display: grid;
-  grid-row: span 3;
+  grid-row: span 2;
   grid-template-rows: subgrid;
 }
 

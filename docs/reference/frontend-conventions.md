@@ -69,10 +69,13 @@ The rules for frontend code: code style, styling, promises, API calls and types,
 - Lists use `PageResponse<T> = { items, total, limit, skip }`.
 - A list request asks for at most `API_MAX_PAGE_SIZE` (`core/constants/table.ts`), which mirrors the backend's `MAX_PAGE_SIZE`. A larger limit is rejected with a 422.
 - A view that needs a whole list rather than one page reads it with `fetchAllPages()` from `core/api/fetchAllPages.ts`, which requests consecutive pages until it holds `total` items. It is for lists that stay small by nature, such as the machine pools or the demands of one project, never for a list that grows with the business.
+- The picker lists of `createMasterDataStore` and `usersStore` read every page through `fetchAllById()`, so no entry is missing without a hint. A new picker over a list that grows with the business uses `LookupSelect` instead.
+- `refresh(params)` of a list store loads the page its table shows and needs the table's params. Everything else that changed a row, such as a dialog, calls `triggerRefresh()`, and the table refetches with its own filters, sort and page.
+- A store action that writes and then reads again waits for the reads with `reloadAfterWrite` (`shared/utils/reloadAfterWrite.ts`), so a failed read is not reported as a failed booking.
 - A spreadsheet export of a table is the one exception, because the user starts it and it ends in a file. It reads the table's current filter and sort through `useSpreadsheetExport` from `shared/spreadsheet-export`, which pages through the list with `fetchExportRows`, reports its progress, stops on Cancel, asks before more than `EXPORT_CONFIRM_ROWS` rows and refuses more than `EXPORT_MAX_ROWS`. The table and its export build their query params in one composable, as `useBoughtItemsCatalogueQuery` and `useOrdersQuery` do, so the file holds exactly the rows the table filters to.
 - A view that needs the records behind a set of ids reads them through the list endpoint's `ids` filter or a bulk endpoint such as `GET /production-lots/bulk`, one request per 200 ids split with `chunkIds` (`core/api/chunkIds.ts`), never with one request per id. When each component asks for its own record, the ids are collected per microtask into one request, as `createFilesStore` and `useSourceMaterialCache` do.
 - A composable that several views on one page use to load the same data shares one load between them, as `useProductionSchedule` does for the lots of the active production orders, and a store action that views call on mount hands a second caller the load already running, as `productionQueueStore.fetchAll` does.
-- A count, a sum or the rows of a growing list that need attention come from a read endpoint that computes them on the server, as the dashboard summary (`GET /dashboard/summary`) counts lots and demands by status and the Todo sources (`GET /todo/sources`) return only the rows that can give a task. Such an endpoint reads the stored fields the list endpoints filter on and never derives a lifecycle status again.
+- A count, a sum or the rows of a growing list that need attention come from a read endpoint that computes them on the server, as the dashboard summary (`GET /dashboard/summary`) counts lots and demands by status and the Todo sources (`GET /todo/sources`) return only the rows that can give a task, the lots as slim rows without their steps. Such an endpoint reads the stored fields the list endpoints filter on and never derives a lifecycle status again.
 - A picker over a growing list searches on the server as the user types and offers one page of matches: `useRemoteOptions` (`shared/composables/`) for a `Select` of whole rows, as `OrderSelect` and `BoughtItemSelect` do, and `LookupSelect` or `LookupMultiSelect` (`shared/components/forms/`) for ids. The two lookups load their first page when the panel first opens, so pass `fetchByIds` where a stored choice has to be labelled before that. The chosen value stays an option when the page does not hold it.
 
 ## 5 API types and their lint guards
@@ -112,19 +115,31 @@ The rules for frontend code: code style, styling, promises, API calls and types,
 ## 8 state and live updates
 
 - Live updates come from `core/realtime/`.
-- A paginated table patches its rows with `useLiveRows`.
+- The stream sends a `resync` frame when signals were lost, because a client fell behind or the backend lost Redis for a moment. The page then reads everything again, as it does after a reconnect.
+- After the stream ended, the client waits 1 second, then up to 30 seconds. It starts at 1 second again once a stream stayed open for 30 seconds, after a new sign-in, or when the tab comes to the front.
+- A paginated table patches its rows with `useLiveRows`. For created rows and bulk signals it reloads at once, and once more per 250 ms while they keep coming, so a save of fifty rows costs two requests.
 - Any other view refetches with `useLiveRefresh(resources, refetch, { debounceMs, filter })`, which debounces the signals, refetches once after the stream reconnects and drops a refetch that fails.
+- `useLiveRefresh` starts no second refetch while one runs and runs once more afterwards when signals came meanwhile. It gives up on a refetch after 30 seconds. The `refetch` has to return its promise, or it cannot be waited for.
+- Unsaved text kept in the browser carries the user's id in its key or is cleared on logout (`core/stores/resetOnLogout.ts`), since people share a browser.
+- A form or draft that is filled from live data keeps unsaved input when a refresh arrives. When somebody else changed the same stored data, it shows theirs and says that the input was dropped.
 - Neither live helper needs a polling timer beside it.
 - `localStorage` goes through `safeStorage` (`core/utils/safeStorage.ts`), whose reads return null and writes return false when storage is blocked, full or missing, instead of throwing.
 - The import drafts write through `core/stores/draftWrites.ts`, which debounces the write of a whole sheet.
 - List stores use `useSequencedFetch` with a `bumpFetchEpoch` guard, so a stale response never overwrites a newer one.
 - `storeResetPlugin` (`src/core/stores/resetOnLogout.ts`) resets every store on logout except the ids in `DEFAULT_EXCLUDED_STORE_IDS`. A new singleton store must be added there.
+- A store that caches something outside its returned state, in a closure or a ref it does not return, registers a reset with `onLogoutReset(storeId, reset)`, or the next person who signs in in the same browser tab sees it.
+- A detail route whose view reads its id once carries `meta.keyBy` with the name of that param. The layout then mounts the page anew for another record and keeps it when only a tab param changes.
+- A form filled from a prop or a store slice that can change while the form is open remembers the record's version when it opens, sends that version and blocks Save with a notice once the record has moved on (`MeetingFormDialog.vue`).
+- A settings form beside an upload fills through `createFormSeed` (`shared/utils/formSeed.ts`), which copies only the fields the server changed and so keeps what is typed but not saved.
+- A route or tab whose built file is gone after an update reloads the page once, at most once a minute (`core/utils/chunkReload.ts`). A new lazy tab gets this through `asyncTab`, which also shows a message with a Reload button when the file does not arrive.
 
 ## 9 shared components and OpenVue pitfalls
 
 - The demand tables of the item kinds share their frame through `shared/components/demands/DemandsTableShell.vue` and the composables `useDemandTableData` and `useDemandGrouping`.
 - The shell holds paging, the filter bar, the grouping header, selection, the actions and row number columns, the desired delivery, creator and created columns, the context menu and bulk cancel.
 - Kind-specific columns, row buttons, menu entries and dialogs stay in the feature's `*DemandsTable.vue` and go in through the shell's slots and props.
+- A number field is OpenVue's `InputNumber`, which the build resolves to `core/components/GladosInputNumber.ts`, so its decimal sign follows the language of Glados and not the browser's. The decimal key of the number pad always writes that sign, the wrong sign typed on the main keys is refused with a message, and a pasted number is read in either language. An explicit import from `openvue/inputnumber` goes around all of this, so do not write one.
+- Show a quantity with `formatQuantity` (`core/utils/numbers.ts`), which keeps up to three decimals like the quantity fields do. `formatDecimal` rounds to one and is for masses, minutes and percentages.
 - A `DataTable` with `selectionMode="single"` loses keyboard row access if it also binds `v-model:selection`.
 - A table whose rows are bulk edited keeps its checkbox column and select all box in view for every user with the write right, not only while the edit panel is open: the demand tables through `DemandsTableShell`, the catalogue tables through `useCatalogueRowSelection`, the lots table through `useLotsTableBulkSelection`. A plain click or Enter still opens the row and leaves the checked rows alone, ctrl-click and shift-click pick rows, and a user without the right keeps single selection with full keyboard access.
 - A `DataTable` with `filterDisplay="row"` crashes without a `filters` binding, so pass a decoy object (see `BoughtItemsDemandsTable` and `MadeItemsDemandsTable`).

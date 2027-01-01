@@ -139,8 +139,8 @@ async def test_wrong_password_is_refused_and_counted(auth_client, login_attempts
     resp = await me.post(f"{MY_PASSKEYS}registration-options", json={"password": "wrong"})
     assert resp.status_code == 400
     assert resp.json()["code"] == "PasswordConfirmationFailedError"
-    assert login_attempts.failures["tester"] == 1
-    assert login_attempts.failures["tester|testclient"] == 1
+    assert login_attempts.failures["user:tester"] == 1
+    assert login_attempts.failures["pair:tester|testclient"] == 1
 
 
 async def test_registration_without_user_verification_is_refused(auth_client) -> None:

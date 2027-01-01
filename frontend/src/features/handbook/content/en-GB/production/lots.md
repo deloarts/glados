@@ -42,7 +42,7 @@ The promise is a coloured tag that says whether a lot will be ready by its targe
 
 ## Unattended share of a step {#unattended}
 
-**Unattended (%)** in the step list says which part of a step's processing runs without people, from 0 to 100. It is optional: an empty cell shows **Machine default** and takes the machine's **Default Unattended Share**, and a step without a machine counts as attended throughout. You edit it right in the row, in the steps under **Manage** on the lot page or in **Edit Steps** from the lots list's right-click menu, which needs **Write Production Lots**. It is never copied from the made item's process, so each lot sets its own. It changes only the people minutes in the [Crew Load](/handbook/production/crew-load) and leaves the step's duration and dates as they are. On the **Execution** tab the value shows read only under **Unattended**.
+**Unattended (%)** in the step list says which part of a step's processing runs without people, from 0 to 100. It is optional: an empty cell shows **Machine default** and takes the machine's **Default Unattended Share**, and a step without a machine counts as attended throughout. You edit it right in the row, in the steps under **Manage** on the lot page in **Edit Steps** from the lots list's right-click menu or while assigning in [Manage Production](/handbook/production/manage-production#times), which needs **Write Production Lots**. It is never copied from the made item's process, so each lot sets its own. It changes only the people minutes in the [Crew Load](/handbook/production/crew-load) and leaves the step's duration and dates as they are. On the **Execution** tab the value shows read only under **Unattended**.
 
 ## Expected complexity and the learned value {#learning}
 

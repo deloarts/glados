@@ -314,3 +314,24 @@ class TestPermissions:
             body = {"contact_id": thomas["id"]}
             assert (await contact_editor.post(url, json=body)).status_code == 403
             assert (await manager.post(url, json=body)).status_code == 200
+
+    @pytest.mark.parametrize("record", ["products", "projects"])
+    async def test_every_change_needs_read_contacts(self, writer, auth_client, record):
+        thomas = await _contact(writer, "Thomas Muster")
+        # Holds every right on the records, but may not read contacts.
+        blind = await auth_client(
+            permissions=[Permission.WRITE_PROJECTS, Permission.MANAGE_PROJECTS],
+            username="blind",
+            email="blind@example.com",
+        )
+        owned = await (_product if record == "products" else _project)(blind)
+        url = f"/api/v1/web/{record}/{owned['id']}/contacts"
+
+        linked = await blind.post(url, json={"contact_id": thomas["id"]})
+        await writer.post(url, json={"contact_id": thomas["id"]})
+        flagged = await blind.put(f"{url}/{thomas['id']}", json={"receives_meeting_notes": False})
+        unlinked = await blind.delete(f"{url}/{thomas['id']}")
+
+        for refused in (linked, flagged, unlinked):
+            assert refused.status_code == 403
+            assert "Muster" not in refused.text

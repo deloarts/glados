@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 import type { Ref } from 'vue'
 
-import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
+import { fetchAllPages } from '@/core/api/fetchAllPages'
 import { getDemands } from '@/features/bought-items'
 import type { BoughtItemDemandResponse } from '@/features/bought-items'
 import { getMadeItemDemands } from '@/features/made-items'
@@ -17,8 +17,8 @@ import { getProductSummary } from '@/features/products'
  * The bill of material, orders and costs of all projects built on a
  * product, for its Bill of Material, Orders and Costs tabs. They load
  * together the first time one of those tabs opens, not with the page,
- * and again for another product. The lists render without a paginator, so
- * they request the API maximum.
+ * and again for another product. The lists render without a paginator and
+ * the Costs tab sums them, so they are read whole.
  */
 export function useProductProcurement(productId: Ref<number>) {
   const summary = ref<ProjectSummaryResponse | null>(null)
@@ -39,21 +39,21 @@ export function useProductProcurement(productId: Ref<number>) {
     loading.value = true
     failed.value = false
     try {
-      const [summaryData, boughtPage, madePage, sourcePage, ordersPage] = await Promise.all([
+      const [summaryData, bought, made, source, allOrders] = await Promise.all([
         getProductSummary(id),
-        // Ordered by manufacturer, so a list cut at the ceiling is still a
-        // meaningful head. Made and source demands lack this sort key.
-        getDemands({ product_id: id, limit: API_MAX_PAGE_SIZE, order_by: 'manufacturer_name', order_dir: 'asc' }),
-        getMadeItemDemands({ product_id: id, limit: API_MAX_PAGE_SIZE }),
-        getSourceItemDemands({ product_id: id, limit: API_MAX_PAGE_SIZE }),
-        getOrders({ product_id: id, limit: API_MAX_PAGE_SIZE }),
+        fetchAllPages((page) =>
+          getDemands({ product_id: id, order_by: 'manufacturer_name', order_dir: 'asc', ...page }),
+        ),
+        fetchAllPages((page) => getMadeItemDemands({ product_id: id, ...page })),
+        fetchAllPages((page) => getSourceItemDemands({ product_id: id, ...page })),
+        fetchAllPages((page) => getOrders({ product_id: id, ...page })),
       ])
       if (productId.value !== id) return
       summary.value = summaryData
-      boughtDemands.value = boughtPage.items
-      madeDemands.value = madePage.items
-      sourceDemands.value = sourcePage.items
-      orders.value = ordersPage.items
+      boughtDemands.value = bought
+      madeDemands.value = made
+      sourceDemands.value = source
+      orders.value = allOrders
     } catch {
       if (productId.value !== id) return
       failed.value = true

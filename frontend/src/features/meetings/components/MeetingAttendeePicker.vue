@@ -107,7 +107,8 @@ async function onComplete(event: AutoCompleteCompleteEvent): Promise<void> {
         type: 'save-contact',
         key: 'save-contact',
         label: t('meetings.attendees.saveAsContact', { name: guest.name }),
-        blocked: missing(Permission.WRITE_CONTACTS),
+        // Naming the new contact as an attendee takes the right to read it.
+        blocked: missing(Permission.WRITE_CONTACTS) || missing(Permission.READ_CONTACTS),
       },
     ],
   })

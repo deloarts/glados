@@ -12,7 +12,8 @@ A checklist is finished when every item is answered and every finding has
 a remark; for a type that requires a release it is finished only once
 released. The release is a second person's sign-off: it needs
 release:checklists and is never given by the creator of that revision. A
-new revision starts from a finished latest revision.
+manager who changed the draft without creating the revision may release it.
+A new revision starts from a finished latest revision.
 
 The checks every controlled document phrases the same way come from
 controlled_document_rules.py; this class names the ones a checklist uses

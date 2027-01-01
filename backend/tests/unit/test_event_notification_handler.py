@@ -30,6 +30,7 @@ from src.modules.fulfillment.domain.value_objects.source_item_demand_status impo
 from src.modules.platform.application.use_cases.notification.handle_event_notifications import (
     HandleEventNotifications,
 )
+from src.modules.platform.domain.events.user_events import UserCreated
 from src.modules.platform.domain.events.user_events import UserDeactivated
 from src.modules.platform.domain.events.user_events import UserForcedLogout
 from src.modules.platform.domain.events.user_events import UserPermissionsChanged
@@ -126,6 +127,11 @@ class FakeMailServiceForEvents:
         if self._raise is not None:
             raise self._raise
         self.sent.append({"kind": kind, "to": to, "language": language, **ctx})
+
+    async def send_welcome(self, **mail):
+        if self._raise is not None:
+            raise self._raise
+        self.sent.append(mail)
 
 
 def make_handler_with_mail(
@@ -730,3 +736,51 @@ async def test_a_mail_failure_is_swallowed_the_inapp_row_still_stands():
     (notification,) = inapp.saved
     assert notification.type == NotificationType.ACCOUNT_DEACTIVATED
     assert mail.sent == []
+
+
+# ── Welcome mail ───────────────────────────────────────────────────────
+
+_NEW_USER = {
+    4: SimpleNamespace(
+        id=4, username="jamie", full_name="Jamie", email="jamie@example.com", language="deAT"
+    ),
+    7: SimpleNamespace(id=7, full_name="Alex", email="alex@example.com"),
+}
+
+
+async def test_a_new_user_gets_a_welcome_mail_that_names_the_creator():
+    """In the new user's language and without the password, which the new user
+    asks the creator for."""
+    handler, inapp, _, mail = make_handler_with_mail(users=_NEW_USER)
+
+    await handler.execute(UserCreated(user_id=4, actor_id=7), "1-0")
+
+    assert mail.sent == [
+        {
+            "email": "jamie@example.com",
+            "full_name": "Jamie",
+            "username": "jamie",
+            "created_by_name": "Alex",
+            "created_by_email": "alex@example.com",
+            "language": "deAT",
+        }
+    ]
+    assert inapp.saved == []
+
+
+async def test_no_welcome_mail_while_mail_is_off():
+    handler, _, _, mail = make_handler_with_mail(users=_NEW_USER, mail_enabled=False)
+    await handler.execute(UserCreated(user_id=4, actor_id=7), "1-0")
+    assert mail.sent == []
+
+
+async def test_the_welcome_mail_does_not_depend_on_the_notification_mails():
+    handler, _, _, mail = make_handler_with_mail(users=_NEW_USER, enable_email_notifications=False)
+    await handler.execute(UserCreated(user_id=4, actor_id=7), "1-0")
+    assert len(mail.sent) == 1
+
+
+async def test_a_failing_welcome_mail_does_not_fail_the_event():
+    """A broken stored template or an unreachable server costs the mail only."""
+    handler, _, _, _ = make_handler_with_mail(users=_NEW_USER, mail_raises=Exception("smtp down"))
+    await handler.execute(UserCreated(user_id=4, actor_id=7), "1-0")

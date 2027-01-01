@@ -41,7 +41,8 @@ async def link_edp_part(
     item_id: int,
     edp_part_id: int,
 ) -> BoughtItem:
-    item = await items.get_by_id(item_id)
+    # Read again under its lock: the caller asked the portal since its own read.
+    item = await items.get_for_update(item_id)
     if item is None:
         raise BoughtItemNotFoundError(f"Catalogue item #{item_id} not found.")
     stamp_edp_link(item, actor.full_name, edp_part_id)

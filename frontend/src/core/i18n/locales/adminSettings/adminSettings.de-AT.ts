@@ -4,8 +4,18 @@ import backupDeAT from './backup.de-AT'
 export default {
   title: 'Systemeinstellungen',
   saved: 'Einstellungen gespeichert.',
+  loading: 'Einstellungen werden geladen',
+  loadFailed: 'Die Einstellungen konnten nicht geladen werden, darum kannst du noch nichts ändern.',
   errors: {
     unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+    secretRequired: {
+      password:
+        'Die Adresse hat sich geändert, deshalb wird das gespeicherte Passwort nicht dorthin geschickt. Gib das Passwort noch einmal ein.',
+      apiKey:
+        'Die Adresse hat sich geändert, deshalb wird der gespeicherte API-Schlüssel nicht dorthin geschickt. Gib den API-Schlüssel noch einmal ein.',
+      token:
+        'Die Adresse hat sich geändert, deshalb wird das gespeicherte Token nicht dorthin geschickt. Gib das Token noch einmal ein.',
+    },
   },
   tabs: {
     'eplan-data-portal': 'EPLAN Data Portal',
@@ -313,7 +323,7 @@ export default {
     notSet: 'Nicht gesetzt',
     diskWarningPercent: 'Warnschwelle für Speicherplatz',
     diskWarningPercentHint:
-      '0 deaktiviert die Speicherplatzüberwachung. Warnungen gehen an die Alarm-Empfänger im Mail-Tab.',
+      '0 schaltet die Prüfung aus. Glados misst die Systemplatte und den Ordner der hochgeladenen Dateien und warnt beim volleren der beiden. Warnungen gehen an die Alarm-Empfänger im Mail-Tab.',
     testConnection: 'Verbindung testen',
     testSuccess: 'Verbindung erfolgreich',
     testFailed: 'Verbindung fehlgeschlagen',
@@ -667,7 +677,13 @@ export default {
     softDeleteCleanupDays: 'Soft-Delete-Bereinigung (Tage)',
     meetingRetentionDays: 'Aufbewahrung von Besprechungen (Tage)',
     meetingRetentionHint:
-      'Besprechungen, die länger zurückliegen, werden jede Nacht mit ihren Karten, Dateien und Schnappschüssen gelöscht. 0 behält sie.',
+      'Besprechungen, die länger zurückliegen, werden innerhalb einer Stunde mit ihren Karten, Dateien und Schnappschüssen gelöscht. 0 behält sie.',
+    meetingConfirm: {
+      header: 'Ältere Besprechungen löschen?',
+      message:
+        'Innerhalb einer Stunde wird jede Besprechung, die älter als {days} Tag ist, mit ihren offenen Aufgaben, Beschlüssen und Dateien endgültig gelöscht. | Innerhalb einer Stunde wird jede Besprechung, die älter als {days} Tage ist, mit ihren offenen Aufgaben, Beschlüssen und Dateien endgültig gelöscht.',
+      accept: 'Speichern und löschen',
+    },
   },
   numbering: {
     formatPlaceholdersHint:
@@ -744,6 +760,8 @@ export default {
     projectNumberPattern: 'Muster für Projektnummer',
     productNumberPattern: 'Muster für Produktnummer',
     patternSamplePlaceholder: 'Nummer testen…',
+    patternTestHint:
+      'Der Test läuft in deinem Browser. Bei einer Nummer mit Umlauten oder ähnlichen Zeichen entscheidet der Server beim Speichern.',
     patternResult: {
       off: 'Keine Prüfung',
       invalid: 'Kein gültiger Ausdruck',
@@ -1129,7 +1147,7 @@ export default {
         pollIntervalMinutes: 'Poll-Intervall (min)',
         ingestConcurrency: 'Parallele Übernahmen',
         ingestConcurrencyHint:
-          'Wie viele geänderte Dateien eine Synchronisation gleichzeitig verarbeitet. Mehr ist schneller, belastet aber den PDM-Server stärker.',
+          'Wie viele geänderte Dateien eine Synchronisation gleichzeitig verarbeitet. Mehr ist schneller, belastet aber den PDM-Server stärker. Glados nutzt höchstens so viele, wie seine Datenbankverbindungen zulassen, mit den Standardeinstellungen vier.',
         coldFolderMaxMultiplier: 'Rückstufung kalter Ordner (x)',
         coldFolderMaxMultiplierHint:
           'Ein überwachter Ordner ohne Änderungen bei aufeinanderfolgenden Abfragen wird seltener geprüft, bis maximal zu diesem Vielfachen des Poll-Intervalls.',

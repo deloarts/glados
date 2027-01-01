@@ -9,6 +9,7 @@ from datetime import UTC
 from datetime import date
 from datetime import datetime
 
+import pytest
 from pydantic import BaseModel
 
 from src.modules.platform.domain.value_objects.date_format import DateFormat
@@ -376,6 +377,22 @@ class TestResolveRowValues:
     def test_numbers_stringify_the_same_way_as_document_values(self):
         values = resolve_row_values({"q": "item.quantity"}, _FakeRow(quantity=5.0), {"q"})
         assert values["q"] == "5"
+
+    @pytest.mark.parametrize(
+        ("quantity", "printed"),
+        [
+            (1234567.0, "1234567"),
+            (1234.567, "1234.567"),
+            (0.000001, "0.000001"),
+            (0.1 + 0.2, "0.3"),
+            (-0.0, "0"),
+            (100.0, "100"),
+            (float("nan"), ""),
+        ],
+    )
+    def test_a_number_keeps_its_digits(self, quantity: float, printed: str):
+        values = resolve_row_values({"q": "item.quantity"}, _FakeRow(quantity=quantity), {"q"})
+        assert values["q"] == printed
 
     def test_an_unknown_row_attribute_yields_an_empty_cell(self):
         values = resolve_row_values({"x": "item.nope"}, _FakeRow(), {"x"})

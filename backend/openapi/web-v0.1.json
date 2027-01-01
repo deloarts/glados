@@ -223,6 +223,7 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -235,6 +236,7 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -2970,6 +2972,7 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -2982,6 +2985,7 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -4434,6 +4438,7 @@
           "price": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -12578,6 +12583,10 @@
             "title": "Full Name",
             "type": "string"
           },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
           "is_lead": {
             "title": "Is Lead",
             "type": "boolean"
@@ -12590,7 +12599,8 @@
         "required": [
           "user_id",
           "full_name",
-          "is_lead"
+          "is_lead",
+          "is_active"
         ],
         "title": "CrewMemberResponse",
         "type": "object"
@@ -13483,6 +13493,7 @@
           "after_step",
           "raw_material",
           "late_arrival",
+          "ready_now",
           "response_time",
           "target_lot",
           "target_demand",
@@ -15911,6 +15922,7 @@
           "wait_after_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -16352,6 +16364,7 @@
           "wait_after_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -19364,6 +19377,7 @@
           "default_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -19376,6 +19390,7 @@
           "default_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -19462,6 +19477,7 @@
           "wait_after_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -19650,6 +19666,7 @@
           "default_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -19662,6 +19679,7 @@
           "default_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -19748,6 +19766,7 @@
           "wait_after_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -21327,7 +21346,8 @@
           "order_merged",
           "order_completion_recorded",
           "order_completion_reversed",
-          "inspection_recorded"
+          "inspection_recorded",
+          "evidence_file_deleted"
         ],
         "title": "LotEventType",
         "type": "string"
@@ -26589,6 +26609,8 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -26600,6 +26622,8 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -26830,6 +26854,8 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -26841,6 +26867,8 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -33492,6 +33520,7 @@
           "price": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -34338,6 +34367,7 @@
           "price": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -40688,6 +40718,10 @@
             ],
             "title": "Address"
           },
+          "address_duplicate": {
+            "title": "Address Duplicate",
+            "type": "boolean"
+          },
           "comment": {
             "title": "Comment",
             "type": "string"
@@ -40772,6 +40806,7 @@
           "overridden",
           "too_long",
           "duplicate",
+          "address_duplicate",
           "manual_id"
         ],
         "title": "PlcTagResponse",
@@ -41320,6 +41355,7 @@
           "copies_fixed": {
             "anyOf": [
               {
+                "maximum": 10000.0,
                 "minimum": 1.0,
                 "type": "integer"
               },
@@ -41343,6 +41379,8 @@
           "design_dpi": {
             "anyOf": [
               {
+                "maximum": 1200.0,
+                "minimum": 100.0,
                 "type": "integer"
               },
               {
@@ -41379,6 +41417,8 @@
           "label_height_mm": {
             "anyOf": [
               {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2000.0,
                 "type": "number"
               },
               {
@@ -41390,6 +41430,8 @@
           "label_width_mm": {
             "anyOf": [
               {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2000.0,
                 "type": "number"
               },
               {
@@ -41401,6 +41443,7 @@
           "max_copies": {
             "anyOf": [
               {
+                "maximum": 10000.0,
                 "minimum": 1.0,
                 "type": "integer"
               },
@@ -41524,6 +41567,8 @@
           "format_convert_factor": {
             "anyOf": [
               {
+                "maximum": 8.0,
+                "minimum": 1.0,
                 "type": "integer"
               },
               {
@@ -41993,6 +42038,8 @@
           "format_convert_factor": {
             "anyOf": [
               {
+                "maximum": 8.0,
+                "minimum": 1.0,
                 "type": "integer"
               },
               {
@@ -46604,6 +46651,11 @@
             ],
             "title": "Committed Day"
           },
+          "committed_day_late": {
+            "default": false,
+            "title": "Committed Day Late",
+            "type": "boolean"
+          },
           "completions": {
             "items": {
               "$ref": "#/components/schemas/ProductionOrderCompletionResponse"
@@ -46643,6 +46695,34 @@
           "creator_id": {
             "title": "Creator Id",
             "type": "integer"
+          },
+          "delivery_days_late": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Late"
+          },
+          "delivery_late": {
+            "default": false,
+            "title": "Delivery Late",
+            "type": "boolean"
+          },
+          "delivery_target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Target Date"
           },
           "edit_version": {
             "default": 0,
@@ -46995,6 +47075,10 @@
           "completions",
           "interruptions",
           "waiting_on_raw_material",
+          "delivery_late",
+          "committed_day_late",
+          "delivery_target_date",
+          "delivery_days_late",
           "can_start",
           "conflicts",
           "assessment",
@@ -50150,6 +50234,7 @@
       "RecordManufacturingAssessmentRequest": {
         "properties": {
           "actual_minutes_per_piece": {
+            "maximum": 525600.0,
             "minimum": 0.0,
             "title": "Actual Minutes Per Piece",
             "type": "number"
@@ -50157,6 +50242,7 @@
           "actual_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -50945,6 +51031,10 @@
       },
       "ReplaceLotStructureRequest": {
         "properties": {
+          "expected_edit_version": {
+            "title": "Expected Edit Version",
+            "type": "integer"
+          },
           "positions": {
             "items": {
               "$ref": "#/components/schemas/ReplaceLotStructurePositionRequest"
@@ -50955,7 +51045,8 @@
           }
         },
         "required": [
-          "positions"
+          "positions",
+          "expected_edit_version"
         ],
         "title": "ReplaceLotStructureRequest",
         "type": "object"
@@ -50965,6 +51056,7 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -50977,6 +51069,7 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -51837,12 +51930,45 @@
             ],
             "title": "Committed Day"
           },
+          "committed_day_late": {
+            "default": false,
+            "title": "Committed Day Late",
+            "type": "boolean"
+          },
           "conflicts": {
             "items": {
               "$ref": "#/components/schemas/ScheduleConflictReason"
             },
             "title": "Conflicts",
             "type": "array"
+          },
+          "delivery_days_late": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days Late"
+          },
+          "delivery_late": {
+            "default": false,
+            "title": "Delivery Late",
+            "type": "boolean"
+          },
+          "delivery_target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Target Date"
           },
           "edit_version": {
             "title": "Edit Version",
@@ -51987,6 +52113,10 @@
           "is_floating",
           "trial_machine_id",
           "committed_day",
+          "delivery_late",
+          "committed_day_late",
+          "delivery_target_date",
+          "delivery_days_late",
           "lot_released",
           "edit_version"
         ],
@@ -54104,6 +54234,10 @@
           "features": {
             "$ref": "#/components/schemas/FeatureFlags"
           },
+          "ldap_enabled": {
+            "title": "Ldap Enabled",
+            "type": "boolean"
+          },
           "mail_attachment_limit_mb": {
             "title": "Mail Attachment Limit Mb",
             "type": "integer"
@@ -54154,6 +54288,7 @@
         "required": [
           "storage_enabled",
           "mail_enabled",
+          "ldap_enabled",
           "mail_attachment_limit_mb",
           "features",
           "empty_value_placeholder",
@@ -60176,17 +60311,6 @@
             ],
             "title": "Name"
           },
-          "pairing_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pairing Code"
-          },
           "pairing_expires_at": {
             "anyOf": [
               {
@@ -60288,7 +60412,6 @@
           "name",
           "status",
           "mode",
-          "pairing_code",
           "pairing_expires_at",
           "infoscreen_id",
           "infoscreen_name",
@@ -61311,8 +61434,113 @@
         "title": "TimeTrackingYearResponse",
         "type": "object"
       },
+      "TodoLotSourceResponse": {
+        "description": "A lot with what its task shows. Its positions, steps and conflicts are\nleft to the lots endpoints.",
+        "properties": {
+          "demand_status": {
+            "title": "Demand Status",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "made_item_article_name": {
+            "title": "Made Item Article Name",
+            "type": "string"
+          },
+          "made_item_part_number": {
+            "title": "Made Item Part Number",
+            "type": "string"
+          },
+          "made_item_revision": {
+            "title": "Made Item Revision",
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/UrgencyClass"
+          },
+          "project_number": {
+            "title": "Project Number",
+            "type": "string"
+          },
+          "promise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LotPromiseResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "number"
+          },
+          "quantity_completed": {
+            "title": "Quantity Completed",
+            "type": "number"
+          },
+          "required_delivery_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Delivery Date"
+          },
+          "source_approval_status": {
+            "title": "Source Approval Status",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          }
+        },
+        "required": [
+          "id",
+          "lot_number",
+          "quantity",
+          "quantity_completed",
+          "status",
+          "promise",
+          "priority",
+          "required_delivery_date",
+          "target_date",
+          "made_item_part_number",
+          "made_item_article_name",
+          "made_item_revision",
+          "demand_status",
+          "project_number",
+          "source_approval_status"
+        ],
+        "title": "TodoLotSourceResponse",
+        "type": "object"
+      },
       "TodoSourcesResponse": {
-        "description": "Every order, demand and lot that can give a Todo task on or before\n`horizon`, a day in the tenant's timezone, as their list endpoints show\nthem but without the lifecycle actions. Rows that can never give a task,\nsuch as delivered orders or fulfilled demands, are left out. The meeting\ntodos are the signed-in user's open ones, due by `horizon` or undated.",
+        "description": "Every order, demand and lot that can give a Todo task on or before\n`horizon`, a day in the tenant's timezone, as their list endpoints show\nthem but without the lifecycle actions, and the lots as slim rows. Rows that can never give a task,\nsuch as delivered orders or fulfilled demands, are left out. The meeting\ntodos are the signed-in user's open ones, due by `horizon` or undated.",
         "properties": {
           "bought_demands": {
             "items": {
@@ -61328,7 +61556,7 @@
           },
           "lots": {
             "items": {
-              "$ref": "#/components/schemas/LotSummaryResponse"
+              "$ref": "#/components/schemas/TodoLotSourceResponse"
             },
             "title": "Lots",
             "type": "array"
@@ -62125,6 +62353,7 @@
           "estimated_minutes_per_piece": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "number"
               },
@@ -62137,6 +62366,7 @@
           "estimated_setup_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -63336,6 +63566,7 @@
           "estimated_duration_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -63508,6 +63739,7 @@
           "internal_handoff_minutes": {
             "anyOf": [
               {
+                "maximum": 525600.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -64633,7 +64865,7 @@
           "password": {
             "anyOf": [
               {
-                "minLength": 8,
+                "minLength": 1,
                 "type": "string"
               },
               {
@@ -64655,6 +64887,17 @@
               }
             ],
             "title": "Permissions"
+          },
+          "remove_passkeys": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remove Passkeys"
           },
           "rfid": {
             "anyOf": [
@@ -90879,6 +91122,57 @@
         ]
       }
     },
+    "/api/v1/web/orders/{order_id}/changelog": {
+      "get": {
+        "operationId": "read_order_changelog_api_v1_web_orders__order_id__changelog_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Read Order Changelog Api V1 Web Orders  Order Id  Changelog Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Order Changelog",
+        "tags": [
+          "web/orders"
+        ]
+      }
+    },
     "/api/v1/web/orders/{order_id}/deliver-all-items": {
       "put": {
         "description": "Runs the full delivery pipeline for every item of an order that can\ntake a delivery by the single delivery rule: ordered or partially\ndelivered, on an order that is not canceled, and for a MADE line on a\nlot that is not canceled. Every other item is skipped and listed with\nthe reason, an item moved to another order while the request waited\nfor it as moved. All items are booked in one transaction, so an item\nthat fails leaves every item of the order undelivered. A rejection for\nan item not on the order answers 404, one for an item that takes no\ndelivery or was moved meanwhile 409.\n\n`body.rejections` optionally books a rejection on individual lines\n(by order_item_id) in the same call; every other deliverable line\nstill gets its full remaining quantity delivered. A rejection works as\non `PUT /bought-items-allocations/order-item/{order_item_id}/deliver`.\n`body.delivery_note_number` and `body.damage_noted_on_delivery_note`\nare recorded on every delivery row booked.\n\nRequires receive:deliveries. With an Idempotency-Key, a retry is\nanswered with the lines as booked instead of delivering again.",
@@ -97462,7 +97756,8 @@
                     "id",
                     "lot_number",
                     "created",
-                    "quantity"
+                    "quantity",
+                    "progress"
                   ],
                   "type": "string"
                 },
@@ -102718,12 +103013,26 @@
           },
           {
             "in": "query",
-            "name": "late_only",
+            "name": "late_kinds",
             "required": false,
             "schema": {
-              "default": false,
-              "title": "Late Only",
-              "type": "boolean"
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "delivery",
+                      "committed_day"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 2,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Late Kinds"
             }
           },
           {
@@ -116162,7 +116471,7 @@
     },
     "/api/v1/web/user-groups/": {
       "get": {
-        "description": "Every user group with its permissions and members, by name.",
+        "description": "Every user group with its members, by name. The permissions of a group\nare listed for readers of the settings only.",
         "operationId": "list_user_groups_api_v1_web_user_groups__get",
         "responses": {
           "200": {
@@ -118337,7 +118646,7 @@
     },
     "/api/v1/web/users/sessions": {
       "delete": {
-        "description": "Force-logout all non-system active users. Requires write:settings.",
+        "description": "Force-logout all non-system active users and remove their passkeys,\nexcept those of the caller. Requires write:settings.",
         "operationId": "force_logout_all_users_api_v1_web_users_sessions_delete",
         "responses": {
           "200": {
@@ -118762,7 +119071,7 @@
     },
     "/api/v1/web/users/{user_id}/session": {
       "delete": {
-        "description": "Force-logout a user by invalidating all their active sessions and PAT.",
+        "description": "Force-logout a user: ends all their sessions, access tokens and trusted\ndevices and removes their passkeys.",
         "operationId": "force_logout_user_api_v1_web_users__user_id__session_delete",
         "parameters": [
           {

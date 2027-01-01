@@ -467,6 +467,29 @@ describe('MachineDetailContent', () => {
     expect(wrapper.text()).not.toContain('Bracket 950')
   })
 
+  it("clears the item card when the next order's item cannot be loaded", async () => {
+    machinesFixture = [makeMachine({ id: 1 })]
+    ordersFixture = [
+      makeOrder({ id: 50, machine_id: 1, status: 'in_progress', lot_id: 400, lot_number: 'LOT-50', made_item_id: 950 }),
+    ]
+    madeItemsFixture = [makeMadeItem({ id: 950, article_name: 'Bracket 950' })]
+    const wrapper = await mountContent(1)
+    expect(wrapper.text()).toContain('Bracket 950')
+
+    const answer = getMock.getMockImplementation()!
+    getMock.mockImplementation((url, config) =>
+      url === '/made-items/' && config?.params?.id === 951 ? Promise.reject(new Error('offline')) : answer(url, config),
+    )
+    useProductionQueueStore().orders = [
+      makeOrder({ id: 51, machine_id: 1, status: 'in_progress', lot_id: 401, lot_number: 'LOT-51', made_item_id: 951 }),
+    ]
+    await flushPromises()
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Bracket 950')
+    expect(wrapper.findComponent({ name: 'MadeItemDetailFields' }).exists()).toBe(false)
+  })
+
   it('shows the not-found state when the machine id does not exist', async () => {
     machinesFixture = [makeMachine({ id: 1 })]
 

@@ -29,6 +29,7 @@ from anyio import to_thread
 
 from src.modules.platform.adapters.outbound.external.storage.chunked_read import CHUNK_SIZE
 from src.modules.platform.adapters.outbound.external.storage.chunked_read import iterate_in_thread
+from src.modules.platform.adapters.outbound.external.storage.missing_file import missing_file
 from src.modules.platform.domain.exceptions import StorageNotEnabledError
 from src.modules.platform.domain.exceptions import StoragePathError
 from src.modules.platform.domain.exceptions import StoragePublicUrlUnavailableError
@@ -97,14 +98,20 @@ class LocalStorageAdapter:
 
     def _download_blocking(self, key: str) -> tuple[bytes, str]:
         path = self._resolve(key)
-        data = path.read_bytes()
+        try:
+            data = path.read_bytes()
+        except FileNotFoundError as exc:
+            raise missing_file(key) from exc
         content_type, _ = mimetypes.guess_type(str(path))
         log.debug("Local storage: downloaded %r (%s bytes).", key, len(data))
         return data, content_type or "application/octet-stream"
 
     async def open_stream(self, key: str) -> StoredObjectStream:
         path = self._resolve(key)
-        handle = await to_thread.run_sync(path.open, "rb")
+        try:
+            handle = await to_thread.run_sync(path.open, "rb")
+        except FileNotFoundError as exc:
+            raise missing_file(key) from exc
         size = os.fstat(handle.fileno()).st_size
         content_type, _ = mimetypes.guess_type(str(path))
         return StoredObjectStream(

@@ -21,6 +21,10 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     lot_id: 1,
     lot_number: 'LOT-1',
     committed_day: '2026-08-24',
+    delivery_late: false,
+    committed_day_late: false,
+    delivery_target_date: null,
+    delivery_days_late: null,
     lot_released: true,
     edit_version: 0,
     estimated_duration_minutes: 90,
@@ -83,7 +87,7 @@ describe('PlanningOrderCard', () => {
   it('opens after a short rest with the item, the order, lot, step, project and where it stands', async () => {
     const card = mountCard()
 
-    card.open(hoverEvent(), makeOrder(), '2026-08-21')
+    card.open(hoverEvent(), makeOrder({ committed_day_late: true }), '2026-08-21')
     await flushPromises()
     expect(cardText()).toBe('')
 
@@ -93,9 +97,26 @@ describe('PlanningOrderCard', () => {
     for (const part of ['PN-1', 'Quantity 10', 'Likely Lathe 1', 'PO-1', 'LOT-1', '2/3', 'P-1']) {
       expect(text).toContain(part)
     }
-    expect(text).toContain('Forecast past its committed day 2026-08-24')
+    expect(text).toContain('Committed for 2026-08-24, will not start that day')
     expect(text).toContain('Overdue, should have ended on 2026-08-21')
     expect(text).not.toContain('productionQueue.conflicts')
+  })
+
+  it('names delivery late with its target date', async () => {
+    const card = mountCard()
+
+    card.open(
+      hoverEvent(),
+      makeOrder({ delivery_late: true, delivery_target_date: '2026-08-20', delivery_days_late: 5 }),
+      null,
+    )
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+
+    expect(cardText()).toContain('Target date 2026-08-20, 5 days late')
+    // The committed day is a question of its own, and the server says it holds.
+    expect(cardText()).toContain('Committed for 2026-08-24')
+    expect(cardText()).not.toContain('will not start that day')
   })
 
   it('names a provisional order as such and closes after the mouse leaves', async () => {

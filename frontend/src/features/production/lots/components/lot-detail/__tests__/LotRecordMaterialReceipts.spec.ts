@@ -28,7 +28,9 @@ const RECEIPT: LotMaterialReceiptResponse = {
 }
 
 describe('LotRecordMaterialReceipts', () => {
-  beforeEach(() => getLotMaterialReceipts.mockReset())
+  beforeEach(() => {
+    getLotMaterialReceipts.mockReset()
+  })
 
   it('lists each receipt with its batch, delivery note and certificate', async () => {
     getLotMaterialReceipts.mockResolvedValue([RECEIPT])
@@ -55,6 +57,17 @@ describe('LotRecordMaterialReceipts', () => {
     expect(wrapper.text()).toContain(
       i18n.global.t('production.lots.detail.record.materialReceipts.none'),
     )
+
+    wrapper.unmount()
+  })
+
+  it('says so when it could not be loaded', async () => {
+    getLotMaterialReceipts.mockRejectedValue(new Error('offline'))
+
+    const wrapper = mountWithApp(LotRecordMaterialReceipts, { props: { lotId: 7 } })
+    await flushPromises()
+
+    expect(wrapper.get('.empty-note').text()).toBe('This could not be loaded. Reload the page.')
 
     wrapper.unmount()
   })

@@ -84,4 +84,36 @@ describe('MachinePlanningDialog', () => {
     expect(saveButton()?.disabled).toBe(true)
     wrapper.unmount()
   })
+
+  it('ignores the answer of a machine that is no longer open', async () => {
+    const wrapper = await mountDialog([Permission.WRITE_MACHINES])
+    await wrapper.setProps({ visible: false })
+    let answerFirst: (value: MachinePlanningResponse) => void = () => {}
+    getMock.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+    await wrapper.setProps({ visible: true })
+    await wrapper.setProps({ visible: false })
+    getMock.mockResolvedValueOnce({ ...planning(), machine_id: 2, tending_load: 70 })
+    await wrapper.setProps({ machine: { id: 2, internal_name: 'MILL-2' } as ProductionMachineResponse, visible: true })
+    await flushPromises()
+    answerFirst({ ...planning(), tending_load: 10 })
+    await flushPromises()
+
+    saveButton()?.click()
+    await flushPromises()
+
+    expect(setMock).toHaveBeenCalledWith(2, expect.objectContaining({ tending_load: 70 }))
+    wrapper.unmount()
+  })
+
+  it('closes when the planning cannot be loaded', async () => {
+    const wrapper = await mountDialog([Permission.WRITE_MACHINES])
+    await wrapper.setProps({ visible: false })
+    getMock.mockRejectedValueOnce(new Error('offline'))
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false])
+    expect(setMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
 })

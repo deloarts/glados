@@ -31,6 +31,7 @@ function mountSection(overrides: {
       timeoutSeconds: 15,
       canWrite: overrides.canWrite ?? true,
       passwordConfigured: overrides.passwordConfigured ?? false,
+      secretRequired: '',
       session: overrides.session ?? NO_SESSION,
     },
   })

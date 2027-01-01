@@ -21,14 +21,15 @@ pieces it processed and is canceled when it processed none, and a line is
 closed short at its delivered and lost pieces and canceled when it has
 none. Neither books a piece nobody made or received.
 
-A canceled or force-completed lot settles its raw material demand
-(settle_input_demand): a demand nothing of which is placed or arrived is
-canceled, which releases its allocations; any other is fulfilled by hand at
-what arrived, and its allocations on supplier lines that still wait for
-pieces are cut to the pieces that reached them, so the rest of those lines
-is free capacity and a later delivery does not land on a closed demand. The
-lines themselves stay open, since the supplier was ordered; the caller
-names them to purchasing.
+A lot that is canceled, force-completed or left with nothing to produce
+settles its raw material demand (settle_input_demand): a demand nothing of
+which arrived is canceled, also when it was ordered, which releases its
+allocations; any other is fulfilled by hand at what arrived, and its
+allocations on supplier lines that still wait for pieces are cut to the
+pieces that reached them. Either way the rest of those lines is free
+capacity and a later delivery does not land on a closed demand. The lines
+themselves stay open, since the supplier was ordered; the caller names them
+to purchasing.
 
 The caller locks the lot first and then, in one acquisition, the rows a
 cascade may write (lot_work_lock_targets): the production orders, the live
@@ -55,10 +56,16 @@ from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
+from src.modules.fulfillment.domain.entities.source_item_allocation import (
+    SourceItemDemandAllocation,
+)
+from src.modules.fulfillment.domain.entities.source_item_demand_item import SourceItemDemandItem
 from src.modules.fulfillment.domain.events.lot_events import LotSupplierLinesToSettle
 from src.modules.fulfillment.domain.services.lifecycle.demand import SOURCE_FILL_RANK
 from src.modules.fulfillment.domain.services.lifecycle.demand import pieces_ahead
 from src.modules.fulfillment.domain.services.lot_event_service import build_lot_event
+from src.modules.fulfillment.domain.services.lot_rules import LineEnd
+from src.modules.fulfillment.domain.services.lot_rules import cascade_line_end
 from src.modules.fulfillment.domain.services.lot_rules import line_end_action
 from src.modules.fulfillment.domain.services.production_order_rules import (
     compute_estimated_duration_minutes,
@@ -147,7 +154,7 @@ async def lot_work_lock_targets(
     with `reconciler`, whose widening adds the made demands allocated to the
     lot and the demands allocated to the lines to the caller's next
     acquisition, and the lot's raw material demand is added, which
-    cancel_input_demand cancels. The caller reads the lot under its lock
+    settle_input_demand ends. The caller reads the lot under its lock
     first, so the raw material link is current."""
     targets = await cascade_lock_targets(lot.positions, order_repo, order_item_repo)
     reconciler.touch_lots([lot.id])
@@ -316,15 +323,10 @@ async def cancel_live_work(
         parent = await parent_order_repo.get_by_id(line.order_id)
         if parent is None:
             continue
-        action = line_end_action(line, parent.status)
-        if (
-            keep_ordered_lines
-            and action is LifecycleAction.CANCEL
-            and line.status == OrderItemStatus.ORDERED
-        ):
+        end = cascade_line_end(line, parent.status, keep_ordered_lines=keep_ordered_lines)
+        if end is LineEnd.LEFT_OPEN:
             left_open.append(line)
-            continue
-        if action is LifecycleAction.CANCEL:
+        elif end is LineEnd.CANCELED:
             if allocation_repo is not None:
                 reconciler.touch_demands(
                     LifecycleAggregate.BOUGHT_DEMANDS,
@@ -333,7 +335,7 @@ async def cancel_live_work(
             await cancel_line(
                 line, actor, now, reason, order_item_repo=order_item_repo, reconciler=reconciler
             )
-        elif action is LifecycleAction.CLOSE_SHORT:
+        elif end is LineEnd.CLOSED_SHORT:
             await close_line_short_at_settled(
                 line, actor, now, reason, order_item_repo=order_item_repo, reconciler=reconciler
             )
@@ -432,6 +434,21 @@ _STILL_OPEN_LINE = frozenset(
 
 
 @dataclass(frozen=True)
+class InputSettlementPlan:
+    """How settling a lot's raw material demand ends it, decided without a
+    write: canceled when nothing `arrived`, else fulfilled at what did.
+    `reached` holds what arrived for the demand on each of its supplier
+    lines by line id, and `open_lines` the supplier lines that still wait for
+    pieces nobody needs any more, for purchasing."""
+
+    demand: SourceItemDemandItem
+    allocations: list[SourceItemDemandAllocation]
+    arrived: float
+    reached: dict[int, float]
+    open_lines: list[OrderItem]
+
+
+@dataclass(frozen=True)
 class InputSettlement:
     """What settling a lot's raw material demand did: the supplier lines
     still open whose allocation was cut, for purchasing, and when the demand
@@ -441,6 +458,64 @@ class InputSettlement:
     fulfilled: bool = False
     arrived: float = 0.0
     unit: str = ""
+
+
+async def plan_input_settlement(
+    lot: ProductionLot,
+    *,
+    source_item_demands: ISourceItemDemandRepository,
+    source_allocations: ISourceItemAllocationRepository,
+    bought_allocations: IBoughtItemAllocationRepository,
+    order_item_repo: IOrderItemRepository,
+) -> InputSettlementPlan | None:
+    """Plans settle_input_demand, which applies it; the preview of a demand
+    cancel shows it. None without a demand or when it has ended already."""
+    if lot.input_demand_id is None:
+        return None
+    demand = await source_item_demands.get_by_id(lot.input_demand_id)
+    if (
+        demand is None
+        or demand.canceled_at is not None
+        or demand.fulfilled_manually_at is not None
+        or demand.status == SourceItemDemandStatus.FULFILLED
+    ):
+        return None
+    allocations = list(await source_allocations.get_by_demand_item_id(demand.id))
+    lines = {
+        line.id: line
+        for line in await order_item_repo.get_by_ids(
+            sorted({a.order_item_id for a in allocations if a.order_item_id is not None})
+        )
+    }
+    fill = await line_fill(lines.keys(), bought=bought_allocations, source=source_allocations)
+    arrived = 0.0
+    reached: dict[int, float] = {}
+    waiting: list[OrderItem] = []
+    for allocation in allocations:
+        if allocation.order_item_id is None:
+            arrived += allocation.quantity
+            continue
+        line = lines.get(allocation.order_item_id)
+        if line is None or line.status == OrderItemStatus.CANCELED:
+            continue
+        ahead = pieces_ahead(fill.get(line.id, ()), SOURCE_FILL_RANK, demand.id)
+        here = min(max(line.quantity_delivered - ahead, 0.0), allocation.quantity)
+        arrived += here
+        reached[line.id] = here
+        if line.status in _STILL_OPEN_LINE and quantity_gt(allocation.quantity, here):
+            waiting.append(line)
+    # Lines nobody has ordered yet are no news for purchasing on their own.
+    placed = quantity_gt(arrived, 0.0) or any(
+        line.status in _PLACED_LINE or quantity_gt(line.quantity_delivered, 0.0)
+        for line in lines.values()
+    )
+    return InputSettlementPlan(
+        demand=demand,
+        allocations=allocations,
+        arrived=arrived,
+        reached=reached,
+        open_lines=waiting if placed else [],
+    )
 
 
 async def settle_input_demand(
@@ -458,104 +533,55 @@ async def settle_input_demand(
     """Settles the lot's raw material demand, see the module docstring, and
     registers it with `reconciler`. Returns what it did; nothing when the
     demand is canceled or was settled already."""
-    if lot.input_demand_id is None:
-        return InputSettlement()
-    demand = await source_item_demands.get_by_id(lot.input_demand_id)
-    if (
-        demand is None
-        or demand.canceled_at is not None
-        or demand.fulfilled_manually_at is not None
-        or demand.status == SourceItemDemandStatus.FULFILLED
-    ):
-        return InputSettlement()
-    allocations = await source_allocations.get_by_demand_item_id(demand.id)
-    lines = {
-        line.id: line
-        for line in await order_item_repo.get_by_ids(
-            sorted({a.order_item_id for a in allocations if a.order_item_id is not None})
-        )
-    }
-    from_stock = any(a.order_item_id is None and quantity_gt(a.quantity, 0.0) for a in allocations)
-    committed = from_stock or any(
-        line.status in _PLACED_LINE or quantity_gt(line.quantity_delivered, 0.0)
-        for line in lines.values()
+    plan = await plan_input_settlement(
+        lot,
+        source_item_demands=source_item_demands,
+        source_allocations=source_allocations,
+        bought_allocations=bought_allocations,
+        order_item_repo=order_item_repo,
     )
-    if not committed:
-        await release_source_demand(demand, source_allocations, actor, now, f"Canceled, {reason}.")
+    if plan is None:
+        return InputSettlement()
+    demand = plan.demand
+    if not quantity_gt(plan.arrived, 0.0):
+        nothing_came = "; nothing of it arrived" if plan.open_lines else ""
+        await release_source_demand(
+            demand, source_allocations, actor, now, f"Canceled, {reason}{nothing_came}."
+        )
         await source_item_demands.save(demand)
         reconciler.touch_demands(LifecycleAggregate.SOURCE_DEMANDS, [demand.id])
-        return InputSettlement()
+        return InputSettlement(open_lines=plan.open_lines)
 
-    fill = await line_fill(lines.keys(), bought=bought_allocations, source=source_allocations)
-    arrived = 0.0
-    released: list[OrderItem] = []
-    for allocation in allocations:
-        if allocation.order_item_id is None:
-            arrived += allocation.quantity
+    open_ids = {line.id for line in plan.open_lines}
+    for allocation in plan.allocations:
+        if allocation.order_item_id is None or allocation.order_item_id not in open_ids:
             continue
-        line = lines.get(allocation.order_item_id)
-        if line is None or line.status == OrderItemStatus.CANCELED:
+        here = plan.reached[allocation.order_item_id]
+        if not quantity_gt(allocation.quantity, here):
             continue
-        ahead = pieces_ahead(fill.get(line.id, ()), SOURCE_FILL_RANK, demand.id)
-        reached = min(max(line.quantity_delivered - ahead, 0.0), allocation.quantity)
-        arrived += reached
-        if line.status not in _STILL_OPEN_LINE or not quantity_gt(allocation.quantity, reached):
-            continue
-        if is_zero_quantity(reached):
+        if is_zero_quantity(here):
             await source_allocations.delete(allocation)
         else:
-            await source_allocations.save(replace(allocation, quantity=reached))
-        released.append(line)
+            await source_allocations.save(replace(allocation, quantity=here))
     demand.fulfilled_manually_at = now
     demand.changed = now
     rest = (
-        f"; released the open rest on order line(s) {', '.join(f'#{line.id}' for line in released)}"
-        if released
+        "; released the open rest on order line(s) "
+        + ", ".join(f"#{line.id}" for line in plan.open_lines)
+        if plan.open_lines
         else ""
     )
     demand.changes = append_changelog(
         demand.changes,
         actor.full_name,
-        f"Fulfilled short at {arrived:.3f} of {demand.quantity:.3f} {demand.unit}, {reason}{rest}.",
+        f"Fulfilled short at {plan.arrived:.3f} of {demand.quantity:.3f} {demand.unit}, "
+        f"{reason}{rest}.",
     )
     await source_item_demands.save(demand)
     reconciler.touch_demands(LifecycleAggregate.SOURCE_DEMANDS, [demand.id])
-    return InputSettlement(open_lines=released, fulfilled=True, arrived=arrived, unit=demand.unit)
-
-
-async def cancel_input_demand(
-    source_item_demands: ISourceItemDemandRepository,
-    source_allocations: ISourceItemAllocationRepository,
-    reconciler: LifecycleReconciler,
-    actor: User,
-    lot: ProductionLot,
-    now: datetime,
-    *,
-    reason: str,
-) -> None:
-    """Cancels the lot's raw material demand, which serves only this lot,
-    unless its material has arrived: it records the demand's canceled_at and
-    releases its allocations, as every demand cancel does, and registers it
-    with `reconciler`, which derives CANCELED. The link stays, and the
-    changelog line records what was canceled and why."""
-    if lot.input_demand_id is None:
-        return
-    demand = await source_item_demands.get_by_id(lot.input_demand_id)
-    if not demand or demand.canceled_at is not None:
-        return
-    if demand.status in (
-        SourceItemDemandStatus.FULFILLED,
-        SourceItemDemandStatus.CANCELED,
-    ):
-        log.info(
-            f"Source item demand #{demand.id} of lot {lot.lot_number!r} is already "
-            f"{demand.status.value} and is left as it is."
-        )
-        return
-
-    await release_source_demand(demand, source_allocations, actor, now, f"Canceled, {reason}.")
-    await source_item_demands.save(demand)
-    reconciler.touch_demands(LifecycleAggregate.SOURCE_DEMANDS, [demand.id])
+    return InputSettlement(
+        open_lines=plan.open_lines, fulfilled=True, arrived=plan.arrived, unit=demand.unit
+    )
 
 
 async def lines_to_settle_event(

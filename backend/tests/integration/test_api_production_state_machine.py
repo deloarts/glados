@@ -83,8 +83,11 @@ from src.modules.workspace.adapters.outbound.persistence.repositories.project_re
 )
 from src.modules.workspace.domain.entities.project import Project
 from tests.integration import _lifecycle_seed as seed
+from tests.integration._edit_versions import lot_version
+from tests.integration._edit_versions import production_order_version
 from tests.integration._lot_facts import give_lot_facts
 from tests.integration._production_order_facts import give_production_order_facts
+from tests.integration._tenant_day import tenant_today
 from tests.integration.conftest import auth_headers
 
 ORDERS = f"{API_WEB}/production-orders"
@@ -723,9 +726,80 @@ class TestLotStructuralMutations:
         lot, _, _ = await _seed_lot_with_internal_order(db, 1)
         response = await client.put(
             f"{LOTS}/{lot.id}/structure",
-            json={"positions": [{"steps": [{"role": "fabrication", "fabrication_method_id": 1}]}]},
+            json={
+                "positions": [{"steps": [{"role": "fabrication", "fabrication_method_id": 1}]}],
+                "expected_edit_version": 0,
+            },
         )
         assert response.status_code == 403
+
+
+# ── Working on a pinned order ─────────────────────────────────────────
+
+
+class TestPinnedOrder:
+    """A drop on the planning board pins the order the floor is then told to
+    do, so the pin locks its place in the plan and not the work on it."""
+
+    async def test_the_floor_starts_pauses_books_and_assesses_it(self, db, auth_client):
+        client = await auth_client(permissions=[Permission.WRITE_PRODUCTION_ORDERS])
+        _, _, order = await _seed_lot_with_internal_order(db, 1, with_machine=True)
+        await _pin(db, order.id)
+
+        started = await client.post(f"{ORDERS}/{order.id}/start", json={})
+        assert started.status_code == 200, started.text
+        paused = await client.post(f"{ORDERS}/{order.id}/pause", json={})
+        assert paused.status_code == 200, paused.text
+        resumed = await client.post(f"{ORDERS}/{order.id}/start", json={})
+        assert resumed.status_code == 200, resumed.text
+        scrapped = await client.post(
+            f"{ORDERS}/{order.id}/scrap",
+            json={
+                "quantity": 1,
+                "reason": "tool_breakage",
+                "create_replacement": False,
+                "expected_edit_version": await production_order_version(client, order.id),
+                "expected_lot_edit_version": await lot_version(client, order.lot_id),
+            },
+        )
+        assert scrapped.status_code == 200, scrapped.text
+        left = (await client.get(f"{ORDERS}/{order.id}")).json()
+        assert left["pinned"] is True
+        booked = await client.post(
+            f"{ORDERS}/{order.id}/completions",
+            json={
+                "quantity": left["quantity_open"],
+                "completion_date": tenant_today().isoformat(),
+            },
+        )
+        assert booked.status_code == 200, booked.text
+        assessed = await client.post(
+            f"{ORDERS}/{order.id}/assessment",
+            json={"actual_minutes_per_piece": 7, "complexity": "normal"},
+        )
+        assert assessed.status_code == 200, assessed.text
+
+    async def test_planning_it_still_needs_the_manage_permission(self, db, auth_client):
+        client = await auth_client(permissions=[Permission.WRITE_PRODUCTION_ORDERS])
+        _, _, order = await _seed_lot_with_internal_order(db, 1, with_machine=True)
+        await _pin(db, order.id)
+
+        response = await client.patch(
+            f"{ORDERS}/{order.id}",
+            json={"note": "later", "expected_edit_version": order.edit_version},
+        )
+
+        assert response.status_code == 403, response.text
+        assert "pinned" in response.json()["detail"]
+
+
+async def _pin(db, order_id: int) -> None:
+    await db.execute(
+        update(ProductionOrderOrmModel)
+        .where(ProductionOrderOrmModel.id == order_id)
+        .values(pinned=True)
+    )
+    await db.commit()
 
 
 # ── POST /production-orders/{id}/assessment ───────────────────────────

@@ -22,6 +22,7 @@ from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.errors import AllocationOverflowError
+from src.modules.fulfillment.domain.errors import InspectionMethodLockedError
 from src.modules.fulfillment.domain.errors import LotDemandMadeItemMismatchError
 from src.modules.fulfillment.domain.errors import LotDemandProjectMismatchError
 from src.modules.fulfillment.domain.errors import LotInvalidStatusTransitionError
@@ -81,8 +82,9 @@ def available_input(
     raw_material_arrived: float | None = None,
 ) -> float:
     """Position 1's input is its own quantity, capped by raw_material_arrived
-    when that is given, so the raw-material demand acts as a virtual
-    predecessor. Its quantity is the lot's until pieces are removed further
+    when that is given, the pieces the arrived material is enough for
+    (lot_material_rules.MaterialCover.available), so the raw-material demand
+    acts as a virtual predecessor. Its quantity is the lot's until pieces are removed further
     down the chain: the lot then shrinks while position 1 keeps its
     quantity, because its output also fed the removed pieces. lot_quantity
     stands in when position 1 is not among `positions`. None means
@@ -100,6 +102,17 @@ def available_input(
     return predecessor.quantity_completed if predecessor else 0.0
 
 
+def draws_on_our_material(lot: ProductionLot, position: LotPosition) -> bool:
+    """Whether the position is a first one that makes pieces in house from
+    our raw material. A supplier who makes all of it brings the material,
+    and a rework lot has none."""
+    return (
+        position.sequence == 1
+        and position.kind in (LotPositionKind.INTERNAL, LotPositionKind.MIXED)
+        and not lot.is_alteration
+    )
+
+
 def pieces_processed_at(position: LotPosition) -> float:
     """The pieces a position has processed: everything its production orders
     booked, accepted, rejected and scrapped alike, with reversals netted,
@@ -115,19 +128,40 @@ def pieces_processed_at(position: LotPosition) -> float:
     return max(booked + supplier, position.quantity_completed)
 
 
+def pieces_processed_before_receipt(position: LotPosition) -> float:
+    """The pieces a position has processed as a receipt from its supplier
+    sees them. The pieces still at the supplier are the ones the receipt
+    brings back, so only those that came back or were lost there count
+    beside the bookings of the production orders."""
+    booked = sum((order.pieces_processed for order in position.production_orders), 0.0)
+    returned = (
+        (position.order_item_quantity_delivered or 0.0)
+        + position.closed_lines_delivered
+        + position.lines_lost_quantity
+    )
+    return max(booked + returned, position.quantity_completed)
+
+
 def open_input(
     position: LotPosition,
     positions: list[LotPosition],
     lot_quantity: float,
     raw_material_arrived: float | None = None,
+    *,
+    from_supplier: bool = False,
 ) -> float:
     """The pieces that reached the position and it has not processed yet,
     never below zero. A later position draws on its predecessor's completed
     count. Position 1 draws on its own quantity, which a disposition there
     already shrank, less what it completed; with raw_material_arrived, also
     on the arrived material less everything it processed (available_input
-    says when that is given)."""
-    processed = pieces_processed_at(position)
+    says when that is given). With from_supplier the pieces handed to the
+    supplier are still open, for the receipt that brings them back."""
+    processed = (
+        pieces_processed_before_receipt(position)
+        if from_supplier
+        else pieces_processed_at(position)
+    )
     if position.sequence <= 1:
         own = available_input(positions, lot_quantity, position.sequence) - (
             position.quantity_completed
@@ -144,17 +178,27 @@ def assert_completion_within_available(
     lot_quantity: float,
     delta: float,
     raw_material_arrived: float | None = None,
+    *,
+    from_supplier: bool = False,
 ) -> None:
     """A position cannot process more pieces than reached it: `delta`, the
     pieces a booking processes, accepted and rejected together, must fit
-    its open input."""
-    available = open_input(position, positions, lot_quantity, raw_material_arrived)
+    its open input. from_supplier says that a supplier brings the pieces
+    (open_input)."""
+    available = open_input(
+        position, positions, lot_quantity, raw_material_arrived, from_supplier=from_supplier
+    )
     if quantity_gt(delta, available):
+        processed = (
+            pieces_processed_before_receipt(position)
+            if from_supplier
+            else pieces_processed_at(position)
+        )
         source = "its source material" if position.sequence == 1 else "its predecessor"
         raise LotPositionOverflowError(
             f"Position #{position.id} (sequence {position.sequence}) has "
             f"{available:.3f} piece(s) from {source} left to process; cannot record "
-            f"{delta:.3f} (already processed {pieces_processed_at(position):.3f})."
+            f"{delta:.3f} (already processed {processed:.3f})."
         )
 
 
@@ -420,6 +464,32 @@ def line_end_action(line: OrderItem, order_status: str) -> LifecycleAction | Non
     return None
 
 
+class LineEnd(Enum):
+    """What a cascade over a lot's live work does with a supplier line."""
+
+    CANCELED = "canceled"
+    CLOSED_SHORT = "closed_short"
+    LEFT_OPEN = "left_open"
+
+
+def cascade_line_end(
+    line: OrderItem, order_status: str, *, keep_ordered_lines: bool
+) -> LineEnd | None:
+    """line_end_action, except that with `keep_ordered_lines` a line the
+    supplier was ordered to deliver is left open for purchasing instead of
+    canceled behind the supplier's back. The cancel of a lot and the preview
+    of a demand cancel both decide by it, so they cannot disagree. None for a
+    line that already ended."""
+    action = line_end_action(line, order_status)
+    if action is LifecycleAction.CLOSE_SHORT:
+        return LineEnd.CLOSED_SHORT
+    if action is not LifecycleAction.CANCEL:
+        return None
+    if keep_ordered_lines and line.status == OrderItemStatus.ORDERED:
+        return LineEnd.LEFT_OPEN
+    return LineEnd.CANCELED
+
+
 @dataclass(frozen=True)
 class Commitment:
     """One live commitment of a position: one of its production orders or
@@ -531,7 +601,11 @@ def assert_delivery_disposition_allowed(lot: ProductionLot, position: LotPositio
 
 
 def split_quantity_by_largest_remainder(
-    total: float, weights: list[float], favoured: list[bool] | None = None
+    total: float,
+    weights: list[float],
+    favoured: list[bool] | None = None,
+    *,
+    decimals: int = _SPLIT_DP,
 ) -> list[float]:
     """Splits `total` proportionally to `weights` with the largest-remainder
     method, so the shares sum exactly. Used to divide removed pieces across
@@ -539,7 +613,8 @@ def split_quantity_by_largest_remainder(
     because a demand can give up no more than it was allocated. A share
     marked in `favoured` is rounded down, so it gives up no more than its
     exact proportion: the unmarked shares take the rounding remainder, and
-    the marked ones only what the unmarked cannot hold."""
+    the marked ones only what the unmarked cannot hold. The shares have
+    `decimals` decimals, 0 for whole pieces."""
     n = len(weights)
     if n == 0 or total <= 0:
         return [0.0] * n
@@ -547,7 +622,7 @@ def split_quantity_by_largest_remainder(
     if weight_total <= 0:
         return [0.0] * n
     total = min(total, weight_total)
-    scale = 10**_SPLIT_DP
+    scale = 10**decimals
     raw = [total * w / weight_total for w in weights]
     floored = [math.floor(r * scale) for r in raw]
     remainders = [r * scale - f for r, f in zip(raw, floored, strict=True)]
@@ -596,6 +671,23 @@ def has_progress(position: LotPosition) -> bool:
         or order.assessment is not None
         for order in position.production_orders
     )
+
+
+def assert_inspection_method_changeable(
+    position: LotPosition, step: LotStep, new_method_id: int | None
+) -> None:
+    """The record names the method a result was found with, so the method of
+    an inspection step stays once pieces are booked on the position's orders,
+    canceled ones included. A reversal books them negative, so a position
+    whose results are all reversed may change its method again."""
+    if step.role != StepRole.INSPECTION or new_method_id == step.inspection_method_id:
+        return
+    booked = sum(c.quantity for order in position.production_orders for c in order.completions)
+    if quantity_gt(booked, 0.0):
+        raise InspectionMethodLockedError(
+            f"Step #{step.id} has {booked:.3f} piece(s) booked under its inspection method, "
+            "so the method can no longer be changed."
+        )
 
 
 def moved_position_ids(before: list[int], after: list[int]) -> set[int]:

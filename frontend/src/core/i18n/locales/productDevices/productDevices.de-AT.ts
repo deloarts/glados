@@ -112,6 +112,8 @@ export default {
       title: 'Bilder',
       rendering: 'Rendering',
       assembly: 'Übergeordnete Baugruppe',
+      uploadFailed:
+        'Das Gerät ist gespeichert, aber ein Bild konnte nicht hochgeladen werden. Öffne das Gerät und füg das Bild noch einmal hinzu.',
     },
     sections: {
       name: 'Name',
@@ -322,6 +324,7 @@ export default {
     },
     marks: {
       duplicate: 'Doppelt',
+      addressTwice: 'Adresse doppelt',
       tooLong: 'Zu lang',
       noAddress: 'Keine Adresse',
       overridden: 'Eigener Name',

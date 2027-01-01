@@ -26,6 +26,7 @@ from src.modules.fulfillment.ports.outbound.repositories.production_order_reposi
 from src.modules.platform.adapters.outbound.persistence.pagination import clamp_page
 from src.modules.platform.const import SERVER_DEFAULT_TIMEZONE
 from tests.unit._external_work import external_work_lot_ids
+from tests.unit._lot_materials import LinkedDemandMaterials
 
 # The tenant's default timezone FakeSettingsRepo reports, the seeded one.
 TENANT_TIMEZONE = SERVER_DEFAULT_TIMEZONE
@@ -145,7 +146,7 @@ class FakeOrderRepo:
                 self.orders[order_id].queue_sequence = -order_id
 
 
-class FakeLotRepo:
+class FakeLotRepo(LinkedDemandMaterials):
     def __init__(self, lots: list[ProductionLot]) -> None:
         self.lots = {lot.id: lot for lot in lots}
 
@@ -167,19 +168,12 @@ class FakeLotRepo:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 
-    async def get_raw_material_arrived_quantity(self, demand_id: int) -> float:
-        # Additive stub for the material-availability gate (see make_lot's
-        # material_arrived param, and scheduling.
-        # is_unplannable_for_missing_material): fixtures model an
-        # abundant, already-arrived supply for any linked demand id by
-        # default. A fixture testing the "not arrived" path instead
-        # builds its lot with material_arrived=False (input_demand_id
-        # left unset entirely, see _resolve_raw_material_arrived's own
-        # "no demand" branch) and never reaches this method at all.
-        return 1_000_000.0
-
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
-        return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
+        # Fixtures model an abundant supply that already arrived for any
+        # linked demand. A fixture testing the "not arrived" path builds its
+        # lot with material_arrived=False, which links no demand at all, so
+        # this method knows nothing of it.
+        return dict.fromkeys(demand_ids, 1_000_000.0)
 
     async def save_position_forecasts(self, forecasts: list[ExternalForecast]) -> None:
         # Positions live inside the held lot objects, so writing onto them

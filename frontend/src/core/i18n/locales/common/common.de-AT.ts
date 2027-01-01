@@ -19,6 +19,11 @@ export default {
   permissionMissing: 'Dafür brauchst du die Berechtigung {permission}.',
   clear: 'Zurücksetzen',
   clearSelection: 'Auswahl aufheben',
+  numberEntry: {
+    wrongSign: 'Dezimalzeichen nicht übernommen',
+    usePoint: 'Verwende hier einen Punkt, zum Beispiel 2.5.',
+    useComma: 'Verwende hier ein Komma, zum Beispiel 2,5.',
+  },
   unallocatedTooltip: '{quantity} {unit} sind noch nicht gedeckt, weder durch eine Bestellung, ein Los noch durch Lager.',
   resizePanel: 'Panelbreite ändern',
   filterBy: 'Nach {column} filtern',
@@ -42,6 +47,7 @@ export default {
     datesOf: '{column}: Zeitraum',
   },
   reload: 'Neu laden',
+  pageNotLoaded: 'Diese Seite konnte nicht geladen werden.',
   search: 'Suche',
   sync: 'Synchronisieren',
   groupBy: 'Gruppieren nach',
@@ -69,6 +75,13 @@ export default {
   unexpectedError: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   closed: 'Geschlossen',
   skipToContent: 'Zum Inhalt springen',
+  notFound: {
+    title: 'Seite nicht gefunden',
+    message: 'Die Seite {path} gibt es nicht. Vielleicht ist der Link veraltet oder vertippt.',
+    home: 'Zur Startseite',
+  },
+  stockNotCounted:
+    'Glados führt keinen Lagerstand. Prüf, ob die Menge wirklich im Lager liegt und nicht schon für etwas anderes gebraucht wird.',
   emptyState: {
     default: 'Keine Einträge.',
   },

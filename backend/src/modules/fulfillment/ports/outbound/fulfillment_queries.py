@@ -56,14 +56,11 @@ __all__ = [
 
 @runtime_checkable
 class IMachineDowntimeQueries(Protocol):
-    async def minutes_by_machine_in_period(
+    async def get_overlapping(
         self, machine_ids: list[int], start: datetime, end: datetime
-    ) -> dict[int, int]:
-        """Downtime minutes per machine overlapping [start, end), for the
-        availability KPI. An open downtime counts up to `end` (or `now`,
-        whichever is earlier) as if it were still ongoing throughout the
-        period. Machines with no overlapping downtime are absent from the
-        result."""
+    ) -> list[MachineDowntime]:
+        """Every downtime of the given machines that overlaps [start, end),
+        an open one counting as ongoing."""
         ...
 
     async def get_open_by_machine_ids(

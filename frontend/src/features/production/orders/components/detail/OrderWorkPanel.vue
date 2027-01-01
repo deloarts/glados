@@ -107,9 +107,9 @@ watch(
         <span class="field-value"
           >{{ formatDateOrDash(order.planned_start) }} → {{ formatDateOrDash(order.planned_end) }}
           <CommittedDayMark
-            v-if="order.committed && order.committed_day && order.planned_start"
+            v-if="order.committed && order.committed_day"
             :committed-day="order.committed_day"
-            :planned-start="order.planned_start"
+            :late="order.committed_day_late"
           />
         </span>
         <span v-if="order.planned_start" class="field-sub">{{

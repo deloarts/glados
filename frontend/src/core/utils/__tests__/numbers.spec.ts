@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { formatDecimal } from '../numbers'
+import { formatDecimal, formatQuantity } from '../numbers'
 
 describe('formatDecimal', () => {
   it('keeps whole numbers whole', () => {
@@ -39,5 +39,19 @@ describe('formatDecimal', () => {
 
   it('never renders a negative zero', () => {
     expect(formatDecimal(-0.04)).toBe('0')
+  })
+})
+
+describe('formatQuantity', () => {
+  it('keeps the three decimals a quantity can have', () => {
+    expect(formatQuantity(0.125)).toBe('0.125')
+    expect(formatQuantity(2.5)).toBe('2.5')
+    expect(formatQuantity(5)).toBe('5')
+  })
+
+  it('tames float noise and handles a missing value', () => {
+    expect(formatQuantity(0.1 + 0.2)).toBe('0.3')
+    expect(formatQuantity(null)).toBe('-')
+    expect(formatQuantity(-0.0001)).toBe('0')
   })
 })

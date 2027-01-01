@@ -2,6 +2,7 @@ import { onScopeDispose, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 
 import { useLiveStore } from '@/core/realtime/liveStore'
+import { onLogoutReset } from '@/core/stores/resetOnLogout'
 import type { LiveSignal } from '@/core/realtime/types'
 import type {
   ItemPicture,
@@ -54,6 +55,19 @@ export function createItemPicturesStore(
     let pendingIds = new Set<number>()
     let pendingFlush: Promise<void> | null = null
 
+    // The next person who signs in in this browser tab starts without the
+    // pictures of the one before. An answer asked for by an earlier session
+    // is dropped.
+    let session = 0
+    onLogoutReset(storeId, () => {
+      session += 1
+      shownByItem.value = new Map()
+      picturesByItem.value = new Map()
+      loadingPictures.value = new Set()
+      inFlight = new Set()
+      pendingIds = new Set()
+    })
+
     function getShown(itemId: number): ItemPictureInUse | null | undefined {
       return shownByItem.value.get(itemId)
     }
@@ -63,12 +77,14 @@ export function createItemPicturesStore(
       pendingIds = new Set()
       pendingFlush = null
       if (ids.length === 0) return
+      const asked = session
       try {
         const chunks: number[][] = []
         for (let i = 0; i < ids.length; i += MAX_IDS_PER_REQUEST) {
           chunks.push(ids.slice(i, i + MAX_IDS_PER_REQUEST))
         }
         const results = (await Promise.all(chunks.map((chunk) => api.listInUse(chunk)))).flat()
+        if (asked !== session) return
         const next = new Map(shownByItem.value)
         // Every id asked for is seeded, so an item without a picture caches
         // as null instead of being requested again by the next cell.
@@ -78,7 +94,7 @@ export function createItemPicturesStore(
       } catch {
         // Left uncached for a retry. Swallowed, because callers do not await.
       } finally {
-        inFlight = new Set([...inFlight].filter((id) => !ids.includes(id)))
+        if (asked === session) inFlight = new Set([...inFlight].filter((id) => !ids.includes(id)))
       }
     }
 
@@ -106,9 +122,11 @@ export function createItemPicturesStore(
     }
 
     async function loadPictures(itemId: number): Promise<void> {
+      const asked = session
       loadingPictures.value = new Set(loadingPictures.value).add(itemId)
       try {
         const pictures = await api.list(itemId)
+        if (asked !== session) return
         picturesByItem.value = new Map(picturesByItem.value).set(itemId, pictures)
         const shown = pictures.find((p) => p.in_use)
         shownByItem.value = new Map(shownByItem.value).set(
@@ -116,9 +134,11 @@ export function createItemPicturesStore(
           shown ? { item_id: itemId, picture_id: shown.id, source: shown.source } : null,
         )
       } finally {
-        const next = new Set(loadingPictures.value)
-        next.delete(itemId)
-        loadingPictures.value = next
+        if (asked === session) {
+          const next = new Set(loadingPictures.value)
+          next.delete(itemId)
+          loadingPictures.value = next
+        }
       }
     }
 

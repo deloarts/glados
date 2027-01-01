@@ -464,7 +464,7 @@ class SqlAlchemyOrderRepository:
         """Order cost and demand status rollup over the projects that
         `in_scope` accepts, extra costs included in the ordered cost (see
         _extra_costs_in_scope), given the project id column of the table being
-        summed. An order with items for several projects in scope is counted
+        summed. A canceled line counts nowhere. An order with items for several projects in scope is counted
         once per supplier, not once per project."""
         supplier_rows = (
             await self._db.execute(
@@ -482,6 +482,7 @@ class SqlAlchemyOrderRepository:
                 .join(SupplierOrmModel, SupplierOrmModel.id == OrderItemOrmModel.supplier_id)
                 .where(
                     in_scope(OrderItemOrmModel.project_id),
+                    OrderItemOrmModel.canceled_at.is_(None),
                     OrderItemOrmModel.price.isnot(None),
                 )
                 .group_by(
@@ -537,46 +538,41 @@ class SqlAlchemyOrderRepository:
         negative. A cost of one line counts in full for that line's project.
         A cost of the whole order is shared by line value: the part of it the
         order's lines in scope make up, or by line count where no line of
-        the order carries a price. Delivered costs count goods only."""
+        the order carries a price. Canceled lines take no share, and an order
+        without any other line has no costs left. Delivered costs count goods
+        only."""
         line_value = func.coalesce(OrderItemOrmModel.price, 0) * OrderItemOrmModel.quantity
-        scoped = (
-            await self._db.execute(
+        live = OrderItemOrmModel.canceled_at.is_(None)
+
+        async def live_lines(condition: ColumnElement[bool]) -> dict[int, tuple[float, int]]:
+            """Value and number of the live lines that match, by order."""
+            rows = await self._db.execute(
                 select(
                     OrderItemOrmModel.order_id,
                     func.sum(line_value).label("value"),
                     func.count().label("lines"),
                 )
-                .where(in_scope(OrderItemOrmModel.project_id))
+                .where(live, condition)
                 .group_by(OrderItemOrmModel.order_id)
             )
+            return {r.order_id: (float(r.value or 0), int(r.lines)) for r in rows}
+
+        line_rows = (
+            await self._db.execute(
+                select(OrderItemOrmModel.id, OrderItemOrmModel.order_id).where(
+                    in_scope(OrderItemOrmModel.project_id)
+                )
+            )
         ).all()
-        if not scoped:
+        if not line_rows:
             return []
-        order_ids = [r.order_id for r in scoped]
-        totals = {
-            r.order_id: (float(r.value or 0), int(r.lines))
-            for r in (
-                await self._db.execute(
-                    select(
-                        OrderItemOrmModel.order_id,
-                        func.sum(line_value).label("value"),
-                        func.count().label("lines"),
-                    )
-                    .where(OrderItemOrmModel.order_id.in_(order_ids))
-                    .group_by(OrderItemOrmModel.order_id)
-                )
-            ).all()
-        }
-        scoped_lines = set(
-            (
-                await self._db.scalars(
-                    select(OrderItemOrmModel.id).where(
-                        OrderItemOrmModel.order_id.in_(order_ids),
-                        in_scope(OrderItemOrmModel.project_id),
-                    )
-                )
-            ).all()
+        scoped_lines = {r.id for r in line_rows}
+        totals = await live_lines(
+            OrderItemOrmModel.order_id.in_(
+                select(OrderItemOrmModel.order_id).where(in_scope(OrderItemOrmModel.project_id))
+            )
         )
+        scoped = await live_lines(in_scope(OrderItemOrmModel.project_id))
         costs = (
             await self._db.execute(
                 select(
@@ -589,17 +585,13 @@ class SqlAlchemyOrderRepository:
                 )
                 .join(OrderOrmModel, OrderOrmModel.id == OrderExtraCostOrmModel.order_id)
                 .join(SupplierOrmModel, SupplierOrmModel.id == OrderOrmModel.supplier_id)
-                .where(OrderExtraCostOrmModel.order_id.in_(order_ids))
+                .where(OrderExtraCostOrmModel.order_id.in_(totals))
             )
         ).all()
-        share = {
-            r.order_id: (
-                float(r.value or 0) / totals[r.order_id][0]
-                if totals[r.order_id][0] > 0
-                else int(r.lines) / max(totals[r.order_id][1], 1)
-            )
-            for r in scoped
-        }
+        share: dict[int, float] = {}
+        for order_id, (value, lines) in totals.items():
+            scoped_value, scoped_count = scoped.get(order_id, (0.0, 0))
+            share[order_id] = scoped_value / value if value > 0 else scoped_count / lines
         result: list[tuple[int, str, int]] = []
         for order_id, line_id, kind, amount, supplier_id, supplier_name in costs:
             signed = signed_amount(kind, amount)

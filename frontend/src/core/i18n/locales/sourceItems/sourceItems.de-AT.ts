@@ -283,7 +283,7 @@ export default {
       bulkCancelAction: 'Ja, abbrechen',
       fulfilHeader: 'Bedarfe als erfüllt markieren',
       fulfilConfirm:
-        'Diesen Bedarf als erfüllt markieren? Was ihm auf Bestellpositionen zugeteilt, aber noch nicht geliefert ist, wird freigegeben, damit du diese Positionen verkleinern oder anderen Bedarfen zuteilen kannst. Das kann nicht rückgängig gemacht werden. | {count} Bedarfe als erfüllt markieren? Was ihnen auf Bestellpositionen zugeteilt, aber noch nicht geliefert ist, wird freigegeben, damit du diese Positionen verkleinern oder anderen Bedarfen zuteilen kannst. Das kann nicht rückgängig gemacht werden.',
+        'Diesen Bedarf als erfüllt markieren? Was ihm auf Bestellpositionen zugeteilt, aber noch nicht geliefert ist, wird freigegeben, damit du diese Positionen verkleinern oder anderen Bedarfen zuteilen kannst. Der erste Schritt seines Loses lässt sich dann fertigen, als wäre das ganze Material da. Das kann nicht rückgängig gemacht werden. | {count} Bedarfe als erfüllt markieren? Was ihnen auf Bestellpositionen zugeteilt, aber noch nicht geliefert ist, wird freigegeben, damit du diese Positionen verkleinern oder anderen Bedarfen zuteilen kannst. Der erste Schritt ihrer Lose lässt sich dann fertigen, als wäre das ganze Material da. Das kann nicht rückgängig gemacht werden.',
       fulfilAction: 'Ja, als erfüllt markieren',
     },
     fulfillFromStockDialog: {
@@ -322,6 +322,8 @@ export default {
     },
     procure: {
       added: '1 Position zur Bestellung hinzugefügt. | {count} Positionen zur Bestellung hinzugefügt.',
+      partlyFailed:
+        'Nichts hinzugefügt, {item} fehlgeschlagen: {reason} | {saved} Position hinzugefügt, {item} fehlgeschlagen: {reason} | {saved} Positionen hinzugefügt, {item} fehlgeschlagen: {reason}',
       demandShare: 'Bedarf #{id}',
       separateDemand: 'Separat bestellen',
       joinDemand: 'Wieder gemeinsam bestellen',

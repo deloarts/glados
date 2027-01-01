@@ -23,7 +23,7 @@ The **Production Orders** tab under Production shows every production order, eit
 
 ## Reading the list {#list}
 
-Each row is one order. **Order** shows the order number, a pin when the order is pinned, and below it the lot and the position. **State** says whether a queued order is **Ready** to start, and **Not Ready** lists the reasons when you point at it. An order being worked on shows **Running**, a paused one **Paused**. **Status** shows the order's status and **Late** when it should have started before today, and pointing at **Paused** tells you since when and why. **Pcs** counts the finished pieces against the quantity, with the lost pieces below: scrapped, in rework, or rejected while neither is decided.
+Each row is one order. **Order** shows the order number, a pin when the order is pinned, and below it the lot and the position. **State** says whether a queued order is **Ready** to start, and **Not Ready** lists the reasons when you point at it. An order being worked on shows **Running**, a paused one **Paused**. **Status** shows the order's status, and pointing at **Paused** tells you since when and why. **Delivery Late** means that the order's lot will miss its target date. Every open order of that lot carries it, also a first step that is itself on time, and pointing at it names the date and the days. The calendar mark beside **Planned Start** names the day the floor was told, and turns red when the order will not start on that day. **Pcs** counts the finished pieces against the quantity, with the lost pieces below: scrapped, in rework, or rejected while neither is decided.
 
 A cell turns orange when something about it needs attention, for example **Estimated** when the time comes from the project budget, or **Planned End** when a running order is past it. **Planned End** also shows the date the lot is due. The last columns hold files: **Documents** the files of the item, and **Evidence** the files uploaded for the order, which only people with **Record QA Inspections** see. Click a row to open the order's page. The lot, the item and the source material open their own dialogs, and the project, the machine and the purchase order their pages.
 
@@ -35,7 +35,7 @@ The bar at the top carries the same actions as the board's card: **Start** or **
 
 ## Finding orders {#views}
 
-The list starts with the open orders, late ones first. **Show Completed** and **Show Canceled** add the finished orders, **Late Only** keeps the late ones and **Hide Not Ready** hides the waiting orders that cannot start yet. **Inspections Only** keeps the inspection orders. **Group by** and **Sort by** in the views bar group and order the rows, for example by machine, project or week.
+The list starts with the open orders. Those with a late delivery come first, by target date, then those that miss their committed day. **Show Completed** and **Show Canceled** add the finished orders, **Delivery Late** and **Committed Day Late** each keep the orders late in that way, both together keep either, and **Hide Not Ready** hides the waiting orders that cannot start yet. **Inspections Only** keeps the inspection orders. **Group by** and **Sort by** in the views bar group and order the rows, for example by machine, project or week.
 
 The search box in the views bar finds an order by its order number, its lot number, its project number, or the part number or name of its item.
 
@@ -51,11 +51,11 @@ The board lists the cards by machine. You need it to drag orders between machine
 
 ## Columns and days {#columns}
 
-**Manual Work** holds steps that need no machine and **Inspection** the QA steps, followed by the pools and machines in alphabetical order. **In Process** lists the running orders, and the waiting ones follow by planned start day. The date range starts as today through Sunday and spans up to 31 days. Work planned before it sits under **Overdue**, and work planned after it stays off the board. **Show Completed** adds the orders finished in the last seven days, **Hide Not-Ready** hides the waiting orders that cannot start, and **Horizontal** and **Vertical** set the layout. Click a machine name to open its [machine page](/handbook/production/machines).
+**Manual Work** holds steps that need no machine and **Inspection** the QA steps, followed by the pools and machines in alphabetical order. **In Process** lists the running orders, and the waiting ones follow by planned start day. The date range starts as today through Sunday and spans up to 31 days. Work planned before it sits under **Overdue**, which is another question than the two late marks, and work planned after it stays off the board. **Show Completed** adds the orders finished in the last seven days, **Hide Not-Ready** hides the waiting orders that cannot start, and **Horizontal** and **Vertical** set the layout. The late marks on the cards never change the order of work. Click a machine name to open its [machine page](/handbook/production/machines).
 
 ## Moving and pinning {#pin}
 
-Drag a card by its handle to reorder the queue, or onto another column in the same day, as long as that machine or pool covers its fabrication methods. Dragging needs **Write Production Orders** and is not offered on a phone. **Pin to Top** fixes an order in place: its dates stay, and Auto-Plan leaves it alone unless **Allow overwriting user-planned dates** is on. Pinning needs **Manage Production Orders**.
+Drag a card by its handle to reorder the queue, or onto another column in the same day, as long as that machine or pool covers its fabrication methods. Dragging needs **Write Production Orders** and is not offered on a phone. **Pin to Top** fixes an order in place: its dates stay, and Auto-Plan leaves it alone unless **Allow overwriting user-planned dates** is on. Pinning needs **Manage Production Orders**, and so does moving, splitting or merging a pinned order. The floor starts, pauses and books a pinned order like any other.
 
 ## Starting and resuming {#start}
 
@@ -79,7 +79,7 @@ Drag a card by its handle to reorder the queue, or onto another column in the sa
 
 ## Examples {#examples}
 
-A planner opens the list in the morning. The late orders sit at the top, and one shows **Not Ready** because its material has not arrived, so the planner moves on to the next.
+A planner opens the list in the morning. The orders with a late delivery sit at the top, the most urgent target date first, and one shows **Not Ready** because its material has not arrived, so the planner moves on to the next.
 
 An order of 40 pieces waits on a pool. The operator right clicks it, picks **Start**, chooses the free machine, and the order moves to that machine.
 

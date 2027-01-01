@@ -15,6 +15,7 @@ from typing import Annotated
 from pydantic import AfterValidator
 from pydantic import Field
 
+from src.modules.platform.const import MAX_ESTIMATE_MINUTES
 from src.modules.platform.domain.services.quantities import MAX_STORED_QUANTITY
 from src.modules.platform.domain.services.quantities import STORED_DECIMALS
 from src.modules.platform.domain.services.quantities import storage_refusal
@@ -40,3 +41,8 @@ PositiveQuantity = Annotated[
 NonNegativeQuantity = Annotated[
     float, Field(allow_inf_nan=False, ge=0, lt=MAX_STORED_QUANTITY), AfterValidator(_storable)
 ]
+
+# Time estimates in minutes, for request models only: the responses that are
+# part of the `pat` contract keep their published type.
+EstimateMinutes = Annotated[float, Field(ge=0, le=MAX_ESTIMATE_MINUTES, allow_inf_nan=False)]
+WholeEstimateMinutes = Annotated[int, Field(ge=0, le=MAX_ESTIMATE_MINUTES)]

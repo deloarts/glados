@@ -9,14 +9,14 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_promise/send_promise_digest.py
   - frontend/src/shared/promise/PromiseStatusTag.vue
   - frontend/src/features/workspace/components/ProjectOverviewTab.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Every open lot carries a promise: a forecast of when the pieces of its last step are ready, measured against its target date. It builds on the scheduler's dates, estimates what they leave open and follows every change to the plan. It only reads the plan and never moves an order.
 
 ## What the colours mean {#statuses}
 
-The target date is the lot's own date under **Required Delivery**, else the earliest date of its demands, else its project's **Required Delivery Date (Made Items)**. **Safe** finishes at least the safety margin of working days before the target date, **Tight** finishes inside that margin, and **At Risk** finishes after the target date. **Unknown** means a step has no basis for a forecast. **No Target** means no target date exists.
+The target date is the lot's own date under **Required Delivery**, else the earliest date of its demands, else its project's **Required Delivery Date (Made Items)**. **Safe** finishes at least the safety margin of working days before the target date, **Tight** finishes inside that margin, and **At Risk** finishes after the target date. **Unknown** means a step has no basis for a forecast. A supplier step nobody has ordered yet counts from today at the earliest, so once its turn has come, its date moves on by a day each day until it is ordered. **No Target** means no target date exists.
 
 ## Where you see it {#where}
 
@@ -26,7 +26,7 @@ A completed lot keeps its promise as it stood, and the tooltip says **Kept as it
 
 ## When a colour counts {#hold-time}
 
-A new colour counts only after it has held for the hold time, two hours by default. Until then the tag keeps the old colour and the tooltip says, for example, **Turns At Risk once that holds.** A forecast that swings back in time changes nothing.
+A new colour counts only after it has held for the hold time, two hours by default. Until then the tag keeps the old colour and the tooltip says, for example, **Turns At Risk once that holds.** A forecast that swings back in time changes nothing. The open orders of a lot **At Risk** show **Delivery Late**, which appears and clears with the colour, so after the same wait.
 
 ## All Made Parts Ready {#project}
 

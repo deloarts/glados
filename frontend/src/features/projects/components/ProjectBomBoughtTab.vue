@@ -42,7 +42,8 @@ const boughtItemDetail = useBoughtItemDetail()
 
 const bomItems = computed<BoughtBomRow[]>(() =>
   aggregateBomRows<BoughtItemDemandResponse, BoughtBomRow>(props.demands, {
-    key: (d) => String(d.item_id),
+    // One row per unit, since 5 m and 2 pcs of an item do not add up.
+    key: (d) => `${d.item_id}|${d.unit}`,
     seed: (d, key) => ({
       key,
       itemId: d.item_id,

@@ -35,6 +35,7 @@ from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
+from tests.unit._lot_materials import LinkedDemandMaterials
 from tests.unit._tenant_settings import TenantSettings
 
 # ── Fixtures ──────────────────────────────────────────────────────────
@@ -123,18 +124,15 @@ def make_order(id: int, lot_position_id: int) -> ProductionOrder:
     )
 
 
-class FakeEmptyRepo:
+class FakeEmptyRepo(LinkedDemandMaterials):
     def __init__(self, raw_material_arrived: float = 0.0) -> None:
         self._raw_material_arrived = raw_material_arrived
 
     async def get_by_id(self, id: int):
         return None
 
-    async def get_raw_material_arrived_quantity(self, demand_id: int) -> float:
-        return self._raw_material_arrived
-
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
-        return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
+        return dict.fromkeys(demand_ids, self._raw_material_arrived)
 
     async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         return []

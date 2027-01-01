@@ -13,6 +13,7 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from src.modules.fulfillment.domain.services.commitment_rules import commitment_changes
+from src.modules.fulfillment.domain.services.commitment_rules import is_committed_day_late
 from src.modules.fulfillment.domain.services.commitment_rules import redated_days
 from src.modules.fulfillment.domain.services.commitment_rules import resource_commitments
 from src.modules.fulfillment.domain.services.commitment_rules import to_commit
@@ -59,6 +60,26 @@ def test_re_dating_takes_the_forecast_day_of_committed_orders_that_left_their_da
     provisional = make_order(3, lot_id=1, planned_start=_at(date(2026, 3, 10)))
 
     assert redated_days([kept, slipped, provisional], ZONE) == {2: date(2026, 3, 10)}
+
+
+def test_a_committed_order_that_will_not_start_on_its_day_is_late() -> None:
+    def late(order, today=THURSDAY) -> bool:
+        return is_committed_day_late(order, order.planned_start, today, ZONE)
+
+    tuesday = date(2026, 3, 10)
+    on_its_day = _committed(1, MONDAY, MONDAY)
+    slipped = _committed(2, MONDAY, tuesday)
+    undated = replace(on_its_day, planned_start=None)
+    # Half past eleven in the evening in UTC is already Tuesday in Vienna.
+    at_night = replace(on_its_day, planned_start=datetime(2026, 3, 9, 23, 30, tzinfo=UTC))
+
+    assert not late(on_its_day)
+    assert late(slipped)
+    assert late(at_night)
+    assert not late(undated, today=MONDAY)
+    assert late(undated, today=tuesday)
+    assert not late(replace(slipped, status=ProductionOrderStatus.IN_PROGRESS))
+    assert not late(replace(slipped, committed_plan_id=None, committed_day=None))
 
 
 def test_working_days_skip_the_weekend() -> None:

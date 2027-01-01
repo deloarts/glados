@@ -357,6 +357,65 @@ class TestWorkedMinutesWithin:
         assert next(r for r in rows if r.machine_id == 1).ratio.value == 1.0
 
 
+def _at(day: int, hour: int) -> datetime:
+    """An hour in January 2026, whose 5th is a Monday."""
+    return datetime(2026, 1, day, hour, 0, tzinfo=UTC)
+
+
+class TestWorkedMinutesInWorkingTime:
+    def _worked(self, start: datetime, end: datetime) -> int | None:
+        order = _order(actual_start=start, actual_end=end)
+        return kpi_rules.worked_minutes_in_working_time(order, _day_shift)
+
+    def test_an_order_left_running_overnight_counts_its_shift_hours(self):
+        assert self._worked(_at(5, 15), _at(6, 9)) == 120
+
+    def test_the_period_does_not_cut_it(self):
+        assert self._worked(datetime(2025, 12, 31, 8, tzinfo=UTC), _at(1, 16)) == 960
+
+    def test_work_entirely_outside_working_time_counts_its_net_minutes(self):
+        assert self._worked(_at(5, 18), _at(5, 20)) == 120
+
+    def test_seconds_inside_working_time_do_not_replace_the_net_minutes(self):
+        start = datetime(2026, 1, 5, 15, 59, 40, tzinfo=UTC)
+        assert self._worked(start, _at(5, 21)) == 300
+
+    def test_an_order_that_never_started_is_none(self):
+        order = _order(actual_start=None)
+        assert kpi_rules.worked_minutes_in_working_time(order, _day_shift) is None
+
+
+def test_merge_windows_joins_a_night_shift_with_the_early_shift_after_it():
+    night, early = (_at(5, 22), _at(6, 6)), (_at(6, 4), _at(6, 12))
+    late = (_at(6, 14), _at(6, 16))
+    assert kpi_rules.merge_windows([late, early, night]) == [(_at(5, 22), _at(6, 12)), late]
+
+
+class TestWorkingDowntime:
+    PERIOD = (_at(5, 0), _at(12, 0))
+    WINDOWS = tuple((_at(day, 8), _at(day, 16)) for day in range(5, 10))
+
+    def _down(self, *downtimes, now: datetime | None = None) -> int:
+        now = now or _at(20, 0)
+        return kpi_rules.working_downtime_minutes(downtimes, self.WINDOWS, *self.PERIOD, now)
+
+    def test_a_downtime_over_the_weekend_counts_nothing(self):
+        assert self._down((_at(9, 16), _at(12, 8))) == 0
+
+    def test_a_downtime_half_inside_a_shift_counts_the_inside_half(self):
+        assert self._down((_at(5, 6), _at(5, 10))) == 120
+
+    def test_overlapping_downtimes_count_once(self):
+        shared = [(_at(5, 9), _at(5, 12)), (_at(5, 10), _at(5, 11)), (_at(5, 11), _at(5, 13))]
+        assert self._down(*shared) == 240
+
+    def test_an_open_downtime_ends_now(self):
+        assert self._down((_at(5, 9), None), now=_at(5, 11)) == 120
+
+    def test_a_downtime_is_cut_to_the_period(self):
+        assert self._down((_at(1, 8), _at(5, 9))) == 60
+
+
 class TestAvailability:
     def test_zero_available_minutes_is_none(self):
         capacity = [
@@ -525,6 +584,14 @@ class TestPerformance:
         )
         result = kpi_rules.compute_performance([fast_order])
         assert result.value == 1.0
+
+    def test_an_order_without_an_estimate_does_not_pull_it_down(self):
+        orders = [_order(estimated_duration_minutes=60), _order(estimated_duration_minutes=0)]
+        assert kpi_rules.compute_performance(orders).value == 1.0
+
+    def test_it_reads_the_worked_minutes_it_is_given(self):
+        orders = [_order(estimated_duration_minutes=60)]
+        assert kpi_rules.compute_performance(orders, lambda _: 120).value == 0.5
 
 
 class TestOee:

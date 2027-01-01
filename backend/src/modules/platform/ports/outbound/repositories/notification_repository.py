@@ -5,14 +5,18 @@ Abstract interface for notification persistence.
 from typing import Protocol
 from typing import runtime_checkable
 
+from src.modules.platform.const import NOTIFICATION_LIST_LIMIT
 from src.modules.platform.domain.entities.notification import Notification
 
 
 @runtime_checkable
 class INotificationRepository(Protocol):
     async def get_by_user_id(
-        self, user_id: int, unread_only: bool = False
-    ) -> list[Notification]: ...
+        self, user_id: int, unread_only: bool = False, limit: int = NOTIFICATION_LIST_LIMIT
+    ) -> list[Notification]:
+        """The user's newest notifications, newest first, at most `limit`."""
+        ...
+
     async def get_unread_count(self, user_id: int) -> int: ...
     async def get_by_id(self, notification_id: int) -> Notification | None: ...
     async def exists_by_source_event_id(self, source_event_id: str) -> bool: ...

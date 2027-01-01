@@ -25,7 +25,12 @@ def crew_result(crew: Crew) -> CrewResult:
         name=crew.name,
         note=crew.note,
         members=[
-            CrewMemberResult(user_id=m.user_id, full_name=m.full_name, is_lead=m.is_lead)
+            CrewMemberResult(
+                user_id=m.user_id,
+                full_name=m.full_name,
+                is_lead=m.is_lead,
+                is_active=m.is_active,
+            )
             for m in crew.members
         ],
         fabrication_method_ids=crew.fabrication_method_ids,

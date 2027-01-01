@@ -7,7 +7,7 @@ sourceRefs:
   - backend/src/modules/platform/application/use_cases/passkey/register_passkey.py
   - backend/src/modules/platform/application/use_cases/passkey/manage_passkeys.py
   - backend/src/modules/platform/domain/services/login_policy.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Mit einem Passkey meldest du dich an, ohne Passwort und Zwei-Faktor-Code einzutippen. Dein Gerät bestätigt, dass du es bist, mit Windows Hello, Touch ID, einem Fingerabdruck oder einem Sicherheitsschlüssel, und Glados lässt dich hinein. Jedes Gerät hat seinen eigenen Passkey, und unter Konto, **Passkeys** siehst du alle deine.
@@ -29,6 +29,8 @@ Jede Zeile zeigt den **Name**, wann der Passkey **Hinzugefügt** und wann er **Z
 ## Umbenennen und entfernen {#remove}
 
 **Umbenennen** gibt einem Passkey einen klareren Namen, etwa Bürolaptop. **Entfernen** löscht einen Passkey, und dieses Gerät fragt wieder nach deinem Passwort. **Alle Passkeys entfernen** löscht alle Passkeys deines Kontos, der richtige Schritt, wenn ein Gerät verloren ist und du nicht sicher bist, welches.
+
+Auch eine Administration kann deine Passkeys entfernen. Das passiert, wenn sie dir ein neues Passwort setzt oder dein Konto überall abmeldet. Nach der Anmeldung mit deinem Passwort fügst du sie neu hinzu. Meldest du dich selbst ab, bleiben deine Passkeys.
 
 ## Beispiele
 

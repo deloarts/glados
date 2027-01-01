@@ -1,3 +1,4 @@
+import { AxiosError, type AxiosResponse } from 'axios'
 import { describe, it, expect, vi } from 'vitest'
 import { flushPromises, DOMWrapper } from '@vue/test-utils'
 
@@ -145,6 +146,31 @@ describe('MachineDowntimeFormDialog', () => {
     })
     expect(typeof (payload as { started_at: string }).started_at).toBe('string')
 
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['MachineDowntimeOverlapError', 'This machine already has a downtime in that period.'],
+    ['MachineAlreadyDownError', 'This machine is already reported as down.'],
+  ])('says %s in the user\'s words', async (code, text) => {
+    const refused = new AxiosError('Conflict')
+    refused.response = {
+      status: 409,
+      data: { detail: 'English detail', code },
+    } as AxiosResponse
+    postMock.mockRejectedValueOnce(refused)
+    const wrapper = mountWithApp(MachineDowntimeFormDialog, {
+      attachTo: document.body,
+      props: { visible: true, machine },
+      global: { plugins: [makeTestRouter()] },
+    })
+    await flushPromises()
+
+    wrapper.findComponent({ name: 'Select' }).vm.$emit('update:modelValue', 'breakdown')
+    await new DOMWrapper(document.body.querySelector('form.downtime-form')!).trigger('submit')
+    await flushPromises()
+
+    expect(document.body.textContent).toContain(text)
     wrapper.unmount()
   })
 

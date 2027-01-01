@@ -65,6 +65,7 @@ from src.modules.external_data.ports.outbound.repositories.pdm_folder_poll_state
 from src.modules.external_data.ports.outbound.repositories.pdm_sync_run_repository import (
     IPdmSyncRunRepository,
 )
+from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.shared_kernel.domain.services.clock import now_utc
 
@@ -88,8 +89,12 @@ class PollPdmVault(PollFolderWalk, PollReconcile):
         uow: IUnitOfWork,
         worker_factory: Callable[[], AbstractAsyncContextManager["PollPdmVault"]] | None = None,
         file_lock: IPdmFileLock | None = None,
+        max_parallel_ingests: int | None = None,
     ) -> None:
         self._worker_factory = worker_factory
+        # What the database connections of this process allow, whatever the
+        # setting asks for. None leaves the setting alone.
+        self._max_parallel_ingests = max_parallel_ingests
         self._file_lock = file_lock
         self._session = session
         self._admin_settings = admin_settings_repo
@@ -178,6 +183,14 @@ class PollPdmVault(PollFolderWalk, PollReconcile):
 
     async def _run(self, summary: PollSummary, run: PdmSyncRun, trigger: PdmSyncTrigger) -> None:
         settings = await self._admin_settings.get_pdm()
+        limit = self._max_parallel_ingests
+        if limit is not None and settings.ingest_concurrency > limit:
+            log.info(
+                "PDM poll: ingesting %d files at once instead of the %d set, since the "
+                "database connections of this process allow no more.",
+                limit,
+                settings.ingest_concurrency,
+            )
         force_changed = trigger == PdmSyncTrigger.MANUAL
         vault_id = await resolve_and_store_vault_id(
             settings, self._session, self._admin_settings, self._uow

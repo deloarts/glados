@@ -339,4 +339,28 @@ describe('SourceItemDemandsManageOrder', () => {
 
     expect(wrapper.find('[data-testid="manage-order-error"]').exists()).toBe(true)
   })
+
+  it('keeps the failed and the untried rows and drops the saved one', async () => {
+    const { wrapper, selectionStore } = mountPanel()
+    selectionStore.selectedDemands = [1, 2, 3].map((id) =>
+      makeSourceItemDemandResponse({ id, source_item_id: id, source_item: null }),
+    )
+    await flushPromises()
+    await selectDraftOrder(wrapper)
+    postMock.mockResolvedValueOnce({ data: { id: 100 } }).mockRejectedValueOnce({
+      response: { data: { detail: 'Demand #2 is covered.' } },
+      isAxiosError: true,
+    })
+    const before = selectionStore.refreshTrigger
+
+    await wrapper.get('.panel-footer button').trigger('click')
+    await flushPromises()
+
+    expect(selectionStore.selectedDemands.map((d) => d.id)).toEqual([2, 3])
+    expect(wrapper.findAll('.row-card')).toHaveLength(2)
+    expect(selectionStore.refreshTrigger).toBe(before + 1)
+    const message = wrapper.get('[data-testid="manage-order-error"]').text()
+    expect(message).toContain('1 line added')
+    expect(message).toContain('Demand #2 is covered.')
+  })
 })

@@ -13,6 +13,8 @@ import { i18n } from '@/core/i18n'
 import { Permission } from '@/core/auth/permissions'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { mountWithApp } from '@/test-utils/mountWithApp'
+import api from '@/core/api'
+import { useBoughtItemsDemandsStore } from '@/features/bought-items'
 import { makeDemandItemResponse, userWithPermissions } from '@/test-utils/factories'
 
 vi.mock('@/core/api', () => ({
@@ -80,6 +82,23 @@ describe('BoughtItemDemandDetailDialog allocation actions', () => {
     const [autoAllocate, manage] = allocationButtons(wrapper)
     expect(autoAllocate!.attributes('disabled')).toBeUndefined()
     expect(manage!.attributes('disabled')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('asks the table to refetch instead of loading an unfiltered page', async () => {
+    const wrapper = await mountDialog([Permission.WRITE_ALLOCATIONS])
+    const store = useBoughtItemsDemandsStore()
+    const refresh = vi.spyOn(store, 'refresh')
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { allocations_created: 1, allocations_updated: 0, demand_status_changed_to: 'fulfilled' },
+    })
+
+    await allocationButtons(wrapper)[0]!.trigger('click')
+    await flushPromises()
+
+    expect(store.refreshTrigger).toBe(1)
+    expect(refresh).not.toHaveBeenCalled()
 
     wrapper.unmount()
   })

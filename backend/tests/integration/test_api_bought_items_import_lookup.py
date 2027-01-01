@@ -9,6 +9,7 @@ instead of imported, and the lookup refuses to run while the portal is off.
 
 from dataclasses import dataclass
 from dataclasses import field
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -57,6 +58,7 @@ PARTS = {
     3: _part(3, "DUP-1b"),
     4: _part(4, "XYZ-9", code="UNK", name="Unknown maker"),
     5: _part(5, "OC-1"),
+    6: replace(_part(6, "BARE"), order_number=None, type_number=None, designation={}),
 }
 NUMBERS = {
     "3RT2015-1BB41": (1,),
@@ -64,6 +66,7 @@ NUMBERS = {
     "DUP-1": (2, 3),
     "XYZ-9": (4,),
     "OC-1": (5,),
+    "SIE.BARE": (6,),
 }
 
 
@@ -174,6 +177,30 @@ async def test_import_lookup_reports_unknown_ambiguous_and_unmapped(buyer, seede
     assert [r["row_status"] for r in results] == ["not_found", "ambiguous", "invalid"]
     assert [c["part_id"] for c in results[1]["candidates"]] == [2, 3]
     assert "UNK" in results[2]["errors"][0]
+
+
+async def test_import_lookup_names_the_row_whose_part_lacks_code_and_name(
+    buyer, seeded, portal
+) -> None:
+    """Such a part failed the whole file, and nothing named the row."""
+    results = await _validate(
+        buyer,
+        [
+            {"row_index": 0, "edp_part_number": "SIE.BARE"},
+            {"row_index": 1, "edp_part_number": "SIE.BARE", "order_code_1": "B-1"},
+            {
+                "row_index": 2,
+                "edp_part_number": "SIE.BARE",
+                "order_code_1": "B-1",
+                "article_name": "Bare part",
+            },
+            {"row_index": 3, "order_code_1": "OC-1"},
+        ],
+    )
+
+    assert [r["row_status"] for r in results] == ["invalid", "invalid", "ready", "ready"]
+    assert len(results[0]["errors"]) == 2
+    assert [e.split(",")[0] for e in results[1]["errors"]] == ["Article name is required"]
 
 
 async def test_import_lookup_resolves_a_pinned_candidate_and_a_file_only_row(

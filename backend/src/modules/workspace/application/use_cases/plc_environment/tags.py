@@ -112,10 +112,11 @@ class GetProductPlcTags:
                     comment=tag.comment,
                     signal_type=tag.signal_type,
                     safety=tag.safety,
-                    data_type="",
+                    data_type=tag.data_type,
                     overridden=tag.overridden,
                     too_long=tag.too_long,
                     duplicate=tag.duplicate,
+                    address_duplicate=tag.address_duplicate,
                     manual_id=tag.manual_id,
                 )
                 for tag in tags

@@ -60,7 +60,7 @@ class ResetUserTotp:
 
     async def execute(self, actor: User, target_id: int) -> UserResult:
         target = found_or_raise(
-            await self._repo.get_by_id(target_id),
+            await self._repo.get_for_update(target_id),
             UserNotFoundError,
             f"User #{target_id} not found.",
         )

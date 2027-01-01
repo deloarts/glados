@@ -47,19 +47,30 @@ function onErrorToast(e: unknown): void {
   toast.error(extractApiError(e) ?? t('productionMachines.errors.unknown'))
 }
 
+// The machine the form shows. Nothing can be saved until its values are here.
+const loadedId = ref<number | null>(null)
+
 watch(visible, async (isVisible) => {
   if (!isVisible || !props.machine) return
+  const { id } = props.machine
+  // The answer for a machine that was closed meanwhile must not fill the form of the next one.
+  const isOpen = () => visible.value && props.machine?.id === id
+  loadedId.value = null
   loading.value = true
   try {
-    const planning = await getMachinePlanning(props.machine.id)
+    const planning = await getMachinePlanning(id)
+    if (!isOpen()) return
     form.tending_load = planning.tending_load
     form.default_unattended_share = planning.default_unattended_share
     form.plannable_share = planning.plannable_share
     unattendedHours.value = copyWeeklyHours(planning.unattended_weekly_hours as WeeklyHours)
+    loadedId.value = id
   } catch (e) {
+    if (!isOpen()) return
     onErrorToast(e)
+    visible.value = false
   } finally {
-    loading.value = false
+    if (props.machine?.id === id) loading.value = false
   }
 })
 
@@ -171,7 +182,7 @@ async function onSave(): Promise<void> {
           :label="t('common.save')"
           icon="mdi mdi-content-save"
           :loading="saving"
-          :disabled="!!blockedReason || loading"
+          :disabled="!!blockedReason || loading || loadedId !== machine?.id"
           data-testid="machine-planning-save"
           @click="onSave"
         />

@@ -191,9 +191,10 @@ def get_upload_delivery_picture_use_case(
 def get_delete_order_file_use_case(
     file_repo: IOrderFileRepository = Depends(get_order_file_repo),
     storage: IStoragePort | None = Depends(get_optional_storage_adapter),
+    order_repo: IOrderRepository = Depends(get_order_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> DeleteOrderFile:
-    return DeleteOrderFile(file_repo=file_repo, storage=storage, uow=uow)
+    return DeleteOrderFile(file_repo=file_repo, storage=storage, order_repo=order_repo, uow=uow)
 
 
 def get_download_order_file_use_case(

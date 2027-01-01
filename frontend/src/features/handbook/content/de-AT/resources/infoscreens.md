@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/read/application/use_cases/infoscreen/build_infoscreen_feed.py
   - backend/src/modules/operations/domain/value_objects/infoscreen.py
   - backend/src/modules/operations/application/use_cases/infoscreen/get_infoscreen_feed.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Ein Infoscreen ist das, was ein Wandbildschirm zeigt: eine Reihe von Seiten, durch die der Fernseher von selbst blättert. Du baust Infoscreens unter Ressourcen, **Infoscreens** und weist einen davon im Tab **Terminals** einem Bildschirm zu. Ein Infoscreen kann auf vielen Bildschirmen laufen, die Spalte **Angezeigt auf** listet sie. Ansehen und die Vorschau öffnen darf jede und jeder. Zum Anlegen, Bearbeiten und Archivieren brauchst du **Infoscreens bearbeiten**, ohne die Berechtigung sind die Schaltflächen deaktiviert und zeigen einen Hinweis. Seiten, Leisten und Widgets eines Infoscreens erklärt [Infoscreen-Seiten und Widgets](/handbook/resources/infoscreen-pages).
@@ -26,6 +26,8 @@ Ein Infoscreen zeigt nie die Namen von Personen, etwa von Bedienern oder von der
 ## Vorschau und Archiv
 
 Mit der rechten Maustaste auf eine Zeile findest du **Bearbeiten**, **Vorschau**, **Anzeigezeitplan** und **Archivieren** oder **Wiederherstellen**. Dieselben Aktionen erscheinen als Knöpfe in jeder Zeile, sobald du unter **Ansichten** **Aktionen anzeigen** einschaltest. **Vorschau** öffnet die zuletzt gespeicherte Fassung in einem neuen Tab, genau so, wie ein Fernseher sie zeigt; speichere also zuerst, um deine Änderungen zu sehen. **Archivieren** nimmt einen Infoscreen aus der Liste und aus der Auswahl im Tab Terminals, darum gib den Bildschirmen, die ihn zeigen, vorher einen anderen. **Archivierte anzeigen** listet archivierte Infoscreens wieder, und **Wiederherstellen** holt einen zurück.
+
+Eine Buchung oder ein neuer Termin erscheint auf dem Bildschirm innerhalb von etwa zehn Sekunden. Einen gespeicherten Infoscreen, einen anderen Infoscreen und eine Nachricht an die Terminals siehst du sofort.
 
 ## Beispiele
 

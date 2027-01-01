@@ -104,6 +104,7 @@ from src.modules.fulfillment.domain.value_objects.source_item_demand_status impo
 from src.modules.platform.adapters.outbound.external.event_bus.redis_stream_event_bus import (
     RedisStreamEventBus,
 )
+from src.modules.platform.domain.events.user_events import UserCreated
 from src.modules.platform.domain.events.user_events import UserDeactivated
 from src.modules.platform.domain.events.user_events import UserForcedLogout
 from src.modules.platform.domain.events.user_events import UserPermissionsChanged
@@ -371,6 +372,7 @@ EVENT_INSTANCES = [
     PrinterArchived(printer_id=61, name="Zebra ZT230", actor_id=7),
     PrinterRestored(printer_id=61, name="Zebra ZT230", actor_id=7),
     UserPermissionsChanged(user_id=4, actor_id=7),
+    UserCreated(user_id=4, actor_id=7),
     UserDeactivated(user_id=4, actor_id=7),
     UserForcedLogout(user_id=4, actor_id=7),
     PdmFileChangeRequested(
@@ -567,6 +569,8 @@ class FakeAsyncRedis:
         self._batches = list(batches)
         self.acked: list[str] = []
         self.group_created = False
+        self.read_counts: list[int] = []
+        self.scan_counts: list[int | None] = []
         self.calls: list[str] = []
         self.consumers: list[str] = []
         self.claimed: list[str] = []
@@ -593,6 +597,7 @@ class FakeAsyncRedis:
     async def xreadgroup(self, group, consumer, streams, count, block=None):
         self.calls.append("xreadgroup")
         self.consumers.append(consumer)
+        self.read_counts.append(count)
         self._maybe_raise(self._read_errors)
         if not self._batches:
             raise asyncio.CancelledError
@@ -604,6 +609,7 @@ class FakeAsyncRedis:
 
     async def xpending_range(self, stream, group, min=None, max=None, count=None, idle=None):
         self.calls.append("xpending_range")
+        self.scan_counts.append(count)
         self._maybe_raise(self._pending_errors)
         return list(self._pending)
 
@@ -668,6 +674,48 @@ async def test_worker_delivers_event_and_acks():
     assert fake.group_created
     assert handled == [(event, "1-0")]
     assert fake.acked == ["1-0"]
+
+
+async def test_worker_asks_for_one_message_per_read():
+    fake = FakeAsyncRedis(batches=[[], []])
+
+    await _run_worker(fake, lambda ev, mid: None)
+
+    assert set(fake.read_counts) == {1}
+
+
+async def test_reclaim_scan_still_looks_at_ten_pending_entries(monkeypatch):
+    monkeypatch.setattr(worker_module, "_RECLAIM_INTERVAL_S", 0.0)
+    fake = FakeAsyncRedis(batches=[[]])
+
+    await _run_worker(fake, lambda ev, mid: None)
+
+    assert set(fake.scan_counts) == {10}
+
+
+async def test_worker_handles_a_backlog_one_read_after_the_other(monkeypatch):
+    """The answer is cut to the count asked for, as Redis does, so a worker
+    that asks for more would get the later messages before the first is done."""
+    event = ProjectCreated(project_id=1, project_number="P-1", actor_id=7, designated_user_id=4)
+    backlog = [(f"{n}-0", serialize(event)) for n in range(1, 4)]
+    fake = FakeAsyncRedis(batches=[])
+    taken: list[tuple[str, int]] = []
+
+    async def xreadgroup(group, consumer, streams, count, block=None):
+        if block is None:
+            return []
+        if not backlog:
+            raise asyncio.CancelledError
+        messages = [backlog.pop(0) for _ in range(min(count, len(backlog)))]
+        taken.append((messages[-1][0], len(fake.acked)))
+        return [(EVENTS_STREAM, messages)]
+
+    monkeypatch.setattr(fake, "xreadgroup", xreadgroup)
+
+    await _run_worker(fake, lambda ev, mid: None)
+
+    assert taken == [("1-0", 0), ("2-0", 1), ("3-0", 2)]
+    assert fake.acked == ["1-0", "2-0", "3-0"]
 
 
 async def test_worker_keeps_message_pending_when_handler_fails():

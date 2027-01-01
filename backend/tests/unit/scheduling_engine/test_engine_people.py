@@ -13,10 +13,12 @@ minutes leaves the order undated; and the validator names every rule
 a broken run with people breaks.
 """
 
+import time
 from dataclasses import replace
 from datetime import UTC
 from datetime import date
 from datetime import datetime
+from datetime import timedelta
 
 from hypothesis import given
 from hypothesis import strategies as st
@@ -32,12 +34,14 @@ from src.modules.fulfillment.domain.services.scheduling.engine import validate_s
 from src.modules.fulfillment.domain.services.scheduling.engine.people import CREW_OVERLOAD
 from src.modules.fulfillment.domain.services.scheduling.engine.people import NO_CREW_HOURS
 from src.modules.fulfillment.domain.services.scheduling.engine.people import Draw
+from src.modules.fulfillment.domain.services.scheduling.engine.people import with_unattended_hours
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import EnginePlanning
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import MachinePlanningRow
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import OrderPlanning
 from src.modules.fulfillment.domain.services.scheduling.engine.planning import StepTimes
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.work_interval import WorkInterval
+from tests.unit.scheduling_engine._instances import MONDAY
 from tests.unit.scheduling_engine._instances import NOW
 from tests.unit.scheduling_engine._instances import WEEK
 from tests.unit.scheduling_engine._instances import instances
@@ -296,6 +300,18 @@ def test_an_order_whose_people_push_it_into_a_pinned_window_starts_after_it() ->
     assert validate_schedule(snapshot, run.result, run.people) == []
 
 
+def test_a_crew_of_only_deactivated_people_leaves_the_order_undated() -> None:
+    """They stay members of the crew, but none of them is among the people."""
+    shop = _shop({1: [_order(1, 60)]}, {1: _step(60)}, (_person(1),))
+    assert shop.planning is not None
+    snapshot = replace(shop, planning=replace(shop.planning, people=()))
+
+    (scheduled,) = repair_schedule_with_people(snapshot).result.by_machine[1]
+
+    assert (scheduled.planned_start, scheduled.planned_end) == (None, None)
+    assert NO_CREW_HOURS in scheduled.conflicts
+
+
 def test_a_crew_without_minutes_leaves_the_order_undated() -> None:
     snapshot = _shop({1: [_order(1, 60)]}, {1: _step(60)}, (_person(1, share=0.0),))
 
@@ -364,3 +380,85 @@ def test_the_validator_names_every_rule_a_broken_run_with_people_breaks() -> Non
         "phase_outside_working_time",
         "unqualified_person",
     }
+
+
+# ── a machine that never pauses ──────────────────────────────────────────
+
+ALWAYS = build_machine_calendar(dict.fromkeys(range(7), 1440), None, {}, zone=UTC)
+NEVER = build_machine_calendar(dict.fromkeys(range(7), 0), None, {}, zone=UTC)
+
+
+def _round_the_clock(orders: int, persons: int, people: tuple[PersonCapacity, ...]):
+    """Machine 1 never pauses, machine 2 works the plant's hours without
+    people. Order 900 is on machine 2."""
+    queue = [_order(n, 60, sequence=n) for n in range(1, orders + 1)]
+    steps = {n: _step(60, setup=30, persons=persons) for n in range(1, orders + 1)}
+    snapshot = _shop({1: queue, 2: [_order(900, 60)]}, {**steps, 900: _step(60, method=99)}, people)
+    return replace(snapshot, machine_calendars={1: ALWAYS, 2: CALENDAR})
+
+
+def test_a_crew_without_a_shift_leaves_only_its_own_orders_undated() -> None:
+    """The calendar ran out while the engine looked for somebody, and that
+    error stopped the dates of the whole shop."""
+    nobody_on_shift = replace(_person(1), shift_calendar=NEVER)
+
+    run = repair_schedule_with_people(_round_the_clock(1, 1, (nobody_on_shift,)))
+
+    (scheduled,) = run.result.by_machine[1]
+    assert scheduled.planned_start is None
+    assert NO_CREW_HOURS in scheduled.conflicts
+    assert _window(run.result, 900) == (_at(27, 10), _at(27, 11))
+
+
+def test_a_crew_that_is_too_small_does_not_use_up_the_time_of_the_shop() -> None:
+    """One window of ten years was searched shift by shift for every order,
+    about two seconds each. Twenty orders have to stay far below that."""
+    started = time.perf_counter()
+    run = repair_schedule_with_people(_round_the_clock(20, 2, (_person(1),)))
+
+    assert time.perf_counter() - started < 5
+    assert all(s.planned_start is None for s in run.result.by_machine[1])
+    assert _window(run.result, 900) == (_at(27, 10), _at(27, 11))
+
+
+def test_many_orders_on_a_machine_that_never_pauses_stay_within_the_time_budget() -> None:
+    """Every order looked up ten years of shifts for each of its people, so
+    three hundred orders took longer than the time budget and the whole shop
+    kept its old dates."""
+    people = tuple(_person(n) for n in range(1, 6))
+    snapshot = _round_the_clock(300, 1, people)
+
+    started = time.perf_counter()
+    run = repair_schedule_with_people(snapshot)
+
+    assert time.perf_counter() - started < 5
+    assert all(s.planned_start is not None for s in run.result.by_machine[1])
+    assert validate_schedule(snapshot, run.result, run.people) == []
+
+
+def test_a_machine_that_never_pauses_waits_for_the_next_shift() -> None:
+    run = repair_schedule_with_people(_round_the_clock(1, 1, (_person(1, max_daily=30),)))
+    start, end = _window(run.result, 1)
+    assert start is not None
+    assert end is not None
+    assert start == _at(27, 10)
+    assert end > start
+
+
+def test_unattended_hours_never_open_a_day_the_calendar_closes() -> None:
+    evening = {day: (WorkInterval(18 * 60, 240),) for day in range(7)}
+    closed, short, sunday = MONDAY, MONDAY + timedelta(days=1), MONDAY + timedelta(days=6)
+    morning = WorkInterval(8 * 60, 120)
+    calendar = build_machine_calendar(
+        {day: (morning,) if day < 5 else () for day in range(7)},
+        None,
+        {closed: (), short: (morning,)},
+        zone=UTC,
+        holidays=(),
+    )
+
+    merged = with_unattended_hours(calendar, evening)
+
+    assert merged.intervals_on(closed) == ()
+    assert merged.intervals_on(short) == (morning, evening[1][0])
+    assert merged.intervals_on(sunday) == evening[6]

@@ -164,6 +164,7 @@ from src.modules.workspace.adapters.outbound.persistence.repositories.project_re
     SqlAlchemyProjectRepository,
 )
 from src.modules.workspace.domain.entities.project import Project
+from tests.integration import _lifecycle_seed as seed
 from tests.integration.conftest import auth_headers
 
 KPI_BASE = "/api/v1/web/production-kpi"
@@ -771,6 +772,42 @@ class TestUtilization:
         assert manual_row["utilization"]["value"] is None
         assert manual_row["availability"] is None
 
+    async def test_a_downtime_over_the_weekend_leaves_availability_at_one(
+        self, client, db: Session, viewer: User, seeded: dict
+    ) -> None:
+        # Down from 16:00 on Friday, the end of the shift, until it starts at
+        # 08:00 on Monday, both in Vienna, so no working minute is lost. The period holds two working days, the
+        # Friday and the Monday, with 480 minutes each.
+        await SqlAlchemyMachineDowntimeRepository(db).save(
+            MachineDowntime(
+                id=0,
+                created=datetime.now(UTC),
+                changed=None,
+                changes=[],
+                machine_id=seeded["m2"].id,
+                started_at=datetime(2026, 3, 6, 15, 0, tzinfo=UTC),
+                ended_at=datetime(2026, 3, 9, 7, 0, tzinfo=UTC),
+                reason=MachineDowntimeReason.BREAKDOWN,
+                note="Spindle fault",
+                reported_by_id=viewer.id,
+                ended_by_id=viewer.id,
+            )
+        )
+        await db.commit()
+        params = {
+            "date_from": "2026-03-06",
+            "date_to": "2026-03-09",
+            "machine_id": seeded["m2"].id,
+        }
+        headers = await auth_headers(viewer)
+        summary = (await client.get(f"{KPI_BASE}/summary", params=params, headers=headers)).json()
+        assert summary["availability"]["denominator"] == 960
+        assert summary["availability"]["value"] == 1.0
+        rows = (await client.get(f"{KPI_BASE}/utilization", params=params, headers=headers)).json()
+        (row,) = [r for r in rows["rows"] if r["machine_id"] == seeded["m2"].id]
+        assert row["downtime_minutes"] == 0
+        assert row["availability"]["value"] == 1.0
+
 
 class TestEstimateAccuracy:
     async def test_unfiltered_groups_by_fabrication_method(
@@ -869,3 +906,49 @@ class TestQualityByItem:
         assert item_b_row["rework"] == 0.0
         assert item_b_row["scrap"] == 2.0
         assert item_b_row["yield_ratio"]["value"] == pytest.approx(6 / 8)
+
+
+class TestPeriodLimit:
+    async def test_a_period_longer_than_two_years_is_refused_with_the_next_step(
+        self, client, viewer: User
+    ) -> None:
+        response = await client.get(
+            f"{KPI_BASE}/summary",
+            params={"date_from": "2024-01-01", "date_to": "2026-01-01"},
+            headers=await auth_headers(viewer),
+        )
+        assert response.status_code == 422
+        assert "Choose a shorter period" in response.json()["detail"]
+
+    async def test_two_calendar_years_with_a_leap_day_are_accepted(
+        self, client, viewer: User
+    ) -> None:
+        response = await client.get(
+            f"{KPI_BASE}/summary",
+            params={"date_from": "2024-01-01", "date_to": "2025-12-31"},
+            headers=await auth_headers(viewer),
+        )
+        assert response.status_code == 200
+
+
+class TestTargetDateOfADemand:
+    @pytest.mark.usefixtures("allow_lifecycle_drift")
+    async def test_a_lot_without_a_date_of_its_own_counts_by_its_demand(
+        self, client, db: Session, viewer: User, seeded: dict
+    ) -> None:
+        for day, done in ((1, 2), (5, 4)):
+            lot = await seed.lot(
+                db, "completed", completed_at=datetime(2026, 7, done, 12, 0, tzinfo=UTC)
+            )
+            demand = await seed.made_demand(db, "fulfilled", lot, 10.0)
+            demand.desired_delivery_date = date(2026, 7, day)
+        await db.commit()
+
+        response = await client.get(
+            f"{KPI_BASE}/summary",
+            params={"date_from": "2026-07-01", "date_to": "2026-07-31"},
+            headers=await auth_headers(viewer),
+        )
+
+        on_time = response.json()["on_time_delivery"]
+        assert (on_time["numerator"], on_time["denominator"]) == (1, 2)

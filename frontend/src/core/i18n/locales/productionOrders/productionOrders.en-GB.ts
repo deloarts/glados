@@ -37,8 +37,11 @@ export default {
     showCompletedTooltip: 'Also shows the completed orders',
     showCanceled: 'Show Canceled',
     showCanceledTooltip: 'Also shows the canceled orders',
-    lateOnly: 'Late Only',
-    lateOnlyTooltip: 'Only shows the orders the board puts under Overdue',
+    lateDelivery: 'Delivery Late',
+    lateDeliveryTooltip: 'Only shows orders whose lot will miss its target date',
+    lateCommitted: 'Committed Day Late',
+    lateCommittedTooltip:
+      'Only shows committed orders that will not start on the day the floor was told',
     hideNotReady: 'Hide Not Ready',
     hideNotReadyTooltip:
       'Hides the waiting orders that cannot start yet, for example while material or an earlier step is missing',
@@ -108,8 +111,9 @@ export default {
     pausedSince: 'Paused since {date}',
     pausedLotHold: 'The lot is on hold.',
     pausedNoCause: 'No cause given.',
-    late: 'Late',
-    lateTooltip: 'Should have started before today',
+    deliveryLate: 'Delivery Late',
+    deliveryLateTooltip: 'Target date {date}, {n} day late | Target date {date}, {n} days late',
+    deliveryLateNoDays: 'Will miss its target date {date}',
   },
   contextMenu: {
     openOrder: 'Open Order',

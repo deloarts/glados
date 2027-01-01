@@ -308,6 +308,7 @@ class _Derivation:
                 status=order_items[item.id].value,
                 quantity=item.quantity,
                 delivered=item.quantity_delivered,
+                lost=item.quantity_rejected_lost,
             )
             if item is not None
             else None
@@ -320,6 +321,7 @@ class _Derivation:
                     status=order_items[closed.id].value,
                     quantity=closed.quantity,
                     delivered=closed.quantity_delivered,
+                    lost=closed.quantity_rejected_lost,
                 )
                 for closed in self._closed_lines_by_position.get(position.id, ())
             ),

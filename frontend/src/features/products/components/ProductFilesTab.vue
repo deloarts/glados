@@ -2,9 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { Permission } from '@/core/auth/permissions'
-import { usePermissions } from '@/core/composables/usePermissions'
-import { useCurrentUserStore } from '@/core/stores/currentUserStore'
+import { useDesignatedEditRights } from '@/shared/composables/useDesignatedEditRights'
 import ItemImageSection from '@/shared/components/files/ItemImageSection.vue'
 import { getProductFileBlob } from '../api/getProductFileBlob'
 import { useProductFilesStore } from '../stores/productFilesStore'
@@ -15,17 +13,12 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { hasPermission } = usePermissions()
-const currentUserStore = useCurrentUserStore()
 const filesStore = useProductFilesStore()
 
 // Same rule as the product form dialog: a product's designated user may
 // attach files without manage:projects, as the backend allows.
-const canEditFiles = computed(
-  () =>
-    hasPermission(Permission.MANAGE_PROJECTS) ||
-    props.product.designated_user_id === currentUserStore.user?.id,
-)
+const { canEdit } = useDesignatedEditRights()
+const canEditFiles = computed(() => canEdit(props.product))
 const missingHint = computed(() =>
   canEditFiles.value ? '' : t('resources.products.detail.editDesignatedOnly'),
 )

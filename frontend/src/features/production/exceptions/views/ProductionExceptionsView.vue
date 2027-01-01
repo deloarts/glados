@@ -8,6 +8,7 @@ import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
 import { LiveResource } from '@/core/realtime/resources'
 import { HelpButton } from '@/shared/help'
+import EmptyState from '@/shared/components/EmptyState.vue'
 import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
 import DeferredTable from '@/shared/components/resource-view/DeferredTable.vue'
 import InfoBar from '@/shared/components/resource-view/InfoBar.vue'
@@ -24,14 +25,17 @@ const { t } = useI18n()
 
 const rows = ref<PlanningExceptionResponse[]>([])
 const loading = ref(false)
+const failed = ref(false)
 watchLoadingBar(loading)
 
 async function fetchExceptions(): Promise<void> {
   loading.value = true
   try {
     rows.value = await getPlanningExceptions()
+    failed.value = false
   } catch {
     // The rows stay on screen; the next live signal or a manual sync retries.
+    failed.value = true
   } finally {
     loading.value = false
   }
@@ -53,6 +57,9 @@ useLiveRefresh(
 
 onMounted(() => void fetchExceptions())
 
+// An empty page after a failed load must not read as all clear.
+const nothingLoaded = computed(() => failed.value && rows.value.length === 0)
+
 // One count per kind that has rows, in the order the list sorts them.
 const kindCounts = computed(() =>
   PLANNING_EXCEPTION_KINDS.map((kind) => ({
@@ -67,8 +74,10 @@ const kindCounts = computed(() =>
     <template #info>
       <InfoBar>
         <span class="info-title">{{ t('productionExceptions.title') }}</span>
-        <span class="info-sep" />
-        <span class="info-muted">{{ t('productionExceptions.count', rows.length) }}</span>
+        <template v-if="!nothingLoaded">
+          <span class="info-sep" />
+          <span class="info-muted">{{ t('productionExceptions.count', rows.length) }}</span>
+        </template>
         <template v-if="kindCounts.length">
           <span class="info-sep" />
           <span class="info-tags">
@@ -98,7 +107,21 @@ const kindCounts = computed(() =>
       </ViewsBar>
     </template>
 
-    <DeferredTable :loading="loading" :empty="rows.length === 0">
+    <EmptyState
+      v-if="nothingLoaded"
+      icon="mdi mdi-alert-circle-outline"
+      :message="t('productionExceptions.loadFailed')"
+    >
+      <Button
+        :label="t('common.reload')"
+        icon="mdi mdi-refresh"
+        size="small"
+        severity="secondary"
+        :loading="loading"
+        @click="fetchExceptions"
+      />
+    </EmptyState>
+    <DeferredTable v-else :loading="loading" :empty="rows.length === 0">
       <PlanningExceptionsTable :rows="rows" />
     </DeferredTable>
   </PageLayout>

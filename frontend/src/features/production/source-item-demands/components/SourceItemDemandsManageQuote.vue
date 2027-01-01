@@ -4,13 +4,11 @@
 // of a quote request, each demand with its open quantity as its share.
 import { ref, watch } from 'vue'
 
-import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { QuoteRequestPanel, mergeQuotePanelRows } from '@/features/quote-requests'
 import type { QuotePanelRow } from '@/features/quote-requests'
 import { useSourceItemDemandsSelectionStore } from '../stores/sourceItemDemandsSelectionStore'
 import { useSourceItemsAllocationsStore } from '../stores/sourceItemsAllocationsStore'
-import type { SourceItemDemandResponse } from '@/features/source-items'
-import { localizeLabel } from '@/shared/utils/localizeLabel'
+import { itemLabel, itemOrderText } from '@/features/source-items'
 
 defineOptions({ inheritAttrs: false })
 
@@ -18,23 +16,6 @@ const selectionStore = useSourceItemDemandsSelectionStore()
 const allocationsStore = useSourceItemsAllocationsStore()
 
 const rows = ref<QuotePanelRow[]>([])
-
-function itemLabel(d: SourceItemDemandResponse): string {
-  if (d.bought_item) return d.bought_item.article_name
-  if (d.source_item) return d.source_item.dimension || `Source item #${d.source_item.id}`
-  return getEmptyPlaceholder()
-}
-
-function itemCode(d: SourceItemDemandResponse): string {
-  if (d.bought_item) return d.bought_item.order_code_1
-  if (d.source_item) {
-    return (
-      [d.source_item.order_code_1, d.source_item.order_code_2].filter(Boolean).join(' | ') ||
-      [d.source_item.material, localizeLabel(d.source_item.type_name)].filter(Boolean).join(' | ')
-    )
-  }
-  return ''
-}
 
 function buildRows(): QuotePanelRow[] {
   const grouped = new Map<string, QuotePanelRow>()
@@ -55,7 +36,7 @@ function buildRows(): QuotePanelRow[] {
     grouped.set(key, {
       key,
       title: itemLabel(d),
-      subtitle: itemCode(d),
+      subtitle: itemOrderText(d),
       projectNumber: d.project_number,
       unit: d.unit,
       quantity: 0,

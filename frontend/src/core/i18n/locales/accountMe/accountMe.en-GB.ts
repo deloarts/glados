@@ -8,6 +8,7 @@ export default {
     title: 'Profile',
     fullName: 'Full Name',
     username: 'Username',
+    usernameLocked: 'Only an administrator can change this username.',
     email: 'Email',
   },
   avatar: {
@@ -50,6 +51,7 @@ export default {
     newPassword: 'New Password',
     confirmPassword: 'Confirm Password',
     change: 'Change Password',
+    removePasskeys: 'Also remove my passkeys. Do this when a device was lost or somebody else knew the password.',
   },
   timeTracking: {
     title: '{provider} Time Tracking',
@@ -105,6 +107,7 @@ export default {
     currentPasswordEmpty: 'Enter your current password.',
     currentPasswordWrong: 'Your current password is not correct.',
     tooManyAttempts: 'Too many wrong passwords. Wait a moment and try again.',
+    passwordTooShort: 'This password is too short. An administrator sets the minimum length.',
     avatarUploadFailed: 'Avatar upload failed. Please try again.',
   },
   permissions: {
@@ -205,7 +208,7 @@ export default {
         'Update, reschedule or cancel any production order, and reverse a mistaken completion with a reason that stays on record.',
       write_production_plan:
         'Plan production: receive a notification when a lot or project promise changes colour, and the morning digest of the promises.',
-      write_inspections: 'Record completions on inspection positions and manage their evidence files.',
+      write_inspections: 'Record completions on inspection positions, scrap pieces there, reverse an inspection result and manage the evidence files. Needs the permission of the action itself as well.',
       read_machines: 'View production machines.',
       read_crews: 'View crews, shifts, people, absences and the crew load.',
       write_crews:

@@ -16,8 +16,10 @@ from src.shared_kernel.domain.entities.base import Entity
 class CrewMember:
     user_id: int
     is_lead: bool = False
-    # Denormalized for display, filled by the repository mapper.
+    # Denormalized, filled by the repository mapper. A deactivated person
+    # stays a member without any capacity, so reactivating them restores it.
     full_name: str = ""
+    is_active: bool = True
 
 
 @dataclass

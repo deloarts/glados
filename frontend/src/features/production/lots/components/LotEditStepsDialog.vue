@@ -6,6 +6,7 @@ import { hasAction } from '@/core/utils/lifecycleActions'
 import { useAppToast } from '@/core/composables/useAppToast'
 
 import { extractApiError } from '@/core/utils/errors'
+import { productionErrorKey } from '../../utils/productionErrors'
 import { useProductionLotDetailStore } from '../stores/productionLotDetailStore'
 import { useLotStructureDraft } from '../composables/useLotStructureDraft'
 import LotStepList from './LotStepList.vue'
@@ -46,7 +47,11 @@ async function save(): Promise<void> {
     const succeeded = await draft.save(props.lotId)
     if (succeeded) visible.value = false
   } catch (e) {
-    toast.error(t('production.lots.editSteps.saveError'), extractApiError(e) ?? undefined)
+    const key = productionErrorKey(e)
+    toast.error(
+      t('production.lots.editSteps.saveError'),
+      key ? t(key) : (extractApiError(e) ?? undefined),
+    )
   }
 }
 

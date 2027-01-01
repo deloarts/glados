@@ -71,6 +71,7 @@ from src.modules.fulfillment.domain.policies.wait_after import StepWait
 from src.modules.fulfillment.domain.policies.wait_after import position_wait_after_minutes
 from src.modules.fulfillment.domain.policies.wait_after import ready_after_wait
 from src.modules.fulfillment.domain.value_objects.interruption_reason import InterruptionReason
+from src.modules.fulfillment.domain.value_objects.lot_status import TERMINAL_LOT_STATUSES
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
@@ -100,11 +101,7 @@ from src.modules.quality.ports.outbound.repositories.production_kpi_repository i
 from src.modules.workspace.adapters.outbound.persistence.models.project_model import ProjectOrmModel
 from src.shared_kernel.domain.services.clock import as_utc
 
-_OPEN_LOT_STATUSES = [
-    status
-    for status in LotStatus.values()
-    if status not in (LotStatus.COMPLETED.value, LotStatus.CANCELED.value, LotStatus.SCRAPPED.value)
-]
+_OPEN_LOT_STATUSES = [s for s in LotStatus.values() if s not in TERMINAL_LOT_STATUSES]
 
 
 def _machine_scope_exists(scope: KpiScope) -> ColumnElement[bool] | None:
@@ -158,7 +155,16 @@ class SqlAlchemyProductionKpiRepository:
         self, period: KpiPeriod, scope: KpiScope
     ) -> list[CompletedOrderRow]:
         q = (
-            select(ProductionOrderOrmModel, LotPositionOrmModel.lot_id)
+            select(
+                ProductionOrderOrmModel.id,
+                ProductionOrderOrmModel.machine_id,
+                ProductionOrderOrmModel.lot_position_id,
+                ProductionOrderOrmModel.actual_start,
+                ProductionOrderOrmModel.actual_end,
+                ProductionOrderOrmModel.planned_end_at_start,
+                ProductionOrderOrmModel.estimated_duration_minutes,
+                LotPositionOrmModel.lot_id,
+            )
             .join(
                 LotPositionOrmModel,
                 ProductionOrderOrmModel.lot_position_id == LotPositionOrmModel.id,
@@ -180,11 +186,10 @@ class SqlAlchemyProductionKpiRepository:
         if scope.customer_id is not None:
             q = q.join(ProjectOrmModel, ProductionLotOrmModel.project_id == ProjectOrmModel.id)
             q = q.where(ProjectOrmModel.customer_id == scope.customer_id)
-        rows = (await self._db.execute(q)).all()
-        if not rows:
+        orders = (await self._db.execute(q)).all()
+        if not orders:
             return []
 
-        orders = [order for order, _lot_id in rows]
         order_ids = [order.id for order in orders]
         position_ids = {order.lot_position_id for order in orders}
 
@@ -221,7 +226,7 @@ class SqlAlchemyProductionKpiRepository:
             CompletedOrderRow(
                 order_id=order.id,
                 machine_id=order.machine_id,
-                lot_id=lot_id,
+                lot_id=order.lot_id,
                 actual_start=order.actual_start,
                 actual_end=order.actual_end,
                 planned_end_at_start=order.planned_end_at_start,
@@ -234,7 +239,7 @@ class SqlAlchemyProductionKpiRepository:
                     ).items()
                 ),
             )
-            for order, lot_id in rows
+            for order in orders
         ]
 
     async def get_completions(self, period: KpiPeriod, scope: KpiScope) -> list[CompletionRow]:

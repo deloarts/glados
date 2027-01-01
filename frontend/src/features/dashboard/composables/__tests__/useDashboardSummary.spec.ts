@@ -9,6 +9,9 @@ vi.mock('../../api/getDashboardSummary', () => ({
   getDashboardSummary: () => getDashboardSummaryMock(),
 }))
 
+const getLotsMock = vi.fn<(params: unknown) => Promise<unknown>>(() =>
+  Promise.resolve({ items: [], total: 0 }),
+)
 const liveRefresh: { resources: string[]; refetch: () => unknown }[] = []
 vi.mock('@/core/realtime/useLiveRefresh', () => ({
   useLiveRefresh: (resources: string[], refetch: () => unknown) =>
@@ -27,7 +30,7 @@ vi.mock('@/features/production', () => ({
     orderedDateByPositionId: ref(new Map()),
   }),
   computeProductionSchedule: () => new Map(),
-  getLots: () => Promise.resolve({ items: [], total: 0 }),
+  getLots: (params: unknown) => getLotsMock(params),
   IN_WORK_LOT_STATUSES: [],
 }))
 vi.mock('@/features/notifications', () => ({
@@ -88,6 +91,18 @@ describe('useDashboardSummary', () => {
   beforeEach(() => {
     getDashboardSummaryMock.mockReset()
     liveRefresh.splice(0)
+  })
+
+  it('asks the server for the least complete lots in work', async () => {
+    getDashboardSummaryMock.mockResolvedValue(summary())
+
+    const { wrapper } = mountComposable()
+    await flushPromises()
+
+    expect(getLotsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ order_by: 'progress', order_dir: 'asc', limit: 8 }),
+    )
+    wrapper.unmount()
   })
 
   it('reads the counts and the spend from the server summary', async () => {

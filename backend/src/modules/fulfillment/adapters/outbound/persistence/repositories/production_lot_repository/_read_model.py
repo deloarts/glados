@@ -39,6 +39,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_de
     SourceItemDemandItemOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
+    enrich_order_lateness,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
     interruption_orm_to_entity,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
@@ -136,7 +139,11 @@ class LotReadModelMixin:
         by_position_id: dict[int | None, OrderItemOrmModel] = {}
         closed: dict[int | None, tuple[float, float]] = {}
         earlier_lines: dict[int | None, list[EarlierOrderLine]] = {}
+        lost: dict[int | None, float] = {}
         for row in sorted(rows, key=lambda r: r.id):
+            lost[row.lot_position_id] = (
+                lost.get(row.lot_position_id, 0.0) + row.quantity_rejected_lost
+            )
             earlier = by_position_id.get(row.lot_position_id)
             if earlier is not None:
                 quantity, delivered = closed.get(row.lot_position_id, (0.0, 0.0))
@@ -155,6 +162,7 @@ class LotReadModelMixin:
                 position.closed_lines_quantity, position.closed_lines_delivered = closed.get(
                     position.id, (0.0, 0.0)
                 )
+            position.lines_lost_quantity = lost.get(position.id, 0.0)
             position.earlier_order_lines = earlier_lines.get(position.id, [])
         provisioned = dict(
             (
@@ -258,6 +266,10 @@ class LotReadModelMixin:
             for order in orders:
                 order.interruptions = interruptions_by_order_id.get(order.id, [])
             position.production_orders = orders
+        if not facts_only:
+            await enrich_order_lateness(
+                self._db, [o for position in positions for o in position.production_orders]
+            )
 
     async def _interruptions_by_order_id(
         self, order_ids: list[int], *, refresh: bool = False

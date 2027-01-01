@@ -25,11 +25,14 @@ export interface CardMergeState {
  * people can write different cards at once.
  */
 export function useCardEditing(options: {
+  /** Whose drafts are kept and offered; none are without a user. */
+  userId: number | null
   meetingId: () => number
   card: () => MeetingCardResponse
   onSaved: (card: MeetingCardResponse) => void
 }) {
   const cardId = () => options.card().id
+  const { userId } = options
 
   const editing = ref(false)
   const body = ref('')
@@ -40,8 +43,9 @@ export function useCardEditing(options: {
   // version with the same text, such as a scope change, is no conflict.
   const baseVersion = ref(0)
   const baseBody = ref('')
+  const baseInternal = ref(false)
 
-  const storedDraft = ref<CardDraft | null>(readCardDraft(cardId()))
+  const storedDraft = ref<CardDraft | null>(userId === null ? null : readCardDraft(userId, cardId()))
   const draftState = computed(() => (editing.value ? 'none' : cardDraftState(options.card(), storedDraft.value)))
 
   const merge = reactive<CardMergeState>({ visible: false, theirs: '', theirVersion: 0, mine: '' })
@@ -51,8 +55,15 @@ export function useCardEditing(options: {
     internal.value = isInternal
     baseVersion.value = version
     baseBody.value = from
+    baseInternal.value = options.card().internal
     error.value = null
     editing.value = true
+  }
+
+  /** Takes over an internal flag somebody else set, unless the user set it here. */
+  function adoptInternal(card: MeetingCardResponse): void {
+    if (internal.value === baseInternal.value) internal.value = card.internal
+    baseInternal.value = card.internal
   }
 
   function start(): void {
@@ -61,7 +72,7 @@ export function useCardEditing(options: {
   }
 
   function discardDraft(): void {
-    clearCardDraft(cardId())
+    if (userId !== null) clearCardDraft(userId, cardId())
     storedDraft.value = null
   }
 
@@ -84,7 +95,9 @@ export function useCardEditing(options: {
     const draft = storedDraft.value
     const card = options.card()
     if (!draft) return
-    begin(draft.body, draft.internal, card.edit_version, card.body)
+    // Which of the two changed the flag is not known, and an internal card
+    // must not become public by a merge of the texts.
+    begin(draft.body, draft.internal || card.internal, card.edit_version, card.body)
     openMerge(card)
   }
 
@@ -100,14 +113,14 @@ export function useCardEditing(options: {
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => {
       timer = null
-      if (!editing.value) return
+      if (!editing.value || userId === null) return
       const draft: CardDraft = {
         editVersion: baseVersion.value,
         body: body.value,
         internal: internal.value,
         savedAt: new Date().toISOString(),
       }
-      if (writeCardDraft(cardId(), draft)) storedDraft.value = draft
+      if (writeCardDraft(userId, cardId(), draft)) storedDraft.value = draft
     }, AUTOSAVE_MS)
   }
 
@@ -120,6 +133,7 @@ export function useCardEditing(options: {
     (card) => {
       if (editing.value && card.edit_version !== baseVersion.value && card.body === baseBody.value) {
         baseVersion.value = card.edit_version
+        adoptInternal(card)
       }
     },
   )
@@ -147,6 +161,7 @@ export function useCardEditing(options: {
 
   async function onConflict(): Promise<void> {
     const fresh = await getMeetingCard(options.meetingId(), cardId())
+    adoptInternal(fresh)
     openMerge(fresh)
   }
 

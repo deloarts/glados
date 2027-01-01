@@ -45,6 +45,7 @@ from src.modules.fulfillment.domain.value_objects.order_status import OrderLineT
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.fulfillment.domain.value_objects.schedule_conflict import ScheduleConflictReason
+from tests.unit._lot_materials import LinkedDemandMaterials
 from tests.unit._tenant_settings import TenantSettings
 
 WEEKDAY_HOURS = {0: 480, 1: 480, 2: 480, 3: 480, 4: 480, 5: 0, 6: 0}
@@ -212,7 +213,7 @@ class FakeOrderItemRepo:
         return []
 
 
-class FakeLotRepoForContexts:
+class FakeLotRepoForContexts(LinkedDemandMaterials):
     """Unlike FakeEmptyRepo (always None), returns a real lot by id; needed
     by build_contexts, which looks lots up via repos.lots.get_by_id(order.
     lot_id) rather than having them passed in directly."""
@@ -227,22 +228,16 @@ class FakeLotRepoForContexts:
         found = [await self.get_by_id(i) for i in ids]
         return [item for item in found if item is not None]
 
-    async def get_raw_material_arrived_quantity(self, demand_id: int) -> float:
-        return 0.0
-
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
-        return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
+        return dict.fromkeys(demand_ids, 0.0)
 
 
-class FakeEmptyRepo:
+class FakeEmptyRepo(LinkedDemandMaterials):
     async def get_by_id(self, id: int):
         return None
 
-    async def get_raw_material_arrived_quantity(self, demand_id: int) -> float:
-        return 0.0
-
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
-        return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
+        return dict.fromkeys(demand_ids, 0.0)
 
     async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         return []

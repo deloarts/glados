@@ -62,6 +62,7 @@ from src.modules.fulfillment.ports.outbound.repositories.made_item_demand_reposi
     IMadeItemDemandItemRepository,
 )
 from src.modules.platform.application.services.import_text import norm
+from src.modules.platform.application.services.paging import fetch_all
 from src.modules.platform.const import MAX_PAGE_SIZE
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
@@ -160,19 +161,23 @@ class _RowResolver:
         # Strip before it hits the repo's substring (ILIKE '%term%') prefilter:
         # incidental surrounding whitespace in the uploaded cell must not make
         # the prefilter miss a value that is an exact match once normalized.
-        # The repo prefilter pages at DEFAULT_PAGE_SIZE, so a short value could
-        # push the exact match off the first page; ask for the largest page
-        # the repo allows.
-        _, candidates = await self._items.get_multi(
-            MadeItemFilterDto(part_number=part_number.strip(), limit=MAX_PAGE_SIZE)
+        # A short value is part of many others, so every page is read.
+        candidates = await fetch_all(
+            lambda skip, limit: self._items.get_multi(
+                MadeItemFilterDto(part_number=part_number.strip(), skip=skip, limit=limit)
+            ),
+            MAX_PAGE_SIZE,
         )
-        exact = [
-            i
-            for i in candidates
-            if not i.archived
-            and norm(i.part_number) == norm(part_number)
-            and norm(i.revision) == norm(revision)
-        ]
+        # By id, since an item can move to a later page while the pages are read.
+        exact = list(
+            {
+                i.id: i
+                for i in candidates
+                if not i.archived
+                and norm(i.part_number) == norm(part_number)
+                and norm(i.revision) == norm(revision)
+            }.values()
+        )
         if len(exact) > 1:
             return (
                 "ambiguous",

@@ -10,7 +10,7 @@ sourceRefs:
   - frontend/src/features/projects/components/ProjectFormDialog.vue
   - frontend/src/features/workspace/views/ProjectDetailView.vue
   - frontend/src/features/workspace/components/ProjectOverviewTab.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Workspace, **Projekte** listet jedes Projekt: einen Kundenauftrag, eine Maschine oder einen Teil davon zu bauen, zu dem Bedarfe, Lose, Bestellungen, Berechnungen und Prüflisten gehören. Ein Projekt gehört meist zu einem [Produkt](/handbook/workspace/products), der Maschine, die es baut, und mehrere Projekte können ein Produkt teilen. Am Handy bietet Workspace nur die Projekte an, und ein Projekt nur seine Übersicht.
@@ -27,7 +27,7 @@ Ein Projekt bearbeitet seine zuständige Person oder jede Person mit **Projekte 
 
 ## Die Seite eines Projekts {#project-page}
 
-Die **Übersicht** zeigt die Details, die Zahlen zu Beschaffung und Fertigung wie **Gesamt bestellt** und **Gesamt geliefert** und Links zu den anderen Reitern. **Stückliste** listet Zukaufteile, Fertigungsteile und Rohblöcke mit dem Status ihres Bedarfs. **Bestellungen** listet die Lieferantenbestellungen mit den Kosten für das Projekt, und **Kosten** teilt sie nach Lieferanten auf. **Berechnungen** und **Prüflisten** erscheinen, solange diese Funktionen eingeschaltet sind, und enthalten die Dokumente des Projekts, mit **Neue Berechnung** und **Neue Prüfliste**; siehe [Revisionen und Freigabe](/handbook/workspace/document-revisions).
+Die **Übersicht** zeigt die Details, die Zahlen zu Beschaffung und Fertigung wie **Gesamt bestellt** und **Gesamt geliefert** und Links zu den anderen Reitern. **Stückliste** listet Zukaufteile, Fertigungsteile und Rohblöcke mit dem Status ihres Bedarfs, eine Zeile je Artikel und Einheit. **Bestellungen** listet die Lieferantenbestellungen mit den Kosten für das Projekt, und **Kosten** teilt sie nach Lieferanten auf. **Berechnungen** und **Prüflisten** erscheinen, solange diese Funktionen eingeschaltet sind, und enthalten die Dokumente des Projekts, mit **Neue Berechnung** und **Neue Prüfliste**; siehe [Revisionen und Freigabe](/handbook/workspace/document-revisions).
 
 ## Alle Fertigungsteile bereit {#promise}
 

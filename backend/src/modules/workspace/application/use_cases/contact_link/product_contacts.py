@@ -1,8 +1,9 @@
 """
 The contacts of a product: list them, link one, set whether it receives the
 meeting notes, and unlink it. Every project of the product inherits these
-links. Reading needs read:contacts and every change write:contacts; each
-change answers the product's list as it is afterwards.
+links. Reading needs read:contacts, and so does every change, since each one
+answers the product's list as it is afterwards. A change also needs the
+right to edit the product.
 """
 
 from src.modules.catalogue.ports.outbound.catalogue_queries import IContactQueries
@@ -62,6 +63,7 @@ class LinkProductContact(_ProductContactUseCase):
     async def execute(
         self, actor: User, product_id: int, cmd: LinkContactCommand
     ) -> list[ProductContactResult]:
+        ContactLinkRules.assert_can_read(actor)
         product = await load_product(self._products, product_id)
         ProductRules.assert_can_update(actor, product)
         if product.archived:
@@ -91,6 +93,7 @@ class SetProductContactMeetingNotes(_ProductContactUseCase):
     async def execute(
         self, actor: User, product_id: int, contact_id: int, receives_meeting_notes: bool
     ) -> list[ProductContactResult]:
+        ContactLinkRules.assert_can_read(actor)
         product = await load_product(self._products, product_id)
         ProductRules.assert_can_update(actor, product)
         link = await self._existing(product_id, contact_id)
@@ -105,6 +108,7 @@ class UnlinkProductContact(_ProductContactUseCase):
     async def execute(
         self, actor: User, product_id: int, contact_id: int
     ) -> list[ProductContactResult]:
+        ContactLinkRules.assert_can_read(actor)
         product = await load_product(self._products, product_id)
         ProductRules.assert_can_update(actor, product)
         link = await self._existing(product_id, contact_id)

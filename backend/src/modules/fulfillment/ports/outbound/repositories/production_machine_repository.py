@@ -33,6 +33,10 @@ class IProductionMachineRepository(Protocol):
         """Regardless of `archived`, references must resolve."""
         ...
 
+    async def lock_for_update(self, id: int) -> None:
+        """Locks the machine's row until the transaction ends."""
+        ...
+
     async def get_by_ids(self, ids: list[int]) -> list[ProductionMachine]:
         """Batched get_by_id, also regardless of `archived`. Ids that do
         not resolve are simply absent from the result."""

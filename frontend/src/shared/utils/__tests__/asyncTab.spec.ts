@@ -2,7 +2,10 @@ import { describe, it, expect, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 
+import { mountWithApp } from '@/test-utils/mountWithApp'
 import { asyncTab } from '../asyncTab'
+import AsyncChunkFailed from '@/shared/components/layout/AsyncChunkFailed.vue'
+import AsyncChunkLoading from '@/shared/components/layout/AsyncChunkLoading.vue'
 
 describe('asyncTab', () => {
   it('shows AsyncChunkLoading while the loader is pending, then the resolved component', async () => {
@@ -48,6 +51,21 @@ describe('asyncTab', () => {
       timeout: 2000,
       interval: 25,
     })
+
+    wrapper.unmount()
+  })
+
+  it('says so when the file does not arrive, instead of loading forever', async () => {
+    const Failing = asyncTab(() => Promise.reject(new Error('Network Error')))
+
+    const wrapper = mountWithApp(defineComponent({ render: () => h(Failing) }))
+
+    await vi.waitFor(() => expect(wrapper.findComponent(AsyncChunkFailed).exists()).toBe(true), {
+      timeout: 2000,
+      interval: 25,
+    })
+    expect(wrapper.text()).toContain('This page could not be loaded.')
+    expect(wrapper.findComponent(AsyncChunkLoading).exists()).toBe(false)
 
     wrapper.unmount()
   })

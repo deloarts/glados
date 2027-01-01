@@ -60,6 +60,7 @@ vi.mock('@/core/realtime/sseClient', async (importOriginal) => ({
 
 import {
   createInfoscreenRuntime,
+  FEED_MIN_INTERVAL_MS,
   IDENTIFY_DURATION_MS,
   LIVE_DEBOUNCE_MS,
   POLL_INTERVAL_MS,
@@ -591,6 +592,64 @@ describe('useInfoscreenRuntime', () => {
 
       expect(getTerminalDeviceFeed).toHaveBeenCalled()
       expect(runtime.feed.value?.infoscreen.name).toBe('Hall 3')
+    })
+  })
+
+  describe('live feed reads', () => {
+    // Every case starts right after the first feed read a signal caused.
+    beforeEach(async () => {
+      await boot()
+      getTerminalDeviceFeed.mockClear()
+      getTerminalDeviceState.mockClear()
+      streams[0]!.options.onFrame(signal('production-orders'))
+      await vi.advanceTimersByTimeAsync(LIVE_DEBOUNCE_MS)
+    })
+
+    it('reads the feed once in ten seconds while signals keep coming, and once more after', async () => {
+      for (let second = 0; second < 4; second++) {
+        streams[0]!.options.onFrame(signal('production-orders'))
+        await vi.advanceTimersByTimeAsync(LIVE_DEBOUNCE_MS)
+      }
+      await vi.advanceTimersByTimeAsync(FEED_MIN_INTERVAL_MS - 4 * LIVE_DEBOUNCE_MS - 1)
+      expect(getTerminalDeviceFeed).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(1)
+      expect(getTerminalDeviceFeed).toHaveBeenCalledTimes(2)
+
+      await vi.advanceTimersByTimeAsync(2 * FEED_MIN_INTERVAL_MS)
+      expect(getTerminalDeviceFeed).toHaveBeenCalledTimes(2)
+    })
+
+    it('reads the feed at once when its own screen changed', async () => {
+      streams[0]!.options.onFrame(signal('production-orders'))
+      await vi.advanceTimersByTimeAsync(LIVE_DEBOUNCE_MS)
+      expect(getTerminalDeviceFeed).toHaveBeenCalledTimes(1)
+
+      streams[0]!.options.onFrame(signal('infoscreens'))
+      await vi.advanceTimersByTimeAsync(LIVE_DEBOUNCE_MS)
+      expect(getTerminalDeviceFeed).toHaveBeenCalledTimes(2)
+      expect(getTerminalDeviceState).toHaveBeenCalledTimes(1)
+
+      // The urgent read answered the waiting one too.
+      await vi.advanceTimersByTimeAsync(2 * FEED_MIN_INTERVAL_MS)
+      expect(getTerminalDeviceFeed).toHaveBeenCalledTimes(2)
+    })
+
+    it('reads the feed at once after a gap in the stream', async () => {
+      streams[0]!.options.onFrame({ event: 'resync', data: '' })
+      await vi.advanceTimersByTimeAsync(LIVE_DEBOUNCE_MS)
+      expect(getTerminalDeviceFeed).toHaveBeenCalledTimes(2)
+    })
+
+    it('starts no feed read after it was stopped', async () => {
+      streams[0]!.options.onFrame(signal('production-orders'))
+      await vi.advanceTimersByTimeAsync(LIVE_DEBOUNCE_MS)
+      runtime.stop()
+
+      // The feed call alone proves nothing, since a stopped session has no token.
+      expect(vi.getTimerCount()).toBe(0)
+      await vi.advanceTimersByTimeAsync(2 * FEED_MIN_INTERVAL_MS)
+      expect(getTerminalDeviceFeed).toHaveBeenCalledTimes(1)
     })
   })
 })

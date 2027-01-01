@@ -59,9 +59,9 @@ class IMailService(Protocol):
         log.warning is the guaranteed record."""
         ...
 
-    async def send_disc_space_warning(self, used_gb: float, total_gb: float) -> None:
+    async def send_disc_space_warning(self, used_gb: float, total_gb: float, path: str) -> None:
         """Same alert-fan-out contract as send_schedule_error above, for
-        the `disk_space_warning` kind."""
+        the `disk_space_warning` kind. `path` is the folder that was measured."""
         ...
 
     async def send_system_mail(

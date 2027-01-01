@@ -13,7 +13,7 @@ export default {
     onlyDrafts:
       'The agent reads with your permissions or fewer and only prepares drafts, which you review and commit yourself.',
     namesSent: 'Names of people are sent.',
-    namesHidden: 'Names of people are not sent.',
+    namesHidden: 'Fields that name a person are not sent. Notes and other free text are sent as written.',
     pricesSent: 'Prices and costs are sent.',
     pricesHidden: 'Prices and costs are not sent.',
     logged: 'Every call of your agent is logged and shown to you and the administrators.',

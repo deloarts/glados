@@ -20,7 +20,7 @@ settle with the supplier, and deletes the allocations to the made-item
 demands the lot was built for, because coverage counts raw allocation rows
 and would otherwise leave those demands allocated forever. It settles the
 lot's raw material demand (lot_cascades.settle_input_demand): canceled when
-nothing of it is placed or arrived, otherwise fulfilled at what arrived with
+nothing of it arrived, otherwise fulfilled at what arrived, either way with
 the open rest of its supplier lines released. The demands that lost an
 allocation and the raw material demand are registered with the reconciler,
 which derives their statuses too.
@@ -540,7 +540,14 @@ async def _record_left_over(
     when the settled demand counts pieces."""
     if not settled.fulfilled:
         return
-    unused = unused_raw_material(lot, settled.arrived, settled.unit)
+    materials = (await lots.get_materials([lot.id]))[lot.id]
+    earlier = [m for m in materials if m.demand_id != lot.input_demand_id and m.counted_in_pieces]
+    brought = settled.arrived + sum((m.arrived for m in earlier), 0.0)
+    cover = (await lots.get_material_covers([lot]))[lot.id]
+    if cover.supplier_brings_own:
+        # The supplier's pieces count as processed and used none of ours.
+        brought += cover.supplier
+    unused = unused_raw_material(lot, brought, settled.unit)
     if not quantity_gt(unused, 0.0):
         return
     await lots.record_event(

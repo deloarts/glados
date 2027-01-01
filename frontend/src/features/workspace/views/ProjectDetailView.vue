@@ -18,11 +18,11 @@ import { getOrders } from '@/features/orders'
 import { fetchAllPages } from '@/core/api/fetchAllPages'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
-import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useUsersStore } from '@/core/stores/usersStore'
 import { Permission } from '@/core/auth/permissions'
 import { usePageTitle } from '@/core/composables/usePageTitle'
+import { useDesignatedEditRights } from '@/shared/composables/useDesignatedEditRights'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import type { ProjectResponse, ProjectSummaryResponse } from '@/features/projects'
 import type { BoughtItemDemandResponse } from '@/features/bought-items'
@@ -45,7 +45,6 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const { hasPermission } = usePermissions()
-const currentUserStore = useCurrentUserStore()
 const usersStore = useUsersStore()
 const hostStore = useHostStore()
 const { tabOffered } = usePhoneLayout()
@@ -100,20 +99,11 @@ watch(
 )
 const editDialogVisible = ref(false)
 
-const canManage = computed(() => hasPermission(Permission.MANAGE_PROJECTS))
-const canWrite = computed(() => hasPermission(Permission.WRITE_PROJECTS))
-const canEdit = computed(
-  () =>
-    canManage.value ||
-    (canWrite.value && project.value?.designated_user_id === currentUserStore.user?.id),
-)
+const editRights = useDesignatedEditRights()
+const canEdit = computed(() => editRights.canEdit(project.value))
 // Without the right the Edit button stays visible, disabled, and says why.
 const { missing } = useMissingPermission()
-const editBlocked = computed(() => {
-  if (canEdit.value) return ''
-  if (!canWrite.value) return missing(Permission.WRITE_PROJECTS)
-  return t('resources.projects.detail.editDesignatedOnly')
-})
+const editBlocked = computed(() => (canEdit.value ? '' : t('resources.projects.detail.editDesignatedOnly')))
 const canCreateCalculation = computed(() => hasPermission(Permission.WRITE_CALCULATIONS))
 const canCreateChecklist = computed(() => hasPermission(Permission.WRITE_CHECKLISTS))
 // New Checklist is only offered while some checklist type can belong to a

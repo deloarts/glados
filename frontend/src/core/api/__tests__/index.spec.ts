@@ -27,6 +27,10 @@ vi.mock('@/core/stores/currentUserStore', () => ({
   }),
 }))
 
+import { AxiosError } from 'axios'
+
+import { markSignInChange } from '@/core/session/signIn'
+
 import api from '../index'
 
 // axios's InterceptorManager keeps registered interceptors in this array;
@@ -97,5 +101,57 @@ describe('api response interceptor, maintenance mode', () => {
 
     expect(reportSuccessMock).toHaveBeenCalledOnce()
     expect(reportFailureMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('api response interceptor, a 401 from another sign-in', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  // Sends a request that answers 401 only when told to.
+  async function heldRequest() {
+    let answer: (() => void) | undefined
+    const response = api
+      .get('/anything', {
+        adapter: (config) =>
+          new Promise((_, reject) => {
+            answer = () =>
+              reject(
+                new AxiosError('refused', undefined, config, undefined, {
+                  status: 401,
+                  statusText: '',
+                  data: {},
+                  headers: {},
+                  config,
+                }),
+              )
+          }),
+      })
+      .catch((error: unknown) => error)
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    return async () => {
+      answer?.()
+      return response
+    }
+  }
+
+  it('leaves the new session alone when the request was sent before the sign-in', async () => {
+    const answer = await heldRequest()
+    markSignInChange()
+
+    expect(await answer()).toBeInstanceOf(AxiosError)
+
+    expect(sessionExpiredMock).not.toHaveBeenCalled()
+  })
+
+  it('ends the session when the request belongs to it', async () => {
+    markSignInChange()
+    const answer = await heldRequest()
+
+    await answer()
+
+    expect(sessionExpiredMock).toHaveBeenCalledOnce()
   })
 })

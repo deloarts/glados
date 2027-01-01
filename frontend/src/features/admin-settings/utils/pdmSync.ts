@@ -1,4 +1,30 @@
-import type { PdmWatchedFolder } from '../types/adminSettingsTypes'
+import type { PdmAddinLanguage, PdmWatchedFolder } from '../types/adminSettingsTypes'
+
+/** What the synchronisation part of the SolidWorks PDM tab edits. */
+export interface PdmSyncForm {
+  enabled: boolean
+  watched_folders: PdmWatchedFolder[]
+  made_released_state_ids: number[]
+  made_obsolete_state_ids: number[]
+  made_replaced_state_ids: number[]
+  bought_released_state_ids: number[]
+  bought_obsolete_state_ids: number[]
+  bought_replaced_state_ids: number[]
+  document_released_state_ids: number[]
+  poll_interval_minutes: number
+  cold_folder_max_multiplier: number
+  ingest_concurrency: number
+  cad_items_read_only: boolean
+  addin_language: PdmAddinLanguage
+  writeback_enabled: boolean
+  made_item_extensions: string[]
+  bought_item_extensions: string[]
+  document_categories: Record<string, string>
+  document_excluded_kinds: Record<string, string[]>
+  thumbnails_enabled: boolean
+  stuck_after_days: number
+  set_approver_from_pdm: boolean
+}
 
 export interface PdmSyncValidation {
   emptyPath: boolean

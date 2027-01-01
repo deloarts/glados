@@ -8,6 +8,8 @@ export default {
     invalidCredentialsShort: 'Wrong username or password',
     wrongPasswordShort: 'Wrong password',
     sessionExpired: 'Your session has expired. Please sign in again.',
+    logoutUnconfirmed:
+      'The server did not confirm the sign-out, so you may still be signed in on this device. Check the connection, reload the page and sign out again.',
     inactive: 'This account is inactive.',
     localLoginDisabled: 'Password sign-in is currently disabled. Contact an administrator.',
     lockedOut: 'Too many failed attempts. This account is temporarily locked.',

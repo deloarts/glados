@@ -331,4 +331,18 @@ describe('LotPositionAssignInternalDialog', () => {
 
     wrapper.unmount()
   })
+
+  it('disables an archived machine', async () => {
+    const live = makeMachine({ id: 1, fabrication_method_ids: [1] })
+    const retired = makeMachine({ id: 2, fabrication_method_ids: [1], archived: true })
+    getMock.mockResolvedValue({ data: { items: [retired, live], total: 2, limit: 200, skip: 0 } })
+    const wrapper = await mountDialog(makePosition([makeStep()]))
+
+    const select = wrapper.findComponent({ name: 'Select' })
+    expect((select.props('options') as { id: number }[]).map((m) => m.id)).toEqual([1, 2])
+    const disabled = select.props('optionDisabled') as (m: ProductionMachineResponse) => boolean
+    expect([disabled(live), disabled(retired)]).toEqual([false, true])
+
+    wrapper.unmount()
+  })
 })

@@ -78,6 +78,10 @@ class UserOrmModel(Base):
     # permission, so a second flagged row would be a full bypass.
     # init_db._ensure_system_user creates and re-syncs that one `system`
     # row, and no command can set the flag.
+    #
+    # Sign-in ignores upper and lower case, so two accounts whose names or
+    # addresses differ only in case would share one login. The indexes on
+    # lower() refuse the second one.
     __table_args__ = (
         sa.Index(
             "uq_user_rfid_lookup_active",
@@ -93,6 +97,8 @@ class UserOrmModel(Base):
             postgresql_where=sa.text("is_systemuser IS true"),
             sqlite_where=sa.text("is_systemuser = 1"),
         ),
+        sa.Index("uq_user_username_ci", sa.func.lower(sa.text("username")), unique=True),
+        sa.Index("uq_user_email_ci", sa.func.lower(sa.text("email")), unique=True),
     )
 
     # Server-managed

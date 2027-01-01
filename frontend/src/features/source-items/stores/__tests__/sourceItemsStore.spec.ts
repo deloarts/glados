@@ -55,7 +55,7 @@ describe('useSourceItemsStore', () => {
   it('clear resets items and total', async () => {
     listMock.mockResolvedValue(page([makeItem()], 1))
     const store = useSourceItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     store.clear()
 
@@ -66,7 +66,7 @@ describe('useSourceItemsStore', () => {
   it('getById finds a cached item by id', async () => {
     listMock.mockResolvedValue(page([makeItem({ id: 7 })], 1))
     const store = useSourceItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     expect(store.getById(7)?.id).toBe(7)
     expect(store.getById(999)).toBeUndefined()
@@ -103,7 +103,7 @@ describe('useSourceItemsStore', () => {
   it('archive calls the API, updates the item in place, and triggers a refetch', async () => {
     listMock.mockResolvedValue(page([makeItem({ id: 1 }), makeItem({ id: 2 })], 2))
     const store = useSourceItemsStore()
-    await store.refresh()
+    await store.refresh({})
     const archived = makeItem({ id: 1, archived: true } as never)
     archiveMock.mockResolvedValue(archived)
     const before = store.refreshTrigger
@@ -119,7 +119,7 @@ describe('useSourceItemsStore', () => {
   it('restore calls the API, updates the item in place, and triggers a refetch', async () => {
     listMock.mockResolvedValue(page([makeItem({ id: 1 })], 1))
     const store = useSourceItemsStore()
-    await store.refresh()
+    await store.refresh({})
     const restored = makeItem({ id: 1, archived: false } as never)
     restoreMock.mockResolvedValue(restored)
     const before = store.refreshTrigger
@@ -137,7 +137,7 @@ describe('useSourceItemsStore', () => {
       page([makeItem({ id: 1, type_name: { enGB: 'A' } }), makeItem({ id: 2, type_name: { enGB: 'B' } })], 2),
     )
     const store = useSourceItemsStore()
-    await store.refresh()
+    await store.refresh({})
 
     store.replaceItems([
       makeItem({ id: 2, type_name: { enGB: 'B-updated' } }),

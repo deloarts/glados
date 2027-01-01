@@ -72,6 +72,19 @@ async def test_read_printer_needs_no_special_permission(auth_client) -> None:
     assert resp.status_code == 200
 
 
+async def test_a_path_with_a_query_is_refused(auth_client) -> None:
+    client: TestClient = await auth_client(permissions=["write:printers"])
+    created = await _create(client, ipp_uri_path="ipp/print")
+    assert created["ipp_uri_path"] == "/ipp/print"
+
+    resp = await client.patch(
+        f"/api/v1/web/printers/{created['id']}", json={"ipp_uri_path": "/ipp?a=1"}
+    )
+
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["code"] == "InvalidPrinterPathError"
+
+
 async def test_read_missing_printer_404(auth_client) -> None:
     client: TestClient = await auth_client(permissions=[])
     resp = await client.get("/api/v1/web/printers/999999")

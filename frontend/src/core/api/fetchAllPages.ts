@@ -27,3 +27,15 @@ export async function fetchAllPages<T>(
     if (page.items.length < limit || items.length >= page.total) return items
   }
 }
+
+/**
+ * Every item of a paginated list once, by id. A row written while the pages
+ * are read can move onto a later page and come twice, which a picker would
+ * show as two entries.
+ */
+export async function fetchAllById<T extends { id: number }>(
+  fetchPage: (window: PageWindow) => Promise<PageResponse<T>>,
+): Promise<T[]> {
+  const items = await fetchAllPages(fetchPage)
+  return [...new Map(items.map((item) => [item.id, item])).values()]
+}

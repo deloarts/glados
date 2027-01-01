@@ -177,8 +177,7 @@ class VariableInfo(_PdmWireModel):
 class ConfigInfo(_PdmWireModel):
     """One configuration's variable values, as returned by the file
     variables endpoint. One file version can have several configurations;
-    the caller decides which one to read: `@` first, falling back to the
-    first configuration returned."""
+    the caller reads the file level one, `@`, and no other."""
 
     configuration_name: str = Field(default="", alias="ConfigurationName")
     configuration_id: int = Field(default=0, alias="ConfigurationId")

@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
+import { ImportCellIssues } from '@/shared/spreadsheet-import'
 import BoughtItemsImportRowDialog from './BoughtItemsImportRowDialog.vue'
 import BoughtItemsImportPortalCell from './BoughtItemsImportPortalCell.vue'
 import { useBoughtItemsImportDraftStore } from '../stores/boughtItemsImportDraftStore'
@@ -90,7 +91,7 @@ function onEdit(row: BoughtItemImportDraftRow): void {
 }
 
 function onSave(data: BoughtItemImportRow): void {
-  if (editing.value) store.updateRow(editing.value.clientId, data)
+  if (editing.value) store.editRow(editing.value.clientId, data)
 }
 </script>
 
@@ -142,6 +143,14 @@ function onSave(data: BoughtItemImportRow): void {
     </Column>
     <Column :header="t('boughtItems.import.columns.notes')">
       <template #body="{ data }">
+        <ImportCellIssues
+          :issues="(data as BoughtItemImportDraftRow).issues ?? []"
+          :field-label="(issue) => t(`boughtItems.import.fields.${issue.fieldKey}`)"
+          @resolve="
+            (issue, value) =>
+              store.resolveIssue((data as BoughtItemImportDraftRow).clientId, issue, value)
+          "
+        />
         <ul class="notes">
           <li v-for="(line, i) in notes(data as BoughtItemImportDraftRow)" :key="i">{{ line }}</li>
         </ul>

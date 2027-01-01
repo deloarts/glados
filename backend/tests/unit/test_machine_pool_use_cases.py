@@ -24,6 +24,7 @@ from src.modules.fulfillment.application.use_cases.machine_pool.update_pool impo
 from src.modules.fulfillment.domain.entities.machine_pool import MachinePool
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
 from src.modules.fulfillment.domain.errors import MachinePoolNotFoundError
+from src.modules.fulfillment.domain.errors import ProductionMachineArchivedError
 from src.modules.fulfillment.domain.events.machine_pool_events import MachinePoolArchived
 from src.modules.fulfillment.domain.events.machine_pool_events import MachinePoolCreated
 from src.modules.fulfillment.domain.events.machine_pool_events import MachinePoolRestored
@@ -405,3 +406,42 @@ class TestGetMachinePools:
         result = await self.use_case.execute(MachinePoolFilterDto(id=1))
         assert result.total == 1
         assert result.items[0].id == 1
+
+
+class TestArchivedMembers:
+    """An archived machine stays in its pool and does nothing there."""
+
+    def setup_method(self):
+        self.archived = make_production_machine(id=2, internal_name="Old mill")
+        self.archived.archived = True
+        machines = FakeProductionMachineRepository([make_production_machine(id=1), self.archived])
+        pools = FakeMachinePoolRepository([make_pool(id=1, machine_ids=[2])])
+        self.actor = make_user(permissions=[Permission.WRITE_MACHINES])
+        self.create = CreateMachinePool(
+            pools, machines, event_bus=FakeEventBus(), uow=FakeUnitOfWork()
+        )
+        self.update = UpdateMachinePool(
+            pools, machines, event_bus=FakeEventBus(), uow=FakeUnitOfWork()
+        )
+
+    async def test_an_archived_machine_cannot_join_a_pool(self):
+        with pytest.raises(ProductionMachineArchivedError):
+            await self.create.execute(
+                self.actor, CreateMachinePoolCommand(name="Mills", machine_ids=[1, 2])
+            )
+
+    async def test_a_pool_with_an_archived_member_can_still_be_saved(self):
+        result = await self.update.execute(
+            self.actor, 1, UpdateMachinePoolCommand(machine_ids=[1, 2])
+        )
+
+        assert result.machine_ids == [1, 2]
+
+    def test_only_active_members_count(self):
+        pool = make_pool(machine_ids=[1, 2])
+        assert pool.active_machine_ids == [1, 2]
+
+        pool.machines = [make_production_machine(id=1), self.archived]
+
+        assert pool.active_machine_ids == [1]
+        assert [machine.id for machine in pool.active_machines] == [1]

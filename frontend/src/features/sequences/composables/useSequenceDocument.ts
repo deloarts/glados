@@ -169,12 +169,20 @@ export function useSequenceDocument(sequenceId: Ref<number>) {
     const current = sequence.value
     if (!current) return
     await run(async () => {
-      show(await updateSequence(current.id, { name: name.value.trim(), steps: steps.value }))
+      const sentName = name.value
+      const sentSteps = steps.value
+      const saved = await updateSequence(current.id, { name: sentName.trim(), steps: sentSteps })
+      // The page stays usable while the request runs. When something was
+      // changed meanwhile the screen is kept, and the next save sends it.
+      if (name.value === sentName && steps.value === sentSteps) show(saved)
+      else sequence.value = saved
     })
   }
 
   /** Releases the steps on screen: unsaved changes are saved first, and the release ends editing. */
   async function release(): Promise<void> {
+    if (dirty.value) await save()
+    // Something changed while that save ran belongs to the release as well.
     if (dirty.value) await save()
     await lifecycle.release()
   }

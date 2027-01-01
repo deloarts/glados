@@ -3,11 +3,15 @@ and square-canvas padding). No storage, no HTTP, pure Pillow round-trips.
 """
 
 import io
+import random
+import time
 
 import pytest
 from PIL import Image
+from PIL import ImageDraw
 from PIL import UnidentifiedImageError
 
+from src.modules.platform.application.services import image_processing
 from src.modules.platform.application.services.image_processing import ImageTooLargeError
 from src.modules.platform.application.services.image_processing import process_image_for_upload
 from src.modules.platform.application.services.image_processing import shrink_image
@@ -118,3 +122,67 @@ def test_an_image_above_the_pixel_limit_is_refused_before_decoding() -> None:
 def test_an_image_below_the_pixel_limit_is_accepted() -> None:
     # Returns PNG bytes; the check counts pixels, not the file size.
     assert process_image_for_upload(_png_of(40, 30)).startswith(b"\x89PNG")
+
+
+def _random_picture(rng: random.Random) -> Image.Image:
+    """Off-white paper with outlines, see-through areas and speckle."""
+    size = (rng.randint(1, 60), rng.randint(1, 60))
+    image = Image.new("RGBA", size, (rng.randint(240, 255),) * 3 + (255,))
+    draw = ImageDraw.Draw(image)
+    for _ in range(rng.randint(0, 12)):
+        colour = (rng.choice([0, 240, 250, 255]),) * 3 + (rng.choice([0, 255, 255]),)
+        draw.line([rng.randint(0, 60) for _ in range(4)], fill=colour)
+    for _ in range(rng.randint(0, size[0] * size[1] // 4)):
+        spot = (rng.randrange(size[0]), rng.randrange(size[1]))
+        image.putpixel(spot, (rng.randint(225, 255),) * 3 + (255,))
+    return image
+
+
+def test_the_background_fill_matches_pillows_flood_fill(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The run based fill clears exactly what Pillow's pixel by pixel fill
+    with the same tolerance clears."""
+
+    def by_pillow(mask: Image.Image, seed: tuple[int, int]) -> Image.Image:
+        filled = mask.convert("L")
+        ImageDraw.floodfill(filled, seed, 128)
+        return filled.point([255 if v == 128 else 0 for v in range(256)])
+
+    rng = random.Random(7)
+    pictures = [_to_bytes(_random_picture(rng)) for _ in range(150)]
+    by_runs = [process_image_for_upload(picture) for picture in pictures]
+    monkeypatch.setattr(image_processing, "_connected_region", by_pillow)
+
+    assert by_runs == [process_image_for_upload(picture) for picture in pictures]
+
+
+def test_the_background_of_a_twelve_megapixel_photo_is_removed_within_seconds() -> None:
+    image = Image.new("RGBA", (4000, 3000), (252, 252, 252, 255))
+    ImageDraw.Draw(image).ellipse((1000, 500, 3000, 2500), fill=(40, 40, 40, 255))
+    start = time.perf_counter()
+
+    image_processing._remove_white_background(image)
+
+    assert time.perf_counter() - start < 5
+    assert image.getpixel((0, 0)) == (0, 0, 0, 0)
+    assert image.getpixel((2000, 1500)) == (40, 40, 40, 255)
+
+
+def test_a_thin_outline_keeps_its_inside() -> None:
+    image = Image.new("RGB", (60, 60), (255, 255, 255))
+    ImageDraw.Draw(image).rectangle((10, 10, 49, 49), outline=(0, 0, 0))
+
+    result = Image.open(io.BytesIO(process_image_for_upload(_to_bytes(image))))
+
+    assert result.size == (40, 40)
+    assert result.getpixel((20, 20)) == (255, 255, 255, 255)
+
+
+def test_a_picture_too_busy_for_the_fill_keeps_its_background(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(image_processing, "_MAX_FILL_RUNS", 10)
+    image = Image.new("RGB", (40, 40), (255, 255, 255))
+
+    result = Image.open(io.BytesIO(process_image_for_upload(_to_bytes(image))))
+
+    assert result.getpixel((0, 0)) == (255, 255, 255, 255)

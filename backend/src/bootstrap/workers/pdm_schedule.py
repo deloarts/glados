@@ -136,6 +136,7 @@ from src.modules.platform.adapters.outbound.persistence.session import SessionLo
 from src.modules.platform.adapters.outbound.persistence.session import engine
 from src.modules.platform.adapters.outbound.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.platform.domain.exceptions import StorageMigrationError
+from src.modules.platform.infrastructure.config.settings import cfg
 from src.modules.platform.infrastructure.interval_task import run_every
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.storage_port import IStoragePort
@@ -301,6 +302,7 @@ async def _build_poll(
     *,
     worker_factory: Callable[[], AbstractAsyncContextManager[PollPdmVault]] | None = None,
     file_lock: IPdmFileLock | None = None,
+    max_parallel_ingests: int | None = None,
 ) -> PollPdmVault:
     """Wires PollPdmVault on `db`. The tick's own poller gets the worker
     factory and the file lock; a worker it hands files to gets neither,
@@ -335,7 +337,15 @@ async def _build_poll(
         uow=SqlAlchemyUnitOfWork(db),
         worker_factory=worker_factory,
         file_lock=file_lock,
+        max_parallel_ingests=max_parallel_ingests,
     )
+
+
+def parallel_ingest_limit(pool_size: int, max_overflow: int) -> int:
+    """How many files one process can ingest at once within its database
+    connections. Each ingest holds two, its session and the lock of its file,
+    and the poll itself holds two more, its session and the poll lock."""
+    return max(1, (pool_size + max_overflow - 2) // 2)
 
 
 @asynccontextmanager
@@ -370,7 +380,12 @@ class PdmPollScheduler:
                 )
                 run_repo = SqlAlchemyPdmSyncRunRepository(db)
                 poll = await _build_poll(
-                    db, worker_factory=_poll_worker, file_lock=SqlAlchemyPdmFileLock(engine)
+                    db,
+                    worker_factory=_poll_worker,
+                    file_lock=SqlAlchemyPdmFileLock(engine),
+                    max_parallel_ingests=parallel_ingest_limit(
+                        cfg.database.pool_size, cfg.database.max_overflow
+                    ),
                 )
                 reconcile = ReconcilePdmVault(
                     session=session,

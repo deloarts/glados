@@ -88,12 +88,12 @@ async def _frames(
                 next_check = time.monotonic() + check_every
             if signals is None:  # evicted by the hub, or the process is shutting down
                 return
-            if not signals:
-                continue
             if connection.overflowed:
                 connection.overflowed = False
                 _drain(connection)
                 yield {"event": "resync", "data": "{}"}
+                continue
+            if not signals:
                 continue
             yield {"event": "signal", "data": json.dumps([asdict(s) for s in signals])}
     finally:

@@ -170,7 +170,7 @@ describe('useMadeItemsDemandsBatchDraftStore', () => {
 
   it('uses the made-item batch draft storage key registered in resetOnLogout', () => {
     expect(BATCH_MADE_ITEM_DEMAND_IMPORT_DRAFT_STORAGE_KEY).toBe(
-      'glados.batchMadeItemDemandImport.draft.v1',
+      'glados.batchMadeItemDemandImport.draft.v2',
     )
   })
 

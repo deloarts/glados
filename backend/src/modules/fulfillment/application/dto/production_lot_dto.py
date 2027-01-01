@@ -133,6 +133,7 @@ class ReplaceLotStructureCommand(BaseModel):
     has to land in a single transaction or not at all."""
 
     positions: list[ReplaceLotStructurePositionInput] = Field(..., min_length=1)
+    expected_edit_version: int | None = None
 
 
 class AssignExternalPositionCommand(BaseModel):
@@ -142,7 +143,7 @@ class AssignExternalPositionCommand(BaseModel):
     order_id: int = Field(..., gt=0)
     unit: str = Field(..., min_length=1)
     items_per_unit: float = Field(default=1.0, gt=0)
-    price: int | None = None
+    price: int | None = Field(default=None, ge=0)
     expected_delivery_date: date | None = None
     expected_pickup_date: date | None = None
     # None assigns the position's full remaining (uncommitted) quantity,

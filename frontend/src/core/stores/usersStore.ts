@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
+import { fetchAllById } from '@/core/api/fetchAllPages'
 import { getUserDirectory } from '@/core/api/users/getUserDirectory'
 import { useSequencedFetch } from '@/core/composables/useSequencedFetch'
 
@@ -19,7 +20,7 @@ export interface UserOption {
  * the pickers stay current without a refetch.
  */
 export const useUsersStore = defineStore('users', () => {
-  const pickerFetch = useSequencedFetch(getUserDirectory)
+  const pickerFetch = useSequencedFetch(() => fetchAllById(getUserDirectory))
   const loading = computed(() => pickerFetch.loading.value)
   const error = computed(() => pickerFetch.error.value)
   // The picker-facing, unpaginated list: ProjectFormDialog, OrdersTable,
@@ -46,16 +47,15 @@ export const useUsersStore = defineStore('users', () => {
     ]
   })
 
-  // The picker-facing fetch: feeds `users`, the complete (unpaginated,
-  // aside from the backend's own default page size) list other features read.
-  // It sends no params, so the management table's filters and sort never
-  // narrow the pickers. Without an is_active filter the backend returns
+  // The picker-facing fetch: feeds `users`, the complete list other features
+  // read, page by page. It sends no filter, so the management table's filters
+  // and sort never narrow the pickers. Without an is_active filter the backend returns
   // inactive users too, so pickers can still name an inactive creator.
   async function refresh(): Promise<void> {
-    const response = await pickerFetch.run({})
-    if (!response) return
+    const all = await pickerFetch.run()
+    if (!all) return
 
-    users.value = response.items
+    users.value = all
   }
 
   // The picker fetch shared by every ensureLoaded() caller while it runs.

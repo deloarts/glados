@@ -78,6 +78,11 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - `ON_HOLD` is an overlay over the active statuses, and a held lot still completes.
 - A production order's `machine_id` may be empty, and `waiting_on_raw_material` flags missing material.
 - A lot hold pauses its production orders, and its resume continues only those.
+- A rework or replacement lot takes over the priority and the due date of its origin, whether the pieces were rejected, scrapped or lost at a supplier.
+- What happens to a piece at an inspection is a quality decision: recording there, scrapping there and reversing a result need `write:inspections` on top of the permission of the action (`inspection_step_for` in `production_order_rules.py`).
+- An inspection step keeps its method while a booking stands that was not reversed, a scrap included (`assert_inspection_method_changeable`), because the method decides what the result means and which evidence it needed.
+- The last measurement report of an inspection with a standing booking that requires evidence cannot be deleted. Every deleted report is a lot event with the file's name and fingerprint.
+- **Delivery late** is a production order whose lot will miss its target date, **committed day late** a committed one that will not start on the day the floor was told, and **overdue** is work planned before today. The three are independent, the rules are in `scheduling.md` section 13.7.
 
 ## 4 supplier orders
 
@@ -103,7 +108,8 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A request closed only because every line was dropped, or awarded only because every line is decided, takes a dropped line back and derives sent or draft again.
 - A request someone closed stays closed when an award on it is voided, and the void is noted in its changelog.
 - Such a request then offers a reopen (`ReopenQuoteRequest`, the `reopen` intent), which clears the close and derives the status again from the lines, so the voided line can be awarded anew and the lines the close dropped can be taken back.
-- The award (`use_cases/quote_request/award_quote_request.py`) reads the request, locks the lifecycle rows with the request last, and refuses with 409 when the request or a line changed meanwhile, or when a target order was submitted or canceled since it was read.
+- The award (`use_cases/quote_request/award_quote_request.py`) reads the request, locks the lifecycle rows with the request last, and refuses with 409 when the request or a line changed meanwhile, or when a target order was submitted or canceled since it was read. Every write to the request moves its version, so an award prepared on prices that changed since is refused too.
+- An award books the offer's extra costs unless told otherwise: those of the lines it awards, and those of the whole offer only while the supplier holds no line of the request yet (`proposed_extra_costs`). The costs of a dropped line count towards no total.
 - The award cuts each demand share to what the demand still needs and creates the lines through the cores of `CreateOrderItem` and `AssignExternalPosition` on a new or existing draft or partly ordered order per winning supplier, all in one transaction.
 - The order line points back at the request line (`order_item.quote_request_line_id`).
 - A bought or source line can take another item of its kind, with an optional reason. For every supplier this replaces the line, which drops it and moves its demand shares to the new line. For one supplier it is an alternative in that supplier's quote.
@@ -116,13 +122,20 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - Approve, reject and switch send the lot's `expected_edit_version`, and every one of the three moves it.
 - Approve, and a switch that creates a demand, refuse a project that is not active or a source item no longer usable for new work.
 - A switch replaces the lot's raw material demand once the caller confirmed it. An open demand is canceled (`LotHasOpenDemandError` asks first). An allocated or ordered one keeps the pieces that reached it, is marked fulfilled and releases the rest of its line allocations, as a manual fulfil does, and the new source is demanded for what is still missing (`LotHasPlacedDemandError` asks first). One nothing reached yet is canceled and replaced whole. The released order lines stay with purchasing to cancel or close short. A fulfilled demand leaves nothing to switch and is refused.
+- A lot that is canceled, force-completed or scrapped to nothing settles its raw material demand by the same rule (`lot_cascades.settle_input_demand`): canceled when nothing of it arrived, also when it was ordered, else fulfilled at what arrived. The open order lines are named to purchasing, and their freed pieces can be allocated to other demands. The preview of a made item demand's cancel reads the same plan (`plan_input_settlement`).
+- A demand share that scrapped pieces cut to zero stays listed on the lot. It neither keeps the lot alive nor dates it.
 - A lot needs our raw material only for what its first position makes in house (`lot_material_rules.py`). A supplier who does the first position brings the material, so such a lot has no demand and nothing to approve. A MIXED first position demands only the pieces made in house.
+- How many pieces of the first position a lot can make is one rule for every booking, the start check, the schedule, the promise and the balances (`material_cover` in `lot_material_rules.py`). Every demand of the lot that is not canceled counts, by id and the linked one last, each for the rest the earlier ones left. A demand in pieces covers the pieces that arrived. A demand in another unit, or with more than one item per unit, covers the share of the rest that arrived of it. The linked demand a user marked fulfilled covers the whole rest, as long as the lot is not finished.
+- The pieces that need our material are the ones made in house, with the ones rejected or scrapped there. On a MIXED first position the supplier's pieces need none of ours while `external_first_step_needs_no_material` is on, so a delivery there does not wait for our material. With the setting off they draw on it.
+- When all material of a MIXED first position is ours, the pieces its supplier lost at the receipt count as made from it (`pieces_from_our_material`).
+- Pieces handed to the supplier of a position (provisions) have used up its input for everything the shop books there. For a receipt from that supplier they are still open, since it brings them back: only what came back or was lost there counts (`pieces_processed_before_receipt` in `lot_rules.py`).
+- A lot has at most one demand that is neither canceled nor ended by hand, held by the unique index `uq_source_item_demand_lot_id_live`. A switch or a follow-up that ends a demand stamps it as fulfilled by hand before it creates the next one.
 - Two statuses say why a lot has no demand: `awaiting_first_step`, while the first position is unassigned and every one of its steps is a fabrication step whose method is required external, and `supplier_sourced`, once the first position is EXTERNAL. Neither allows approve or reject; a switch stays allowed and gives the new source the status its first position calls for.
 - The routing predicts the supplier only at lot creation and when the first position becomes unassigned again. An assignment always wins over the prediction, and a structure edit of the first position does not run it again.
 - When the lifecycle run changes who does a lot's first position, its material follow-up moves the status and settles, resizes or creates the demand ([lifecycle.md section 2.7](lifecycle.md#27-run)). A settle works like a switch's: canceled when nothing reached the demand, else fulfilled with what arrived. A recorded approval or rejection moves to `supplier_sourced` as well and stays in the lot's fields and changelog.
-- A lot whose first position comes back to us is treated like a new lot: pending while its source item needs approval, otherwise with a demand for what it still lacks, never for what a settled demand already brought. The follow-up acts only when the first position's kind changes, or a line of a MIXED one does, so a demand a user ended or resized stays as it is.
+- A lot whose first position comes back to us is treated like a new lot: pending while its source item needs approval, otherwise with a demand for what it still lacks, never for what a settled demand already brought. The follow-up acts only when the first position's kind changes, or a line of a MIXED one does, so a demand a user ended or resized stays as it is. It resizes a demand in pieces to what the lot's other demands leave open, and leaves the quantity of one in metres or kilograms alone. When the linked demand arrived whole and the position then needs more, because a supplier dropped out, a second demand asks for the rest.
 - A lot in either supplier status has no input demand. A settled demand, and an ended one the lot still links, is unlinked and stays with the lot as its history. A demand can still be created by hand, for material sent along to the supplier; that is not automated.
-- The production setting `external_first_step_needs_no_material`, on by default, turns the rule on. Off, every lot demands its material as before. Turning it on changes no existing lot. Turning it off gives every live lot in a supplier status its material need back, the way a new lot starts, in the same transaction as the settings save. The approval setting's backfill leaves both statuses alone.
+- The production setting `external_first_step_needs_no_material`, on by default, turns the rule on. Off, every lot demands its material as before. Turning it on changes no existing lot. Turning it off gives every live lot in a supplier status its material need back, the way a new lot starts, in the same transaction as the settings save, and raises the demand of a lot with a MIXED first position to the whole position. The approval setting's backfill leaves both statuses alone.
 
 ## 7 projects and machines
 
@@ -130,6 +143,9 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - Holding a project with open work is allowed, since a held project only refuses new work.
 - Completing or archiving a project needs every lot, production order, order line, demand and open quote request on it finished, as deleting it does.
 - A machine with queued, running or paused production orders cannot be archived.
+- An archived machine stays a member of its pools but does not count there, neither for what the pool can do nor for its time.
+- An archived pool takes no new work and keeps the orders it has. An order already in it may still move within it.
+- A deactivated person stays a member of their crews without adding capacity, and cannot be added to another crew.
 
 ## 8 user groups
 
@@ -141,12 +157,14 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A group never holds the terminal connect permission.
 - Nobody changes their own memberships or the permissions of a group they belong to.
 - Deleting a group is never blocked. Its members lose what only that group gave them, and every user whose effective permissions changed is notified (`UserPermissionsChanged`).
+- Every signed-in user reads the groups with their members, but a group's permissions only with `read:settings` or `write:settings`; for everyone else the list is empty.
 - The user dialog shows an inherited permission checked and disabled.
 
 ## 9 controlled documents
 
 - A draft is changed in place while its editor holds the edit lock.
 - A release never changes again.
+- A checklist whose type needs a release is released by anyone with `release:checklists` but the creator of the revision. A manager who changed the draft may release it.
 - A wrong released revision is marked invalid with a reason, and a correction is a new revision.
 - A kind binds its permissions, errors and noun in a `DocumentAccess` (`domain/services/controlled_document_rules.py`), and its lock, release, revision, delete and read use cases in a `ControlledDocumentKind` (`application/use_cases/_controlled_documents/`).
 - A kind's repository subclasses `ControlledDocumentRepositoryBase`, which also serves a kind without a project column (`_has_project`) and with another title column (`_title_column`).
@@ -187,9 +205,9 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - The suffix is the signal's own suffix, or else the state name (input) or command name (output) of its position, which the kind's positions carry, or else the PLC name of the kind signal it picks, or else its meaning.
 - A signal may also bring a whole tag name.
 - Renaming a position's or a kind signal's PLC name renames the tags built from it.
-- Tags that are too long or used twice are flagged, not refused, and the device dialog warns while the name is typed.
+- Tags that are too long, used twice or on an input, output or memory address another tag holds are flagged, not refused. The device dialog warns about the length while the name is typed.
 - The product's tag list adds manual tags that belong to no device, renames a built tag by storing the name on its signal, and exports an Excel sheet in the environment's columns, by default TIA's tag table import.
-- Addresses are typed per signal.
+- Addresses are typed per signal. The data type in the export follows the address (Bool, Byte, Word or DWord) and stays empty where the address does not say. A digital signal without an address is a Bool.
 
 ## 12 flow sequences
 
@@ -230,7 +248,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - Only a supplier's contact carries the flags receives request mails and receives order mails. The supplier's request and order mails go to its flagged contacts, and to the supplier's own `request_email` and `order_email` when none is flagged.
 - Reading contacts needs `read:contacts` and changing them `write:contacts`. Whoever holds `send:mail` also reads a supplier's flagged recipients, since a supplier mail goes to them.
 - A contact is archived, never deleted. An archived contact stays on every link and record that names it but is offered for no new one.
-- Products and projects link contacts with a receives meeting notes flag (`product_contact`, `project_contact`). A project shows its product's links first and its own after them; a project link for a contact the product already links overrides the product's flag, which is how a project mutes it. Linking follows the record's own edit rights, and reading the links needs `read:contacts`.
+- Products and projects link contacts with a receives meeting notes flag (`product_contact`, `project_contact`). A project shows its product's links first and its own after them; a project link for a contact the product already links overrides the product's flag, which is how a project mutes it. Reading the links needs `read:contacts`, and changing them needs it together with the record's own edit rights, since every change answers the list.
 - Anonymising needs `write:contacts` together with `manage:meetings`, since it reaches the meetings. It blanks the name, e-mail address, phone and mobile numbers and note, takes the mail flags away and archives the contact, in the same commit as the copies on meeting attendees, todo owners and snapshots. The row stays, so every link keeps resolving, and it can be neither edited nor restored afterwards.
 - Contacts never reach an infoscreen feed.
 
@@ -238,7 +256,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 
 - A meeting belongs to exactly one project or one product, and its number comes from `NumberFamily.MEETING` in the `meeting_number_format` of the made-item settings, `MTG-{yy}-{seq:04d}` by default.
 - Start and end are aware instants, and the end may not lie before the start.
-- Attendees are users, contacts or guests, at most 100, each present, excused or distribution only. A contact attendee keeps a copy of the contact's name and e-mail address, so the meeting reads without `read:contacts`. Anonymising a guest needs `manage:meetings`.
+- Attendees are users, contacts or guests, at most 100, each present, excused or distribution only. A contact attendee keeps a copy of the contact's name and e-mail address, so the meeting reads without `read:contacts`. For the same reason only someone with `read:contacts` adds a contact that is not on the meeting yet, or gives a todo to a contact who is neither on the todo nor on the meeting (`ContactReadRequiredError`, 403). A follow-up keeps the contacts of its predecessor. Anonymising a guest needs `manage:meetings`.
 - A meeting carries up to 10 free-text tags in the order given, such as Milestone or Acceptance. Each is trimmed with its inner whitespace collapsed, empty ones are dropped, a repeat that differs only in case is dropped in favour of the first spelling, and a tag over 40 characters or an 11th tag is refused (`MeetingInvalidInputError`). The meeting list filters by one tag in any case, the suggestions (`GET /meeting-tags`) rank the tags of all meetings not deleted by how many meetings carry them, and a follow-up copies its predecessor's tags. The PDF does not print them.
 - Every signed-in user reads every meeting. Changing a meeting, its cards, decisions, todos and files needs `write:meetings`.
 - Marking a meeting invalid needs `manage:meetings` and a reason. An invalid meeting refuses every change (`MeetingReadOnlyError`) and its open todos leave the todo pages. Restoring it needs `manage:meetings`, takes an optional note and makes it editable again. Both are history events.
@@ -266,7 +284,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 
 - Meeting files use the shared file attachment base under their own storage prefix `meetings`: images up to 10 MB and PDFs up to 50 MB. A pasted image is a meeting file the card's Markdown links, and removing it from the text leaves the file.
 - A nightly sweep removes the blobs under the prefix that are older than 24 hours and that no file row names, and logs how many it removed.
-- The retention setting `meeting_retention_days` purges meetings that started longer ago, deleted or not, with every row and file. It is 0 by default, which keeps meetings forever.
+- The retention setting `meeting_retention_days` purges meetings that started longer ago, deleted or not, with every row and file. The purge runs every hour, and the settings page asks before a shorter period is saved. It is 0 by default, which keeps meetings forever.
 
 ### 17.4 printing, sending and snapshots
 

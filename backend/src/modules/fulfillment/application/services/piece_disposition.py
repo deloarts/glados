@@ -13,7 +13,8 @@ position still needs (lot_rules.plan_commitment_cuts): production orders
 that have not started first, then running ones, newest first and never
 below what they processed, then a line not yet ordered; a cut that leaves
 nothing done cancels the order or the line. A lot left with nothing to
-produce instead cancels all of its live work and its raw material demand.
+produce instead cancels its live work and settles its raw material demand
+(lot_cascades.settle_input_demand).
 
 A rework lot (inspection only) and, unless opted out, a replacement lot are
 spawned, and the origin lot's demand coverage moves onto them
@@ -23,9 +24,9 @@ runs it, after the disposition, the made demands whose allocations moved
 included.
 """
 
+import math
 from dataclasses import dataclass
 from dataclasses import field
-from datetime import date
 from datetime import datetime
 from typing import Protocol
 
@@ -33,7 +34,6 @@ from src.modules.catalogue.domain.value_objects.made_item_status import MadeItem
 from src.modules.fulfillment.application.dto.production_lot_dto import CreateLotCommand
 from src.modules.fulfillment.application.dto.production_order_dto import CreatedLotResult
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
-from src.modules.fulfillment.application.services.lot_cascades import cancel_input_demand
 from src.modules.fulfillment.application.services.lot_cascades import cancel_line
 from src.modules.fulfillment.application.services.lot_cascades import cancel_live_work
 from src.modules.fulfillment.application.services.lot_cascades import cancel_production_order
@@ -155,10 +155,8 @@ class DispositionRepositories:
     interruptions: IProductionOrderInterruptionRepository
     source_item_demands: ISourceItemDemandRepository
     source_item_allocations: ISourceItemAllocationRepository
+    bought_allocations: IBoughtItemAllocationRepository
     reconciler: LifecycleReconciler
-    # Settles the raw material demand of a lot that reaches zero as a lot
-    # cancel does; without it the demand is canceled.
-    bought_allocations: IBoughtItemAllocationRepository | None = None
 
 
 async def apply_disposition(
@@ -178,15 +176,13 @@ async def apply_disposition(
     closing_event: LotEvent,
     replacement_note: str,
     accepted_now: float = 0.0,
-    replacement_required_delivery_date: date | None = None,
-    replacement_priority: str | None = None,
     now: datetime,
 ) -> DispositionOutcome:
     """Applies the disposition of `removed_quantity` pieces at `position`,
     see the module docstring. `accepted_now` are the pieces the caller's own
     operation accepted at the position, which its stored completed count
-    does not hold yet. The scrap path passes the origin lot's date and
-    priority for its replacement; None prefills them."""
+    does not hold yet. A rework or replacement lot takes the origin lot's
+    priority and due date, since it owes the same pieces to the same date."""
     shrunk = shrink_lot_for_scrap(lot, position, removed_quantity)
     lot.quantity_scrapped += quantity_scrap
     lot.changed = now
@@ -219,31 +215,18 @@ async def apply_disposition(
             reconciler=work.reconciler,
             keep_ordered_lines=True,
         )
-        if work.bought_allocations is not None:
-            # As a lot cancel does: a demand whose material was placed or
-            # arrived is fulfilled at what arrived, its open lines named.
-            settled = await settle_input_demand(
-                lot,
-                actor,
-                now,
-                reason=reason,
-                source_item_demands=work.source_item_demands,
-                source_allocations=work.source_item_allocations,
-                bought_allocations=work.bought_allocations,
-                order_item_repo=work.order_items,
-                reconciler=work.reconciler,
-            )
-            left_open = [*left_open, *settled.open_lines]
-        else:
-            await cancel_input_demand(
-                work.source_item_demands,
-                work.source_item_allocations,
-                work.reconciler,
-                actor,
-                lot,
-                now,
-                reason=reason,
-            )
+        settled = await settle_input_demand(
+            lot,
+            actor,
+            now,
+            reason=reason,
+            source_item_demands=work.source_item_demands,
+            source_allocations=work.source_item_allocations,
+            bought_allocations=work.bought_allocations,
+            order_item_repo=work.order_items,
+            reconciler=work.reconciler,
+        )
+        left_open = [*left_open, *settled.open_lines]
         settle_event = await lines_to_settle_event(
             work.orders, lot, actor, ended="scrapped", open_lines=left_open, canceled_lines=[]
         )
@@ -273,8 +256,6 @@ async def apply_disposition(
         quantity_scrap,
         create_replacement,
         replacement_note,
-        replacement_required_delivery_date,
-        replacement_priority,
         outcome,
     )
     outcome.made_demand_ids = await reallocate_lot_coverage(
@@ -451,6 +432,8 @@ async def _create_rework_lot(
             quantity=quantity_rework,
             note=f"Rework of {removed_quantity:.3f} rejected piece(s) from lot "
             f"{lot.lot_number} (QA reject).",
+            required_delivery_date=lot.required_delivery_date,
+            priority=lot.priority,
         ),
         origin_lot_id=lot.id,
         origin_disposition=LotOriginDisposition.REWORK,
@@ -491,8 +474,6 @@ async def _create_replacement_lot_or_skip(
     quantity_scrap: float,
     create_replacement: bool,
     replacement_note: str,
-    replacement_required_delivery_date: date | None,
-    replacement_priority: str | None,
     outcome: DispositionOutcome,
 ) -> ProductionLot | None:
     """Spawns the replacement lot for scrapped pieces; an opt-out is
@@ -519,8 +500,8 @@ async def _create_replacement_lot_or_skip(
             project_id=lot.project_id,
             quantity=quantity_scrap,
             note=replacement_note,
-            required_delivery_date=replacement_required_delivery_date,
-            priority=replacement_priority,
+            required_delivery_date=lot.required_delivery_date,
+            priority=lot.priority,
         ),
         origin_lot_id=lot.id,
         origin_disposition=LotOriginDisposition.REPLACEMENT,
@@ -652,13 +633,23 @@ def _follow_up_shares(
     """Each allocation's share of the rework and of the replacement lot:
     its cut split in the ratio of the two quantities, the rework part by
     largest remainder over the cuts and the replacement taking the rest, so
-    the two shares of a demand add up to its cut."""
+    the two shares of a demand add up to its cut. Whole cuts and quantities
+    give whole shares, since nobody reworks a third of a piece."""
     total_cut = sum(cuts)
     removed = quantity_rework + quantity_scrap
     if total_cut <= 0 or removed <= 0:
         return [0.0] * len(cuts), [0.0] * len(cuts)
-    rework_total = round(total_cut * quantity_rework / removed, _SHARE_DECIMALS)
-    rework = split_quantity_by_largest_remainder(rework_total, cuts)
+    exact = total_cut * quantity_rework / removed
+    if all(
+        is_zero_quantity(value - round(value)) for value in (*cuts, quantity_rework, quantity_scrap)
+    ):
+        # Half a piece goes to the rework lot, never beyond either lot.
+        rework_total = float(
+            min(max(math.floor(exact + 0.5), total_cut - quantity_scrap), quantity_rework)
+        )
+        rework = split_quantity_by_largest_remainder(rework_total, cuts, decimals=0)
+    else:
+        rework = split_quantity_by_largest_remainder(round(exact, _SHARE_DECIMALS), cuts)
     scrap = [
         max(round(cut - share, _SHARE_DECIMALS), 0.0)
         for cut, share in zip(cuts, rework, strict=True)

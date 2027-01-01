@@ -9,6 +9,7 @@ import { Permission } from '@/core/auth/permissions'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
 import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSelectionWarning.vue'
+import { MAX_ESTIMATE_MINUTES } from '@/shared/utils/estimates'
 import { labelName, localizeLabel } from '@/shared/utils/localizeLabel'
 
 const { t } = useI18n()
@@ -178,6 +179,7 @@ const { saving, onSave } = useSettingsSave(async () => {
           :input-id="`${uid}-internal-handoff-minutes`"
           :disabled="!canWrite"
           :min="0"
+          :max="MAX_ESTIMATE_MINUTES"
           :use-grouping="false"
         />
       </div>

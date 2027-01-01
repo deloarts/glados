@@ -15,6 +15,7 @@ import pytest
 from src.bootstrap.adapters.outbound.persistence.repositories.admin_settings_repository import (
     SqlAlchemyAdminSettingsRepository,
 )
+from src.modules.platform.domain.entities.admin_settings.auth import AdminAuthSettings
 from src.modules.platform.domain.entities.admin_settings.features import AdminFeatureSettings
 from src.modules.platform.domain.entities.admin_settings.mail import AdminMailSettings
 from src.modules.platform.domain.entities.admin_settings.security import AdminSecuritySettings
@@ -107,6 +108,28 @@ class TestCapabilitiesVisibleToAnyAuthenticatedUser:
         assert body["default_timezone"] == "Europe/Vienna"
         assert body["default_date_format"] == "iso"
         assert "default_language" not in body.get("features", {})
+
+    async def test_says_whether_ldap_is_on(self, auth_client, db):
+        """The account page shows the username read-only while LDAP is on. A
+        database that never stored the setting counts as off."""
+        client = await auth_client(permissions=[])
+        assert (await client.get(BASE)).json()["ldap_enabled"] is False
+
+        await SqlAlchemyAdminSettingsRepository(db).save_auth(
+            AdminAuthSettings(
+                id=1,
+                ldap_enabled=True,
+                ldap_host="ldap.example.com",
+                ldap_port=636,
+                ldap_use_ssl=True,
+                ldap_start_tls=False,
+                ldap_verify_certificate=True,
+                ldap_domain="example",
+                ldap_timeout_seconds=5,
+            )
+        )
+        await db.commit()
+        assert (await client.get(BASE)).json()["ldap_enabled"] is True
 
     async def test_reflects_the_stored_general_settings(self, auth_client, db):
         repo = SqlAlchemyAdminSettingsRepository(db)

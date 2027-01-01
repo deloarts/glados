@@ -53,7 +53,9 @@ export const useOrdersStore = defineStore('orders', () => {
   const total = ref(0)
   const refreshTrigger = ref(0)
 
-  async function refresh(params?: OrderFilterParams): Promise<void> {
+  // Takes the table's params, since the page replaces what the table shows.
+  // Everything else asks for a refetch with triggerRefresh().
+  async function refresh(params: OrderFilterParams): Promise<void> {
     const response = await run(params)
     if (!response) return
 
@@ -78,9 +80,8 @@ export const useOrdersStore = defineStore('orders', () => {
   // or the line as the caller showed it, so a concurrent change answers 409
   // instead of being overwritten.
   async function update(id: number, payload: OrderUpdateRequest): Promise<OrderResponse> {
-    await updateOrder(id, payload)
-    await refreshOrder(id)
-    return items.value.find((o) => o.id === id)!
+    const saved = await updateOrder(id, payload)
+    return (await reloadOrder(id)) ?? saved
   }
 
   async function setExtraCosts(
@@ -88,7 +89,7 @@ export const useOrdersStore = defineStore('orders', () => {
     payload: OrderExtraCostsUpdateRequest,
   ): Promise<OrderResponse> {
     const saved = await setOrderExtraCosts(id, payload)
-    await refreshOrder(id)
+    await reloadOrder(id)
     return saved
   }
 
@@ -97,23 +98,23 @@ export const useOrdersStore = defineStore('orders', () => {
     payload: OrderSupplierOrderNumbersUpdateRequest,
   ): Promise<OrderResponse> {
     const saved = await setOrderSupplierOrderNumbers(id, payload)
-    await refreshOrder(id)
+    await reloadOrder(id)
     return saved
   }
 
   async function submit(id: number): Promise<void> {
     await submitOrder(id)
-    await refreshOrder(id)
+    await reloadOrder(id)
   }
 
   async function request(id: number): Promise<void> {
     await requestOrder(id)
-    await refreshOrder(id)
+    await reloadOrder(id)
   }
 
   async function cancel(id: number, editVersion: number): Promise<void> {
     await cancelOrder(id, editVersion)
-    await refreshOrder(id)
+    await reloadOrder(id)
   }
 
   async function addItem(
@@ -121,7 +122,7 @@ export const useOrdersStore = defineStore('orders', () => {
     payload: Omit<OrderItemCreateRequest, 'order_id'>,
   ): Promise<OrderItemResponse> {
     const newItem = await createOrderItem(orderId, payload)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
     return newItem
   }
 
@@ -134,7 +135,7 @@ export const useOrdersStore = defineStore('orders', () => {
   ): Promise<void> {
     const before = statusOf(orderId)
     await deliverOrderItem(orderItemId, quantity, storagePlace, rejection)
-    const after = await refreshOrder(orderId)
+    const after = await reloadOrder(orderId)
     celebrateIfDelivered(before, after)
   }
 
@@ -154,7 +155,7 @@ export const useOrdersStore = defineStore('orders', () => {
       deliveryNoteNumber,
       damageNoted,
     )
-    const after = await refreshOrder(orderId)
+    const after = await reloadOrder(orderId)
     celebrateIfDelivered(before, after)
     // Delivered and canceled lines are expected to be left out.
     const unexpected = result.skipped.filter(
@@ -171,35 +172,38 @@ export const useOrdersStore = defineStore('orders', () => {
    * Confetti the moment an order becomes fully delivered, only on the
    * transition, so re-delivering against an already delivered order stays quiet.
    */
-  function celebrateIfDelivered(before: OrderStatus | undefined, after: OrderResponse): void {
-    if (after.status === 'delivered' && before !== 'delivered') {
+  function celebrateIfDelivered(
+    before: OrderStatus | undefined,
+    after: OrderResponse | undefined,
+  ): void {
+    if (after?.status === 'delivered' && before !== 'delivered') {
       void celebrate()
     }
   }
 
   async function markItemOrdered(orderId: number, orderItemId: number): Promise<void> {
     await markOrderItemOrdered(orderId, orderItemId)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
   }
 
   async function markAllItemsOrdered(orderId: number): Promise<void> {
     await markAllOrderItemsOrdered(orderId)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
   }
 
   async function markItemRequested(orderId: number, orderItemId: number): Promise<void> {
     await markOrderItemRequested(orderId, orderItemId)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
   }
 
   async function markAllItemsRequested(orderId: number): Promise<void> {
     await markAllOrderItemsRequested(orderId)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
   }
 
   async function markItemReadyForPickup(orderId: number, orderItemId: number): Promise<void> {
     await markOrderItemReadyForPickup(orderId, orderItemId)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
   }
 
   async function updateItem(
@@ -208,7 +212,7 @@ export const useOrdersStore = defineStore('orders', () => {
     payload: OrderItemUpdateRequest,
   ): Promise<void> {
     await updateOrderItem(orderId, itemId, payload)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
   }
 
   async function removeItem(
@@ -217,7 +221,7 @@ export const useOrdersStore = defineStore('orders', () => {
     editVersion: number,
   ): Promise<void> {
     await removeOrderItem(orderId, orderItemId, editVersion)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
   }
 
   async function cancelItem(
@@ -226,7 +230,7 @@ export const useOrdersStore = defineStore('orders', () => {
     editVersion: number,
   ): Promise<void> {
     await cancelOrderItem(orderId, orderItemId, editVersion)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
   }
 
   async function closeItemShort(
@@ -236,7 +240,7 @@ export const useOrdersStore = defineStore('orders', () => {
   ): Promise<void> {
     const before = statusOf(orderId)
     await closeOrderItemShort(orderId, orderItemId, editVersion)
-    const after = await refreshOrder(orderId)
+    const after = await reloadOrder(orderId)
     celebrateIfDelivered(before, after)
   }
 
@@ -246,7 +250,7 @@ export const useOrdersStore = defineStore('orders', () => {
     editVersion: number,
   ): Promise<void> {
     await reopenOrderItem(orderId, orderItemId, editVersion)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
   }
 
   async function correctDelivery(
@@ -256,14 +260,14 @@ export const useOrdersStore = defineStore('orders', () => {
     payload: CorrectDeliveryRequest,
   ): Promise<OrderItemResponse> {
     const corrected = await correctOrderItemDelivery(orderId, orderItemId, deliveryId, payload)
-    await refreshOrder(orderId)
+    await reloadOrder(orderId)
     return corrected
   }
 
   async function moveItem(item: OrderItemResponse, targetOrder: OrderResponse): Promise<void> {
     await moveOrderItem(item.order_id, item.id, targetOrder.id)
-    await refreshOrder(item.order_id)
-    await refreshOrder(targetOrder.id)
+    await reloadOrder(item.order_id)
+    await reloadOrder(targetOrder.id)
   }
 
   async function refreshOrder(id: number): Promise<OrderResponse> {
@@ -273,6 +277,20 @@ export const useOrdersStore = defineStore('orders', () => {
       items.value[index] = updated
     }
     return updated
+  }
+
+  /**
+   * Reloads an order after a change the server has already stored. A failed
+   * reload must not look like a failed change, or the user books the same
+   * delivery again. The table is asked to load instead.
+   */
+  async function reloadOrder(id: number): Promise<OrderResponse | undefined> {
+    try {
+      return await refreshOrder(id)
+    } catch {
+      triggerRefresh()
+      return undefined
+    }
   }
 
   function replaceItem(updated: OrderResponse): void {

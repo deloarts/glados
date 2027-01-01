@@ -17,12 +17,14 @@ from src.modules.platform.adapters.inbound.mcp.resolve import DependencyResolver
 from src.modules.platform.adapters.inbound.mcp.resolve import UnresolvableDependencyError
 from src.modules.platform.domain.services.agent_policy import REDACTED
 from src.modules.platform.domain.services.agent_policy import agent_token_lifetime_cap
+from src.modules.platform.domain.services.agent_policy import hide_names
 from src.modules.platform.domain.services.agent_policy import is_cost_key
 from src.modules.platform.domain.services.agent_policy import is_idle
 from src.modules.platform.domain.services.agent_policy import is_person_key
 from src.modules.platform.domain.services.agent_policy import normalise_allowed_origins
 from src.modules.platform.domain.services.agent_policy import origin_allowed
 from src.modules.platform.domain.services.agent_policy import redact
+from tests.factories import make_user
 
 _T0 = datetime(2026, 11, 1, tzinfo=UTC)
 
@@ -196,3 +198,18 @@ def test_who_did_it_keys_name_a_person(key: str) -> None:
 @pytest.mark.parametrize("key", ["net_total", "lines_total", "spend"])
 def test_order_sums_are_money(key: str) -> None:
     assert is_cost_key(key)
+
+
+@pytest.mark.parametrize("key", ["recipients", "cc", "bcc", "reply_to", "mail_recipients"])
+def test_mail_recipient_keys_name_people(key: str) -> None:
+    result = {key: ["anna@example.com"]}
+
+    assert redact(result, include_person_names=False, include_costs=True) == {key: REDACTED}
+
+
+def test_a_refusal_loses_the_name_of_the_person_it_was_given_to() -> None:
+    user = make_user(username="anna.m", full_name="Anna Muster")
+
+    text = hide_names("User #7 (Anna Muster) cannot edit order anna.mx of anna.m.", user)
+
+    assert text == f"User #7 ({REDACTED}) cannot edit order anna.mx of {REDACTED}."

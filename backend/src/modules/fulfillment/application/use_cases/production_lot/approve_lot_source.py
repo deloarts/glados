@@ -143,7 +143,7 @@ class ApproveLotSource:
         # Race backstop: two approvers submitting at once could both pass
         # the status check above before either commits. A second demand
         # insert for the same lot would hit the partial unique index
-        # uq_source_item_demand_lot_id_active and surface as a raw
+        # uq_source_item_demand_lot_id_live and surface as a raw
         # IntegrityError (500) rather than a clean 409; this turns that
         # race into the same error CreateSourceItemDemand's own
         # one-shot-per-lot guard raises.
@@ -222,7 +222,9 @@ class ApproveLotSource:
             )
 
         quantity, unit, items_per_unit = await self._missing_material(lot)
-        quantity = capped_to_in_house(lot, await self._material_supply(lot), quantity)
+        quantity = capped_to_in_house(
+            lot, await self._material_supply(lot), quantity, unit, items_per_unit
+        )
         saved_demand = None
         if quantity_gt(quantity, 0.0):
             demand = build_source_item_demand(

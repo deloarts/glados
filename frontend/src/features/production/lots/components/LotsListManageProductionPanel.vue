@@ -3,20 +3,17 @@ import { computed, onMounted, reactive, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { hasAction } from '@/core/utils/lifecycleActions'
-import { extractApiError } from '@/core/utils/errors'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
-import { useAppToast } from '@/core/composables/useAppToast'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { getProductionMachines } from '@/features/production-machines'
 import { getMachinePools } from '@/features/production-machines'
-import { assignInternalPosition } from '../api/assignInternalPosition'
-import { reassignProductionOrderMachine } from '../../api/reassignProductionOrderMachine'
-import { useProductionLotsStore } from '../../stores/productionLotsStore'
 import { useProductionLotsSelectionStore } from '../stores/productionLotsSelectionStore'
 import { useMachineCapability } from '../../composables/useMachineCapability'
+import { rowKey, useManageProductionSubmit } from '../composables/useManageProductionSubmit'
+import { useRowStepTimes } from '../composables/useRowStepTimes'
 import { useLotPositionAssignmentHelpers } from '../composables/useLotPositionAssignmentHelpers'
 import { stepMethodLabel } from '../../utils/lotStepDisplay'
-import { ordersWithoutMachine } from '../../utils/productionOrderConflicts'
+import { ordersToRoute } from '../../utils/productionOrderConflicts'
 import { HelpButton } from '@/shared/help'
 
 import type { ProductionMachineResponse } from '@/features/production-machines'
@@ -24,6 +21,7 @@ import type { MachinePoolResponse } from '@/features/production-machines'
 import type { SelectedItem } from '../stores/productionLotsSelectionStore'
 import type { AssignInternalPositionOrderInput } from '../../types/productionLotsRequest'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import StepTimesFields from './StepTimesFields.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -35,8 +33,6 @@ const { t } = useI18n()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const { toastOnError } = useErrorToast()
-const toast = useAppToast()
-const lotsStore = useProductionLotsStore()
 const selectionStore = useProductionLotsSelectionStore()
 const { machineCoversPosition, poolCoversPosition, positionHasExternalMethods } = useMachineCapability()
 
@@ -148,18 +144,20 @@ function targetCovers(item: SelectedItem): boolean {
 
 // Rows checked before a target was picked stay when the target covers them.
 // Another target starts over, because its rows were checked against the one
-// before, and removing the target keeps them all.
+// before. Only the rows that one refused stay when the new target covers them,
+// since their reason says to choose another. Removing the target keeps them all.
 watch(selectedTargetKey, (key, previous) => {
   if (key === null) return
-  if (previous !== null) selectionStore.clearItems()
-  else selectionStore.items = selectionStore.items.filter(targetCovers)
+  selectionStore.items = selectionStore.items.filter(
+    (item) => targetCovers(item) && (previous === null || rowKey(item) in rowErrors),
+  )
 })
 
 // A position that offers an internal assignment gets a fresh order, capped at
-// the remaining quantity, unless it waits for a machine on a queued order,
-// which the row then routes.
+// the remaining quantity, unless one of its orders can still be given a
+// machine, which the row then routes.
 function isFreshAssignRow(item: SelectedItem): boolean {
-  return hasAction(item.position, 'assign_internal') && ordersWithoutMachine(item.position).length === 0
+  return hasAction(item.position, 'assign_internal') && ordersToRoute(item.position).length === 0
 }
 
 // ── Auto-pool flow ─────────────────────────────────────────────────
@@ -179,22 +177,28 @@ function targetName(item: SelectedItem): string | undefined {
   return resolvedPoolFor(item.position)?.name
 }
 
-// Only a fresh machine-requiring row without explicit target depends on a
-// covering pool.
-function canSubmitRow(item: SelectedItem): boolean {
-  if (hasExplicitTarget.value) return true
-  if (!isFreshAssignRow(item)) return true
-  if (!positionRequiresMachineAssignment(item.position)) return true
-  return resolvedPoolFor(item.position) !== null
+// Why submitting would leave the row out, or null when it can be sent. An
+// existing order needs a target that covers it; a fresh row without one goes
+// to its own pool, or runs without a machine.
+function blockedReason(item: SelectedItem): string | null {
+  const manageProduction = 'production.lots.detail.manageProduction'
+  if (hasExplicitTarget.value) {
+    if (targetCovers(item)) return null
+    return t(`${manageProduction}.targetCannot`, {
+      target: targetName(item),
+      methods: sortedSteps(item.position).map(stepMethodLabel).join(' + '),
+    })
+  }
+  if (!isFreshAssignRow(item)) return t(`${manageProduction}.orderNeedsMachine`)
+  if (!positionRequiresMachineAssignment(item.position) || resolvedPoolFor(item.position)) return null
+  return t(`${manageProduction}.noPoolTooltip`, {
+    methods: uncoveredMethodNames(item.position).join(' + '),
+  })
 }
 
 // ── Per-row quantity (fresh rows only) ─────────────────────────────
 
 const rowQuantities = reactive<Record<string, number>>({})
-
-function rowKey(item: SelectedItem): string {
-  return `${item.lotId}:${item.position.id}`
-}
 
 watch(
   () => selectionStore.items,
@@ -211,72 +215,39 @@ watch(
   { immediate: true },
 )
 
+// ── Per-row step times (fresh rows only) ───────────────────────────
+
+const { rowTimes, saveTimes } = useRowStepTimes(() => selectionStore.items)
+
 // ── Submit ───────────────────────────────────────────────────────────
 
-const submitting = ref(false)
-const errorMessage = ref<string | null>(null)
+function orderInput(item: SelectedItem): AssignInternalPositionOrderInput {
+  const quantity = rowQuantities[rowKey(item)] ?? item.position.quantity_remaining
+  const machine = selectionStore.selectedMachine
+  if (machine) return { machine_id: machine.id, quantity }
+  const ownPool = positionRequiresMachineAssignment(item.position)
+    ? resolvedPoolFor(item.position)
+    : null
+  const pool = selectionStore.selectedPool ?? ownPool
+  return pool ? { machine_pool_id: pool.id, quantity } : { machine_id: null, quantity }
+}
 
-async function onSubmit(): Promise<void> {
-  if (selectionStore.items.length === 0) return
+const { submitting, errorMessage, rowErrors, canSubmit, clearErrors, submit } =
+  useManageProductionSubmit({
+    isFresh: isFreshAssignRow,
+    blockedReason,
+    orderInput,
+    saveTimes,
+    onDone: () => emit('assigned'),
+  })
 
-  submitting.value = true
-  errorMessage.value = null
-  const failedLabels: string[] = []
-  let succeeded = 0
+// Another target can take what the one before refused.
+watch(selectedTargetKey, clearErrors)
 
-  for (const item of selectionStore.items) {
-    // Stays in the list, disabled, until a pool covers it or a target is picked.
-    if (!canSubmitRow(item)) continue
-
-    try {
-      if (isFreshAssignRow(item)) {
-        const quantity = rowQuantities[rowKey(item)] ?? item.position.quantity_remaining
-        const orderInput: AssignInternalPositionOrderInput = selectionStore.selectedPool
-          ? { machine_pool_id: selectionStore.selectedPool.id, quantity }
-          : selectionStore.selectedMachine
-            ? { machine_id: selectionStore.selectedMachine.id, quantity }
-            : positionRequiresMachineAssignment(item.position)
-              ? { machine_pool_id: resolvedPoolFor(item.position)!.id, quantity }
-              : { machine_id: null, quantity }
-
-        await assignInternalPosition(item.lotId, item.position.id, {
-          orders: [orderInput],
-        })
-      } else {
-        const machine = selectionStore.selectedMachine
-        const pool = selectionStore.selectedPool
-        if (machine) {
-          for (const order of ordersWithoutMachine(item.position)) {
-            await reassignProductionOrderMachine(order.id, { machine_id: machine.id })
-          }
-        } else if (pool) {
-          for (const order of ordersWithoutMachine(item.position)) {
-            await reassignProductionOrderMachine(order.id, { machine_pool_id: pool.id })
-          }
-        }
-      }
-      selectionStore.removeItem(item.lotId, item.position.id)
-      succeeded += 1
-    } catch (e) {
-      failedLabels.push(`${item.lotNumber} #${item.position.sequence}`)
-      errorMessage.value =
-        extractApiError(e) ?? t('production.lots.detail.manageProduction.errors.unknown')
-    }
-  }
-
-  submitting.value = false
-  if (succeeded > 0) {
-    lotsStore.triggerRefresh()
-    const assigned = t('production.lots.listManage.assigned', succeeded)
-    toast.success(t('production.lots.detail.manageProduction.title'), assigned)
-  }
-  if (failedLabels.length > 0) {
-    errorMessage.value = t('production.lots.listManage.batchError', {
-      items: failedLabels.join(', '),
-    })
-  } else {
-    emit('assigned')
-  }
+// What the row says about itself: why the last submit failed, else why the
+// next one would leave it out.
+function rowReason(item: SelectedItem): string | null {
+  return rowErrors[rowKey(item)] ?? blockedReason(item)
 }
 
 function onClear(): void {
@@ -358,7 +329,7 @@ function onClear(): void {
           v-for="item in selectionStore.items"
           :key="rowKey(item)"
           class="row-card"
-          :class="{ 'row-card--disabled': !canSubmitRow(item) }"
+          :class="{ 'row-card--disabled': blockedReason(item) !== null }"
         >
           <div class="row-header row-header--static">
             <span class="row-seq">{{ item.lotNumber }} #{{ item.position.sequence }}</span>
@@ -369,14 +340,10 @@ function onClear(): void {
               v-tooltip.top="t('production.lots.detail.manageProduction.externalMethodTooltip')"
             />
             <i
-              v-if="!canSubmitRow(item)"
+              v-if="blockedReason(item) !== null"
               class="mdi mdi-alert-circle-outline no-pool-icon"
               aria-hidden="true"
-              v-tooltip.top="
-                t('production.lots.detail.manageProduction.noPoolTooltip', {
-                  methods: uncoveredMethodNames(item.position).join(' + '),
-                })
-              "
+              v-tooltip.top="blockedReason(item)"
             />
             <div class="row-chips">
               <span v-for="step in sortedSteps(item.position)" :key="step.id" class="step-chip">
@@ -400,21 +367,44 @@ function onClear(): void {
           </div>
 
           <div v-if="isFreshAssignRow(item)" class="row-fields">
-            <InputNumber
-              v-model="rowQuantities[rowKey(item)]"
-              :min="1"
-              :max="item.position.quantity_remaining"
-              :max-fraction-digits="0"
-              :placeholder="t('production.lots.detail.assignInternal.quantity')"
-              size="small"
-            />
+            <FloatLabel variant="on" class="row-quantity">
+              <InputNumber
+                v-model="rowQuantities[rowKey(item)]"
+                :input-id="`${uid}-quantity-${rowKey(item)}`"
+                :min="1"
+                :max="item.position.quantity_remaining"
+                :max-fraction-digits="0"
+                size="small"
+                fluid
+              />
+              <label :for="`${uid}-quantity-${rowKey(item)}`" class="row-field-label">
+                {{ t('production.lots.detail.assignInternal.quantity') }}
+              </label>
+            </FloatLabel>
+            <template v-for="step in sortedSteps(item.position)" :key="step.id">
+              <StepTimesFields
+                v-if="rowTimes[rowKey(item)]?.[step.id]"
+                v-model="rowTimes[rowKey(item)]![step.id]!"
+                :caption="sortedSteps(item.position).length > 1 ? stepMethodLabel(step) : undefined"
+              />
+            </template>
           </div>
           <div v-else class="order-route-rows">
-            <div v-for="order in ordersWithoutMachine(item.position)" :key="order.id" class="order-route-row">
+            <div v-for="order in ordersToRoute(item.position)" :key="order.id" class="order-route-row">
               <span class="order-route-number">{{ order.production_order_number }}</span>
               <span class="order-route-qty">{{ order.quantity }}</span>
             </div>
           </div>
+
+          <!-- Text rather than a tooltip, so a phone shows it too. -->
+          <small
+            v-if="rowReason(item)"
+            class="row-reason"
+            :class="{ 'row-reason--error': rowErrors[rowKey(item)] }"
+            data-testid="manage-production-row-reason"
+          >
+            {{ rowReason(item) }}
+          </small>
         </div>
       </div>
     </div>
@@ -445,11 +435,18 @@ function onClear(): void {
       <Button
         :label="t('production.lots.detail.manageProduction.assignMachine')"
         icon="mdi mdi-robot-industrial-outline"
-        :disabled="selectionStore.items.length === 0"
+        :disabled="!canSubmit"
         :loading="submitting"
         fluid
-        @click="onSubmit"
+        @click="submit"
       />
+      <small
+        v-if="selectionStore.items.length > 0 && !canSubmit"
+        class="row-reason"
+        data-testid="manage-production-blocked"
+      >
+        {{ t('production.lots.detail.manageProduction.nothingToAssign') }}
+      </small>
       <Button
         v-if="
           selectionStore.items.length > 0 ||
@@ -577,8 +574,21 @@ function onClear(): void {
   cursor: help;
 }
 
-.row-card--disabled {
+.row-card--disabled .row-header {
   opacity: 0.6;
+}
+
+.row-reason {
+  color: var(--p-text-muted-color);
+}
+
+.row-card .row-reason {
+  display: block;
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+.row-reason--error {
+  color: var(--p-red-500);
 }
 
 .row-chips {
@@ -606,12 +616,26 @@ function onClear(): void {
 }
 
 .row-fields {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-2);
   padding: 0 var(--space-2) var(--space-2);
   border-top: 1px solid var(--p-content-border-color);
-  padding-top: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+// Shares its line with the times of a single step. Several steps have a named
+// line each, which takes the full width.
+.row-quantity {
+  flex: 1 1 4.5rem;
+}
+
+.row-fields > :deep(.step-times:not(.step-times--inline)) {
+  flex: 1 1 100%;
+}
+
+.row-field-label {
+  font-size: var(--font-size-xs);
 }
 
 .order-route-rows {

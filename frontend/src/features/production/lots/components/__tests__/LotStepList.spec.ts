@@ -1275,4 +1275,46 @@ describe('LotStepList', () => {
       wrapper.unmount()
     })
   })
+
+  describe('inspection method', () => {
+    function methodCell(quantities: number[]) {
+      const summary = assignedPosition.production_orders[0]!
+      const booked = {
+        ...summary,
+        completions: quantities.map((quantity) => ({ quantity })),
+      } as LotPositionProductionOrderSummary
+      const wrapper = mountWithApp(LotStepList, {
+        pinia: createTestPinia(),
+        props: {
+          lotId: 1,
+          steps: [inspectionStep],
+          positions: [{ ...inspectionPosition, kind: 'internal', production_orders: [booked] }],
+          madeItemId: 1,
+          madeItemPartNumber: 'PN-1',
+          madeItemRevision: 'A',
+          madeItemArticleName: 'Bracket',
+          readonly: false,
+        },
+        global: {
+          plugins: [ConfirmationService, makeTestRouter()],
+          stubs: { RouterLink: true },
+        },
+      })
+      return wrapper.getComponent({ name: 'LotStepMethodCell' })
+    }
+
+    it('is locked with its reason once results are booked', () => {
+      const cell = methodCell([2])
+      expect(cell.props('lockedReason')).toContain('Results are already booked')
+      expect(cell.getComponent({ name: 'Select' }).props('disabled')).toBe(true)
+    })
+
+    it('stays open without results and after they were all reversed', () => {
+      for (const quantities of [[], [2, -2]]) {
+        const cell = methodCell(quantities)
+        expect(cell.props('lockedReason')).toBe('')
+        expect(cell.getComponent({ name: 'Select' }).props('disabled')).toBe(false)
+      }
+    })
+  })
 })

@@ -58,6 +58,9 @@ class UpdateUserCommand(BaseModel):
     password: str | None = None
     # Proves the caller's own password when they change it themselves.
     current_password: str | None = None
+    # Removes the passkeys together with a changed own password. An
+    # administrator's reset always removes them.
+    remove_passkeys: bool | None = None
     rfid: str | None = None
 
     is_active: bool | None = None

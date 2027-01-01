@@ -274,7 +274,7 @@ describe('ProductManagementTable', () => {
       return { disabled: button.attributes('disabled') !== undefined, tooltip: span?.$_ptooltipValue }
     }
 
-    it('names the missing permission on the disabled edit and archive buttons', async () => {
+    it('lets the designated user edit without Write Projects, and names what Archive needs', async () => {
       getMock.mockImplementation((url: string) =>
         Promise.resolve(url === '/products/' ? page([makeProduct()]) : emptyPage()),
       )
@@ -282,8 +282,8 @@ describe('ProductManagementTable', () => {
       await flushPromises()
 
       expect(tooltipOf(wrapper, t('resources.products.editProduct'))).toEqual({
-        disabled: true,
-        tooltip: missing('writeProjects'),
+        disabled: false,
+        tooltip: t('resources.products.editProduct'),
       })
       expect(tooltipOf(wrapper, t('common.archive'))).toEqual({
         disabled: true,

@@ -25,7 +25,7 @@ const spreadsheetExport = useOrdersExport()
 const { exporting, loaded: exportLoaded, total: exportTotal } = spreadsheetExport
 
 function onOrderCreated(): void {
-  void ordersStore.refresh()
+  ordersStore.triggerRefresh()
 }
 </script>
 

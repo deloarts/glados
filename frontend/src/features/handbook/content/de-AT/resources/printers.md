@@ -8,7 +8,7 @@ sourceRefs:
   - backend/src/modules/quality/domain/services/printer_rules.py
   - backend/src/modules/quality/application/use_cases/print_document/get_print_jobs.py
   - backend/src/modules/quality/domain/services/printer_host.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Unter Ressourcen listet **Drucker** jeden Drucker, an den Glados senden kann. Etiketten gehen an Etikettendrucker, Berichte und Laufzettel an Dokumentdrucker.
@@ -21,7 +21,7 @@ Unter Ressourcen listet **Drucker** jeden Drucker, an den Glados senden kann. Et
 
 Klick auf **Neuer Drucker** und füll **Name**, **Art**, **Host** und **Port** aus, eine Zahl von 1 bis 65535. Die übrigen Felder sind optional. **Host** ist der Netzwerkname oder die Adresse des Druckers, und Glados lehnt Adressen des Servers selbst und seiner eigenen Dienste ab. **Zeitlimit (Sekunden)** ist, wie lange Glados auf eine Antwort wartet, standardmäßig 5.
 
-Bei einem Etikettendrucker ist **Druckkopf-DPI** die Auflösung seines Druckkopfs, standardmäßig 300. Der **Format-Umwandlungsfaktor** muss zur Einstellung FORMAT UMWANDELN am Bedienfeld des Druckers passen; ein falscher Wert druckt Etiketten in falscher Größe. Bei einem Dokumentdrucker beginnt der **IPP-URI-Pfad** mit "/" und **Standardmedium** nennt das Papier, das der Drucker nimmt, wenn nichts anderes verlangt wird.
+Bei einem Etikettendrucker ist **Druckkopf-DPI** die Auflösung seines Druckkopfs, standardmäßig 300. Der **Format-Umwandlungsfaktor** muss zur Einstellung FORMAT UMWANDELN am Bedienfeld des Druckers passen; ein falscher Wert druckt Etiketten in falscher Größe. Bei einem Dokumentdrucker ist der **IPP-URI-Pfad** die Stelle am Drucker, an die Glados den Auftrag schickt: Die meisten Netzwerkdrucker nutzen "/ipp/print", eine CUPS-Warteschlange "/printers/Name", manche nur "/". Klick nach einer Änderung auf **Testdruck**. **Standardmedium** nennt das Papier, das der Drucker nimmt, wenn nichts anderes verlangt wird. Der Faktor ist eine ganze Zahl von 1 bis 8.
 
 **Standort**, **Hersteller**, **Modell**, **Firmware** und **Notiz** beschreiben den Drucker nur. **Verbrauchsmaterial** listet die Zukaufteile, die er verbraucht, etwa Etiketten, Farbband oder Toner.
 
@@ -37,7 +37,7 @@ Ist **Aktionen anzeigen** eingeschaltet, hat jede Zeile Knöpfe für beide Prüf
 
 ## Druckverlauf {#history}
 
-Der **Druckverlauf** listet, was an den Drucker ging, mit **Erstellt**, **Dokument**, **Datensatz**, **Auslöser**, **Kopien**, **Status** und **Ausgeführt von**. **Auslöser** sagt, ob der Druck **Automatisch** oder **Manuell** war, und **Status** ist **Wird gedruckt**, **Gesendet** oder **Fehlgeschlagen**; zeig auf einen fehlgeschlagenen Status, um den Grund zu lesen. Wie Berichte gedruckt werden, steht in [Berichte exportieren und drucken](/handbook/resources/report-export).
+Der **Druckverlauf** listet, was an den Drucker ging, mit **Erstellt**, **Dokument**, **Datensatz**, **Auslöser**, **Kopien**, **Status** und **Ausgeführt von**. **Auslöser** sagt, ob der Druck **Automatisch** oder **Manuell** war, und **Status** ist **Wird gedruckt**, **Gesendet** oder **Fehlgeschlagen**; zeig auf einen fehlgeschlagenen Status, um den Grund zu lesen. Antwortet ein Drucker etwas, das Glados nicht lesen kann, steht der Druck mit diesem Grund als fehlgeschlagen da, oft wegen eines falschen **IPP-URI-Pfads**. Wie Berichte gedruckt werden, steht in [Berichte exportieren und drucken](/handbook/resources/report-export).
 
 ## Wer was darf
 

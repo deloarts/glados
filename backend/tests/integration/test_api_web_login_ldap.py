@@ -399,11 +399,11 @@ class TestOutageDoesNotCountTowardLockout:
         directory.verdict = False
         for _ in range(3):
             assert (await login(client, password="wrong")).status_code == 401
-        assert tracker.failures.get("alice") == 3
+        assert tracker.failures.get("user:alice") == 3
 
         directory.verdict = LdapUnavailableError("dc unreachable")
         assert (await login(client, password="wrong")).status_code == 401
-        assert tracker.failures.get("alice") == 3, "the outage must not add to the run"
+        assert tracker.failures.get("user:alice") == 3, "the outage must not add to the run"
 
         directory.verdict = False
         assert (await login(client, password="wrong")).status_code == 401  # 4th real failure

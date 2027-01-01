@@ -15,12 +15,20 @@ persisted user's id, so tests use `create_user` + `auth_headers` directly
 notifications against.
 """
 
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
+
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.platform.adapters.outbound.persistence.models.notification_model import (
+    NotificationOrmModel,
+)
 from src.modules.platform.adapters.outbound.persistence.repositories.notification_repository import (
     SqlAlchemyNotificationRepository,
 )
+from src.modules.platform.const import NOTIFICATION_LIST_LIMIT
 from src.modules.platform.domain.entities.notification import make_notification
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.value_objects.notification_type import NotificationType
@@ -153,3 +161,43 @@ async def test_clear_all_notifications(client, create_user, db: AsyncSession) ->
 
     other_listed = (await (await _as(client, other)).get("/api/v1/web/notifications/")).json()
     assert other_listed["total"] == 1
+
+
+async def test_the_list_ends_at_its_limit_newest_first(
+    client, create_user, db: AsyncSession
+) -> None:
+    user: User = await create_user()
+    moment = datetime(2026, 3, 2, 8, 0, tzinfo=UTC)
+    repo = SqlAlchemyNotificationRepository(db)
+    # The two newest of the older instant are cut by id, whatever order they are stored in.
+    old = [await _seed(db, user_id=user.id, created_at=moment) for _ in range(3)]
+    new = await _seed(db, user_id=user.id, created_at=moment + timedelta(minutes=1))
+
+    listed = await repo.get_by_user_id(user.id, limit=3)
+
+    assert [n.id for n in listed] == [new, old[2], old[1]]
+
+
+async def test_mark_all_read_reaches_rows_beyond_the_list(
+    client, create_user, db: AsyncSession
+) -> None:
+    user: User = await create_user()
+    db.add_all(
+        NotificationOrmModel(
+            user_id=user.id,
+            type="permissions_changed",
+            title=f"Entry {n}",
+            message="m",
+            created_at=datetime(2026, 3, 2, 8, 0, tzinfo=UTC),
+        )
+        for n in range(NOTIFICATION_LIST_LIMIT + 5)
+    )
+    await db.commit()
+    me = await _as(client, user)
+
+    body = (await me.get("/api/v1/web/notifications/")).json()
+    assert len(body["items"]) == body["total"] == NOTIFICATION_LIST_LIMIT
+    assert body["unread_count"] == NOTIFICATION_LIST_LIMIT + 5
+
+    assert (await me.patch("/api/v1/web/notifications/read-all")).status_code == 204
+    assert (await me.get("/api/v1/web/notifications/")).json()["unread_count"] == 0

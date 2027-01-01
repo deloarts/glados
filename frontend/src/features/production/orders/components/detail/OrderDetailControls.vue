@@ -66,7 +66,7 @@ const isStartable = computed(
   () => order.value?.status === 'queued' || order.value?.status === 'paused',
 )
 
-const { startBlocked, startBlockedTooltip, writeBlocked, manageBlocked, completeBlocked } =
+const { startBlocked, startBlockedTooltip, writeBlocked, manageBlocked, completeBlocked, scrapBlocked } =
   useOrderActionGuards({
     order: () => current().order,
     lot: () => current().lot,
@@ -97,6 +97,7 @@ const moreItems = useOrderCardMoreMenu({
   order: () => current().order,
   writeBlocked,
   manageBlocked,
+  scrapBlocked,
   run: {
     split: () => current().onSplit?.(current().order),
     merge: () => current().onMerge?.(current().order),

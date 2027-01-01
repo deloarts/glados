@@ -4,6 +4,9 @@ test modules (and by test_validate_pdm_payload.py, which reuses several
 directly).
 """
 
+import copy
+from collections.abc import Awaitable
+from collections.abc import Callable
 from datetime import UTC
 from datetime import date
 from datetime import datetime
@@ -41,6 +44,10 @@ class FakeMadeItemRepository:
     async def get_by_id(self, id: int) -> MadeItem | None:
         return self._items.get(id)
 
+    async def get_for_update(self, id: int) -> MadeItem | None:
+        """A copy, as the repository maps the row to a new entity each time."""
+        return copy.deepcopy(self._items.get(id))
+
     async def get_revisions(self, part_number: str) -> list[MadeItem]:
         return [i for i in self._items.values() if i.part_number == part_number and not i.archived]
 
@@ -65,7 +72,10 @@ class FakeMadeItemRepository:
             for i in self._items.values()
             if not i.archived and i.vault_id == vault_id and i.pdm_file_id == pdm_file_id
         ]
-        rows.sort(key=lambda i: revision_scheme.sort_key(i.revision), reverse=True)
+        rows.sort(
+            key=lambda i: (i.pdm_file_version or 0, revision_scheme.sort_key(i.revision)),
+            reverse=True,
+        )
         return rows
 
     async def get_multi(self, filters: object) -> tuple[int, list[MadeItem]]:
@@ -113,6 +123,10 @@ class FakeBoughtItemRepository:
 
     async def get_by_id(self, id: int) -> BoughtItem | None:
         return self._items.get(id)
+
+    async def get_for_update(self, id: int) -> BoughtItem | None:
+        """A copy, as the repository maps the row to a new entity each time."""
+        return copy.deepcopy(self._items.get(id))
 
     async def get_by_part_number(self, part_number: str) -> BoughtItem | None:
         return next(
@@ -270,6 +284,8 @@ class FakePdmGateway:
         self._transitions = list(transitions or [])
         self._transitions_error = transitions_error
         self.transition_calls: list[tuple[int, int, int]] = []
+        # What somebody else does while PDM is being asked.
+        self.meanwhile: Callable[[], Awaitable[None]] | None = None
 
     async def authenticate(self, username: str, password: str) -> PdmAuthResult:
         return PdmAuthResult(token="fake-pdm-token", user_id=1)
@@ -278,6 +294,8 @@ class FakePdmGateway:
         self, token: str, file_id: int, version: int, folder_id: int
     ) -> list[PdmTransition]:
         self.transition_calls.append((file_id, version, folder_id))
+        if self.meanwhile is not None:
+            await self.meanwhile()
         if self._transitions_error is not None:
             raise self._transitions_error
         return list(self._transitions)

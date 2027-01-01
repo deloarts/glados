@@ -282,3 +282,26 @@ async def test_the_board_counts_the_people_minutes_of_a_dated_order(
     assert crew["four_weeks_available_minutes"] > 0
     steps = (await client.get(f"{API}/production-lots/{lot.id}")).json()["steps"]
     assert [s["unattended_share"] for s in steps] == [50]
+
+
+async def test_a_deactivated_member_stays_and_the_crew_can_still_be_saved(
+    client, create_user
+) -> None:
+    planner, lead, worker, _other = await _people(create_user)
+    method_id, _shift_id, crew_id = await _setup(client, planner, lead, worker)
+    admin = await create_user(
+        username="boss", email="boss@example.com", permissions=[Permission.WRITE_SETTINGS]
+    )
+    await _as(client, admin)
+    gone = await client.put(f"{API}/users/{worker.id}", json={"is_active": False})
+    assert gone.status_code == 200, gone.text
+    await _as(client, planner)
+
+    body = _crew_body(method_id, (lead.id, True), (worker.id, False), name="Mills")
+    saved = await client.put(f"{API}/crews/{crew_id}", json=body)
+
+    assert saved.status_code == 200, saved.text
+    active = {m["user_id"]: m["is_active"] for m in saved.json()["members"]}
+    assert active == {lead.id: True, worker.id: False}
+    newcomer = _crew_body(method_id, (worker.id, False), name="New")
+    assert (await client.post(f"{API}/crews/", json=newcomer)).status_code != 201

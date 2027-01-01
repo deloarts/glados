@@ -9,7 +9,7 @@ import {
   conflictSeverity,
   conflictTooltipKey,
 } from '../../utils/productionOrderConflicts'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatDecimal, formatQuantity } from '@/core/utils/numbers'
 import { formatDecimalMinutes } from '../utils/timeComparison'
 import { formatMinutesDuration } from '../../utils/lotStepDisplay'
 import {
@@ -147,8 +147,8 @@ watch(
         <div class="field">
           <span class="field-label">{{ t('production.lots.detail.record.execution.qty') }}</span>
           <span class="field-value"
-            >{{ formatDecimal(order.quantity_completed) }} /
-            {{ formatDecimal(order.quantity) }}</span
+            >{{ formatQuantity(order.quantity_completed) }} /
+            {{ formatQuantity(order.quantity) }}</span
           >
         </div>
         <div v-if="order.machine_pool_name" class="field">
@@ -310,7 +310,7 @@ watch(
           class="completion-row"
         >
           <i class="mdi mdi-check-bold" aria-hidden="true" />
-          <span class="field-value">{{ formatDecimal(completion.quantity) }}</span>
+          <span class="field-value">{{ formatQuantity(completion.quantity) }}</span>
           <span class="field-sublabel">{{ completion.completion_date }}</span>
           <span class="field-sublabel">{{
             completion.operator?.full_name ?? getEmptyPlaceholder()

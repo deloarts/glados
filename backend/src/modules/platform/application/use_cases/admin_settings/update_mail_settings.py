@@ -1,5 +1,6 @@
 """
-Password field: None means "keep existing". A non-None value replaces the stored password.
+Password field: None means "keep existing", which another host or port refuses.
+A non-None value replaces the stored password.
 The attachment limit works the same way: None keeps the stored limit.
 """
 
@@ -17,6 +18,10 @@ from src.modules.platform.ports.outbound.platform_settings_repository import (
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 
 
+def _server(host: str, port: int) -> str:
+    return f"{host.strip()}:{port}" if host.strip() else ""
+
+
 class UpdateMailSettings:
     def __init__(self, repo: IPlatformSettingsRepository, *, uow: IUnitOfWork) -> None:
         self._repo = repo
@@ -26,8 +31,13 @@ class UpdateMailSettings:
         SettingsRules.assert_can_write(actor)
 
         current = await self._repo.get_mail()
-        # Keep the stored password if the caller did not supply a new one.
-        password = cmd.password if cmd.password is not None else current.password
+        password = SettingsRules.kept_secret(
+            cmd.password,
+            current.password,
+            address=_server(cmd.host, cmd.port),
+            stored_address=_server(current.host, current.port),
+            what="password",
+        )
 
         settings = AdminMailSettings(
             id=1,

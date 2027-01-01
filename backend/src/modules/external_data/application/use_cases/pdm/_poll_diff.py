@@ -98,7 +98,7 @@ class PollFileDiff(PollRunLog):
         """Diffs one file the walk found against its (possibly absent)
         snapshot row. A write is queued only when something actually
         changed: an unchanged file is returned untouched, with no database
-        call and no ingest. Returns the snapshot now tracked for
+        call and no ingest, and one that only moved gets its new place written. Returns the snapshot now tracked for
         `obj.id`, for the caller's vault-wide in-memory map."""
         now = now_utc()
 
@@ -125,6 +125,10 @@ class PollFileDiff(PollRunLog):
             return existing
 
         if not (kind_adopted or force or self._differs_from_snapshot(existing, obj)):
+            if self._moved(existing, obj):
+                # The missing sweep looks for a file in the folder stored here.
+                self._apply_scan_fields(existing, obj, now)
+                snapshots_to_write.append(existing)
             return existing
 
         self._apply_scan_fields(existing, obj, now)
@@ -211,11 +215,13 @@ class PollFileDiff(PollRunLog):
     @staticmethod
     def _reappeared_unchanged(existing: PdmFileSnapshot, obj: PdmObjectInfo) -> bool:
         """A linked file that went missing and came back at the same version and state needs
-        no ingest, since nothing about it could have changed while it was unreachable."""
+        no ingest, since nothing about it could have changed while it was unreachable. Unless
+        that version was skipped and never reached the item."""
         return (
             existing.sync_state == PdmFileSyncState.MISSING.value
             and existing.item_id is not None
             and existing.version == obj.version
+            and existing.last_ingested_version == obj.version
             and existing.state_id == obj.state_id
         )
 
@@ -242,6 +248,15 @@ class PollFileDiff(PollRunLog):
             run.id, vault_id, obj, existing.kind, "status", existing.item_id, message
         )
         await self._runs.add_entries(run.id, [entry])
+
+    @staticmethod
+    def _moved(existing: PdmFileSnapshot, obj: PdmObjectInfo) -> bool:
+        """A move or a rename makes no new version in PDM."""
+        return (existing.name, existing.path, existing.parent_folder_id) != (
+            obj.name,
+            obj.path,
+            obj.parent_folder_id,
+        )
 
     @staticmethod
     def _differs_from_snapshot(existing: PdmFileSnapshot, obj: PdmObjectInfo) -> bool:

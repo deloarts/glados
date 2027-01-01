@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_lot/create_lot.py
   - frontend/src/features/production/made-item-demands/components/MadeItemsAutoAssignLotsDialog.vue
   - frontend/src/features/production/made-item-demands/components/MadeItemsDemandsManageLots.vue
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 A made item demand is covered by a production lot, and creating the lot is what allocates the demand. **Auto-Assign** on the **Made Items Demand** list does this for every demand at once, while **Manage Lots** does it for the demands you select. Both buttons appear only when production planning is switched on, and both need **Write Production Lots**; without it they show disabled. What a lot then goes through is described in [Lot Lifecycle](/handbook/production/lot-lifecycle).
@@ -17,7 +17,7 @@ A made item demand is covered by a production lot, and creating the lot is what 
 
 ## Picking the demands yourself
 
-**Manage Lots** opens a panel next to the table. Select demands in the table, and the panel groups them by project and item like the preview. You can change a lot's quantity, priority and required delivery date, set **Overwrite Priority (all)** or **Overwrite Required Delivery Date (all)** for every row, and take a demand out with **Remove from group**. A larger lot quantity leaves the extra pieces unallocated, and a smaller one gives the later demands less. **Create Lots** creates the lots shown.
+**Manage Lots** opens a panel next to the table. Select demands in the table, and the panel groups them by project and item like the preview. You can change a lot's quantity, priority and required delivery date, set **Overwrite Priority (all)** or **Overwrite Required Delivery Date (all)** for every row, and take a demand out with **Remove from group**. A larger lot quantity leaves the extra pieces unallocated, and a smaller one gives the later demands less. **Create Lots** creates the lots shown. If one of them fails, the message names it, the lots before it are created, and it stays in the panel with the rest.
 
 ## Examples
 

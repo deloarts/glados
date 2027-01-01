@@ -132,11 +132,15 @@ class FakeSettingsRepository:
 
 
 class FakeDowntimeRepository:
-    def __init__(self, minutes_by_machine: dict[int, int] | None = None):
-        self._minutes = minutes_by_machine or {}
+    def __init__(self, downtimes: dict[int, tuple[datetime, datetime]] | None = None):
+        self._downtimes = downtimes or {}
 
-    async def minutes_by_machine_in_period(self, machine_ids, start, end):
-        return {mid: minutes for mid, minutes in self._minutes.items() if mid in machine_ids}
+    async def get_overlapping(self, machine_ids, start, end):
+        return [
+            SimpleNamespace(machine_id=machine_id, started_at=began, ended_at=ended)
+            for machine_id, (began, ended) in self._downtimes.items()
+            if machine_id in machine_ids and began < end and ended > start
+        ]
 
 
 class FakeLotRepository:
@@ -277,7 +281,9 @@ class TestUtilizationWiring:
         use_case = _use_case(
             kpi_repo=FakeKpiRepository(completed_orders=[order]),
             machines=[machine],
-            downtime={1: 30},
+            downtime={
+                1: (datetime(2026, 3, 2, 8, tzinfo=UTC), datetime(2026, 3, 2, 8, 30, tzinfo=UTC))
+            },
         )
         kpi_filter = KpiFilter(date_from=date(2026, 3, 2), date_to=date(2026, 3, 2), machine_id=1)
         result = await use_case.utilization(kpi_filter)
@@ -287,6 +293,59 @@ class TestUtilizationWiring:
         assert row.downtime_minutes == 30
         assert row.utilization.value == 60 / 480
         assert row.availability.value == (480 - 30) / 480
+
+
+class TestWorkingTime:
+    """Monday 2 March 2026, on the default calendar from 08:00 to 16:00."""
+
+    FILTER = KpiFilter(date_from=date(2026, 3, 2), date_to=date(2026, 3, 3), machine_id=1)
+
+    def _overnight(self) -> CompletedOrderRow:
+        """Left running from 15:00 to 09:00 the next day: two hours of shift."""
+        return CompletedOrderRow(
+            order_id=1,
+            machine_id=1,
+            lot_id=1,
+            actual_start=datetime(2026, 3, 2, 15, tzinfo=UTC),
+            actual_end=datetime(2026, 3, 3, 9, tzinfo=UTC),
+            planned_end_at_start=None,
+            estimated_duration_minutes=60,
+            interruptions=(),
+            fabrication_methods=(FabricationMethodRef(9, LocalizedText({"enGB": "Welding"})),),
+        )
+
+    async def test_a_night_downtime_leaves_availability_at_one(self):
+        use_case = _use_case(
+            machines=[_machine(1)],
+            downtime={
+                1: (datetime(2026, 3, 2, 16, tzinfo=UTC), datetime(2026, 3, 3, 8, tzinfo=UTC))
+            },
+        )
+
+        summary = await use_case.summary(self.FILTER)
+        [machine] = [r for r in (await use_case.utilization(self.FILTER)).rows if r.machine_id == 1]
+
+        assert summary.availability.value == machine.availability.value == 1.0
+        assert machine.downtime_minutes == 0
+
+    async def test_performance_and_estimate_accuracy_leave_the_night_out(self):
+        completion = CompletionRow(
+            completion_id=1,
+            made_item_id=1,
+            made_item_part_number="P-1",
+            made_item_article_name="Bracket",
+            quantity=1.0,
+            quantity_accepted=1.0,
+            quantity_scrap=0.0,
+            quantity_rework=0.0,
+            quantity_rejected=0.0,
+        )
+        repo = FakeKpiRepository(completed_orders=[self._overnight()], completions=[completion])
+        use_case = _use_case(kpi_repo=repo, machines=[_machine(1)])
+
+        assert (await use_case.summary(self.FILTER)).oee == 0.5
+        [accuracy] = (await use_case.estimate_accuracy(self.FILTER)).rows
+        assert accuracy.median_ratio == 2.0
 
 
 class TestEstimateAccuracyAndWaitingTimeAndQualityByItemWiring:

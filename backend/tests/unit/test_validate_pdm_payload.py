@@ -856,3 +856,24 @@ class TestProcessRoleRequired:
         )
         result = await rig.use_case.execute(make_cmd(kind="made", variables=variables))
         assert not any("process entry" in r for r in result.reasons)
+
+
+class TestBoughtGtinInUse:
+    @pytest.mark.parametrize("known_part_number", [True, False])
+    async def test_a_gtin_of_another_linked_item_is_a_reason(self, known_part_number):
+        """The ingest parks such a file as a conflict, so the dry run must
+        not promise that it goes through."""
+        items = [
+            make_bought_item(
+                2, part_number="CAD-9", data_source=DataSource.CAD, gtin="4012", pdm_file_id=9
+            )
+        ]
+        if known_part_number:
+            items.append(
+                make_bought_item(1, part_number="CAD-2001", data_source=DataSource.WEB, gtin=None)
+            )
+        rig = Rig(pdm_settings=make_pdm_settings(bought_map=BOUGHT_VAR_MAP), bought_items=items)
+        result = await rig.use_case.execute(
+            make_cmd(kind="bought", variables={**BOUGHT_VARIABLES, "Glados.Gtin": "4012"}),
+        )
+        assert any("4012" in reason for reason in result.reasons)

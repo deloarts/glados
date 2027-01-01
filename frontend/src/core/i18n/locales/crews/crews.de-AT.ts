@@ -45,7 +45,9 @@ export default {
         members: 'Die Mitglieder sind für die Verfahren des Teams qualifiziert.',
         leadOnly: 'Als Leitung änderst du die Mitglieder dieses Teams, die keine Leitung sind.',
         addFrom: 'Übernimmt die Personen der Gruppe einmal; spätere Änderungen der Gruppe werden nicht nachgezogen.',
+        deactivated: 'Diese Person zählt nicht zur Kapazität des Teams.',
       },
+      deactivated: 'Deaktiviert',
       removeMember: '{name} entfernen',
       errors: {
         required: 'Bitte füll alle Pflichtfelder aus.',

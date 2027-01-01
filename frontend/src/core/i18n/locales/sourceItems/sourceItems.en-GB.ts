@@ -279,7 +279,7 @@ export default {
       bulkCancelAction: 'Yes, cancel',
       fulfilHeader: 'Mark demands fulfilled',
       fulfilConfirm:
-        'Mark this demand fulfilled? What is allocated to it on order lines but has not arrived yet is released, so you can shrink those lines or allocate them to other demands. This cannot be undone. | Mark {count} demands fulfilled? What is allocated to them on order lines but has not arrived yet is released, so you can shrink those lines or allocate them to other demands. This cannot be undone.',
+        'Mark this demand fulfilled? What is allocated to it on order lines but has not arrived yet is released, so you can shrink those lines or allocate them to other demands. The first step of its lot can then be made as if all of the material were there. This cannot be undone. | Mark {count} demands fulfilled? What is allocated to them on order lines but has not arrived yet is released, so you can shrink those lines or allocate them to other demands. The first step of their lots can then be made as if all of the material were there. This cannot be undone.',
       fulfilAction: 'Yes, mark fulfilled',
     },
     fulfillFromStockDialog: {
@@ -318,6 +318,8 @@ export default {
     },
     procure: {
       added: '1 line added to the order. | {count} lines added to the order.',
+      partlyFailed:
+        'Nothing added, {item} failed: {reason} | {saved} line added, {item} failed: {reason} | {saved} lines added, {item} failed: {reason}',
       demandShare: 'Demand #{id}',
       separateDemand: 'Order separately',
       joinDemand: 'Order together again',

@@ -1,7 +1,7 @@
 """
 Shared helper for the source-item-as-virtual-predecessor mechanism (wired up
-via ProductionLot.input_demand_id -> SourceItemDemandItem): how much of a
-linked demand has actually arrived. Since source item demands are
+via SourceItemDemandItem.lot_id): how much of a lot's demands has actually
+arrived. Since source item demands are
 pooled (SourceItemDemandAllocation, many order items per demand and vice
 versa, plus stock-only fulfillment), "arrived" is the delivered pieces that
 reach the demand's allocations in the fill of their lines plus
@@ -12,9 +12,9 @@ through the full domain-entity mappers for a single float). Only accepted
 pieces count; a piece lost at receipt never arrived. Every allocation on the
 lines is read, of bought item demands too, which come first in the fill.
 Not part of either repository's public port, internal to the persistence
-layer. Used by SqlAlchemyProductionLotRepository (completion-recording cap)
-and SqlAlchemyProductionOrderRepository (the "waiting on raw material"
-display flag).
+layer. Used by SqlAlchemyProductionLotRepository (the material cover of a
+first position) and SqlAlchemyProductionOrderRepository (the "waiting on raw
+material" display flag).
 """
 
 from sqlalchemy import select
@@ -30,11 +30,15 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.order_item_mod
 from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_allocation_model import (
     SourceItemAllocationOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_demand_item_model import (
+    SourceItemDemandItemOrmModel,
+)
 from src.modules.fulfillment.domain.services.allocation_coverage import CoverageInfo
 from src.modules.fulfillment.domain.services.allocation_coverage import compute_coverage_totals
 from src.modules.fulfillment.domain.services.allocation_coverage import fill_by_reference
 from src.modules.fulfillment.domain.services.lifecycle.demand import BOUGHT_FILL_RANK
 from src.modules.fulfillment.domain.services.lifecycle.demand import SOURCE_FILL_RANK
+from src.modules.fulfillment.domain.services.lot_material_rules import LotMaterial
 from src.modules.fulfillment.domain.value_objects.order_status import OrderItemStatus
 from src.modules.fulfillment.domain.value_objects.source_item_demand_status import (
     SourceItemAllocationSource,
@@ -82,10 +86,41 @@ class _OrmOrderItemCoverageSource:
         )
 
 
-async def compute_raw_material_arrived_quantity(db: AsyncSession, demand_id: int) -> float:
-    """compute_raw_material_arrived_quantities for one demand, 0.0 if it has
-    no allocation yet."""
-    return (await compute_raw_material_arrived_quantities(db, [demand_id]))[demand_id]
+async def read_lot_materials(db: AsyncSession, lot_ids: list[int]) -> dict[int, list[LotMaterial]]:
+    """Every not canceled raw material demand of each lot with what arrived
+    for it, by id, in a fixed number of queries. Every requested lot has an
+    entry."""
+    result: dict[int, list[LotMaterial]] = {lot_id: [] for lot_id in lot_ids}
+    if not lot_ids:
+        return result
+    demand = SourceItemDemandItemOrmModel
+    rows = (
+        await db.execute(
+            select(
+                demand.id,
+                demand.lot_id,
+                demand.quantity,
+                demand.unit,
+                demand.items_per_unit,
+                demand.fulfilled_manually_at,
+            )
+            .where(demand.lot_id.in_(lot_ids), demand.canceled_at.is_(None))
+            .order_by(demand.id)
+        )
+    ).all()
+    arrived = await compute_raw_material_arrived_quantities(db, [row.id for row in rows])
+    for row in rows:
+        result[row.lot_id].append(
+            LotMaterial(
+                demand_id=row.id,
+                quantity=row.quantity,
+                unit=row.unit,
+                items_per_unit=row.items_per_unit,
+                arrived=arrived[row.id],
+                ended_by_hand=row.fulfilled_manually_at is not None,
+            )
+        )
+    return result
 
 
 async def compute_raw_material_arrived_quantities(

@@ -99,3 +99,25 @@ class TestDrawing:
         png, _ = ZplRasterizer().rasterize("^XA^XZ", design_dpi=300, format_convert_factor=1)
         img = _open(png)
         assert img.format == "PNG"
+
+
+class TestLimits:
+    def test_a_mistyped_label_width_is_cut_and_reported(self):
+        png, warnings = ZplRasterizer().rasterize(
+            "^XA^PW82700^LL378^LL999999^XZ", design_dpi=300, format_convert_factor=1
+        )
+        assert _open(png).size == (5000, 5000)
+        assert warnings == ["label size limited to 5000 dots per side"]
+
+    def test_a_huge_convert_factor_is_limited(self):
+        png, _ = ZplRasterizer().rasterize(
+            "^XA^PW100^LL50^XZ", design_dpi=300, format_convert_factor=100_000
+        )
+        assert _open(png).size == (800, 400)
+
+    def test_a_huge_font_or_code_does_not_grow_the_page(self):
+        template = (
+            "^XA^PW200^LL100^FO0,0^A0N,9999999,9999999^FDX^FS^FO0,0^BQN,2,9999^FDQA,12345^FS^XZ"
+        )
+        png, _ = ZplRasterizer().rasterize(template, design_dpi=300, format_convert_factor=1)
+        assert _open(png).size == (200, 100)

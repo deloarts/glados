@@ -150,10 +150,10 @@ If you'd rather run each half on your own machine, the root `Makefile` wraps the
 ```bash
 cd backend
 poetry install
-poetry run pytest tests/unit -q   # needs Redis on localhost:6379, uses db 15
+poetry run pytest tests/unit -q
 ```
 
-The backend tests use a throwaway SQLite file, but they need a running Redis server (database 15, never the dev app's 0). The full suite is slow; see [DEVELOPMENT.md](docs/DEVELOPMENT.md#9-test-conventions) for running only part of it.
+The backend tests use a throwaway SQLite file and need neither Redis nor Postgres. The full suite is slow; see [DEVELOPMENT.md](docs/DEVELOPMENT.md#9-test-conventions) for running only part of it.
 
 ```bash
 cd frontend
@@ -169,6 +169,7 @@ npm run dev
 - [CONTRIBUTING.md](docs/CONTRIBUTING.md): how the code is organised and recipes for common changes
 - [adr/](docs/adr/README.md): the architecture decisions behind the code
 - [INSTALLATION.md](docs/INSTALLATION.md): deploying GLADOS to a server
+- [FIRST_STEPS.md](docs/FIRST_STEPS.md): setting up a new installation in the app, from the first sign-in to the first part
 - [OPERATIONS.md](docs/OPERATIONS.md): day-to-day running, including storage, backups, restores and monitoring
 - [INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md): the corporate environment GLADOS lives in and how it shapes deployment
 - [RELEASING.md](docs/RELEASING.md): versioning and how releases are cut

@@ -109,4 +109,50 @@ describe('buildDisplacementDiagram', () => {
     expect(followerRow!.segments.map((s) => [s.from, s.to])).toEqual(driverRow!.segments.map((s) => [s.from, s.to]))
     expect(followerRow!.segments[1]!.value).toBeNull()
   })
+
+  // One step with several actions on the lift, which starts retracted.
+  function oneStep(...actions: Array<[qualifier: 'stored' | 'pulse' | 'continuous', positionId: number]>) {
+    return normalizeSteps([
+      {
+        key: 's1',
+        actions: actions.map(([qualifier, positionId], index) => ({
+          key: `a${index}`,
+          kind: 'device' as const,
+          qualifier,
+          device_id: 5,
+          position_id: positionId,
+        })),
+        transitions: [{ key: 't1', target: 'next' }],
+      },
+      { key: 's2', transitions: [{ key: 't2', target: 'end' }] },
+    ])
+  }
+
+  it('ends where the last stored action of a device leads', () => {
+    const steps = oneStep(['pulse', 12], ['stored', 12], ['stored', 11], ['pulse', 12])
+    const [row] = buildDisplacementDiagram(steps, devices, null).rows
+    expect(row!.segments.slice(1).map((s) => [s.from, s.to, s.shape])).toEqual([
+      [0, 1, 'move'],
+      [1, 1, 'hold'],
+    ])
+  })
+
+  it('draws a pulse only when the step stores nothing for the device', () => {
+    const [row] = buildDisplacementDiagram(oneStep(['continuous', 11], ['pulse', 12]), devices, null).rows
+    expect(row!.segments.slice(1).map((s) => [s.from, s.to, s.shape])).toEqual([
+      [0, 2, 'pulse'],
+      [0, 0, 'hold'],
+    ])
+  })
+
+  it('moves a follower with the last stored action', () => {
+    const follower: SequenceDeviceName = { ...lift, id: 7, name: 'B01 Lift P2', drivenById: 5 }
+    const steps = oneStep(['pulse', 12], ['stored', 11])
+    const [, row] = buildDisplacementDiagram(steps, new Map([...devices, [7, follower]]), null).rows
+    expect(row!.drivenBy).toBe('B01 Lift P1')
+    expect(row!.segments.slice(1).map((s) => [s.from, s.to])).toEqual([
+      [0, 1],
+      [1, 1],
+    ])
+  })
 })

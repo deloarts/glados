@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/quote_request/edit_quote_request.py
   - backend/src/modules/fulfillment/application/use_cases/quote_request/award_quote_request.py
   - backend/src/modules/fulfillment/application/use_cases/quote_request/_lines.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 <script setup lang="ts">
@@ -25,11 +25,13 @@ Jede Statusänderung mit ihrem Auslöser steht in [Statusübergänge einer Angeb
 
 ## Angebote erfassen {#offers}
 
-**Angebot erfassen** hält fest, was ein Lieferant angeboten hat: **Stückpreis**, **Lieferzeit in Tagen** und **Mindestmenge** je Position, oder **Kein Angebot** für eine Position, die er auslässt. **Alternative anbieten** hält einen anderen Artikel fest, den der Lieferant stattdessen anbietet. **Zusatzkosten**, **Dokumente**, **Gültig bis** und **Notiz** gelten für das ganze Angebot, und **Der Lieferant hat kein Angebot abgegeben** markiert eine Absage. Die Tabelle markiert den besten Preis je Position und das Angebot **Insgesamt am günstigsten**.
+**Angebot erfassen** hält fest, was ein Lieferant angeboten hat: **Stückpreis**, **Lieferzeit in Tagen** und **Mindestmenge** je Position, oder **Kein Angebot** für eine Position, die er auslässt. **Alternative anbieten** hält einen anderen Artikel fest, den der Lieferant stattdessen anbietet. **Zusatzkosten**, **Dokumente**, **Gültig bis** und **Notiz** gelten für das ganze Angebot, und **Der Lieferant hat kein Angebot abgegeben** markiert eine Absage. Die Tabelle markiert den besten Preis je Position und das Angebot **Insgesamt am günstigsten**; die Kosten einer verworfenen Position zählen nicht. Löschst du ein Dokument, steht das im Änderungsprotokoll der Anfrage.
 
 ## Vergeben {#award}
 
 Klick auf eine Angebotszelle, um diesen Lieferanten für die Position zu wählen, oder nutze **Günstigste wählen**. **Auswahl vergeben** vergibt die gewählten Positionen, und **Alles vergeben an** gibt jede offene Position einem Lieferanten. Der Dialog **Positionen vergeben** nennt je gewinnendem Lieferanten eine **Bestellung**, entweder eine **Neue Entwurfsbestellung** oder eine seiner Bestellungen im Entwurf oder teilweise bestellt, und die **Zusatzkosten auf der Bestellung**, die aus dem Angebot übernommen werden. Jede Position kommt mit den Bedarfen, für die sie angefragt wurde, auf diese Bestellung, gekürzt auf das, was jeder Bedarf noch braucht.
+
+Eine zweite Vergabe an denselben Lieferanten lässt die Kosten für das ganze Angebot weg, etwa die Fracht, weil die erste sie schon gebucht hat, und ein Hinweis sagt das. Füg sie wieder hinzu, wenn die Bestellung sie braucht. Ändert jemand anderer die Anfrage, während der Dialog offen ist, ist **Vergeben** ausgegraut: Schließ den Dialog, prüf die Preise und vergib erneut.
 
 ## Abschließen, stornieren und verwerfen {#close}
 

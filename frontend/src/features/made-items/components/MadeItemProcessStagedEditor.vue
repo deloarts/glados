@@ -18,6 +18,7 @@ import EmptyState from '@/shared/components/EmptyState.vue'
 import type { MenuItem } from 'openvue/menuitem'
 import type { MadeItemProcessCreateRequest } from '../types/madeItemsRequest'
 import { labelName, localizeLabel } from '@/shared/utils/localizeLabel'
+import { MAX_ESTIMATE_MINUTES } from '@/shared/utils/estimates'
 
 const processes = defineModel<MadeItemProcessCreateRequest[]>({ default: () => [] })
 
@@ -202,7 +203,7 @@ function onRowReorder(event: { value: MadeItemProcessCreateRequest[] }): void {
         style="width: 9rem"
       >
         <template #body="{ data }">
-          <InputNumber v-model="data.estimated_setup_minutes" :min="0" fluid />
+          <InputNumber v-model="data.estimated_setup_minutes" :min="0" :max="MAX_ESTIMATE_MINUTES" fluid />
         </template>
       </Column>
       <Column
@@ -214,6 +215,7 @@ function onRowReorder(event: { value: MadeItemProcessCreateRequest[] }): void {
           <InputNumber
             v-model="data.estimated_minutes_per_piece"
             :min="0"
+            :max="MAX_ESTIMATE_MINUTES"
             :min-fraction-digits="0"
             :max-fraction-digits="2"
             :locale="localeTag()"

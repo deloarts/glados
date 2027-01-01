@@ -379,7 +379,11 @@ class TestCopiesResolution:
         )
         spec = TRIGGERS[PrintTrigger.PRODUCTION_ORDER_COMPLETION_RECORDED]
         event = ProductionOrderCompletionRecorded(
-            production_order_id=1, lot_position_id=2, quantity_completed=3.0, actor_id=7
+            production_order_id=1,
+            lot_position_id=2,
+            quantity_completed=9.0,
+            actor_id=7,
+            quantity_accepted=3.0,
         )
         assert resolve_auto_print_copies(template, spec, event, None) == 3
 
@@ -466,3 +470,43 @@ class TestCopiesResolution:
         )
         await handler.execute(LotCreated(lot_id=42, made_item_id=9, creator_id=7), "1700-0")
         assert resolver.calls == [("production_lot", 42)]
+
+
+# ── Copies per good piece of a completion ─────────────────────────────
+
+
+def _completion_handler(rule: PrintCopiesRule):
+    trigger = PrintTrigger.PRODUCTION_ORDER_COMPLETION_RECORDED
+    template = make_template(
+        PrintClassifier.PRODUCTION_ORDER_LABEL, trigger, copies_rule=rule, copies_fixed=2
+    )
+    handler, printer, _ = build_handler({trigger.value: [template]})
+    return handler, printer
+
+
+def _recorded(**quantities: float) -> ProductionOrderCompletionRecorded:
+    return ProductionOrderCompletionRecorded(
+        production_order_id=1, lot_position_id=2, quantity_completed=9.0, actor_id=7, **quantities
+    )
+
+
+class TestCompletionLabels:
+    async def test_per_event_quantity_reads_the_accepted_pieces_of_the_booking(self):
+        handler, printer = _completion_handler(PrintCopiesRule.PER_EVENT_QUANTITY)
+        await handler.execute(_recorded(quantity_accepted=3.0), "1700-0")
+        assert [c["copies"] for c in printer.calls] == [3]
+
+    async def test_a_completion_without_good_pieces_prints_no_label(self):
+        handler, printer = _completion_handler(PrintCopiesRule.PER_EVENT_QUANTITY)
+        await handler.execute(_recorded(quantity_accepted=0.0), "1700-0")
+        assert printer.calls == []
+
+    async def test_an_event_stored_before_the_field_existed_prints_nothing(self):
+        handler, printer = _completion_handler(PrintCopiesRule.PER_EVENT_QUANTITY)
+        await handler.execute(_recorded(), "1700-0")
+        assert printer.calls == []
+
+    async def test_fixed_copies_still_print_for_a_completion_without_good_pieces(self):
+        handler, printer = _completion_handler(PrintCopiesRule.FIXED)
+        await handler.execute(_recorded(quantity_accepted=0.0), "1700-0")
+        assert [c["copies"] for c in printer.calls] == [2]

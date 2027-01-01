@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_lot/create_lot.py
   - frontend/src/features/production/made-item-demands/components/MadeItemsAutoAssignLotsDialog.vue
   - frontend/src/features/production/made-item-demands/components/MadeItemsDemandsManageLots.vue
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Ein Fertigungsteile-Bedarf wird von einem Fertigungslos gedeckt, und das Anlegen des Loses ist die Zuteilung des Bedarfs. **Automatisch zuweisen** in der Liste **Fertigungsteile Bedarf** macht das für alle Bedarfe auf einmal, **Lose verwalten** für die Bedarfe, die du auswählst. Beide Schaltflächen erscheinen nur, wenn die Fertigungsplanung eingeschaltet ist, und beide brauchen **Fertigungslose schreiben**; ohne die Berechtigung sind sie ausgegraut. Was ein Los danach durchläuft, steht unter [Lebenszyklus eines Loses](/handbook/production/lot-lifecycle).
@@ -17,7 +17,7 @@ Ein Fertigungsteile-Bedarf wird von einem Fertigungslos gedeckt, und das Anlegen
 
 ## Die Bedarfe selbst auswählen
 
-**Lose verwalten** öffnet einen Bereich neben der Tabelle. Wähle Bedarfe in der Tabelle aus, und der Bereich gruppiert sie wie die Vorschau nach Projekt und Artikel. Du kannst Menge, Priorität und gewünschtes Lieferdatum eines Loses ändern, mit **Priorität überschreiben (alle)** oder **Gewünschtes Lieferdatum überschreiben (alle)** jede Zeile setzen und einen Bedarf mit **Aus Gruppe entfernen** herausnehmen. Eine größere Losmenge lässt die zusätzlichen Teile unzugeteilt, eine kleinere gibt den späteren Bedarfen weniger. **Lose erstellen** legt die gezeigten Lose an.
+**Lose verwalten** öffnet einen Bereich neben der Tabelle. Wähle Bedarfe in der Tabelle aus, und der Bereich gruppiert sie wie die Vorschau nach Projekt und Artikel. Du kannst Menge, Priorität und gewünschtes Lieferdatum eines Loses ändern, mit **Priorität überschreiben (alle)** oder **Gewünschtes Lieferdatum überschreiben (alle)** jede Zeile setzen und einen Bedarf mit **Aus Gruppe entfernen** herausnehmen. Eine größere Losmenge lässt die zusätzlichen Teile unzugeteilt, eine kleinere gibt den späteren Bedarfen weniger. **Lose erstellen** legt die gezeigten Lose an. Schlägt eines fehl, nennt die Meldung es, die Lose davor sind angelegt, und es bleibt mit den übrigen im Bereich.
 
 ## Beispiele
 

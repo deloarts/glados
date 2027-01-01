@@ -20,6 +20,7 @@ The time tracking settings and their validation, the admin routes, how a user sa
 - `admin_time_tracking_settings` is a singleton row (`id = 1`) that the first save writes. A database without the row reads as time tracking switched off.
 - The service URL is an absolute `http://` or `https://` URL, optionally with a path, without user information, query or fragment. Plain http needs no opt-in: the service runs in the stack and passwords travel sealed.
 - The API key is an `EncryptedString` column, write-only: requests take it, responses only say whether one is stored, an omitted key keeps the stored one and an empty one clears it.
+- The stored key goes only to the service URL it was entered for: another URL without a key is refused with `StoredSecretRequiredError` (400), when saving and when testing ([backend-conventions.md section 2](backend-conventions.md#2-use-cases-auth-and-permissions)).
 - Enabling requires the service URL and the API key.
 - Time tracking is available to users (`is_ready`, `features.time_tracking`) only when it is enabled, configured and a credential key is confirmed.
 - A changed service URL clears the confirmed key, its id and the provider label.

@@ -14,7 +14,7 @@ import SequenceStatusTag from './SequenceStatusTag.vue'
  * The identity strip of a sequence, laid out like a checklist's: document
  * number, revision, status, the product it belongs to, its creator and the
  * estimated cycle time: along the picked branches, and the worst case over
- * all of them where that is longer.
+ * all of them where that is longer or not every branch could be tried.
  */
 const props = defineProps<{ doc: SequenceDocument; timing?: SequenceTiming }>()
 
@@ -31,7 +31,13 @@ const cycleLabel = computed(() => {
   if (!cycle) return ''
   const picked = t('sequences.timing.cycle', { time: passLabel(cycle.picked) })
   const differs = cycle.worst.ms !== cycle.picked.ms || cycle.worst.unestimated !== cycle.picked.unestimated
-  return differs ? `${picked} · ${t('sequences.timing.worst', { time: passLabel(cycle.worst) })}` : picked
+  if (!differs && !cycle.worstIsLowerBound) return picked
+  // A pass with unestimated steps already reads "at least".
+  const time =
+    cycle.worstIsLowerBound && cycle.worst.unestimated === 0
+      ? t('sequences.timing.atLeast', { time: formatDuration(cycle.worst.ms) })
+      : passLabel(cycle.worst)
+  return `${picked} · ${t('sequences.timing.worst', { time })}`
 })
 
 const cycleTooltip = computed(() => {

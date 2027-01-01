@@ -67,11 +67,13 @@ from src.modules.platform.adapters.inbound.mcp.tools import ToolKind
 from src.modules.platform.adapters.outbound.persistence.changer_tracking import bind_acting_user
 from src.modules.platform.adapters.outbound.persistence.session import SessionLocal
 from src.modules.platform.application.dto.agent_dto import AgentPrincipal
+from src.modules.platform.const import MAX_JSON_BODY_BYTES
 from src.modules.platform.domain.entities.admin_settings.agents import AdminAgentSettings
 from src.modules.platform.domain.entities.agent_call import AgentCall
 from src.modules.platform.domain.exceptions import AgentBudgetExceededError
 from src.modules.platform.domain.exceptions import AgentToolNotAllowedError
 from src.modules.platform.domain.exceptions import DomainError
+from src.modules.platform.domain.services.agent_policy import hide_names
 from src.modules.platform.domain.services.agent_policy import redact
 from src.modules.platform.domain.services.agent_policy import redaction_flags
 from src.modules.platform.domain.value_objects.agent_call import AgentCallOutcome
@@ -159,10 +161,14 @@ class _CallRecord:
         self.created_refs: list[str] = []
         self.idempotency_key: str | None = None
 
-    def fail(self, outcome: AgentCallOutcome, message: str) -> types.CallToolResult:
+    def fail(
+        self, outcome: AgentCallOutcome, message: str, *, shown: str | None = None
+    ) -> types.CallToolResult:
+        """`shown` is what the agent reads when that differs from what the log
+        keeps, which never leaves Glados."""
         self.outcome = outcome
         self.error = message[:MAX_LOGGED_ERROR_CHARS]
-        return _error_result(message)
+        return _error_result(message if shown is None else shown)
 
 
 class AgentServer:
@@ -276,7 +282,16 @@ class AgentServer:
                 result = record.fail(AgentCallOutcome.REFUSED, str(e))
             except DomainError as e:
                 await db.rollback()
-                result = record.fail(AgentCallOutcome.ERROR, str(e))
+                message = str(e)
+                result = record.fail(
+                    AgentCallOutcome.ERROR,
+                    message,
+                    shown=(
+                        message
+                        if settings.include_person_names
+                        else hide_names(message, principal.user)
+                    ),
+                )
             except Exception:
                 await db.rollback()
                 log.exception("Agent tool %r failed.", name)
@@ -519,6 +534,16 @@ class AgentAuthMiddleware:
             return
 
         headers = Headers(scope=scope)
+        # A plain route, which does not inherit the body limit of the routers.
+        # The protocol library answers FastAPI's own limit with a 500, so the
+        # declared size is checked here; nginx always declares it.
+        declared = headers.get("content-length", "" if "transfer-encoding" in headers else "0")
+        if not declared.isdigit() or int(declared) > MAX_JSON_BODY_BYTES:
+            await JSONResponse(
+                status_code=413,
+                content={"detail": "The message is too large.", "code": "RequestBodyTooLargeError"},
+            )(scope, receive, send)
+            return
         authorization = headers.get("authorization", "")
         scheme, _, token = authorization.partition(" ")
         raw_token = token.strip() if scheme.lower() == "bearer" else ""

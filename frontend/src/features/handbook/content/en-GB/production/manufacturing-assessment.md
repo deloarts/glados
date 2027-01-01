@@ -15,7 +15,7 @@ The **Manufacturing Assessment** asks the person who finished a production order
 
 ## When it is asked for {#when}
 
-The dialog opens by itself when a completion finishes the order, so the order is **Completed**. That happens after **Complete** on the queue board or on a machine's page, and after **Record Result** on a QA task when the result covers the last pieces. A completion that leaves pieces open does not ask, and neither does a completion recorded from the lot page. Saving the assessment needs **Write Production Orders**, the same permission recording the completion needs, and a pinned order also needs **Manage Production Orders**. Buttons whose permission you lack show disabled with a tooltip.
+The dialog opens by itself when a completion finishes the order, so the order is **Completed**. That happens after **Complete** on the queue board or on a machine's page, and after **Record Result** on a QA task when the result covers the last pieces. A completion that leaves pieces open does not ask, and neither does a completion recorded from the lot page. Saving the assessment needs **Write Production Orders**, the same permission recording the completion needs. Buttons whose permission you lack show disabled with a tooltip.
 
 ## What you enter {#fields}
 

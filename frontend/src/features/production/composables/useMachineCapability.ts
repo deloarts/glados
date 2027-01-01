@@ -56,10 +56,16 @@ export function useMachineCapability() {
     return [...getRequiredMethodIds(position)].every((id) => ids.has(id))
   }
 
+  // An archived machine takes no work, so it does not count as a member.
+  function activeMembers(pool: MachinePoolResponse): ProductionMachineResponse[] {
+    return pool.machines.filter((m) => !m.archived)
+  }
+
   // A pool covers only the methods every member can do.
   function getPoolCapability(pool: MachinePoolResponse): Set<number> {
-    if (pool.machines.length === 0) return new Set()
-    return pool.machines
+    const members = activeMembers(pool)
+    if (members.length === 0) return new Set()
+    return members
       .map((m) => new Set(m.fabrication_method_ids))
       .reduce((intersection, ids) => new Set([...intersection].filter((id) => ids.has(id))))
   }
@@ -74,12 +80,13 @@ export function useMachineCapability() {
     return [...getRequiredMethodIds(position)].every((id) => capability.has(id))
   }
 
+  // An archived pool takes no new work.
   function candidatePoolsForPosition(
     position: LotPositionResponse | null,
     pools: MachinePoolResponse[],
   ): MachinePoolResponse[] {
     if (!position) return []
-    return pools.filter((pool) => poolCoversPosition(position, pool))
+    return pools.filter((pool) => !pool.archived && poolCoversPosition(position, pool))
   }
 
   // Picks the pool for a position nobody targeted explicitly: fewest methods,
@@ -94,7 +101,7 @@ export function useMachineCapability() {
     return [...candidates].sort((a, b) => {
       const capacityDiff = getPoolCapability(a).size - getPoolCapability(b).size
       if (capacityDiff !== 0) return capacityDiff
-      const memberDiff = a.machines.length - b.machines.length
+      const memberDiff = activeMembers(a).length - activeMembers(b).length
       if (memberDiff !== 0) return memberDiff
       return a.id - b.id
     })[0]!

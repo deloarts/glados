@@ -37,17 +37,17 @@ GLADOS is supported as a Docker Compose deployment only: a Linux host running Do
 
 ## 3 install (cli)
 
-Clone the repository into the deployment directory; only `docker-compose.yml` and `.env.example` from it are actually needed:
+Clone the tag of the release you install into the deployment directory, so the compose file fits the images. Only `docker-compose.yml` and `.env.example` are actually needed. [GitHub](https://github.com/deloarts/glados/releases) lists the releases:
 
 ```bash
 mkdir -p /opt/glados
-git clone https://github.com/deloarts/glados.git /opt/glados
+git clone --branch vX.Y.Z https://github.com/deloarts/glados.git /opt/glados
 cd /opt/glados
 ```
 
 > [!NOTE]
 > To fetch just those two files instead of cloning:
-> `curl -O https://raw.githubusercontent.com/deloarts/glados/main/docker-compose.yml`
+> `curl -O https://raw.githubusercontent.com/deloarts/glados/vX.Y.Z/docker-compose.yml`
 > (and the same for `.env.example`).
 
 Copy and fill in the environment file ([section 5](#5-configuration) explains every variable):
@@ -90,7 +90,7 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 
 | Group | Variable | Purpose |
 | --- | --- | --- |
-| App | `DEBUG` | `false` in production; `true` enables verbose errors and debug behaviour |
+| App | `DEBUG` | `false` in production; `true` is for development only: besides logging every SQL statement it skips the start-up checks of keys and passwords, sends the session cookie without `Secure` and opens the API docs without a sign-in. The backend logs a warning at every start while it is on |
 | App | `DOMAIN` | Public URL, e.g. `https://glados.example.com`, used for absolute links such as in mails. Passkeys are bound to its host name and need `https` (or `http://localhost`); changing the host name later invalidates every registered passkey |
 | App | `LOG_LEVEL` | Minimum level written to stdout: `DEBUG`, `INFO`, `WARNING` or `ERROR` (default `DEBUG`) |
 | App | `LOG_DB_LEVEL` | Minimum level stored in the database and shown in the in-app Logs tab (default `INFO`). Request audit rows are kept regardless of either level |
@@ -101,7 +101,7 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 | Database | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Superuser name, its password and the database the bundled Postgres container creates on first init |
 | Redis | `REDIS__URL` | Redis connection string, e.g. `redis://redis:6379/0` |
 | Redis | `REDIS__SOCKET_TIMEOUT_SECONDS`, `REDIS__SOCKET_CONNECT_TIMEOUT_SECONDS`, `REDIS__MAX_CONNECTIONS`, `REDIS__RETRIES` | Optional client limits; the defaults are in `.env.example` |
-| Security | `SECURITY__SECRET_KEY_PERSISTENT` | Signing key for long-lived tokens and sessions; never commit a real value. Like every key below, at least 32 characters, or the backend refuses to start; `openssl rand -hex 32` makes one |
+| Security | `SECURITY__SECRET_KEY_PERSISTENT` | Signs long-lived tokens and sessions and keys the stored RFID tags; after a change everyone signs in again and every tag has to be assigned again, so back it up with the database. Never commit a real value. Like every key below, at least 32 characters, or the backend refuses to start; `openssl rand -hex 32` makes one |
 | Security | `SECURITY__SECRET_KEY_NON_PERSISTENT` | Signing key for short-lived tokens; never commit a real value |
 | Security | `SECURITY__ENCRYPTION_KEY` | Encrypts secrets stored in the database (SMTP, storage and PDM credentials, webhook secrets, TOTP secrets); must differ from both signing keys; back it up with the database |
 | Security | `SECURITY__ENCRYPTION_KEY_PREVIOUS` | Set only for one restart while rotating the encryption key; see [OPERATIONS.md, section 3](OPERATIONS.md#3-backup) |
@@ -114,7 +114,7 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 | Upgrades | `GLADOS_SKIP_PRE_MIGRATION_DUMP` | `true` migrates without Ark's dump of the database; only for one start, once a backup was taken by other means. See [OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump) |
 | PDM | `PDM__ALLOW_MUTATING_OPERATIONS` | `true` lets the admin API console run mutating SOLIDWORKS PDM Web API operations (check-in, delete, state changes and the like) after its "Allow critical endpoints" switch; the default `false` refuses every one of them |
 | Storage | `STORAGE__PROVIDER` | `local` (default) or `s3`; decides the provider of a new database only, an existing one keeps its own |
-| Storage | `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY` | The S3 connection, all three or none; for the bundled SeaweedFS (`--profile seaweedfs`) `http://seaweedfs:8333`, and the container is started with the same key pair. With the bundled SeaweedFS the secret needs at least 24 characters and must not be the sample value: the `seaweedfs-check` service and the backend refuse to start otherwise, because nginx serves the storage's S3 API under `/objects/`. Admin Settings → Storage shows it read-only, never the secret; see [OPERATIONS.md, section 2.1](OPERATIONS.md#21-provider-configuration) |
+| Storage | `STORAGE__ENDPOINT_URL`, `STORAGE__ACCESS_KEY`, `STORAGE__SECRET_KEY` | The S3 connection, all three or none; for the bundled SeaweedFS (`--profile seaweedfs`) `http://seaweedfs:8333`, and the container is started with the same key pair. With the bundled SeaweedFS the secret needs at least 24 characters and must not be the sample value: the `seaweedfs-check` service and the backend refuse to start otherwise, because nginx serves the storage's S3 API under `/objects/`. Settings → Storage and Backup shows it read-only, never the secret; see [OPERATIONS.md, section 2.1](OPERATIONS.md#21-provider-configuration) |
 | Storage | `STORAGE__BUCKET_NAME`, `STORAGE__REGION` | Bucket (default `objects`) and region (default `us-east-1`) of the S3 connection |
 | Storage | `STORAGE__LOCAL_DIR` | Directory of the `local` provider. The release compose file sets it to `/app/media`, the `media` volume; replaces `LOCAL_STORAGE__BASE_DIR` |
 | System user seed | `INIT__FULL_NAME`, `INIT__MAIL` | Display name and mail address of the system account, created on first start |
@@ -131,6 +131,8 @@ Then **Deploy the stack**. Registry setup and the stack editor's wording vary ac
 | pgAdmin | `PGADMIN_PORT` | Host port of pgAdmin; defaults to `5050` |
 | pgAdmin | `PGADMIN_BIND` | Interface pgAdmin binds to; defaults to `127.0.0.1` (reach it through an SSH tunnel). Read [OPERATIONS.md, section 5.7](OPERATIONS.md#57-database-console-pgadmin) before setting `0.0.0.0` |
 | Cloudflare tunnel | `TUNNEL_TOKEN` | Tunnel token from the Cloudflare Zero Trust dashboard, only with the `cloudflare` profile and passed only to the `cloudflared` container |
+
+Once the server runs, [FIRST_STEPS.md](FIRST_STEPS.md) takes you from the first sign-in to the first finished part.
 
 ## 6 ssl termination
 
@@ -246,6 +248,14 @@ server {
         gzip               off;
     }
 
+    # Optional: the readiness probe names backup and background problems, so
+    # let only the monitoring server read it. Use its address here.
+    # location = /ready {
+    #     allow      192.0.2.10;
+    #     deny       all;
+    #     proxy_pass http://127.0.0.1:8080;
+    # }
+
     # Excel demand import can outlast the 60s default.
     location ~ ^/api/v1/web/(bought-items|made-items)-demands/batch/ {
         proxy_pass         http://127.0.0.1:8080;
@@ -349,7 +359,7 @@ Background: [reference/installation-deployment.md](reference/installation-deploy
 Postgres and Redis are bundled by default. To use external instances:
 
 1. Remove the `postgres` and `redis` service blocks from your copy of `docker-compose.yml` (in Portainer, in the stack's Web editor).
-2. Remove the matching `depends_on` entries of the `backend`, `ark` and `ark-restore` services.
+2. Remove the matching `depends_on` entries of the `backend`, `maintenance`, `ark`, `ark-restore` and `pgadmin` services.
 3. Point `DATABASE__URL` and `REDIS__URL` ([section 5](#5-configuration)) at the external hosts.
 
 An override file can only add or merge configuration, not remove a service or a `depends_on` entry, so this needs the base file itself, not `docker-compose.override.yml`.
@@ -372,20 +382,24 @@ The operator sets `GLADOS_VERSION` (and its per-image overrides) by hand on each
 
 ### 8.1 patch updates
 
-A patch release never changes the `pat` contract that the add-ins rely on ([RELEASING.md, section 1](RELEASING.md#1-versioning-policy)), but it can carry migrations, so it changes the database like any other upgrade. Before it applies them, the entrypoint dumps the database and refuses to migrate when the dump fails ([OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump)); that dump is the way back. Check that the copy off the server is up to date as well ([OPERATIONS.md, section 3.4](OPERATIONS.md#34-copies-off-the-server)), since the dump sits on the same host. With `GLADOS_VERSION` pinned to a minor (e.g. `v0.1`) the floating tag moves to the newest patch by itself:
+A patch release never changes the `pat` contract that the add-ins rely on ([RELEASING.md, section 1](RELEASING.md#1-versioning-policy)), but it can carry migrations, so it changes the database like any other upgrade. Before it applies them, the entrypoint dumps the database and refuses to migrate when the dump fails ([OPERATIONS.md, section 3.1](OPERATIONS.md#31-pre-migration-dump)); that dump is the way back. Check that the copy off the server is up to date as well ([OPERATIONS.md, section 3.4](OPERATIONS.md#34-copies-off-the-server)), since the dump sits on the same host. With `GLADOS_VERSION` pinned to a minor (e.g. `v0.1`) the floating tag moves to the newest patch by itself.
+
+Read the release's entry in the [changelog](../CHANGELOG.md) first. A patch can bring a new compose file or a required variable, so take `docker-compose.yml` from the new tag and compare your env file with the tag's `.env.example`. Then pull and redeploy:
 
 ```bash
+git fetch --tags && git checkout vX.Y.Z
 docker compose pull
 docker compose up -d
 ```
 
-In Portainer, **Update the stack** with **Re-pull image and redeploy** ticked; no variable changes under the same pin. With an exact patch tag pinned instead, update it to the new patch first, as in [8.2](#82-minor-and-major-upgrades).
+In Portainer, **Update the stack** with **Re-pull image and redeploy** ticked, after setting the reference to the new tag and adding any new variable. With an exact patch tag pinned instead, update it to the new patch first, as in [8.2](#82-minor-and-major-upgrades).
 
 ### 8.2 minor and major upgrades
 
 1. Take a backup with **Back Up Now** ([OPERATIONS.md, section 3](OPERATIONS.md#3-backup)).
 2. Set `GLADOS_VERSION` to the target release in `.env` (or the Portainer stack's environment variables), e.g. `GLADOS_VERSION=v0.2`.
-3. Pull and redeploy:
+3. Take `docker-compose.yml` from the target tag and compare your env file with its `.env.example`, as in [8.1](#81-patch-updates).
+4. Pull and redeploy:
 
    ```bash
    docker compose pull

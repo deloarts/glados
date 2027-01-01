@@ -3,7 +3,7 @@
 import type { Component } from 'vue'
 
 import type { Schemas } from '@/core/api/generated'
-import type { DataImportType, ImportFieldSpec } from '@/shared/spreadsheet-import'
+import type { DataImportType, ImportCellIssue, ImportFieldSpec } from '@/shared/spreadsheet-import'
 
 export type ImportRowStatus = 'matched' | 'not_found' | 'ambiguous' | 'unresolved_reference' | 'invalid'
 
@@ -38,6 +38,8 @@ export type ImportStep = 'upload' | 'mapColumns' | 'review'
 export interface DraftRow<TRow> {
   clientId: string
   data: TRow
+  /** The cells of the row that could not be read without doubt. */
+  issues?: ImportCellIssue[]
 }
 
 /**

@@ -1,6 +1,5 @@
 """
-The production orders list over HTTP on the throwaway SQLite file: the late
-rule of the queue board's Overdue group as a sort and a filter, groupings
+The production orders list over HTTP on the throwaway SQLite file: groupings
 sorted on the server so a group stays together across pages, the list's own
 filters, and the readiness the schedule walk stores, which the list filters
 and groups on and which matches what a read computes.
@@ -299,53 +298,31 @@ def _only(ids: list[int]) -> list[tuple[str, Any]]:
     return [("ids", i) for i in ids]
 
 
-async def test_production_order_list_sorts_the_late_orders_first(
+async def test_production_order_list_without_late_orders_sorts_late_first_by_planned_start(
     db: AsyncSession, auth_client: ClientFactory
 ) -> None:
+    """An order planned before today is not late by that alone; the two kinds of
+    late are covered by test_api_production_order_lateness."""
     shop = await _shop(db)
-    queued_yesterday = await shop.order(planned_start=_YESTERDAY + timedelta(hours=10))
-    queued_tomorrow = await shop.order(planned_start=_TOMORROW)
-    queued_undated = await shop.order()
-    paused_since_yesterday = await shop.order(
-        ProductionOrderStatus.PAUSED,
-        planned_start=_YESTERDAY + timedelta(hours=8),
-        actual_start=_YESTERDAY + timedelta(hours=8),
-    )
-    paused_resumed_today = await shop.order(
-        ProductionOrderStatus.PAUSED,
-        planned_start=_YESTERDAY + timedelta(hours=9),
-        actual_start=_YESTERDAY + timedelta(hours=9),
-        resumed_at=_TODAY_START + timedelta(seconds=1),
-    )
-    running_since_yesterday = await shop.order(
+    undated = await shop.order()
+    tomorrow = await shop.order(planned_start=_TOMORROW)
+    yesterday = await shop.order(planned_start=_YESTERDAY)
+    running = await shop.order(
         ProductionOrderStatus.IN_PROGRESS,
-        planned_start=_YESTERDAY + timedelta(hours=7),
-        actual_start=_YESTERDAY + timedelta(hours=7),
+        planned_start=_YESTERDAY - timedelta(hours=1),
+        actual_start=_YESTERDAY,
     )
-    every = [
-        queued_yesterday,
-        queued_tomorrow,
-        queued_undated,
-        paused_since_yesterday,
-        paused_resumed_today,
-        running_since_yesterday,
-    ]
+    every = _only([undated, tomorrow, yesterday, running])
     client = await _client(auth_client)
 
-    by_lateness = await _ids(client, [*OPEN, *_only(every), ("order_by", "late")])
-    late_only = await _ids(client, [*_only(every), ("late_only", "true"), ("order_by", "late")])
-
-    # Late first by planned start, then the rest by planned start, undated
-    # last. A running order and a paused one resumed today are not late.
-    assert by_lateness == [
-        paused_since_yesterday,
-        queued_yesterday,
-        running_since_yesterday,
-        paused_resumed_today,
-        queued_tomorrow,
-        queued_undated,
+    assert await _ids(client, [*OPEN, *every, ("order_by", "late")]) == [
+        running,
+        yesterday,
+        tomorrow,
+        undated,
     ]
-    assert late_only == [paused_since_yesterday, queued_yesterday]
+    late = [("late_kinds", "delivery"), ("late_kinds", "committed_day")]
+    assert await _ids(client, [*every, *late]) == []
 
 
 async def test_production_order_list_keeps_a_group_together_across_pages(

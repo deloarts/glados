@@ -5,6 +5,7 @@ from typing import Any
 from src.modules.platform.application.use_cases.admin_settings.get_web_app_manifest import (
     GetWebAppManifest,
 )
+from src.modules.platform.domain.exceptions import StoredFileNotFoundError
 
 
 class FakeBrandingRepo:
@@ -56,3 +57,16 @@ async def test_a_small_favicon_leaves_the_glados_icon() -> None:
 
     assert result.favicon_type is None
     assert result.favicon_sizes is None
+
+
+async def test_a_missing_favicon_file_leaves_the_glados_icon() -> None:
+    class EmptyStorage:
+        async def download(self, key: str) -> tuple[bytes, str]:
+            raise StoredFileNotFoundError("missing")
+
+    result = await GetWebAppManifest(
+        FakeBrandingRepo("public/favicon.png"), EmptyStorage()
+    ).execute()  # type: ignore[arg-type]
+
+    assert result.name == "Werkstatt"
+    assert result.favicon_type is None

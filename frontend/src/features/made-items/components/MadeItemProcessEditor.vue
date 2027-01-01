@@ -30,6 +30,7 @@ import { useLocaleFormat } from '@/core/i18n/composables/useLocaleFormat'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { useConfirmDelete } from '@/shared/composables/useConfirmDelete'
 import { labelName, localizeLabel } from '@/shared/utils/localizeLabel'
+import { MAX_ESTIMATE_MINUTES } from '@/shared/utils/estimates'
 
 const props = withDefaults(
   defineProps<{
@@ -322,6 +323,7 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             v-if="canEdit"
             v-model="data.estimated_setup_minutes"
             :min="0"
+            :max="MAX_ESTIMATE_MINUTES"
             fluid
             @blur="onFieldChange(data)"
           />
@@ -338,6 +340,7 @@ const contextMenuItems = computed<MenuItem[]>(() => {
             v-if="canEdit"
             v-model="data.estimated_minutes_per_piece"
             :min="0"
+            :max="MAX_ESTIMATE_MINUTES"
             :min-fraction-digits="0"
             :max-fraction-digits="2"
             :locale="localeTag()"

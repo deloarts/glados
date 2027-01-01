@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/platform/application/use_cases/auth/totp_login.py
   - backend/src/modules/platform/application/use_cases/user/update_user.py
   - backend/src/modules/platform/application/use_cases/user/force_logout_user.py
-lastVerified: 2026-11-12
+lastVerified: 2026-12-30
 ---
 
 Konto, **Sitzungen** zeigt zwei Listen. **Aktive Sitzungen** sind die Orte, an denen du gerade angemeldet bist. **Vertrauenswürdige Geräte** sind die Browser, die bei der Anmeldung den Zwei-Faktor-Code überspringen dürfen. Beides ist getrennt: Meldest du ein Gerät ab, bleibt es vertrauenswürdig, und die nächste Anmeldung dort verlangt keinen Code.
@@ -26,6 +26,8 @@ Eine Sitzung endet, wenn du sie länger in Ruhe lässt, als die Leerlaufgrenze e
 
 **Abmelden** in einer Zeile beendet diese Sitzung sofort, und das Gerät muss sich neu anmelden. Bei deiner eigenen Sitzung meldet es dich hier ab, und die Rückfrage warnt dich. **Andere Sitzungen abmelden** beendet alle Sitzungen außer der, die du verwendest. Nimm das, nachdem du dich an einem fremden Computer angemeldet hast, oder wenn dir eine Zeile unbekannt vorkommt.
 
+Ist der Server beim Abmelden nicht erreichbar, sagt die Anmeldeseite, dass die Abmeldung nicht bestätigt ist. Du bist dann auf diesem Gerät vielleicht noch angemeldet, also prüf die Verbindung, lad die Seite neu und melde dich noch einmal ab. Das ist vor allem an einem Computer wichtig, den auch andere verwenden.
+
 ## Vertrauenswürdige Geräte {#devices}
 
 Meldest du dich mit Zwei-Faktor-Authentifizierung an, kannst du **Auf diesem Gerät 30 Tage nicht mehr fragen** anhaken, mit der Zahl der Tage, die eine Administration festgelegt hat. Nachdem der Code angenommen ist, wird dieser Browser ein vertrauenswürdiges Gerät und überspringt den Code, bis das Vertrauen abläuft. Die Liste zeigt, seit wann jedes Gerät vertraut ist, wann es **Zuletzt verwendet** wurde und wann es **Läuft ab**. Hat die Administration 0 Tage eingestellt, wird das Häkchen nicht angeboten. Ein vertrauenswürdiges Gerät bleibt vertrauenswürdig, wenn du dich abmeldest, genau dafür ist es da.
@@ -36,7 +38,7 @@ Meldest du dich mit Zwei-Faktor-Authentifizierung an, kannst du **Auf diesem Ger
 
 ## Was sie ohne dich beendet {#automatic}
 
-Änderst du dein eigenes Passwort, enden alle anderen Sitzungen, alle vertrauenswürdigen Geräte werden entfernt und alle [Zugriffstoken](/handbook/account/access-tokens) widerrufen, während die Sitzung, in der du es geändert hast, bleibt. Ändert eine Administration dein Passwort, enden alle deine Sitzungen, und deine Token werden ebenfalls widerrufen. Schaltest du die Zwei-Faktor-Authentifizierung aus, oder setzt eine Administration sie zurück, werden alle vertrauenswürdigen Geräte entfernt. Meldet eine Administration dein Konto überall ab, enden deine Sitzungen, vertrauenswürdigen Geräte und [Zugriffstoken](/handbook/account/access-tokens).
+Änderst du dein eigenes Passwort, enden alle anderen Sitzungen, alle vertrauenswürdigen Geräte werden entfernt und alle [Zugriffstoken](/handbook/account/access-tokens) widerrufen, während die Sitzung, in der du es geändert hast, bleibt. Ändert eine Administration dein Passwort, enden alle deine Sitzungen, deine Token werden widerrufen und deine Passkeys entfernt. Schaltest du die Zwei-Faktor-Authentifizierung aus, oder setzt eine Administration sie zurück, werden alle vertrauenswürdigen Geräte entfernt. Meldet eine Administration dein Konto überall ab, enden deine Sitzungen, vertrauenswürdigen Geräte, [Passkeys](/handbook/account/passkeys) und [Zugriffstoken](/handbook/account/access-tokens). Dasselbe passiert, bis auf die Passkeys, wenn dein Konto deaktiviert wird, und nichts davon kommt zurück, wenn es wieder aktiviert wird.
 
 ## Beispiele
 

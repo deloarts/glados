@@ -3,24 +3,25 @@ import { useI18n } from 'vue-i18n'
 
 import { useAuthStore } from '../stores/authStore'
 
+/** Why the user landed on the login page, as currentUserStore writes it into the route. */
+const BOUNCE_MESSAGES: Record<string, string> = {
+  expired: 'login.errors.sessionExpired',
+  maintenance: 'login.errors.maintenanceLockout',
+  unconfirmed: 'login.errors.logoutUnconfirmed',
+}
+
 /**
- * The sign-in error the login card shows under the credentials. A bounce
- * reason from the api interceptor, session expired or maintenance lockout,
- * shows until the store reports an error of its own. Wrong credentials are
+ * The sign-in error the login card shows under the credentials. The reason
+ * of a bounce shows until the store reports an error of its own. Wrong credentials are
  * not among them: those show in the password field, see useLoginFieldError.
  */
-export function useLoginErrorMessage(sessionExpired: Ref<boolean>, maintenanceLockout: Ref<boolean>) {
+export function useLoginErrorMessage(bounceReason: Ref<unknown>) {
   const { t } = useI18n()
   const authStore = useAuthStore()
 
   return computed(() => {
-    if (sessionExpired.value && !authStore.error) {
-      return t('login.errors.sessionExpired')
-    }
-
-    if (maintenanceLockout.value && !authStore.error) {
-      return t('login.errors.maintenanceLockout')
-    }
+    const bounce = BOUNCE_MESSAGES[String(bounceReason.value)]
+    if (bounce && !authStore.error) return t(bounce)
 
     switch (authStore.error) {
       case 'inactive':

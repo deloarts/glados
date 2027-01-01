@@ -10,6 +10,7 @@ from pydantic import Field
 
 from src.modules.catalogue.application.dto.article_group_dto import ArticleGroupResult
 from src.modules.catalogue.application.dto.fabrication_method_dto import FabricationMethodResult
+from src.modules.catalogue.application.dto.optional_code import OptionalCode
 from src.modules.platform.application.dto.base import ResultBase
 from src.modules.platform.application.dto.user_dto import PublicUserResult
 
@@ -19,7 +20,7 @@ from src.modules.platform.application.dto.user_dto import PublicUserResult
 class CreateSupplierCommand(BaseModel):
     name: str = Field(..., min_length=1)
     legal_name: str | None = None
-    vat_id: str | None = None
+    vat_id: OptionalCode = None
     level: str = "B"
     external_lead_time_days: int | None = None
     edp_code: str | None = None
@@ -44,7 +45,7 @@ class CreateSupplierCommand(BaseModel):
 class UpdateSupplierCommand(BaseModel):
     name: str = Field(..., min_length=1)
     legal_name: str | None = None
-    vat_id: str | None = None
+    vat_id: OptionalCode = None
     level: str = "B"
     external_lead_time_days: int | None = None
     edp_code: str | None = None

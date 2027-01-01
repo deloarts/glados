@@ -39,6 +39,7 @@ from itertools import pairwise
 from math import floor
 from typing import Literal
 
+from src.modules.fulfillment.domain.errors import NoWorkingTimeError
 from src.modules.fulfillment.domain.services.crew_capacity import CrewDefinition
 from src.modules.fulfillment.domain.services.crew_capacity import PersonCapacity
 from src.modules.fulfillment.domain.services.crew_capacity import bucket_minutes
@@ -62,6 +63,7 @@ SEARCH_WORKING_DAYS = 60
 
 # Minutes below this count as nothing, against float remainders.
 _EPSILON = 1e-6
+_A_DAY = timedelta(days=1)
 
 # A step without a machine binds a whole person while it runs.
 _FULL = 100.0
@@ -316,15 +318,17 @@ def with_unattended_hours(
     calendar: MachineCalendar, unattended: Mapping[int, Sequence[WorkInterval]]
 ) -> MachineCalendar:
     """The machine's calendar together with its unattended hours on every
-    working day of the week, holidays and blocked spans included as they
-    are. Without unattended hours it is the calendar itself."""
+    day of the week, a weekday without hours included, since a machine may run
+    alone over the weekend. An exception day the calendar closes stays closed,
+    and holidays and blocked spans are included as they are. Without
+    unattended hours it is the calendar itself."""
     if not any(unattended.get(day) for day in range(7)):
         return calendar
     weekly = {
         day: _union(calendar.weekly.get(day, ()), unattended.get(day, ())) for day in range(7)
     }
     exceptions = {
-        day: _union(hours, unattended.get(day.weekday(), ()))
+        day: _union(hours, unattended.get(day.weekday(), ())) if hours else ()
         for day, hours in calendar.exceptions.items()
     }
     return MachineCalendar(
@@ -423,12 +427,26 @@ class _PeoplePhase:
     def run(
         self, moment: datetime, calendar: MachineCalendar
     ) -> tuple[datetime, datetime, tuple[Piece, ...], bool]:
+        try:
+            return self._run(moment, calendar)
+        except NoWorkingTimeError as error:
+            # The machine itself has no working time left in its calendar.
+            raise NoCrewHoursError from error
+
+    def _run(
+        self, moment: datetime, calendar: MachineCalendar
+    ) -> tuple[datetime, datetime, tuple[Piece, ...], bool]:
         for window_start, window_end in calendar.windows_from(moment):
             start = max(window_start, moment)
             self._enter_day(day_of(start, self._zone))
             for piece_start, piece_end, present in _presence(
                 start, window_end, self._spec, self._people, self._zone
             ):
+                # A shift, over midnight or not, is one working day. Only a
+                # window that goes on for longer, up to that of a machine
+                # which never pauses, is counted day by day.
+                if piece_start - start >= _A_DAY:
+                    self._enter_day(day_of(piece_start, self._zone))
                 self._work(piece_start, piece_end, present)
                 if self._remaining <= _EPSILON:
                     pieces = tuple(self._pieces)

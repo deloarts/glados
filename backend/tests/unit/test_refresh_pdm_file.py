@@ -264,6 +264,9 @@ class FakeMadeItemRepository:
     async def get_by_id(self, id: int) -> MadeItem | None:
         return self._items.get(id)
 
+    async def get_for_update(self, id: int) -> MadeItem | None:
+        return self._items.get(id)
+
     async def save(self, item: MadeItem) -> MadeItem:
         self._items[item.id] = item
         return item
@@ -286,6 +289,9 @@ class FakeBoughtItemRepository:
         self._items = {i.id: i for i in (items or [])}
 
     async def get_by_id(self, id: int) -> BoughtItem | None:
+        return self._items.get(id)
+
+    async def get_for_update(self, id: int) -> BoughtItem | None:
         return self._items.get(id)
 
     async def save(self, item: BoughtItem) -> BoughtItem:

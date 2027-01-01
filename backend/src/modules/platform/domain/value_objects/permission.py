@@ -72,7 +72,8 @@ class Permission:
     WRITE_LOTS = "write:lots"
     MANAGE_LOTS = "manage:lots"  # edit committed (non-DRAFT) lots, cancel
     # QA/inspection: recording an inspection completion (accepted/rejected +
-    # disposition) and its evidence files. Separate from WRITE_LOTS/
+    # disposition), scrapping there, reversing a result, and the evidence
+    # files. Separate from WRITE_LOTS/
     # WRITE_PRODUCTION_ORDERS on purpose: a shop-floor QA inspector signs
     # off on a checkpoint, which is a different responsibility from routing
     # edits or fabrication order completion.

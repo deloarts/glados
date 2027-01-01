@@ -1,6 +1,8 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
+import { reloadAfterWrite } from '../utils/reloadAfterWrite'
+
 /**
  * The 9 API calls behind a demand-allocation store, one HTTP call each,
  * named by what they do rather than mirrored 1:1 from any particular
@@ -75,7 +77,7 @@ export function createAllocationsStore<
 
       try {
         const result = await api.autoAllocate(demandId)
-        await fetchSummaries([demandId])
+        await reloadAfterWrite(fetchSummaries([demandId]))
         return result
       } finally {
         const next = new Set(autoAllocating.value)
@@ -89,7 +91,7 @@ export function createAllocationsStore<
 
       try {
         const result = await api.fulfillFromStock(demandId, quantity)
-        await fetchSummaries([demandId])
+        await reloadAfterWrite(fetchSummaries([demandId]))
         return result
       } finally {
         const next = new Set(fulfillingFromStock.value)
@@ -114,10 +116,10 @@ export function createAllocationsStore<
 
       try {
         await api.createAllocation(payload)
-        await Promise.all([
+        await reloadAfterWrite(
           fetchAllocations(payload.demand_item_id),
           fetchSummaries([payload.demand_item_id]),
-        ])
+        )
       } finally {
         savingAllocation.value = false
       }
@@ -132,7 +134,7 @@ export function createAllocationsStore<
 
       try {
         await api.updateAllocation(demandId, orderItemId, quantity)
-        await Promise.all([fetchAllocations(demandId), fetchSummaries([demandId])])
+        await reloadAfterWrite(fetchAllocations(demandId), fetchSummaries([demandId]))
       } finally {
         savingAllocation.value = false
       }
@@ -143,7 +145,7 @@ export function createAllocationsStore<
 
       try {
         await api.deleteAllocation(demandId, orderItemId)
-        await Promise.all([fetchAllocations(demandId), fetchSummaries([demandId])])
+        await reloadAfterWrite(fetchAllocations(demandId), fetchSummaries([demandId]))
       } finally {
         savingAllocation.value = false
       }
@@ -154,7 +156,7 @@ export function createAllocationsStore<
 
       try {
         await api.updateStockAllocation(demandId, quantity)
-        await Promise.all([fetchAllocations(demandId), fetchSummaries([demandId])])
+        await reloadAfterWrite(fetchAllocations(demandId), fetchSummaries([demandId]))
       } finally {
         savingAllocation.value = false
       }
@@ -165,7 +167,7 @@ export function createAllocationsStore<
 
       try {
         await api.deleteStockAllocation(demandId)
-        await Promise.all([fetchAllocations(demandId), fetchSummaries([demandId])])
+        await reloadAfterWrite(fetchAllocations(demandId), fetchSummaries([demandId]))
       } finally {
         savingAllocation.value = false
       }

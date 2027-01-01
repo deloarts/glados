@@ -31,6 +31,7 @@ const BUILT: PlcTag = {
   overridden: true,
   too_long: false,
   duplicate: false,
+  address_duplicate: false,
   manual_id: null,
 }
 

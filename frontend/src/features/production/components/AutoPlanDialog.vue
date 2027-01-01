@@ -14,7 +14,6 @@ import { useAppToast } from '@/core/composables/useAppToast'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import { getMachinePools, getProductionMachines } from '@/features/production-machines'
-import { useAdminSettingsStore } from '@/features/admin-settings'
 import { HelpDrawer } from '@/shared/help'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { AutoPlanConnectionLostError } from '../api/autoPlanScheduleStream'
@@ -47,7 +46,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const adminSettingsStore = useAdminSettingsStore()
 const runStore = useAutoPlanRunStore()
 const { missing } = useMissingPermission()
 const toast = useAppToast()
@@ -75,9 +73,8 @@ const planningLevel = ref<AutoPlanPlanningLevel>('pools')
 const overwritePinned = ref(false)
 const replanCommitted = ref(false)
 const excludeTodaysPlanned = ref(true)
-// Pre-filled from the admin production setting on every fresh open and sent
-// as a per-run override without changing that standing default.
-const responseTimeDays = ref(1)
+// Empty applies the company's setting. A value counts for this run only.
+const responseTimeDays = ref<number | null>(null)
 
 // Opens the handbook page on Auto-Plan.
 const explainVisible = ref(false)
@@ -150,18 +147,18 @@ const poolNameById = computed<Record<number, string>>(() =>
   Object.fromEntries(pools.value.map((p) => [p.id, p.name])),
 )
 
-// The static defaults are set right on open; the machine selection and the
-// response time need the machines and settings loaded first.
+// The static defaults are set right on open; the machine selection needs the
+// machines loaded first.
 function resetConfirmDefaults(): void {
   assignMachines.value = false
   planningLevel.value = 'pools'
   overwritePinned.value = false
   replanCommitted.value = false
   excludeTodaysPlanned.value = true
+  responseTimeDays.value = null
 }
 
 function applyConfirmFormDefaults(): void {
-  responseTimeDays.value = adminSettingsStore.settings?.production.response_time_days ?? 1
   selectedMachines.value = [...machines.value]
 }
 
@@ -269,7 +266,6 @@ watch(visible, async (isVisible) => {
       loadingPools.value = false
     }
   }
-  if (!adminSettingsStore.settings) await adminSettingsStore.fetch()
 
   if (step.value === 'confirm') {
     applyConfirmFormDefaults()

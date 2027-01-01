@@ -92,6 +92,8 @@ export default {
   form: {
     newTitle: 'New Meeting',
     editTitle: 'Edit Meeting',
+    stale:
+      'Someone changed this meeting after you opened the form. Close it, open Edit Meeting again and repeat your changes.',
     sections: {
       meeting: 'Meeting',
       attendees: 'Attendees',
@@ -597,5 +599,7 @@ export default {
     notFound: 'The meeting does not exist or was deleted.',
     load: 'The meeting could not be loaded.',
     listLoad: 'The meetings could not be loaded.',
+    contactReadRequired:
+      'Adding a contact needs the permission Read Contacts. Add the person as a guest, or ask someone who may read contacts.',
   },
 }

@@ -31,7 +31,9 @@ function balance(overrides: Partial<LotPositionBalanceResponse>): LotPositionBal
 }
 
 describe('LotRecordPositionBalances', () => {
-  beforeEach(() => getLotPositionBalances.mockReset())
+  beforeEach(() => {
+    getLotPositionBalances.mockReset()
+  })
 
   it('shows each position with its pieces and flags an over-booking', async () => {
     getLotPositionBalances.mockResolvedValue([
@@ -47,6 +49,17 @@ describe('LotRecordPositionBalances', () => {
     expect(rows).toHaveLength(2)
     expect(rows[0]!.find('.difference').exists()).toBe(false)
     expect(rows[1]!.find('.difference').text()).toContain('-1')
+
+    wrapper.unmount()
+  })
+
+  it('says so when it could not be loaded', async () => {
+    getLotPositionBalances.mockRejectedValue(new Error('offline'))
+
+    const wrapper = mountWithApp(LotRecordPositionBalances, { props: { lotId: 7 } })
+    await flushPromises()
+
+    expect(wrapper.get('.empty-note').text()).toBe('This could not be loaded. Reload the page.')
 
     wrapper.unmount()
   })

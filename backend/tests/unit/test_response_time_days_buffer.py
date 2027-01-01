@@ -33,6 +33,7 @@ from src.modules.fulfillment.domain.value_objects.production_status import Urgen
 from src.modules.fulfillment.domain.value_objects.source_item_demand_status import (
     SourceItemDemandStatus,
 )
+from tests.unit._lot_materials import LinkedDemandMaterials
 from tests.unit._tenant_settings import TenantSettings
 
 
@@ -185,15 +186,12 @@ class FakeSourceItemAllocationRepo:
         return [a for d in demand_item_ids for a in await self.get_by_demand_item_id(d)]
 
 
-class FakeEmptyRepo:
+class FakeEmptyRepo(LinkedDemandMaterials):
     async def get_by_id(self, id: int):
         return None
 
-    async def get_raw_material_arrived_quantity(self, demand_id: int) -> float:
-        return 0.0
-
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
-        return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
+        return dict.fromkeys(demand_ids, 0.0)
 
     async def get_by_ids(self, ids: list[int], *, facts_only: bool = False) -> list:
         return []

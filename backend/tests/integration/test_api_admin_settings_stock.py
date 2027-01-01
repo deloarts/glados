@@ -175,3 +175,29 @@ async def test_unreachable_service_is_a_503(auth_client, service) -> None:
 
     assert resp.status_code == 503
     assert resp.json()["code"] == "StockServiceUnavailableError"
+
+
+async def test_a_changed_address_needs_the_api_key_again(auth_client) -> None:
+    client = await auth_client(permissions=Permission.ALL)
+    await client.put(BASE, json={"service_url": SERVICE_URL, "api_key": API_KEY})
+
+    refused = await client.put(BASE, json={"service_url": "https://other.example.test"})
+    saved = await client.put(
+        BASE, json={"service_url": "https://other.example.test", "api_key": "another-key"}
+    )
+
+    assert refused.status_code == 400
+    assert refused.json()["code"] == "StoredSecretRequiredError"
+    assert saved.status_code == 200, saved.text
+
+
+async def test_connection_test_never_sends_the_stored_api_key_elsewhere(
+    auth_client, service
+) -> None:
+    client = await auth_client(permissions=Permission.ALL)
+    await client.put(BASE, json={"service_url": SERVICE_URL, "api_key": API_KEY})
+
+    refused = await client.post(f"{BASE}/test", json={"service_url": "https://other.example.test"})
+
+    assert refused.json()["code"] == "StoredSecretRequiredError"
+    assert service.connections == []

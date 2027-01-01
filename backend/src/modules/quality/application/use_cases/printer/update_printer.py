@@ -61,6 +61,9 @@ class UpdatePrinter:
         PrinterRules.assert_can_update(actor)
         if cmd.host is not None:
             PrinterRules.assert_host_allowed(cmd.host)
+        if cmd.ipp_uri_path is not None:
+            ipp_uri_path = PrinterRules.allowed_path(cmd.ipp_uri_path)
+            cmd = cmd.model_copy(update={"ipp_uri_path": ipp_uri_path})
 
         printer = found_or_raise(
             await self._printers.get_by_id(printer_id),

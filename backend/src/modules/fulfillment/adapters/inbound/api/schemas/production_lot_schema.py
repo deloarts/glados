@@ -48,7 +48,9 @@ from src.modules.platform.adapters.inbound.api.schemas.base import EntityRespons
 from src.modules.platform.adapters.inbound.api.schemas.base import NonBlankReason
 from src.modules.platform.adapters.inbound.api.schemas.base import ResponseModel
 from src.modules.platform.adapters.inbound.api.schemas.pagination_schema import PageParams
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import EstimateMinutes
 from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import PositiveQuantity
+from src.modules.platform.adapters.inbound.api.schemas.quantity_fields import WholeEstimateMinutes
 from src.modules.platform.adapters.inbound.api.schemas.user_schema import PublicUserResponse
 from src.modules.platform.domain.exceptions import DomainError
 from src.shared_kernel.domain.value_objects.lifecycle_action import LifecycleAction
@@ -147,7 +149,10 @@ class LotFilterParams(PageParams):
     created_to: date | None = Query(default=None)
     changed_from: date | None = Query(default=None)
     changed_to: date | None = Query(default=None)
-    order_by: Literal["id", "lot_number", "created", "quantity"] | None = Query(default=None)
+    # "progress" sorts by the share of the lot that is made.
+    order_by: Literal["id", "lot_number", "created", "quantity", "progress"] | None = Query(
+        default=None
+    )
     order_dir: Literal["asc", "desc"] | None = Query(default=None)
     # Mutually exclusive coverage filters: lets a planner narrow the list
     # without opening every lot to check capability by hand. See lot.py's
@@ -249,8 +254,8 @@ class AddLotStepRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = Field(default=None, ge=0)
-    estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
     unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
@@ -264,8 +269,8 @@ class UpdateLotStepRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = Field(default=None, ge=0)
-    estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
     unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
@@ -287,8 +292,8 @@ class AppendLotPositionStepRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = Field(default=None, ge=0)
-    estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
     unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
@@ -307,8 +312,8 @@ class ReplaceLotStructureStepRequest(BaseModel):
     fabrication_method_id: int | None = Field(default=None, gt=0)
     inspection_method_id: int | None = Field(default=None, gt=0)
     note: str | None = None
-    estimated_setup_minutes: int | None = Field(default=None, ge=0)
-    estimated_minutes_per_piece: float | None = Field(default=None, ge=0)
+    estimated_setup_minutes: WholeEstimateMinutes | None = None
+    estimated_minutes_per_piece: EstimateMinutes | None = None
     unattended_share: float | None = Field(default=None, ge=0, le=100)
 
     @model_validator(mode="after")
@@ -323,6 +328,9 @@ class ReplaceLotStructurePositionRequest(BaseModel):
 
 class ReplaceLotStructureRequest(BaseModel):
     positions: list[ReplaceLotStructurePositionRequest] = Field(..., min_length=1)
+    # The lot's edit version read; a lot that moved since answers 409, since
+    # the save deletes every step it does not name.
+    expected_edit_version: int
 
 
 class SetLotPositionComplexityRequest(BaseModel):
@@ -334,7 +342,7 @@ class AssignExternalPositionRequest(BaseModel):
     order_id: int = Field(..., gt=0)
     unit: str = Field(..., min_length=1)
     items_per_unit: PositiveQuantity = 1.0
-    price: int | None = None
+    price: int | None = Field(default=None, ge=0)
     expected_delivery_date: date | None = None
     expected_pickup_date: date | None = None
     quantity: PositiveQuantity | None = None

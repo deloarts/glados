@@ -34,6 +34,7 @@ import LotPositionGrouping from './LotPositionGrouping.vue'
 import LotForceStatusConfirmDialog from './LotForceStatusConfirmDialog.vue'
 import SourceItemDemandCreateDialog from './SourceItemDemandCreateDialog.vue'
 import { buildLotStateSummary } from '../utils/lotStateSummary'
+import { productionErrorKey } from '../../utils/productionErrors'
 import { canDemandSourceItem } from '../utils/lotSourceEligibility'
 
 import type { LotPrintClassifier } from './lots-table/useLotPrinting'
@@ -79,9 +80,15 @@ const canScrapPosition = computed(() => !!lot.value && hasInternalPosition(lot.v
 // request.
 const structureDraft = useLotStructureDraft(lot)
 
+function productionErrorText(e: unknown): string | null {
+  const key = productionErrorKey(e)
+  return key ? t(key) : null
+}
+
 async function saveStructureDraft(): Promise<void> {
   await withErrorToast(() => structureDraft.save(props.lotId), {
     summary: t('production.lots.editSteps.saveError'),
+    errorText: productionErrorText,
   })
 }
 
@@ -193,6 +200,7 @@ const stateSignals = computed(() =>
 )
 
 async function load(): Promise<void> {
+  if (!Number.isInteger(props.lotId)) return
   await detailStore.fetch(props.lotId)
   // Loaded once for all cards that resolve user names.
   void usersStore.ensureLoaded()

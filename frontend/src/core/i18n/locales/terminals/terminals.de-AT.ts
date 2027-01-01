@@ -21,7 +21,6 @@ export default {
   },
   columns: {
     actions: 'Aktionen',
-    code: 'Kopplungscode',
     ip: 'IP-Adresse',
     userAgent: 'Browser',
     screenSize: 'Bildschirmgröße',

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { buildTodoTasks } from '../buildTodoTasks'
 import type { MeetingTodoSourceResponse } from '../../types/todoSourcesResponse'
 import type { OrderResponse } from '@/features/orders'
-import type { LotSummaryResponse, ProductionOrderResponse } from '@/features/production'
+import type { ProductionOrderResponse } from '@/features/production'
+import type { TodoLotSourceResponse } from '../../types/todoSourcesResponse'
 
 const NOW = new Date(2026, 10, 10)
 
@@ -14,7 +15,7 @@ const EMPTY = {
   sourceDemands: [],
   productionOrders: [] as ProductionOrderResponse[],
   productionSchedule: new Map(),
-  lots: [] as LotSummaryResponse[],
+  lots: [] as TodoLotSourceResponse[],
   madeItemLabel: (partNumber: string, revision: string) => `${partNumber}:${revision}`,
   now: NOW,
 }

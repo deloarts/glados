@@ -280,6 +280,32 @@ async def test_product_plc_tags(client: httpx.AsyncClient) -> None:
     assert len((await _ok(await client.get(url)))["tags"]) == 1
 
 
+async def test_the_tag_list_carries_data_type_and_address_mark(client: httpx.AsyncClient) -> None:
+    product = await _ok(
+        await client.post(f"{API_WEB}/products/", json={"product_number": "M26002"}), 201
+    )
+    await _create(client, "TIA")
+    url = f"{API_WEB}/products/{product['id']}/plc-tags"
+    for name, signal_type, address in (
+        ("diFirst", "di", "I150.0"),
+        ("diSecond", "di", "%i150.0"),
+        ("aiLevel", "ai", "PIW256"),
+        ("busState", "bus", "DB10"),
+        ("diSpare", "di", None),
+    ):
+        body = {"name": name, "signal_type": signal_type, "address": address}
+        await _ok(await client.post(f"{url}/manual", json=body), 201)
+
+    tags = (await _ok(await client.get(url)))["tags"]
+    assert [(t["name"], t["data_type"], t["address_duplicate"]) for t in tags] == [
+        ("diFirst", "Bool", True),
+        ("diSecond", "Bool", True),
+        ("aiLevel", "Word", False),
+        ("busState", "", False),
+        ("diSpare", "Bool", False),
+    ]
+
+
 async def test_product_discipline_flags_round_trip(client: httpx.AsyncClient) -> None:
     created = await _ok(
         await client.post(

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { RouterLinkStub } from '@vue/test-utils'
+import { RouterLinkStub, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
@@ -105,19 +105,26 @@ function makeLotWithSteps(positionId: number, requiresMachine: boolean[]): LotRe
 }
 
 describe('ProductionOrderCard', () => {
-  it('marks a committed order late once its forecast start passes the committed day', () => {
-    const onTime = mountCard(
-      makeOrder({ committed: true, committed_day: '2026-08-25', planned_start: '2026-08-25T10:00:00Z' }),
-    )
+  it('marks a committed order late when the server says so', () => {
+    const committed = { committed: true, committed_day: '2026-08-25', planned_start: '2026-08-26T10:00:00Z' }
+    const onTime = mountCard(makeOrder(committed))
     const onTimeMark = onTime.get('[data-testid="order-card-committed"]')
     expect(onTimeMark.classes()).not.toContain('committed-mark--late')
 
-    const late = mountCard(
-      makeOrder({ committed: true, committed_day: '2026-08-25', planned_start: '2026-08-26T10:00:00Z' }),
-    )
+    const late = mountCard(makeOrder({ ...committed, committed_day_late: true }))
     const lateMark = late.get('[data-testid="order-card-committed"]')
     expect(lateMark.classes()).toContain('committed-mark--late')
-    expect(lateMark.attributes('aria-label')).toContain('now forecast later')
+    expect(lateMark.attributes('aria-label')).toBe('Committed for 2026-08-25, will not start that day')
+  })
+
+  it('shows the delivery mark only on an order whose delivery is late', () => {
+    const mark = '[data-testid="order-card-delivery-late"]'
+    expect(mountCard(makeOrder()).find(mark).exists()).toBe(false)
+
+    const late = mountCard(
+      makeOrder({ delivery_late: true, delivery_target_date: '2026-08-20', delivery_days_late: 1 }),
+    )
+    expect(late.get(mark).attributes('aria-label')).toBe('Target date 2026-08-20, 1 day late')
   })
 
   it('shows the step sequence next to the part number for a multi-step lot', () => {
@@ -229,6 +236,21 @@ describe('ProductionOrderCard', () => {
     const pin = wrapper.get('[data-testid="order-card-pin"]')
     expect(pin.attributes('disabled')).toBeDefined()
     expect(tooltipOf(pin)).toBe('This needs the permission Manage Production Orders.')
+  })
+
+  it('says in the menu why scrapping at an inspection is disabled', async () => {
+    const wrapper = mountCard(
+      makeOrder({ status: 'in_progress', actions: ['scrap'] }),
+      makeInspectionLot(1),
+      [Permission.WRITE_PRODUCTION_ORDERS],
+    )
+
+    await wrapper.get('[data-testid="order-card-more"]').trigger('click')
+    await flushPromises()
+
+    const reason = i18n.global.t('production.errors.inspectionPermission')
+    expect(document.querySelector(`[role="menuitem"][aria-disabled="true"] [title="${reason}"]`)).not.toBeNull()
+    wrapper.unmount()
   })
 
   it('shows Complete on an inspection position disabled without write:inspections', () => {

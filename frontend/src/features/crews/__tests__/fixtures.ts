@@ -13,8 +13,8 @@ export function crew(overrides: Partial<CrewResponse> = {}): CrewResponse {
     name: 'Milling',
     note: null,
     members: [
-      { user_id: LEAD_ID, full_name: 'Lea Lead', is_lead: true },
-      { user_id: MEMBER_ID, full_name: 'Max Member', is_lead: false },
+      { user_id: LEAD_ID, full_name: 'Lea Lead', is_lead: true, is_active: true },
+      { user_id: MEMBER_ID, full_name: 'Max Member', is_lead: false, is_active: true },
     ],
     fabrication_method_ids: [],
     inspection_method_ids: [],

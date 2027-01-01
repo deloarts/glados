@@ -16,6 +16,11 @@ export interface AdminSettingsTab {
    * of the place it belongs.
    */
   order: number
+  /**
+   * The tab edits the settings the page loads for all tabs, so the page shows
+   * it only once they are there.
+   */
+  needsSettings?: boolean
 }
 
 export const adminSettingsTabsKey: InjectionKey<AdminSettingsTab[]> = Symbol('adminSettingsTabs')

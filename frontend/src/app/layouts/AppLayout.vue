@@ -133,7 +133,14 @@ usePageTitle()
           v-if="showDesktopNotice"
           @show-anyway="phoneLayout.showDesktopAnyway()"
         />
-        <RouterView v-else />
+        <!-- A route with a key of its own starts its page afresh for another record. -->
+        <RouterView v-else v-slot="{ Component, route: shown }">
+          <component
+            :is="Component"
+            v-if="Component"
+            :key="shown.meta.keyBy ? String(shown.params[shown.meta.keyBy]) : undefined"
+          />
+        </RouterView>
       </main>
     </div>
 

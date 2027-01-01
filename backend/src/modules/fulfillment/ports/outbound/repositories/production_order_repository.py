@@ -55,11 +55,9 @@ class ProductionOrderFilterDto:
     machine_ids: list[int] | None = None
     machine_pool_ids: list[int] | None = None
     customer: str | None = None
-    # The first instant of the tenant's today, as UTC, which the late rule
-    # compares against (see the repository's late expression). The use case
-    # sets it whenever late_only is on or the list is sorted by lateness.
-    late_before: datetime | None = None
-    late_only: bool = False
+    # Keeps the orders that are late in any of the given ways: "delivery"
+    # (order_lateness.py) and "committed_day" (commitment_rules.py).
+    late_kinds: list[str] | None = None
     # Leaves out the queued and paused orders whose stored readiness says
     # Start would refuse them.
     hide_not_ready: bool = False

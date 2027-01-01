@@ -23,6 +23,7 @@ from src.modules.fulfillment.application.services.scheduling_context import Sche
 from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
+from src.modules.fulfillment.domain.services.lot_material_rules import MaterialCover
 from src.modules.fulfillment.domain.services.promise import MATERIAL_READY
 from src.modules.fulfillment.domain.services.promise import MaterialReadiness
 from src.modules.fulfillment.domain.services.scheduling import resolve_input_material_ready_at
@@ -58,18 +59,18 @@ class _Supply:
     """What the lots waiting for material read, loaded once for all of them."""
 
     demand_ids: frozenset[int]
-    arrived: dict[int, float]
+    covers: dict[int, MaterialCover]
     lines_by_demand: dict[int, list[OrderItem]]
 
 
 async def _load_supply(lots: list[ProductionLot], repos: SchedulingRepos) -> _Supply:
+    covers = await repos.lots.get_material_covers(lots) if lots else {}
     wanted = sorted({lot.input_demand_id for lot in lots if lot.input_demand_id is not None})
     if not wanted:
-        return _Supply(frozenset(), {}, {})
+        return _Supply(frozenset(), covers, {})
     demand_ids = sorted({d.id for d in await repos.source_item_demands.get_by_ids(wanted)})
     if not demand_ids:
-        return _Supply(frozenset(), {}, {})
-    arrived = await repos.lots.get_raw_material_arrived_quantities(demand_ids)
+        return _Supply(frozenset(), covers, {})
     allocations = await repos.source_item_allocations.get_by_demand_item_ids(demand_ids)
     item_ids = sorted({a.order_item_id for a in allocations if a.order_item_id is not None})
     items = (
@@ -81,20 +82,21 @@ async def _load_supply(lots: list[ProductionLot], repos: SchedulingRepos) -> _Su
     for allocation in allocations:
         if allocation.order_item_id in items:
             lines.setdefault(allocation.demand_item_id, []).append(items[allocation.order_item_id])
-    return _Supply(frozenset(demand_ids), arrived, lines)
+    return _Supply(frozenset(demand_ids), covers, lines)
 
 
 def _readiness_of(
     lot: ProductionLot, supply: _Supply, assumed: MaterialReadiness, *, zone: tzinfo, today: date
 ) -> MaterialReadiness:
     """The readiness of one lot that waits for its material."""
+    # Nothing needed is no answer: a supplier who makes the whole position
+    # brings the material, on a day nobody told us.
+    cover = supply.covers[lot.id]
+    if quantity_gt(cover.needed, 0.0) and cover.ready:
+        return MATERIAL_READY
     demand_id = lot.input_demand_id
     if demand_id is None or demand_id not in supply.demand_ids:
         return assumed
-    first = _first_position(lot)
-    need = first.quantity if first is not None else lot.quantity
-    if not quantity_gt(need, supply.arrived.get(demand_id, 0.0)):
-        return MATERIAL_READY
     lines = supply.lines_by_demand.get(demand_id, [])
     if not lines or any(
         line.delivery_date is None and line.expected_delivery_date is None for line in lines

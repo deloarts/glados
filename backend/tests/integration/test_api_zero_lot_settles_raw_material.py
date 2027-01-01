@@ -1,14 +1,17 @@
 """
 A scrap that takes a lot to zero settles its raw material demand the way a
-lot cancel does: a demand whose material was already ordered is not
-canceled behind the supplier's back but fulfilled at what arrived, and its
-still open supplier line is named to purchasing.
+lot cancel does: a demand whose material was ordered and has not arrived is
+canceled, its supplier line stays open, since the supplier was ordered, and
+is named to purchasing.
 """
 
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.fulfillment.adapters.outbound.persistence.models.order_item_model import (
+    OrderItemOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
 )
@@ -40,7 +43,7 @@ async def test_a_lot_scrapped_to_zero_settles_its_ordered_raw_material(
     line = await seed.line(db, supplier_order, "ordered", ordered_date=seed.NOW, quantity=5.0)
     line.line_type, line.bought_item_id, line.source_item_id = "SOURCE", None, 1
     await seed.source_allocation(db, demand, line, 5.0)
-    demand_id = demand.id
+    demand_id, line_id = demand.id, line.id
     stored_lot = await db.get(ProductionLotOrmModel, lot.id)
     assert stored_lot is not None
     stored_lot.input_demand_id = demand_id
@@ -65,6 +68,8 @@ async def test_a_lot_scrapped_to_zero_settles_its_ordered_raw_material(
     db.expire_all()
     stored = await db.get(SourceItemDemandItemOrmModel, demand_id)
     assert stored is not None
-    assert stored.canceled_at is None
+    assert stored.canceled_at is not None
+    stored_line = await db.get(OrderItemOrmModel, line_id)
+    assert stored_line is not None and stored_line.status == "ordered"
     notices = [e for e in published_events if isinstance(e, LotSupplierLinesToSettle)]
     assert len(notices) == 1 and notices[0].open_lines, notices

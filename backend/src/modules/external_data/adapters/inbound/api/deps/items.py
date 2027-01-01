@@ -107,9 +107,15 @@ def get_search_edp_parts_use_case(
     product_family_repo: IProductFamilyQueries = Depends(get_product_family_repo),
     admin_settings_repo: IExternalDataSettingsRepository = Depends(get_external_data_settings_repo),
     portal_factory: IEplanDataPortalFactory = Depends(get_eplan_data_portal_factory),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> SearchEdpParts:
     return SearchEdpParts(
-        bought_item_repo, supplier_repo, product_family_repo, admin_settings_repo, portal_factory
+        bought_item_repo,
+        supplier_repo,
+        product_family_repo,
+        admin_settings_repo,
+        portal_factory,
+        uow=uow,
     )
 
 
@@ -137,9 +143,15 @@ def get_edp_part_picture_use_case(
     product_family_repo: IProductFamilyQueries = Depends(get_product_family_repo),
     admin_settings_repo: IExternalDataSettingsRepository = Depends(get_external_data_settings_repo),
     portal_factory: IEplanDataPortalFactory = Depends(get_eplan_data_portal_factory),
+    uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> GetEdpPartPicture:
     return GetEdpPartPicture(
-        bought_item_repo, supplier_repo, product_family_repo, admin_settings_repo, portal_factory
+        bought_item_repo,
+        supplier_repo,
+        product_family_repo,
+        admin_settings_repo,
+        portal_factory,
+        uow=uow,
     )
 
 

@@ -181,8 +181,8 @@ onUnmounted(() => {
 // Split by resource so an order signal does not refetch machines too. A
 // failed background re-sync is swallowed: the next signal retries it, and a
 // toast per dropped packet would be noise on a shop-floor screen.
-function refreshLive(resources: { machines?: boolean; pools?: boolean; orders?: boolean }): void {
-  void store.refreshLive(resources).catch(() => {})
+function refreshLive(resources: { machines?: boolean; pools?: boolean; orders?: boolean }): Promise<void> {
+  return store.refreshLive(resources).catch(() => {})
 }
 
 useLiveRefresh([LiveResource.PRODUCTION_MACHINES], () => refreshLive({ machines: true }))

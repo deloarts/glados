@@ -355,6 +355,11 @@ class StoragePathError(BadRequestError):
     """
 
 
+class StoredFileNotFoundError(NotFoundError):
+    """A record names a stored file that the storage does not hold, for
+    example because the files were not restored together with the database."""
+
+
 class StoragePublicUrlUnavailableError(DomainError):
     """The storage adapter cannot produce a public URL for a key. Local
     storage always raises this; callers treat get_url as optional and never
@@ -469,6 +474,11 @@ class WebhookDeliveryNotFoundError(NotFoundError):
 
 class InvalidWebhookConfigurationError(BadRequestError):
     pass
+
+
+class StoredSecretRequiredError(BadRequestError):
+    """Settings name a new address for an external system but leave out the
+    password or key, which would send the stored one there."""
 
 
 class WebhookDeliveryFailedError(DomainError):

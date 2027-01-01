@@ -54,6 +54,7 @@ from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repo
     IBoughtItemDemandItemRepository,
 )
 from src.modules.platform.application.services.import_text import norm
+from src.modules.platform.application.services.paging import fetch_all
 from src.modules.platform.const import MAX_PAGE_SIZE
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
@@ -201,13 +202,17 @@ class _RowResolver:
         # Strip before it hits the repo's substring (ILIKE '%term%') prefilter:
         # incidental surrounding whitespace in the uploaded cell must not make
         # the prefilter miss a value that is an exact match once normalized.
-        # The repo prefilter is a substring ILIKE and get_multi pages at
-        # DEFAULT_PAGE_SIZE, so a short value could push the exact match off
-        # the first page, so ask for the largest page the repo allows.
-        _, candidates = await self._items.get_multi(
-            BoughtItemFilterDto(part_number=part_number.strip(), limit=MAX_PAGE_SIZE)
+        # A short value is part of many others, so every page is read.
+        candidates = await fetch_all(
+            lambda skip, limit: self._items.get_multi(
+                BoughtItemFilterDto(part_number=part_number.strip(), skip=skip, limit=limit)
+            ),
+            MAX_PAGE_SIZE,
         )
-        exact = [i for i in candidates if norm(i.part_number) == norm(part_number)]
+        # By id, since an item can move to a later page while the pages are read.
+        exact = list(
+            {i.id: i for i in candidates if norm(i.part_number) == norm(part_number)}.values()
+        )
         if len(exact) > 1:
             return (
                 "ambiguous",
@@ -224,8 +229,11 @@ class _RowResolver:
         # Same rationale as _lookup_by_part_number: strip before the repos'
         # substring prefilters so incidental whitespace can't hide an exact
         # (normalized) match.
-        _, suppliers = await self._suppliers.get_multi(
-            SupplierFilterDto(name=manufacturer_name.strip())
+        suppliers = await fetch_all(
+            lambda skip, limit: self._suppliers.get_multi(
+                SupplierFilterDto(name=manufacturer_name.strip(), skip=skip, limit=limit)
+            ),
+            MAX_PAGE_SIZE,
         )
         exact_supplier = next(
             (s for s in suppliers if norm(s.name) == norm(manufacturer_name)), None

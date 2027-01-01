@@ -60,6 +60,7 @@ from src.modules.fulfillment.domain.services.production_order_rules import asser
 from src.modules.fulfillment.domain.services.production_order_rules import (
     assert_pool_capability_match,
 )
+from src.modules.fulfillment.domain.services.production_order_rules import assert_pool_takes_work
 from src.modules.fulfillment.domain.value_objects.lifecycle_aggregate import LifecycleAggregate
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.ports.outbound.repositories.machine_pool_repository import (
@@ -158,6 +159,7 @@ class ReassignProductionOrderMachine:
                 MachinePoolNotFoundError,
                 f"Machine pool #{new_machine_pool_id} not found.",
             )
+            assert_pool_takes_work(pool, order)
             assert_pool_capability_match(pool, position.steps)
             note = f"Reassigned to machine pool #{new_machine_pool_id}."
             order.machine_id = None

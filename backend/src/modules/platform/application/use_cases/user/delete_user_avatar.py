@@ -40,16 +40,22 @@ class DeleteUserAvatar:
             raise InsufficientPermissionsError("Cannot delete another user's avatar.")
 
         user = found_or_raise(
-            await self._repo.get_by_id(user_id), UserNotFoundError, f"User #{user_id} not found."
+            await self._repo.get_for_update(user_id),
+            UserNotFoundError,
+            f"User #{user_id} not found.",
         )
 
-        if user.avatar_key and self._storage is not None:
-            await delete_storage_object_best_effort(
-                self._storage, user.avatar_key, context=f"removing avatar for user #{user_id}"
-            )
-
+        old_key = user.avatar_key
         user.avatar_key = None
         saved = await self._repo.save(user)
         await self._uow.commit()
+
+        # After the commit, so a stored reference never names a file that is
+        # gone, and the row lock does not wait for the storage.
+        if old_key and self._storage is not None:
+            await delete_storage_object_best_effort(
+                self._storage, old_key, context=f"removing avatar for user #{user_id}"
+            )
+
         log.info("Avatar deleted for user #%s.", user_id)
         return UserMapper.to_result(saved, await self._links.list_by_user(saved.id))

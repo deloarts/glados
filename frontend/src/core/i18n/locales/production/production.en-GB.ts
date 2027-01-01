@@ -238,6 +238,8 @@ export default {
       titleFor: 'Edit Steps of {number}',
       unsaved: 'Unsaved changes, nothing is applied until you click Save.',
       saveError: 'Failed to save the steps. Nothing was changed.',
+      changedElsewhere:
+        'Somebody else changed the steps of this lot. Your unsaved step changes were dropped, please check the steps and enter them again.',
       assignSaveError:
         'Steps saved, but assigning position #{sequence} failed. The remaining picks are still pending, fix and Save again.',
       reassignSaveError:
@@ -249,7 +251,8 @@ export default {
       unavailable: 'That position is no longer available.',
       selectedCount: '{count} selected',
       clearSelection: 'Clear Selection',
-      batchError: 'Failed to assign: {items}. The rest were assigned, see the table.',
+      stepTimes: 'Times of the Step',
+      batchError: 'Not assigned: {items}. Each row says why.',
       assigned: '1 position assigned. | {count} positions assigned.',
       removeFromSelection: 'Remove from Selection',
     },
@@ -783,6 +786,7 @@ export default {
           supplierSourcedTooltip:
             'A supplier makes the first position and brings the material, so no demand is needed.',
         },
+        loadFailed: 'This could not be loaded. Reload the page.',
         materialReceipts: {
           title: 'Material Receipts',
           none: 'No receipt of this lot\'s raw material yet.',
@@ -817,6 +821,8 @@ export default {
             'The pieces of this completion are booked back. Both entries stay on record with your reason.',
           reverseReason: 'Reason',
           reverseNoPermission: 'Reversing a completion needs the permission Manage Production Orders.',
+          reverseNoInspectionPermission:
+            'Reversing the result of an inspection needs the permission Record QA Inspections as well.',
           reversalOf: 'Reversal of #{id}',
           reversed: 'reversed',
           title: 'Execution',
@@ -952,6 +958,7 @@ export default {
           order_completion_recorded: 'Completion recorded',
           order_completion_reversed: 'Completion reversed',
           inspection_recorded: 'Inspection recorded',
+          evidence_file_deleted: 'Measurement report deleted',
           pieces_scrapped: 'Pieces scrapped',
           replacement_skipped: 'Replacement lot creation skipped',
           lot_status_changed: 'Lot status changed',
@@ -994,6 +1001,7 @@ export default {
             'Position {position} assigned to production order {list}. | Position {position} assigned to production orders {list}.',
           step_added: 'Step {step} added.',
           step_updated: 'Step {step} updated.',
+          step_method_changed: 'Inspection method of step {step} changed from {from} to {to}.',
           step_deleted: 'Step {step} deleted.',
           steps_reordered: 'Steps reordered.',
           order_started: 'Production order {order} started.',
@@ -1007,6 +1015,8 @@ export default {
             'Completion of {quantity} pcs on production order {order} reversed.',
           inspection_recorded:
             'Inspection ({method}) on production order {order}: {accepted} accepted, {rejected} rejected.',
+          evidence_file_deleted:
+            'Measurement report {file} deleted from production order {order}.',
         },
       },
       steps: {
@@ -1130,6 +1140,9 @@ export default {
           'No machine or pool selected: each machine-requiring position below will be assigned to its best-fitting pool automatically.',
         resolvedPool: '→ {pool}',
         noPoolTooltip: 'No pool covers {methods}.',
+        nothingToAssign: 'Nothing can be assigned yet. Choose a target that covers the selected steps.',
+        orderNeedsMachine: 'This order needs a machine. Choose a machine as target.',
+        targetCannot: '{target} cannot do {methods}.',
         errors: {
           unknown: 'Something went wrong. Please try again.',
         },
@@ -1362,8 +1375,23 @@ export default {
       saveFailed: 'Could not save the expected complexity',
     },
   },
+  // Why an archived machine or pool cannot be picked.
+  archivedTarget: {
+    machine: 'Archived. Choose another machine or restore this one.',
+    pool: 'Archived. Choose another pool or restore this one.',
+  },
   // Messages for the error codes the production routes answer with.
   errors: {
+    poolArchived:
+      'This pool was archived in the meantime and takes no new work. Choose another pool or restore this one.',
+    machineArchived:
+      'This machine was archived in the meantime and takes no new work. Choose another machine or restore this one.',
     lotOnHold: 'The lot is on hold. Resume it first.',
+    inspectionPermission:
+      'What happens to a piece at an inspection is a QA decision and needs the permission Record QA Inspections. Ask an inspector.',
+    inspectionMethodLocked:
+      "Results are already booked under this inspection method, so it stays. Someone with Manage Production Orders and Record QA Inspections can reverse a result that rejected nothing. Otherwise the result stands, and a correction goes into the lot's note.",
+    lastMeasurementReport:
+      'This is the only measurement report of a booked inspection. Upload the right report first, then delete this one.',
   },
 }

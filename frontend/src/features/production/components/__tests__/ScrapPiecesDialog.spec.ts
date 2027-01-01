@@ -1,13 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 
+import { Permission } from '@/core/auth/permissions'
+import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { mountWithApp } from '@/test-utils/mountWithApp'
-import { makeProductionOrderResponse } from '@/test-utils/factories'
+import { makeProductionOrderResponse, userWithPermissions } from '@/test-utils/factories'
 import { makeLot, makePosition } from '../../lots/__tests__/fixtures'
 
 import type {
   LotPositionProductionOrderSummary,
   LotResponse,
+  LotStepResponse,
   ScrapPiecesResponse,
 } from '../../types/productionLotsResponse'
 import type { ProductionOrderResponse } from '../../types/productionOrdersResponse'
@@ -295,6 +299,77 @@ describe('ScrapPiecesDialog', () => {
       })
       expect(wrapper.emitted('scrapped')).toHaveLength(1)
 
+      wrapper.unmount()
+    })
+  })
+
+  describe('at an inspection position', () => {
+    const inspection = makePosition({
+      id: 20,
+      sequence: 2,
+      kind: 'internal',
+      status: 'in_progress',
+      steps: [{ id: 1, role: 'inspection' } as unknown as LotStepResponse],
+      production_orders: [makeOrderSummary({ id: 102 })],
+    })
+    const fabrication = makePosition({
+      id: 10,
+      sequence: 1,
+      kind: 'internal',
+      status: 'completed',
+      production_orders: [makeOrderSummary({ id: 101 })],
+    })
+
+    async function openAs(permissions: string[], target: ScrapDialogTarget) {
+      mockGetLot({ ...makeLot([fabrication, inspection]), id: 1 })
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      useCurrentUserStore().user = userWithPermissions(permissions)
+      const wrapper = mountWithApp(ScrapPiecesDialog, { pinia, attachTo: document.body })
+      const vm = wrapper.vm as unknown as ScrapDialogVm & {
+        positionOptions: { value: number; disabled: boolean }[]
+      }
+      await vm.open(target)
+      await flushPromises()
+      vm.reason = 'tool_breakage'
+      await flushPromises()
+      return { wrapper, vm }
+    }
+
+    const blocked = () => document.querySelector('[data-testid="scrap-inspection-blocked"]')
+
+    it('explains and disables without the inspection permission, and frees another position', async () => {
+      const { wrapper, vm } = await openAs([Permission.WRITE_PRODUCTION_ORDERS], { kind: 'lot', lotId: 1 })
+
+      expect(vm.selectedPositionId).toBe(20)
+      expect(vm.canSubmit).toBe(false)
+      expect(blocked()?.textContent).toContain('QA decision')
+      expect(vm.positionOptions.map((o) => [o.value, o.disabled])).toEqual([[10, false], [20, true]])
+
+      vm.selectPosition(10)
+      await flushPromises()
+      expect(blocked()).toBeNull()
+      expect(vm.canSubmit).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('explains it for a fixed order as well', async () => {
+      const order = makeOrder({ id: 102, lot_id: 1, lot_position_id: 20 })
+      const { wrapper, vm } = await openAs([Permission.WRITE_PRODUCTION_ORDERS], { kind: 'order', order })
+
+      expect(vm.canSubmit).toBe(false)
+      expect(blocked()).not.toBeNull()
+      wrapper.unmount()
+    })
+
+    it('lets an inspector scrap', async () => {
+      const { wrapper, vm } = await openAs(
+        [Permission.WRITE_PRODUCTION_ORDERS, Permission.WRITE_INSPECTIONS],
+        { kind: 'lot', lotId: 1 },
+      )
+
+      expect(blocked()).toBeNull()
+      expect(vm.canSubmit).toBe(true)
       wrapper.unmount()
     })
   })

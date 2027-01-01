@@ -7,18 +7,22 @@ import { cancelDraftWrite } from './draftWrites'
 
 // Persisted draft keys cleared on logout. They live in core so feature
 // adapters depend on core, never the other way around.
-export const BATCH_DEMAND_IMPORT_DRAFT_STORAGE_KEY = 'glados.batchDemandImport.draft.v2'
+export const BATCH_DEMAND_IMPORT_DRAFT_STORAGE_KEY = 'glados.batchDemandImport.draft.v3'
 
 export const BATCH_MADE_ITEM_DEMAND_IMPORT_DRAFT_STORAGE_KEY =
-  'glados.batchMadeItemDemandImport.draft.v1'
+  'glados.batchMadeItemDemandImport.draft.v2'
 
-export const BOUGHT_ITEM_IMPORT_DRAFT_STORAGE_KEY = 'glados.boughtItemImport.draft.v1'
+export const BOUGHT_ITEM_IMPORT_DRAFT_STORAGE_KEY = 'glados.boughtItemImport.draft.v2'
 
 // Add a new draft key here, and only here, to have it cleared on logout.
 const PERSISTED_DRAFT_STORAGE_KEYS: readonly string[] = [
   BATCH_DEMAND_IMPORT_DRAFT_STORAGE_KEY,
   BATCH_MADE_ITEM_DEMAND_IMPORT_DRAFT_STORAGE_KEY,
   BOUGHT_ITEM_IMPORT_DRAFT_STORAGE_KEY,
+  // Drafts of older versions, which nothing reads any more.
+  'glados.batchDemandImport.draft.v2',
+  'glados.batchMadeItemDemandImport.draft.v1',
+  'glados.boughtItemImport.draft.v1',
 ]
 
 /**
@@ -44,20 +48,41 @@ interface RegisteredStore {
 
 const registeredStores = new Map<string, RegisteredStore>()
 
+const logoutResets = new Map<string, () => void>()
+
 /**
- * Deep-clones plain JSON-shaped store state. `structuredClone` throws on
- * the reactive Proxy, while plain property reads unwrap it.
+ * Has `reset` called when the session ends. For a store that keeps data its
+ * `$state` does not show, a cache in a closure for example, which
+ * resetAllStores() cannot see. `id` is the store's id: the exclusions apply
+ * to it, and a store created again replaces its earlier entry.
+ */
+export function onLogoutReset(id: string, reset: () => void): void {
+  logoutResets.set(id, reset)
+}
+
+/**
+ * Deep-clones store state: plain objects, arrays, Map, Set and Date.
+ * `structuredClone` throws on the reactive Proxy, while plain property reads
+ * unwrap it. An instance of any other class is kept as it is, since its
+ * fields alone would be an object without its methods.
  */
 function clonePlainState<T>(value: T): T {
   if (Array.isArray(value)) return value.map((item) => clonePlainState(item)) as T
-  if (value !== null && typeof value === 'object') {
-    const result: Record<string, unknown> = {}
-    for (const key of Object.keys(value as Record<string, unknown>)) {
-      result[key] = clonePlainState((value as Record<string, unknown>)[key])
-    }
-    return result as T
+  if (value === null || typeof value !== 'object') return value
+  if (value instanceof Map) {
+    return new Map([...value].map(([key, item]) => [clonePlainState(key), clonePlainState(item)])) as T
   }
-  return value
+  if (value instanceof Set) return new Set([...value].map((item) => clonePlainState(item))) as T
+  if (value instanceof Date) return new Date(value.getTime()) as T
+
+  const prototype: unknown = Object.getPrototypeOf(value)
+  if (prototype !== Object.prototype && prototype !== null) return value
+
+  const result: Record<string, unknown> = {}
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    result[key] = clonePlainState((value as Record<string, unknown>)[key])
+  }
+  return result as T
 }
 
 /**
@@ -93,6 +118,10 @@ export function resetAllStores(exclude: readonly string[] = DEFAULT_EXCLUDED_STO
         state[key] = clonePlainState(initialState[key])
       }
     })
+  }
+
+  for (const [id, reset] of logoutResets) {
+    if (!exclude.includes(id)) reset()
   }
 }
 

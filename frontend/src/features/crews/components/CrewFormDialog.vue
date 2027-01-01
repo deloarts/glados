@@ -115,7 +115,7 @@ const addableOptions = computed(() =>
 function addMember(userId: number | null): void {
   const user = people.value.find((u) => u.id === userId)
   if (!user || form.members.some((m) => m.user_id === user.id)) return
-  form.members.push({ user_id: user.id, full_name: user.full_name, is_lead: false })
+  form.members.push({ user_id: user.id, full_name: user.full_name, is_lead: false, is_active: true })
 }
 
 function removeMember(member: MemberRow): void {
@@ -175,7 +175,13 @@ function onAddFromGroup(): void {
           </small>
           <ul class="member-list" aria-labelledby="crew-members-label" data-testid="crew-members">
             <li v-for="member in form.members" :key="member.user_id" class="member-row">
-              <span class="member-name">{{ member.full_name }}</span>
+              <span class="member-name">
+                {{ member.full_name }}
+                <template v-if="!member.is_active">
+                  <Tag :value="t('crews.crews.form.deactivated')" severity="secondary" />
+                  <small class="hint">{{ t('crews.crews.form.hints.deactivated') }}</small>
+                </template>
+              </span>
               <span class="member-lead" v-tooltip="manageBlocked || undefined">
                 <Checkbox
                   v-model="member.is_lead"

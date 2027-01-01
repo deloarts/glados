@@ -62,7 +62,8 @@ watch(
   () => [
     filtersStore.showCompleted,
     filtersStore.showCanceled,
-    filtersStore.lateOnly,
+    filtersStore.lateDelivery,
+    filtersStore.lateCommitted,
     filtersStore.hideNotReady,
     filtersStore.inspectionsOnly,
     filtersStore.statuses,

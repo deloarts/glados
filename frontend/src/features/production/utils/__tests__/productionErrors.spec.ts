@@ -14,6 +14,16 @@ describe('productionErrorKey', () => {
     expect(productionErrorKey(answered('LotOnHoldError'))).toBe('production.errors.lotOnHold')
   })
 
+  it.each([
+    ['InspectionPermissionRequiredError', 'production.errors.inspectionPermission'],
+    ['InspectionMethodLockedError', 'production.errors.inspectionMethodLocked'],
+    ['LastMeasurementReportError', 'production.errors.lastMeasurementReport'],
+    ['MachinePoolArchivedError', 'production.errors.poolArchived'],
+    ['ProductionMachineArchivedError', 'production.errors.machineArchived'],
+  ])('names the translation of %s', (code, key) => {
+    expect(productionErrorKey(answered(code))).toBe(key)
+  })
+
   it('leaves other codes and other errors to the detail', () => {
     expect(productionErrorKey(answered('SomeOtherError'))).toBeNull()
     expect(productionErrorKey(new Error('boom'))).toBeNull()

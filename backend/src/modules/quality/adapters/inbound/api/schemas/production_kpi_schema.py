@@ -14,6 +14,10 @@ from pydantic import model_validator
 from src.modules.platform.domain.exceptions import InvalidInputError
 from src.modules.quality.application.dto.production_kpi_dto import KpiFilter
 
+# Two calendar years, a leap day included. A longer period, such as a mistyped
+# year, would keep a worker busy for minutes.
+MAX_KPI_PERIOD_DAYS = 731
+
 
 class ProductionKpiFilterParams(BaseModel):
     date_from: date = Query(...)
@@ -29,6 +33,8 @@ class ProductionKpiFilterParams(BaseModel):
     def validate_filter(self) -> "ProductionKpiFilterParams":
         if self.date_to < self.date_from:
             raise InvalidInputError("date_to must not be before date_from.")
+        if (self.date_to - self.date_from).days >= MAX_KPI_PERIOD_DAYS:
+            raise InvalidInputError("The period is longer than two years. Choose a shorter period.")
         if self.machine_id is not None and self.machine_pool_id is not None:
             raise InvalidInputError("machine_id and machine_pool_id are mutually exclusive.")
         return self

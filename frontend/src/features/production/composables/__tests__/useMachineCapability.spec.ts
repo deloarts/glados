@@ -337,3 +337,25 @@ describe('useMachineCapability auto-pool', () => {
     expect(autoPoolForPosition(position, [pool])).toBeNull()
   })
 })
+
+describe('archived machines and pools', () => {
+  const pool = (overrides: Partial<MachinePoolResponse>) =>
+    ({ id: 1, archived: false, machines: [], ...overrides }) as MachinePoolResponse
+  const mill = makeMachine({ id: 1, fabrication_method_ids: [1] })
+  const other = makeMachine({ id: 2, fabrication_method_ids: [9], archived: true })
+  const position = makePosition([makeFabricationStep()])
+  const capability = useMachineCapability()
+
+  it('does not let an archived member narrow or widen what a pool covers', () => {
+    expect(capability.poolCoversPosition(position, pool({ machines: [mill, other] }))).toBe(true)
+    const retired = { ...mill, archived: true }
+    expect(capability.poolCoversPosition(position, pool({ machines: [retired] }))).toBe(false)
+  })
+
+  it('never resolves an archived pool on its own', () => {
+    const archived = pool({ id: 1, archived: true, machines: [mill] })
+    const live = pool({ id: 2, machines: [mill, makeMachine({ id: 3, fabrication_method_ids: [1] })] })
+    expect(capability.autoPoolForPosition(position, [archived, live])?.id).toBe(2)
+    expect(capability.autoPoolForPosition(position, [archived])).toBeNull()
+  })
+})

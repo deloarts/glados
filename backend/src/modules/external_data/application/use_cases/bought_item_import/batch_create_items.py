@@ -77,6 +77,9 @@ from src.modules.external_data.application.use_cases.bought_item_import._import_
 from src.modules.external_data.application.use_cases.bought_item_import._import_rows import (
     lookup_shape_errors,
 )
+from src.modules.external_data.application.use_cases.bought_item_import._import_rows import (
+    missing_value_errors,
+)
 from src.modules.external_data.application.use_cases.bought_item_import._import_rows import names
 from src.modules.external_data.application.use_cases.bought_item_import._import_rows import summary
 from src.modules.external_data.application.use_cases.bought_item_import._import_rows import text
@@ -327,6 +330,10 @@ class _ImportRowResolver:
             result.divergences = existing_divergences(values, existing)
             linker = self._linker(actor, existing, values.edp_part_id) if link else None
             return _Resolved(result, link=linker)
+
+        if errors := missing_value_errors(values):
+            result.errors = errors
+            return _Resolved(result)
 
         keys = values.keys()
         if keys & seen_keys:

@@ -7,7 +7,7 @@ sourceRefs:
   - backend/src/modules/quality/application/use_cases/sequence/save_sequence.py
   - frontend/src/features/sequences/utils/validation.ts
   - frontend/src/features/sequences/utils/suggestions.ts
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 The **Sequences** tab of a product holds its flow sequences, such as the automatic cycle and homing. A sequence says what each device does in which step, always under the devices' current names, and Glados draws a **Displacement-Step Diagram** and a **GRAFCET** from it. Creating, releasing and revising a sequence is on [Releasing Flow Sequences](/handbook/workspace/flow-sequence-release).
@@ -30,7 +30,7 @@ While you edit, a step shows in red what saving would refuse, such as a missing 
 
 ## Estimated cycle time
 
-Every step shows its estimated duration from the travel times of the devices, the times of its actions, the time conditions it waits for and its **Expected** duration. A step that waits for a **Text** condition needs an expected duration, or the total reads "at least". The info strip shows the cycle along the first branch of each step, or the branch you pick with the timer button, and the worst case. **Time Axis** sizes the diagram's columns by duration.
+Every step shows its estimated duration from the travel times of the devices, the times of its actions, the time conditions it waits for and its **Expected** duration. A step that waits for a **Text** condition needs an expected duration, or the total reads "at least". The info strip shows the cycle along the first branch of each step, or the branch you pick with the timer button, and the worst case. A sequence with very many branches shows its worst case as "at least", because Glados does not follow them all. **Time Axis** sizes the diagram's columns by duration. A step with several actions on one device ends in the diagram where the last stored one leads.
 
 ## Examples
 

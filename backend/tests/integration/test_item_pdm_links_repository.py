@@ -12,6 +12,7 @@ from datetime import datetime
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 
 from src.modules.catalogue.adapters.outbound.persistence.models.bought_item_model import (
@@ -37,6 +38,7 @@ from src.modules.catalogue.domain.value_objects.data_source import DataSource
 from src.modules.catalogue.domain.value_objects.made_item_status import MadeItemCatalogueStatus
 from src.modules.catalogue.domain.value_objects.pdm_sync_state import PdmSyncState
 from src.modules.catalogue.domain.value_objects.supplier_level import SupplierLevel
+from src.modules.external_data.application.services.pdm_item_link import set_item_pdm_sync_state
 from src.modules.platform.adapters.outbound.persistence.statements import count_rows
 
 _SYNCED_AT = datetime(2026, 9, 3, 10, 0, tzinfo=UTC)
@@ -278,6 +280,29 @@ class TestGetFamilyByPdmFile:
         results = await SqlAlchemyMadeItemRepository(db).get_family_by_pdm_file("V1", 2)
 
         assert [r.id for r in results] == [newer.id, older.id]
+
+    async def test_the_row_of_the_highest_file_version_comes_first(self, db, create_user):
+        """A vault's labels need not sort: "00" is longer than "A". A row
+        without a version comes last."""
+        user = await create_user()
+        ids = {
+            revision: (
+                await _made_item(
+                    db,
+                    user.id,
+                    part_number="PN-9",
+                    revision=revision,
+                    vault_id="V1",
+                    pdm_file_id=9,
+                    pdm_file_version=version,
+                )
+            ).id
+            for revision, version in (("A", 7), ("00", 3), ("ZZZ", None))
+        }
+
+        results = await SqlAlchemyMadeItemRepository(db).get_family_by_pdm_file("V1", 9)
+
+        assert [r.id for r in results] == [ids["A"], ids["00"], ids["ZZZ"]]
 
     async def test_excludes_other_pdm_files_and_deleted_rows(self, db, create_user):
         user = await create_user()
@@ -533,3 +558,71 @@ class TestBoughtItemPdmFilePartialUniqueIndex:
             db, select(BoughtItemOrmModel).where(BoughtItemOrmModel.pdm_file_id.is_(None))
         )
         assert count == 2
+
+
+class TestGetForUpdate:
+    """The read an ingest starts every write from. The first read stays in
+    the session, so the second has to go past it."""
+
+    async def test_a_made_item_is_read_past_what_the_session_holds(self, db, create_user):
+        user = await create_user()
+        saved = await _made_item(db, user.id, part_number="PN-1", revision="A")
+        repo = SqlAlchemyMadeItemRepository(db)
+        before = await repo.get_by_id(saved.id)
+        await db.execute(
+            update(MadeItemOrmModel)
+            .where(MadeItemOrmModel.id == saved.id)
+            .values(note="bend before welding")
+            .execution_options(synchronize_session=False)
+        )
+
+        result = await repo.get_for_update(saved.id)
+
+        assert before is not None
+        assert before.note is None
+        assert result is not None
+        assert result.note == "bend before welding"
+        assert await repo.get_for_update(saved.id + 1) is None
+
+    async def test_a_bought_item_is_read_past_what_the_session_holds(self, db, create_user):
+        user = await create_user()
+        supplier = await _supplier(db, user.id)
+        saved = await _bought_item(db, user.id, supplier.id)
+        repo = SqlAlchemyBoughtItemRepository(db)
+        before = await repo.get_by_id(saved.id)
+        await db.execute(
+            update(BoughtItemOrmModel)
+            .where(BoughtItemOrmModel.id == saved.id)
+            .values(note="ask for the coated one")
+            .execution_options(synchronize_session=False)
+        )
+
+        result = await repo.get_for_update(saved.id)
+
+        assert before is not None
+        assert before.note is None
+        assert result is not None
+        assert result.note == "ask for the coated one"
+        assert await repo.get_for_update(saved.id + 1) is None
+
+    async def test_a_new_sync_state_keeps_an_edit_made_meanwhile(self, db, create_user):
+        user = await create_user()
+        saved = await _made_item(db, user.id, part_number="PN-1", revision="A")
+        repo = SqlAlchemyMadeItemRepository(db)
+        # The poll read the item at the start of its tick.
+        await repo.get_by_id(saved.id)
+        await db.execute(
+            update(MadeItemOrmModel)
+            .where(MadeItemOrmModel.id == saved.id)
+            .values(note="bend before welding")
+            .execution_options(synchronize_session=False)
+        )
+
+        await set_item_pdm_sync_state(
+            repo, SqlAlchemyBoughtItemRepository(db), "made", saved.id, PdmSyncState.MISSING
+        )
+
+        stored = await repo.get_for_update(saved.id)
+        assert stored is not None
+        assert stored.note == "bend before welding"
+        assert stored.pdm_sync_state == PdmSyncState.MISSING

@@ -12,6 +12,8 @@ from typing import Literal
 
 from src.modules.platform.application.services.import_text import norm
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.application.services.paging import fetch_all
+from src.modules.platform.const import MAX_PAGE_SIZE
 from src.modules.platform.domain.services.quantities import counts_whole_units
 from src.modules.platform.domain.services.quantities import is_whole_quantity
 from src.modules.platform.domain.services.quantities import storage_refusal
@@ -49,8 +51,14 @@ async def resolve_project(
     projects: IProjectQueries, project_number: str | None
 ) -> tuple[Project | None, str | None]:
     """The project whose number matches exactly once normalised, or the
-    error naming the number that matched none."""
-    _, candidates = await projects.get_multi(ProjectFilterDto(project_number=project_number))
+    error naming the number that matched none. The filter matches parts of a
+    number, so a short one can match many projects and every page is read."""
+    candidates = await fetch_all(
+        lambda skip, limit: projects.get_multi(
+            ProjectFilterDto(project_number=project_number, skip=skip, limit=limit)
+        ),
+        MAX_PAGE_SIZE,
+    )
     exact = next((p for p in candidates if norm(p.project_number) == norm(project_number)), None)
     if exact:
         return exact, None

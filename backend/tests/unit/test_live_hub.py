@@ -205,3 +205,26 @@ def test_get_live_hub_is_a_process_wide_singleton():
         assert get_live_hub() is get_live_hub()
     finally:
         get_live_hub.cache_clear()
+
+
+def test_resync_all_flags_and_wakes_every_connection():
+    live_hub = LiveHub()
+    user = live_hub.connect(user_id=1)
+    terminal = live_hub.connect_terminal(4, approved=False, infoscreen_id=None)
+
+    live_hub.resync_all()
+
+    for connection in (user, terminal):
+        assert connection.overflowed
+        assert connection.queue.get_nowait() == []
+
+
+def test_resync_all_survives_a_full_queue():
+    live_hub = LiveHub()
+    connection = live_hub.connect(user_id=1)
+    while not connection.queue.full():
+        connection.queue.put_nowait([_SIGNAL])
+
+    live_hub.resync_all()
+
+    assert connection.overflowed

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { HelpButton } from '@/shared/help'
 import { extractApiError } from '@/core/utils/errors'
 import { dateToParam as formatDate, todayStart } from '@/core/utils/dates'
+import { reloadAfterWrite } from '@/shared/utils/reloadAfterWrite'
 import { useProductionLotDetailStore } from '../stores/productionLotDetailStore'
 
 import type {
@@ -48,7 +49,7 @@ watch(visible, async (isVisible) => {
 })
 
 async function onSubmit(): Promise<void> {
-  if (!props.position || !quantity.value || quantity.value <= 0) return
+  if (submitting.value || !props.position || !quantity.value || quantity.value <= 0) return
 
   submitting.value = true
   errorMessage.value = null
@@ -59,9 +60,15 @@ async function onSubmit(): Promise<void> {
       provision_date: formatDate(provisionDate.value)!,
       note: note.value.trim() || null,
     })
-    provisions.value = await detailStore.fetchProvisions(props.lotId, props.position.id)
+    // Emptied before the list is read again, so a stored quantity can not be sent a second time.
     quantity.value = null
     note.value = ''
+    const positionId = props.position.id
+    await reloadAfterWrite(
+      detailStore.fetchProvisions(props.lotId, positionId).then((loaded) => {
+        provisions.value = loaded
+      }),
+    )
   } catch (e) {
     errorMessage.value = extractApiError(e) ?? t('production.lots.detail.provisions.errors.unknown')
   } finally {

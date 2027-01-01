@@ -15,6 +15,7 @@ export const planningSettingsTab: Plugin = {
       value: 'planning',
       icon: 'mdi-calendar-check-outline',
       component: asyncTab(() => import('./components/AdminSettingsTabPlanning.vue')),
+      needsSettings: true,
       // Right after Production, before Branding.
       order: 116,
     })

@@ -115,7 +115,14 @@ const TEMPLATES: Partial<Record<LotEventType, Template>> = {
   position_assigned_internal: (r) =>
     plural('position_assigned_internal', r.ids('production_order_ids'), { position: r.ref }),
   step_added: (r) => message('step_added', { step: r.ref }),
-  step_updated: (r) => message('step_updated', { step: r.ref }),
+  // A changed inspection method is named, since it decides how the pieces
+  // were checked.
+  step_updated: (r) =>
+    message('step_method_changed', {
+      step: r.ref,
+      from: r.text('old_inspection_method_name'),
+      to: r.text('new_inspection_method_name'),
+    }) ?? message('step_updated', { step: r.ref }),
   step_deleted: (r) => message('step_deleted', { step: r.ref }),
   steps_reordered: () => message('steps_reordered'),
   order_started: (r) => message('order_started', { order: r.ref }),
@@ -146,6 +153,8 @@ const TEMPLATES: Partial<Record<LotEventType, Template>> = {
       },
       { reason: r.scrapReason('reject_reason') },
     ),
+  evidence_file_deleted: (r) =>
+    message('evidence_file_deleted', { order: r.ref, file: r.text('file_name') }),
 }
 
 // Events whose free-text reason the backend writes only into the summary,

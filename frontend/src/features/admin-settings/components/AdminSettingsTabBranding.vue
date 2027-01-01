@@ -8,6 +8,7 @@ import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { useConfirmDelete } from '@/shared/composables/useConfirmDelete'
+import { createFormSeed } from '@/shared/utils/formSeed'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { usePublicBrandingStore } from '@/core/stores/publicBrandingStore'
 import { useSettingsSave } from '../composables/useSettingsSave'
@@ -45,13 +46,16 @@ const form = reactive<Form>({
   footer_text: '',
 })
 
+const seed = createFormSeed(form)
 watch(
   () => store.settings?.branding,
   (b) => {
     if (!b) return
-    form.app_name = b.app_name
-    form.app_description = b.app_description ?? ''
-    form.footer_text = b.footer_text ?? ''
+    seed({
+      app_name: b.app_name,
+      app_description: b.app_description ?? '',
+      footer_text: b.footer_text ?? '',
+    })
   },
   { immediate: true },
 )

@@ -179,9 +179,13 @@ export default {
     removeTimeTrackingConfirm:
       'Remove the stored time tracking credentials of {name}? Their time data stays in the time tracking system; only the stored sign-in is removed.',
     removeTimeTrackingDone: 'Time tracking credentials removed. Save again to apply your changes.',
-    terminateSessionConfirm: 'Terminate session for {name}?',
+    terminateSessionConfirm:
+      'Sign {name} out everywhere? This ends every session, access token and trusted device and removes the passkeys.',
+    terminateSharedSessionConfirm:
+      'Sign {name} out on all terminals? This ends every session, access token and trusted device of the shared account and removes its passkeys.',
     terminateAllSessions: 'Terminate All Sessions',
-    terminateAllSessionsConfirm: 'Terminate all active sessions? All users will be logged out.',
+    terminateAllSessionsConfirm:
+      'Sign everyone out? This ends every session, access token and trusted device and removes the passkeys of all users. Your own session and passkeys stay.',
     columns: {
       actions: 'Actions',
       username: 'Username',
@@ -205,6 +209,8 @@ export default {
       email: 'Email',
       password: 'Password',
       passwordHint: 'Leave blank to keep current password',
+      passwordResetHint:
+        'A new password ends all sessions, access tokens and trusted devices of this user and removes the passkeys.',
       currentPassword: 'Your Current Password',
       language: 'Language',
       dateFormat: 'Date Format',
@@ -234,6 +240,10 @@ export default {
       authProviderHint:
         'LDAP accounts sign in against the directory only. They have no local password, so they cannot sign in while the directory is unreachable.',
       passwordLdapHint: "Not needed. The directory holds this account's password.",
+      directoryLeaveHint:
+        'Blocking someone in the directory does not sign them out of Glados. Deactivate the account here as well.',
+      directorySharedLeaveHint:
+        'When someone leaves: deactivate the member, change the directory password, then terminate the sessions of this account.',
       pdmLinks: 'PDM Users',
       pdmLinksNone: 'No PDM users linked',
     },
@@ -340,8 +350,11 @@ export default {
       currentPasswordRequired: 'Enter your current password to change your own.',
       currentPasswordWrong: 'Your current password is not correct.',
       tooManyAttempts: 'Too many wrong passwords. Wait a moment and try again.',
+      passwordTooShort: 'This password is shorter than the minimum length in the security settings.',
       unknown: 'Something went wrong. Please try again.',
       avatarUploadFailed: 'Avatar upload failed. Please try again.',
+      avatarUploadFailedAfterCreate:
+        'The user is created, but the avatar could not be uploaded. Open the user and upload the avatar again.',
       avatarDeleteFailed: 'Avatar removal failed. Please try again.',
     },
   },

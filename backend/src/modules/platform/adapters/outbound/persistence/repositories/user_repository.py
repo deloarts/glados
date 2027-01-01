@@ -4,12 +4,15 @@ Handles all ORM ↔ domain entity mapping via _to_entity (user_orm_to_entity
 plus the groups) and _entity_to_orm_dict.
 """
 
+from datetime import datetime
 from functools import lru_cache
 from typing import Any
 
+from sqlalchemy import delete
 from sqlalchemy import func
 from sqlalchemy import or_
 from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import ORMOption
@@ -19,9 +22,13 @@ from src.modules.platform.adapters.outbound.persistence.models.user_group_model 
     UserGroupOrmModel,
 )
 from src.modules.platform.adapters.outbound.persistence.models.user_model import UserOrmModel
+from src.modules.platform.adapters.outbound.persistence.models.user_model import (
+    shared_account_member_table,
+)
 from src.modules.platform.adapters.outbound.persistence.statements import by_id
 from src.modules.platform.adapters.outbound.persistence.statements import fetch_page
 from src.modules.platform.adapters.outbound.persistence.statements import load_by_ids
+from src.modules.platform.adapters.outbound.persistence.statements import lock_row
 from src.modules.platform.adapters.outbound.persistence.statements import order_term
 from src.modules.platform.adapters.outbound.persistence.user_loading import user_orm_to_entity
 from src.modules.platform.domain.entities.user import User
@@ -95,6 +102,16 @@ class SqlAlchemyUserRepository(IUserRepository):
         orm = await self._db.scalar(by_id(UserOrmModel, id, *_user_options()).limit(1))
         return _to_entity(orm) if orm else None
 
+    async def get_by_id_fresh(self, id: int) -> User | None:
+        orm = await self._db.scalar(by_id(UserOrmModel, id, *_user_options(), refresh=True))
+        return _to_entity(orm) if orm else None
+
+    async def get_for_update(self, id: int) -> User | None:
+        orm = await self._db.scalar(
+            by_id(UserOrmModel, id, *_user_options(), for_update=True, refresh=True)
+        )
+        return _to_entity(orm) if orm else None
+
     async def get_by_username(self, username: str) -> User | None:
         orm = await self._db.scalar(
             select(UserOrmModel)
@@ -114,26 +131,28 @@ class SqlAlchemyUserRepository(IUserRepository):
         return _to_entity(orm) if orm else None
 
     async def get_by_username_ci(self, username: str) -> User | None:
-        value = username.strip().lower()
+        # The database lowers both sides, as its unique index does, because
+        # Python lowers a few letters differently.
+        value = username.strip()
         if not value:
             return None
         orm = await self._db.scalar(
             select(UserOrmModel)
             .options(*_user_options())
-            .where(func.lower(UserOrmModel.username) == value)
+            .where(func.lower(UserOrmModel.username) == func.lower(value))
             .order_by(UserOrmModel.id)
             .limit(1)
         )
         return _to_entity(orm) if orm else None
 
     async def get_by_email_ci(self, email: str) -> User | None:
-        value = email.strip().lower()
+        value = email.strip()
         if not value:
             return None
         orm = await self._db.scalar(
             select(UserOrmModel)
             .options(*_user_options())
-            .where(func.lower(UserOrmModel.email) == value)
+            .where(func.lower(UserOrmModel.email) == func.lower(value))
             .order_by(UserOrmModel.id)
             .limit(1)
         )
@@ -146,13 +165,12 @@ class SqlAlchemyUserRepository(IUserRepository):
         case-insensitive, so an exact match would reject a user whose
         directory login works as "Mock" before we ever reach the DC.
 
-        Both columns are unique, so at most one row matches either predicate;
-        only a case-variant collision (both `Alice` and `alice` exist, which
-        Postgres' case-sensitive unique index permits) or one user's username
-        equalling another's e-mail could return two. The ordering makes which
+        Both columns are unique without regard to case, so only one user's
+        username equalling another's e-mail could return two rows, which
+        login_identity.py refuses for every new name. The ordering makes which
         one wins deterministic rather than dependent on the query plan.
         """
-        value = identifier.strip().lower()
+        value = identifier.strip()
         if not value:
             return None
         orm = await self._db.scalar(
@@ -160,8 +178,8 @@ class SqlAlchemyUserRepository(IUserRepository):
             .options(*_user_options())
             .where(
                 or_(
-                    func.lower(UserOrmModel.username) == value,
-                    func.lower(UserOrmModel.email) == value,
+                    func.lower(UserOrmModel.username) == func.lower(value),
+                    func.lower(UserOrmModel.email) == func.lower(value),
                 )
             )
             .order_by(UserOrmModel.id)
@@ -225,7 +243,7 @@ class SqlAlchemyUserRepository(IUserRepository):
 
     # ── Mutations ─────────────────────────────────────────────────────
 
-    async def _get_for_update(self, user_id: int) -> UserOrmModel | None:
+    async def _load_for_save(self, user_id: int) -> UserOrmModel | None:
         """The row with its members and groups loaded, since the update reassigns them."""
         return await self._db.get(
             UserOrmModel, user_id, options=list(_user_options()), populate_existing=True
@@ -261,7 +279,7 @@ class SqlAlchemyUserRepository(IUserRepository):
             self._db.add(orm)
             await self._db.flush()
             return _to_entity(await self._reload(orm.id))
-        existing = await self._get_for_update(user.id)
+        existing = await self._load_for_save(user.id)
         if not existing:
             raise ValueError(f"UserOrmModel with id={user.id} not found for update.")
         orm = existing
@@ -271,6 +289,73 @@ class SqlAlchemyUserRepository(IUserRepository):
         orm.groups = await self._resolve_groups(user.group_ids)
         await self._db.flush()
         return _to_entity(await self._reload(orm.id))
+
+    async def stamp_login(
+        self,
+        user_id: int,
+        *,
+        expected_hash: str,
+        expected_token_version: int,
+        last_logged_in: datetime,
+        password_verified_at: datetime | None,
+    ) -> bool:
+        values: dict[str, datetime] = {"last_logged_in": last_logged_in}
+        if password_verified_at is not None:
+            values["password_verified_at"] = password_verified_at
+        stamped = await self._db.scalar(
+            update(UserOrmModel)
+            .where(
+                UserOrmModel.id == user_id,
+                UserOrmModel.is_active.is_(True),
+                UserOrmModel.hashed_password == expected_hash,
+                UserOrmModel.token_version == expected_token_version,
+            )
+            .values(**values)
+            .returning(UserOrmModel.id)
+            .execution_options(synchronize_session=False)
+        )
+        return stamped is not None
+
+    async def bump_token_version_of_active(self, exclude_ids: set[int]) -> list[int]:
+        # Locked in id order first, so this and a deactivation, which locks
+        # several rows as well, wait for each other instead of deadlocking.
+        ids = (
+            await self._db.scalars(
+                select(UserOrmModel.id)
+                .where(
+                    UserOrmModel.is_active.is_(True),
+                    UserOrmModel.is_systemuser.is_(False),
+                    UserOrmModel.id.not_in(exclude_ids),
+                )
+                .order_by(UserOrmModel.id)
+                .with_for_update(key_share=True)
+            )
+        ).all()
+        bumped = await self._db.scalars(
+            update(UserOrmModel)
+            .where(UserOrmModel.id.in_(ids))
+            .values(token_version=UserOrmModel.token_version + 1)
+            .returning(UserOrmModel.id)
+            .execution_options(synchronize_session=False)
+        )
+        return sorted(bumped.all())
+
+    async def remove_member_everywhere(self, member_id: int) -> list[int]:
+        members = shared_account_member_table.c
+        account_ids = sorted(
+            (
+                await self._db.scalars(
+                    select(members.shared_account_id).where(members.member_id == member_id)
+                )
+            ).all()
+        )
+        # In id order, so two deactivations never wait for each other.
+        for account_id in account_ids:
+            await lock_row(self._db, UserOrmModel, account_id)
+        await self._db.execute(
+            delete(shared_account_member_table).where(members.member_id == member_id)
+        )
+        return account_ids
 
     async def delete(self, user: User) -> None:
         orm = await self._db.get(UserOrmModel, user.id)

@@ -19,7 +19,7 @@ class UpdateStorageSettingsCommand(BaseModel):
 
     provider: StorageProvider
     enabled: bool
-    # CheckDiskSpace's warning threshold, percent full on "/". 0 = disabled.
+    # CheckDiskSpace's warning threshold, percent full, 0 = disabled.
     disk_warning_percent: int = Field(default=90, ge=0, le=100)
 
 

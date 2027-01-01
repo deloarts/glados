@@ -7,8 +7,9 @@ import type { PageResponse } from '@/core/api/types'
 import type { UserSummary } from '@/core/types/userResponse'
 import type { AttendeeDraft } from '../utils/attendees'
 
+const held = new Set<string>()
 vi.mock('@/core/composables/usePermissions', () => ({
-  usePermissions: () => ({ hasPermission: () => false }),
+  usePermissions: () => ({ hasPermission: (permission: string) => held.has(permission) }),
 }))
 
 function user(id: number, fullName: string, extra: Partial<UserSummary> = {}): UserSummary {
@@ -75,5 +76,20 @@ describe('MeetingAttendeePicker', () => {
     const row = wrapper.get('[data-testid="meeting-attendee-list"] li')
     expect(row.find('.user-avatar-preview-bubble').exists()).toBe(true)
     expect(row.find('[data-testid="meeting-attendee-kind-icon"]').exists()).toBe(false)
+  })
+
+  it('blocks saving a guest as a contact without Read Contacts', async () => {
+    held.add('write:contacts')
+    const wrapper = mountWithApp(MeetingAttendeePicker, { props: { modelValue: [] as AttendeeDraft[] } })
+
+    wrapper.findComponent(AutoComplete).vm.$emit('complete', { query: 'Paul', originalEvent: new Event('input') })
+    await flushPromises()
+    held.clear()
+
+    const groups = wrapper.findComponent(AutoComplete).props('suggestions') as {
+      items: { type: string; blocked?: string }[]
+    }[]
+    const entry = groups.flatMap((group) => group.items).find((item) => item.type === 'save-contact')
+    expect(entry?.blocked).toContain('Read Contacts')
   })
 })

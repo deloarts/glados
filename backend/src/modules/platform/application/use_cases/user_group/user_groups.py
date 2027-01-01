@@ -1,6 +1,7 @@
 """
 User groups: list, create, update and delete. Every signed-in user can read
-the groups, as they can read the users; changes need write:settings. A
+the groups and their members, as they can read the users, but a group's
+permissions only with read:settings; changes need write:settings. A
 change that alters what a user may do tells that user, through the same
 UserPermissionsChanged event a direct permission change publishes, and only
 users whose effective permissions really changed hear about it.
@@ -21,6 +22,7 @@ from src.modules.platform.domain.exceptions import UserGroupNameTakenError
 from src.modules.platform.domain.exceptions import UserGroupNotFoundError
 from src.modules.platform.domain.services.user_group_rules import UserGroupRules
 from src.modules.platform.domain.services.user_group_rules import effective_permission_changes
+from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.platform.domain.value_objects.security_event_type import SecurityEventType
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
@@ -37,8 +39,16 @@ class ListUserGroups:
     def __init__(self, group_repo: IUserGroupRepository) -> None:
         self._groups = group_repo
 
-    async def execute(self) -> list[UserGroupResult]:
-        return [UserGroupMapper.to_result(g) for g in await self._groups.list_all()]
+    async def execute(self, actor: User) -> list[UserGroupResult]:
+        """Every group with its members. What a group may do is shown to those
+        who may see or change the settings; for everyone else the list of
+        permissions is empty."""
+        groups = [UserGroupMapper.to_result(g) for g in await self._groups.list_all()]
+        if actor.has_permission(Permission.READ_SETTINGS) or actor.has_permission(
+            Permission.WRITE_SETTINGS
+        ):
+            return groups
+        return [g.model_copy(update={"permissions": []}) for g in groups]
 
 
 class _GroupChange:

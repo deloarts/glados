@@ -24,7 +24,9 @@ export interface UseLiveRowsOptions<T extends RowLike> {
   /**
    * Full foreground refetch (the table's existing fetchItems), used for
    * creates, bulk collapses, and missed-update recovery after a
-   * reconnect. These are expected to show the normal loading state.
+   * reconnect. These are expected to show the normal loading state. The
+   * first signal of a burst reloads at once, the rest of it at most once
+   * more per coalescing window, since one save can create fifty rows.
    */
   onFullRefresh: () => void
   /**
@@ -62,6 +64,22 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
   const pending = new Set<number>()
   let reloadPending = false
   let flushTimer: ReturnType<typeof setTimeout> | null = null
+  let refreshWindow: ReturnType<typeof setTimeout> | null = null
+  let refreshAgain = false
+
+  function requestFullRefresh(): void {
+    if (refreshWindow) {
+      refreshAgain = true
+      return
+    }
+    refreshWindow = setTimeout(() => {
+      refreshWindow = null
+      if (!refreshAgain) return
+      refreshAgain = false
+      requestFullRefresh()
+    }, LIVE_COALESCE_MS)
+    options.onFullRefresh()
+  }
 
   function scheduleFlush(): void {
     if (flushTimer) return
@@ -103,7 +121,7 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
     const left = new Set(ids.filter((id) => !found.has(id)))
     if (left.size === 0) return
     if (!options.onQuietRefresh) {
-      options.onFullRefresh()
+      requestFullRefresh()
       return
     }
     const kept = options.items.value.filter((item) => !left.has(item.id))
@@ -127,7 +145,7 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
           for (const item of options.items.value) pending.add(item.id)
           scheduleFlush()
         } else {
-          options.onFullRefresh()
+          requestFullRefresh()
         }
         break
       case 'created':
@@ -135,7 +153,7 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
           reloadPending = true
           scheduleFlush()
         } else {
-          options.onFullRefresh()
+          requestFullRefresh()
         }
         break
       case 'updated': {
@@ -163,6 +181,10 @@ export function useLiveRows<T extends RowLike>(options: UseLiveRowsOptions<T>): 
     if (flushTimer) {
       clearTimeout(flushTimer)
       flushTimer = null
+    }
+    if (refreshWindow) {
+      clearTimeout(refreshWindow)
+      refreshWindow = null
     }
   })
 }

@@ -42,6 +42,7 @@ from src.modules.fulfillment.application.mappers.production_order_mapper import 
 )
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
 from src.modules.fulfillment.application.services.lifecycle_reconciler import ReconcileResult
+from src.modules.fulfillment.application.services.lot_material_cover import material_available
 from src.modules.fulfillment.application.services.production_order_interruptions import (
     close_open_interruptions,
 )
@@ -84,7 +85,6 @@ from src.modules.fulfillment.domain.value_objects.interruption_reason import Int
 from src.modules.fulfillment.domain.value_objects.lifecycle_aggregate import LifecycleAggregate
 from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
 from src.modules.fulfillment.domain.value_objects.lot_status import TERMINAL_LOT_STATUSES
-from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.ports.outbound.repositories.machine_pool_repository import (
@@ -206,17 +206,7 @@ class _ProductionOrderLifecycleBase:
         """Starting or resuming must not get ahead of the upstream. For
         sequence 1 the arrived raw material counts, 0.0 without a linked
         demand, so step 1 never starts before its material has arrived."""
-        raw_material_arrived = None
-        if (
-            position.sequence == 1
-            and position.kind in (LotPositionKind.INTERNAL, LotPositionKind.MIXED)
-            and not lot.is_alteration
-        ):
-            raw_material_arrived = (
-                await self._lots.get_raw_material_arrived_quantity(lot.input_demand_id)
-                if lot.input_demand_id is not None
-                else 0.0
-            )
+        raw_material_arrived = await material_available(self._lots, lot, position)
         assert_position_has_available_input(
             position, lot.positions, lot.quantity, raw_material_arrived
         )
@@ -303,14 +293,13 @@ class StartProductionOrder(_ProductionOrderLifecycleBase):
         # Checked before any row lock, so a request that cannot succeed fails
         # early. Every check runs again on the locked rows below.
         order = await self._load(production_order_id)
-        ProductionOrderRules.assert_can_update(actor, order)
+        ProductionOrderRules.assert_can_write(actor)
         assert_production_order_action(_start_action(order), order, actor)
 
         scopes = await lock_queue_scopes_first(self._orders, _start_scopes(order, cmd))
         lot, order, position = await self._lock(order)
         if order.machine_id is not None:
             assert_queue_scope_held(scopes, order.machine_id, order.machine_pool_id, order.id)
-        ProductionOrderRules.assert_can_update(actor, order)
         action = _start_action(order)
         assert_production_order_action(action, order, actor)
         machine_id = await self._resolve_start_machine(order, position, cmd, scopes)
@@ -495,11 +484,10 @@ class PauseProductionOrder(_ProductionOrderLifecycleBase):
         self, actor: User, production_order_id: int, cmd: PauseProductionOrderCommand
     ) -> ProductionOrderResult:
         order = await self._load(production_order_id)
-        ProductionOrderRules.assert_can_update(actor, order)
+        ProductionOrderRules.assert_can_write(actor)
         assert_production_order_action(LifecycleAction.PAUSE, order, actor)
 
         lot, order, _position = await self._lock(order)
-        ProductionOrderRules.assert_can_update(actor, order)
         assert_production_order_action(LifecycleAction.PAUSE, order, actor)
 
         operator_id = resolve_operator_id(actor, cmd.operator_id)

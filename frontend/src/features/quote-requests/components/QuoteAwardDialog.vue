@@ -2,8 +2,11 @@
 // Awards the chosen lines: per winning supplier the order the lines go onto,
 // a new draft order or one of its existing drafts or partially ordered
 // orders, and the extra costs to book on it. A supplier's offer costs are
-// filled in; those of a line it did not win are left out. A line won with an
-// alternative item names the item that goes onto the order. After the award
+// filled in; those of a line it did not win are left out, and so are those of
+// the whole offer once it won a line before, since that award booked them. A
+// line won with an alternative item names the item that goes onto the order.
+// A request that changed while the dialog is open cannot be awarded from it,
+// because the prices it shows may be old. After the award
 // it lists the orders and what the award did differently, such as a demand
 // share cut to what it still needed.
 import { computed, ref } from 'vue'
@@ -23,7 +26,12 @@ import type {
   QuoteRequestSupplierResponse,
 } from '../types/quoteRequestsResponse'
 
-const emit = defineEmits<{ awarded: [result: QuoteRequestAwardResponse] }>()
+const props = defineProps<{
+  /** The request as the page shows it now, kept current while others write. */
+  current: QuoteRequestResponse | null
+}>()
+
+const emit = defineEmits<{ awarded: [result: QuoteRequestAwardResponse]; failed: [] }>()
 
 const { t } = useI18n()
 const router = useRouter()
@@ -35,6 +43,8 @@ interface WinnerDraft {
   targetOrderId: number | null
   drafts: { id: number; order_number: string }[]
   costs: ExtraCostDraft[]
+  /** The costs of the whole offer were left out, a line was won before. */
+  costsAlreadyBooked: boolean
 }
 
 const visible = ref(false)
@@ -42,6 +52,15 @@ const request = ref<QuoteRequestResponse | null>(null)
 const awards = ref<Map<number, number>>(new Map())
 const winners = ref<WinnerDraft[]>([])
 const result = ref<QuoteRequestAwardResponse | null>(null)
+
+const stale = computed(
+  () =>
+    !submitting.value &&
+    !result.value &&
+    !!request.value &&
+    !!props.current &&
+    props.current.edit_version !== request.value.edit_version,
+)
 
 function lineName(lineId: number): string {
   const line = request.value?.lines.find((l) => l.id === lineId)
@@ -73,13 +92,16 @@ async function open(target: QuoteRequestResponse, chosen: Map<number, number>): 
     .filter((row) => byRow.has(row.id))
     .map((row) => {
       const lineIds = byRow.get(row.id) ?? []
+      const wonBefore = target.lines.some(
+        (line) => line.state === 'awarded' && line.awarded_supplier_id === row.id,
+      )
       return {
         row,
         lineIds,
         targetOrderId: null,
         drafts: [],
         costs: row.extra_costs
-          .filter((c) => c.line_id === null || lineIds.includes(c.line_id))
+          .filter((c) => (c.line_id === null ? !wonBefore : lineIds.includes(c.line_id)))
           .map((c) => ({
             kind: c.kind,
             amount: c.amount,
@@ -87,6 +109,7 @@ async function open(target: QuoteRequestResponse, chosen: Map<number, number>): 
             note: c.note ?? '',
             lineId: c.line_id,
           })),
+        costsAlreadyBooked: wonBefore && row.extra_costs.some((c) => c.line_id === null),
       }
     })
   visible.value = true
@@ -111,7 +134,7 @@ async function onAward(): Promise<void> {
       return
     }
   }
-  await run(async () => {
+  const succeeded = await run(async () => {
     const awarded = await awardQuoteRequest(target.id, {
       expected_edit_version: target.edit_version,
       awards: [...awards.value].map(([lineId, rowId]) => ({
@@ -133,6 +156,7 @@ async function onAward(): Promise<void> {
     result.value = awarded
     emit('awarded', awarded)
   }, t('quoteRequests.award.errors.unknown'))
+  if (!succeeded) emit('failed')
 }
 
 function openOrder(orderId: number): void {
@@ -180,6 +204,9 @@ defineExpose({ open })
     </div>
 
     <div v-else class="award-form">
+      <Message v-if="stale" severity="warn" :closable="false" data-testid="award-stale">
+        {{ t('quoteRequests.award.stale') }}
+      </Message>
       <p class="intro">{{ t('quoteRequests.award.intro', { count: lineCount }) }}</p>
       <fieldset v-for="winner in winners" :key="winner.row.id" class="dialog-section">
         <legend>
@@ -209,6 +236,9 @@ defineExpose({ open })
             :line-options="winner.lineIds.map((id) => ({ value: id, label: lineName(id) }))"
             :disabled="submitting"
           />
+          <p v-if="winner.costsAlreadyBooked" class="hint" data-testid="award-costs-hint">
+            {{ t('quoteRequests.award.costsAlreadyBooked', { supplier: winner.row.supplier_name }) }}
+          </p>
         </div>
       </fieldset>
     </div>
@@ -228,13 +258,16 @@ defineExpose({ open })
           :disabled="submitting"
           @click="visible = false"
         />
-        <Button
-          icon="mdi mdi-gavel"
-          :label="t('quoteRequests.award.submit')"
-          :loading="submitting"
-          data-testid="award-submit"
-          @click="onAward"
-        />
+        <span v-tooltip.top="stale ? t('quoteRequests.award.stale') : undefined">
+          <Button
+            icon="mdi mdi-gavel"
+            :label="t('quoteRequests.award.submit')"
+            :loading="submitting"
+            :disabled="stale"
+            data-testid="award-submit"
+            @click="onAward"
+          />
+        </span>
       </template>
     </template>
   </Dialog>
@@ -249,7 +282,8 @@ defineExpose({ open })
 }
 
 .intro,
-.lines {
+.lines,
+.hint {
   margin: 0;
   color: var(--p-text-muted-color);
   font-size: var(--font-size-sm);

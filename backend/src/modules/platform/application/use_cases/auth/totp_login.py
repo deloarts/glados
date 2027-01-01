@@ -16,6 +16,7 @@ refused while the lock holds are not.
 from src.modules.platform.application.dto.login_dto import SessionIssued
 from src.modules.platform.application.dto.login_dto import TotpLoginCommand
 from src.modules.platform.application.dto.login_dto import TrustedDeviceGrant
+from src.modules.platform.application.services.login_throttle import LOCKED_MESSAGE
 from src.modules.platform.application.services.security_audit import SecurityAudit
 from src.modules.platform.application.use_cases.auth.login_steps import LoginSteps
 from src.modules.platform.domain.entities.trusted_device import make_trusted_device
@@ -23,10 +24,12 @@ from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import InactiveUserError
 from src.modules.platform.domain.exceptions import InvalidTOTPCodeError
 from src.modules.platform.domain.exceptions import LocalLoginDisabledError
+from src.modules.platform.domain.exceptions import LoginLockedError
 from src.modules.platform.domain.exceptions import MaintenanceModeError
 from src.modules.platform.domain.exceptions import TOTPChallengeInvalidError
 from src.modules.platform.domain.exceptions import TOTPNotEnabledError
 from src.modules.platform.domain.services.login_policy import TOTP_LOCK_SECONDS
+from src.modules.platform.domain.services.login_policy import TOTP_MAX_ATTEMPTS
 from src.modules.platform.domain.services.login_policy import assert_local_login_allowed
 from src.modules.platform.domain.services.login_policy import effective_trusted_device_days
 from src.modules.platform.domain.services.login_policy import totp_lockout_triggered
@@ -99,6 +102,10 @@ class TotpLogin:
         user = await self._user_repo.get_by_id(int(str(payload.sub)))
         if not user:
             raise TOTPChallengeInvalidError("User not found")
+        # A forced logout, an administrator's password reset or a deactivation
+        # since the password was checked ends the challenge with every session.
+        if (payload.ver or 0) != user.token_version:
+            raise TOTPChallengeInvalidError("Invalid or expired TOTP challenge token")
 
         # Checked as soon as we have a user id, before is_active/totp_enabled,
         # same "reject for free, don't leak state while locked" posture as
@@ -111,6 +118,18 @@ class TotpLogin:
             raise InactiveUserError("Account is inactive")
         if not user.totp_enabled or not user.totp_secret:
             raise TOTPNotEnabledError("2FA is not enabled for this account")
+
+        # Counted before the code is judged and forgotten when it was right, so
+        # requests sent at the same moment share one budget. A request that
+        # counts after another one set the lock starts a new count, a gap of a
+        # few awaits that never amounts to more than one further round.
+        count = await self._attempts.record_failure(attempt_key)
+        if count > TOTP_MAX_ATTEMPTS:
+            # Usually locked already. If the request that reached the limit
+            # died before it set the lock, the count alone would go on
+            # refusing right codes for a day.
+            await self._attempts.lock(attempt_key, TOTP_LOCK_SECONDS)
+            raise LoginLockedError(LOCKED_MESSAGE, retry_after_seconds=TOTP_LOCK_SECONDS)
 
         user_id = user.id
 
@@ -125,7 +144,6 @@ class TotpLogin:
             )
 
         if not await verify_totp_once(user.totp_secret, cmd.totp_code, consume=_consume):
-            count = await self._attempts.record_failure(attempt_key)
             locked: list[str] = []
             if totp_lockout_triggered(count):
                 await self._attempts.lock(attempt_key, TOTP_LOCK_SECONDS)
@@ -155,8 +173,15 @@ class TotpLogin:
             raise
 
         # The partial token proves the password was right minutes ago.
-        user.password_verified_at = now_utc()
-        await self._steps.stamp_login(user)
+        user = await self._steps.stamp_login(
+            user,
+            password_verified_at=now_utc(),
+            method=LoginMethod.TOTP,
+            rejection=TOTPChallengeInvalidError("Invalid or expired TOTP challenge token"),
+            rejection_reason=LoginRefusal.INVALID_CREDENTIALS,
+            user_agent=cmd.user_agent,
+            client_ip=cmd.client_ip,
+        )
 
         # "Trust this device": only after the code verified, and only while
         # the feature is enabled, a client sending trust_device=true against

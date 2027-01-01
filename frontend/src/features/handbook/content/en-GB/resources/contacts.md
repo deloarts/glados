@@ -8,7 +8,7 @@ sourceRefs:
   - backend/src/modules/catalogue/domain/services/contact_rules.py
   - backend/src/modules/catalogue/application/use_cases/contact/anonymise_contact.py
   - backend/src/modules/workspace/domain/services/contact_link_rules.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 A contact is a person you deal with: the project manager of a customer, the sales clerk of a supplier, or someone independent such as an inspector. Resources, **Contacts** lists them all with name and role, e-mail, phone, organisation and where they are used. Contacts are personal data, so reading them needs the permission **Read Contacts** and changing them **Write Contacts**. Without the right to change them the buttons stay visible but disabled.
@@ -25,7 +25,7 @@ A supplier's contact can be ticked **Receives Request Mails** and **Receives Ord
 
 ## Products, projects and the meeting notes
 
-The overview of a product and of a project has a **Contacts** section. **Link Contact** adds one, with the contacts of the record's customer offered first, and **Meeting Notes** says whether the contact receives the meeting notes, which the send then suggests and ticks. Every project of a product inherits the product's contacts. A project cannot unlink an inherited contact, but it can untick **Meeting Notes** for itself, which mutes the contact for this project only. Linking follows the right to edit the product or project.
+The overview of a product and of a project has a **Contacts** section. **Link Contact** adds one, with the contacts of the record's customer offered first, and **Meeting Notes** says whether the contact receives the meeting notes, which the send then suggests and ticks. Every project of a product inherits the product's contacts. A project cannot unlink an inherited contact, but it can untick **Meeting Notes** for itself, which mutes the contact for this project only. Linking, unlinking and changing the tick need **Read Contacts** and the right to edit the product or project.
 
 ## Archiving and anonymising
 

@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/quality/domain/services/zpl_template.py
   - backend/src/modules/quality/application/use_cases/print_document/print_document.py
   - backend/src/modules/quality/application/use_cases/print_document/handle_event_auto_print.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Unter Ressourcen hat **Druck-Etiketten** eine Zeile pro Etikettenart: **Rohblock-Etikett**, **Kaufartikel-Etikett**, **Fertigungsteil-Etikett**, **Fertigungsauftrag-Etikett**, **Los-Etikett** und **Ausschuss-Etikett**. Die Zeilen stehen fest und lassen sich weder anlegen noch löschen; du richtest jede nur ein.
@@ -18,11 +18,11 @@ Unter Ressourcen hat **Druck-Etiketten** eine Zeile pro Etikettenart: **Rohblock
 
 Klick mit der rechten Maustaste auf eine Zeile und wähl **Etikett bearbeiten**. **Auslöser** ist **Nur manuell** oder eines der Ereignisse, die zu diesem Etikett passen. **Drucker** bietet nur Etikettendrucker an; ein archivierter steht zuletzt und trägt eine Warnung. **Auto-Druck** bleibt ausgegraut, bis ein Auslöser gewählt ist, und ein Etikett, das nicht **Aktiviert** ist, druckt nie.
 
-**Kopienregel** bestimmt, wie viele Kopien ein Druck macht. **Fest** druckt die **Feste Kopienanzahl**. **Pro Vorgangsmenge** druckt eine Kopie pro geliefertem oder fertiggemeldetem Stück, **Pro Losmenge** eine pro Stück des Loses; jedes Etikett bietet nur die Regeln an, die zu ihm passen. **Max. Kopien** ist die feste Obergrenze für jeden einzelnen Druck. Ein von Hand gedrucktes Etikett macht immer die **Feste Kopienanzahl**.
+**Kopienregel** bestimmt, wie viele Kopien ein Druck macht. **Fest** druckt die **Feste Kopienanzahl**. **Pro Vorgangsmenge** druckt eine Kopie pro geliefertem Stück oder pro gutem Stück einer Fertigmeldung, **Pro Losmenge** eine pro Stück des Loses; jedes Etikett bietet nur die Regeln an, die zu ihm passen. **Max. Kopien** ist die feste Obergrenze für jeden einzelnen Druck. Ein von Hand gedrucktes Etikett macht immer die **Feste Kopienanzahl**.
 
 ## Der Inhalt
 
-**ZPL-Quelltext** enthält das Etikett in der Etikettendruckersprache ZPL; tipp ihn ein oder klick auf **Hochladen** für eine .zpl- oder .txt-Datei. Jeder Name in geschweiften Klammern ist ein Platzhalter, und die **Feldzuordnung** verknüpft jeden mit einer Angabe dieses Etiketts, etwa der Teilenummer. Gib im Vorschaubereich eine **Datensatz-ID** ein, dann siehst du ein Bild des Etiketts für einen echten Datensatz. **Aus Datei importieren** und **In Datei exportieren** übertragen ein Etikett zwischen Systemen; die Etikettengröße kommt nur aus einer importierten Datei.
+**ZPL-Quelltext** enthält das Etikett in der Etikettendruckersprache ZPL; tipp ihn ein oder klick auf **Hochladen** für eine .zpl- oder .txt-Datei. Jeder Name in geschweiften Klammern ist ein Platzhalter, und die **Feldzuordnung** verknüpft jeden mit einer Angabe dieses Etiketts, etwa der Teilenummer. Gib im Vorschaubereich eine **Datensatz-ID** ein, dann siehst du ein Bild des Etiketts für einen echten Datensatz. **Aus Datei importieren** und **In Datei exportieren** übertragen ein Etikett zwischen Systemen; die Etikettengröße kommt nur aus einer importierten Datei. Zahlen werden mit bis zu sechs Nachkommastellen und ohne Nullen am Ende gedruckt. Die Vorschau zeichnet höchstens 5000 Punkte je Kante und sagt es, wenn sie ein Etikett abgeschnitten hat.
 
 Beim Speichern wird geprüft, ob Auslöser und Kopienregel zu diesem Etikett passen, ob jeder Platzhalter zugeordnet ist, ob der Quelltext ein vollständiges Etikett ist und ob der Drucker ein Etikettendrucker ist. **Inhalt löschen** leert Quelltext, Feldzuordnung und Größe und schaltet das Etikett aus, behält aber Auslöser, Drucker und **Auto-Druck**.
 

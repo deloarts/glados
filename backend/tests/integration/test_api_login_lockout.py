@@ -36,7 +36,7 @@ PASSWORD = "test-password"
 # The address conftest's client sends from, and the throttle scopes of the
 # user "tester" there.
 CLIENT_ADDRESS = "testclient"
-PAIR = f"tester|{CLIENT_ADDRESS}"
+PAIR = f"pair:tester|{CLIENT_ADDRESS}"
 DELAY = "delay:tester"
 
 
@@ -259,7 +259,7 @@ class TestUnlocking:
         await _login(client, password="wrong")
 
         assert (await _login(client)).status_code == 200
-        assert tracker.failures.get("tester") is None
+        assert tracker.failures.get("user:tester") is None
 
     async def test_access_returns_when_the_lock_lapses(self, client, create_user, db, tracker):
         await create_user()
@@ -288,7 +288,7 @@ class TestUnknownUsernames:
         await _login(client, username="ghost", password="x")
         await _login(client, username="ghost", password="x")
 
-        assert await tracker.is_locked(f"ghost|{CLIENT_ADDRESS}") is True
+        assert await tracker.is_locked(f"pair:ghost|{CLIENT_ADDRESS}") is True
 
     async def test_an_unknown_name_still_answers_401_not_404(
         self, client, create_user, db, tracker
@@ -320,6 +320,9 @@ class TestFailsOpen:
             async def lock_ttl(self, key: str) -> int:
                 return 0
 
+            async def claim(self, key: str, seconds: int) -> bool:
+                return True
+
             async def clear_all(self) -> int:
                 return 0
 
@@ -338,8 +341,8 @@ class TestFailsOpen:
 
 class TestUnlockUsersCli:
     async def test_clears_a_single_user(self, tracker):
-        await tracker.lock("alice", 900)
-        await tracker.lock("bob", 900)
+        await tracker.lock("user:alice", 900)
+        await tracker.lock("user:bob", 900)
 
         from src.bootstrap.cli.admin import unlock_users
 
@@ -350,14 +353,14 @@ class TestUnlockUsersCli:
         with with_patched:
             assert await unlock_users(_Args()) == 0  # type: ignore[arg-type]
 
-        assert await tracker.is_locked("alice") is False
-        assert await tracker.is_locked("bob") is True
+        assert await tracker.is_locked("user:alice") is False
+        assert await tracker.is_locked("user:bob") is True
 
     async def test_a_single_user_is_released_on_every_address(self, tracker):
-        await tracker.lock("alice|10.0.0.1", 900)
-        await tracker.lock("alice|10.0.0.2", 900)
+        await tracker.lock("pair:alice|10.0.0.1", 900)
+        await tracker.lock("pair:alice|10.0.0.2", 900)
         await tracker.lock("delay:alice", 60)
-        await tracker.lock("bob|10.0.0.1", 900)
+        await tracker.lock("pair:bob|10.0.0.1", 900)
 
         from src.bootstrap.cli.admin import unlock_users
 
@@ -367,11 +370,11 @@ class TestUnlockUsersCli:
         with _patch_tracker(tracker):
             assert await unlock_users(_Args()) == 0  # type: ignore[arg-type]
 
-        assert tracker.locks == {"bob|10.0.0.1": 900}
+        assert tracker.locks == {"pair:bob|10.0.0.1": 900}
 
     async def test_clears_everyone(self, tracker):
-        await tracker.lock("alice", 900)
-        await tracker.lock("bob", 900)
+        await tracker.lock("user:alice", 900)
+        await tracker.lock("user:bob", 900)
 
         from src.bootstrap.cli.admin import unlock_users
 
@@ -381,8 +384,8 @@ class TestUnlockUsersCli:
         with _patch_tracker(tracker):
             assert await unlock_users(_Args()) == 0  # type: ignore[arg-type]
 
-        assert await tracker.is_locked("alice") is False
-        assert await tracker.is_locked("bob") is False
+        assert await tracker.is_locked("user:alice") is False
+        assert await tracker.is_locked("user:bob") is False
 
 
 def _patch_tracker(fake):

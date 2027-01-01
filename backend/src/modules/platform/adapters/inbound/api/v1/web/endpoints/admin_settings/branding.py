@@ -39,7 +39,7 @@ from src.modules.platform.adapters.inbound.api.schemas.admin_settings_schema.bra
 from src.modules.platform.adapters.inbound.api.schemas.admin_settings_schema.branding import (
     UpdateBrandingSettingsRequest,
 )
-from src.modules.platform.adapters.inbound.api.upload_limits import max_upload_size
+from src.modules.platform.adapters.inbound.api.upload_limits import upload_body_limit
 from src.modules.platform.application.dto.admin_settings_dto.branding import (
     AdminBrandingSettingsResult,
 )
@@ -106,7 +106,7 @@ async def update_branding_settings(
 @router.post(
     "/branding/login-video",
     response_model=AdminBrandingSettingsResponse,
-    dependencies=[Depends(max_upload_size(LOGIN_VIDEO_MAX_BYTES))],
+    max_body_size=upload_body_limit(LOGIN_VIDEO_MAX_BYTES),
 )
 async def upload_login_background_video(
     file: UploadFile,
@@ -133,7 +133,7 @@ async def delete_login_background_video(
 @router.post(
     "/branding/logo",
     response_model=AdminBrandingSettingsResponse,
-    dependencies=[Depends(max_upload_size(BRANDING_LOGO_MAX_BYTES))],
+    max_body_size=upload_body_limit(BRANDING_LOGO_MAX_BYTES),
 )
 async def upload_branding_logo(
     file: UploadFile,
@@ -157,7 +157,7 @@ async def delete_branding_logo(
 @router.post(
     "/branding/favicon",
     response_model=AdminBrandingSettingsResponse,
-    dependencies=[Depends(max_upload_size(FAVICON_MAX_BYTES))],
+    max_body_size=upload_body_limit(FAVICON_MAX_BYTES),
 )
 async def upload_branding_favicon(
     file: UploadFile,

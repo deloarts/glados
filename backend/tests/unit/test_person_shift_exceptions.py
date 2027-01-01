@@ -15,6 +15,7 @@ from datetime import timedelta
 import pytest
 
 from src.modules.fulfillment.application.services.crew_load_service import CrewLoadSources
+from src.modules.fulfillment.application.services.crew_load_service import crew_definition
 from src.modules.fulfillment.application.services.crew_load_service import people_capacities
 from src.modules.fulfillment.application.services.crew_load_service import shift_calendars
 from src.modules.fulfillment.domain.entities.crew import Crew
@@ -259,3 +260,14 @@ def test_an_archived_shift_is_kept_but_not_newly_named() -> None:
         CrewRules.assert_shift_usable(late, kept_shift_id=None)
     with pytest.raises(ShiftArchivedError):
         CrewRules.assert_shift_usable(late, kept_shift_id=EARLY)
+
+
+def test_a_deactivated_member_has_no_capacity_and_stays_in_the_crew() -> None:
+    """Their crew is still the one the work needs, so work only they could do
+    waits for people instead of running without any."""
+    sources = _sources([], {1: EARLY, 2: EARLY})
+    [crew] = sources.crews
+    crew.members[1] = CrewMember(2, is_active=False)
+
+    assert [p.user_id for p in people_capacities(sources, PLANT)] == [1]
+    assert crew_definition(crew).member_ids == {1, 2}

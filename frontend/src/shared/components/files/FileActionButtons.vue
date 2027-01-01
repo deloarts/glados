@@ -48,6 +48,8 @@ const { t } = useI18n()
 
 const showEdit = computed(() => props.canEdit || props.missingHint !== '')
 const blocked = computed(() => (props.canEdit ? '' : props.missingHint))
+// Shown by the wrapper, since a disabled button shows no tooltip of its own.
+const disabledReason = computed(() => blocked.value || (props.locked ? props.lockedTooltip : ''))
 </script>
 
 <template>
@@ -75,7 +77,7 @@ const blocked = computed(() => (props.canEdit ? '' : props.missingHint))
       data-testid="file-download"
       @click="$emit('download')"
     />
-    <span v-if="showReplace && showEdit" v-tooltip.top="blocked || undefined">
+    <span v-if="showReplace && showEdit" v-tooltip.top="disabledReason || undefined">
       <Button
         icon="mdi mdi-upload-outline"
         size="small"
@@ -89,7 +91,7 @@ const blocked = computed(() => (props.canEdit ? '' : props.missingHint))
         @click="$emit('replace')"
       />
     </span>
-    <span v-if="showEdit" v-tooltip.top="blocked || undefined">
+    <span v-if="showEdit" v-tooltip.top="disabledReason || undefined">
       <Button
         icon="mdi mdi-delete-outline"
         size="small"

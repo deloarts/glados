@@ -10,12 +10,14 @@ from src.modules.fulfillment.application.mappers.machine_pool_mapper import Mach
 from src.modules.fulfillment.domain.entities.machine_pool import MachinePool
 from src.modules.fulfillment.domain.events.machine_pool_events import MachinePoolCreated
 from src.modules.fulfillment.domain.services.machine_pool_rules import MachinePoolRules
+from src.modules.fulfillment.domain.services.production_order_rules import assert_machine_takes_work
 from src.modules.fulfillment.ports.outbound.repositories.machine_pool_repository import (
     IMachinePoolRepository,
 )
 from src.modules.fulfillment.ports.outbound.repositories.production_machine_repository import (
     IProductionMachineRepository,
 )
+from src.modules.platform.application.services.lookup import found_or_raise
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
@@ -42,8 +44,12 @@ class CreateMachinePool:
         MachinePoolRules.assert_can_create(actor)
 
         for machine_id in cmd.machine_ids:
-            if not await self._machines.get_by_id(machine_id):
-                raise ProductionMachineNotFoundError(f"Production machine #{machine_id} not found.")
+            machine = found_or_raise(
+                await self._machines.get_by_id(machine_id),
+                ProductionMachineNotFoundError,
+                f"Production machine #{machine_id} not found.",
+            )
+            assert_machine_takes_work(machine)
 
         now = now_utc()
         pool = MachinePool(

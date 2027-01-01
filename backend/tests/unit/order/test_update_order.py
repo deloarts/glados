@@ -155,6 +155,17 @@ class TestUpdateOrder:
         await use_case.execute(actor=self.actor, order_id=1, cmd=self._cmd(note="Urgent"))
         assert recompute.execute_all_calls == 0
 
+    async def test_moving_the_lines_to_another_supplier_requests_a_walk(self):
+        await self.order_item_repo.save(
+            make_order_item(id=1, order_id=1, status=OrderItemStatus.PENDING)
+        )
+        recompute = FakeRecomputeSchedule()
+        use_case = UpdateOrder(
+            self.order_repo, self.order_item_repo, self.supplier_repo, recompute, uow=self.uow
+        )
+        await use_case.execute(actor=self.actor, order_id=1, cmd=self._cmd(supplier_id=2))
+        assert recompute.execute_all_calls == 1
+
     async def test_recompute_failure_does_not_roll_back_the_commit(self):
         item = make_order_item(id=1, order_id=1, status=OrderItemStatus.PENDING)
         await self.order_item_repo.save(item)

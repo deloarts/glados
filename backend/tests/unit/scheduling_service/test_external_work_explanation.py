@@ -2,11 +2,13 @@
 position of external work, and that they end on the dates the schedule walk
 stores, so the tooltip never explains a different date than the cell shows."""
 
+from dataclasses import replace
 from datetime import UTC
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
+from src.modules.fulfillment.domain.services.scheduling.external_work import inputs_ready
 from src.modules.fulfillment.domain.services.scheduling.external_work_explanation import (
     DateTermKind,
 )
@@ -17,6 +19,10 @@ from src.modules.fulfillment.domain.services.scheduling.external_work_explanatio
     explain_external_work,
 )
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
+from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
+from src.modules.fulfillment.domain.value_objects.source_item_demand_status import (
+    SourceItemDemandStatus,
+)
 from tests.unit._scheduling_clock import pin_scheduling_clock
 from tests.unit.scheduling_service.test_external_work_forecasts import _BEFORE_THE_FIXTURES
 from tests.unit.scheduling_service.test_external_work_forecasts import _hardening
@@ -202,3 +208,58 @@ async def test_the_explanation_counts_the_waits_as_the_walk_does(monkeypatch):
     waits = [t for t in explanation.latest_pickup if t.kind == DateTermKind.WAIT_AFTER]
     assert [(t.days, t.minutes) for t in waits] == [(2, 2000)]
     assert explanation.latest_pickup[-1].date == hardening.latest_pickup_date
+
+
+def _dated_kinds(position, lot, today: date) -> list[tuple[str, date | None]]:
+    explained = explain_external_work(
+        position, lot, replace(_inputs(), today=today), ready_now=False
+    )
+    return [(term.kind.value, term.date) for term in explained.ready_from]
+
+
+def test_a_step_ready_in_the_past_counts_from_today():
+    lot, hardening = _scenario()
+    today = date(2026, 12, 1)
+
+    assert _dated_kinds(hardening, lot, today) == [
+        ("after_step", date(2026, 8, 3)),
+        ("late_arrival", today),
+        ("response_time", None),
+        ("result", date(2026, 12, 2)),
+    ]
+
+
+def test_finished_earlier_steps_leave_nothing_to_wait_for():
+    lot, hardening = _scenario()
+    lot.positions[0].status = LotPositionStatus.COMPLETED
+    today = date(2026, 12, 1)
+
+    assert _dated_kinds(hardening, lot, today) == [
+        ("ready_now", today),
+        ("response_time", None),
+        ("result", date(2026, 12, 2)),
+    ]
+
+
+def test_material_that_is_long_there_is_not_called_late():
+    hardening = _hardening(LotPositionKind.EXTERNAL, sequence=1)
+    lot = _lot(hardening)
+    lot.source_delivery_date = datetime(2026, 3, 1, 9, tzinfo=UTC)
+    today = date(2026, 12, 1)
+
+    kinds = _dated_kinds(hardening, lot, today)
+
+    assert kinds[:2] == [("raw_material", date(2026, 3, 1)), ("ready_now", today)]
+
+
+def test_material_from_stock_is_ready_now_and_counts_from_today():
+    hardening = _hardening(LotPositionKind.EXTERNAL, sequence=1)
+    lot = _lot(hardening)
+    lot.input_demand_id = 1
+    assert not inputs_ready(hardening, lot)
+
+    lot.demand_status = SourceItemDemandStatus.FULFILLED
+
+    assert inputs_ready(hardening, lot)
+    today = date(2026, 12, 1)
+    assert _dated_kinds(hardening, lot, today)[0] == ("ready_now", today)

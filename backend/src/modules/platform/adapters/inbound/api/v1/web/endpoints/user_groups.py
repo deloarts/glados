@@ -1,6 +1,7 @@
 """
 User group endpoints, prefix `/user-groups`. Every signed-in user can read
-the groups; changes require write:settings.
+the groups, their permissions only with read:settings; changes require
+write:settings.
 """
 
 from fastapi import Depends
@@ -27,11 +28,12 @@ router = APIRouter()
 
 @router.get("/", response_model=list[UserGroupResponse])
 async def list_user_groups(
-    _: User = Depends(get_current_active_user),
+    actor: User = Depends(get_current_active_user),
     use_case: ListUserGroups = Depends(get_list_user_groups_use_case),
 ) -> list[UserGroupResult]:
-    """Every user group with its permissions and members, by name."""
-    return await use_case.execute()
+    """Every user group with its members, by name. The permissions of a group
+    are listed for readers of the settings only."""
+    return await use_case.execute(actor=actor)
 
 
 @router.post("/", response_model=UserGroupResponse, status_code=status.HTTP_201_CREATED)

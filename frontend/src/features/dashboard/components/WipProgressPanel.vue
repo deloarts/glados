@@ -17,16 +17,14 @@ const { t } = useI18n()
 const { openLotDetail } = useLotDetail()
 const { format: madeItemLabel } = useMadeItemLabel()
 
-const MAX_ROWS = 8
-
 function progress(lot: LotSummaryResponse): number {
   return lot.quantity > 0 ? lot.quantity_completed / lot.quantity : 0
 }
 
-// The least complete lots in work come first, since they need the most
-// attention.
+// The least complete lots come first, since they need the most attention. The
+// server picks them, and the sort puts equal progress in one fixed order.
 const rows = computed(() =>
-  [...props.wipLots].sort((a, b) => progress(a) - progress(b)).slice(0, MAX_ROWS),
+  [...props.wipLots].sort((a, b) => progress(a) - progress(b)),
 )
 
 function openLot(lot: LotSummaryResponse): void {

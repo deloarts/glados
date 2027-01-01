@@ -39,7 +39,9 @@ class DisableTOTP:
 
     async def execute(self, user_id: int, totp_code: str) -> None:
         user = found_or_raise(
-            await self._repo.get_by_id(user_id), UserNotFoundError, f"User {user_id} not found."
+            await self._repo.get_for_update(user_id),
+            UserNotFoundError,
+            f"User {user_id} not found.",
         )
         UserRules.assert_can_disable_totp(user)
         if not user.totp_enabled or not user.totp_secret:

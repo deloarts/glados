@@ -11,8 +11,12 @@ import { useAppToast } from '@/core/composables/useAppToast'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
-import { extractApiError } from '@/core/utils/errors'
-import { AdminSettingsTabShell, useAdminSettingsStore } from '@/features/admin-settings'
+import {
+  AdminSettingsTabShell,
+  SettingsLoadGate,
+  useAdminSettingsStore,
+  useStoredSecret,
+} from '@/features/admin-settings'
 import type { AdminEdpSettings } from '@/features/admin-settings'
 import { useArticleGroupsStore } from '@/features/article-groups'
 import { labelName } from '@/shared/utils/localizeLabel'
@@ -60,8 +64,16 @@ onMounted(() => {
   if (articleGroupsStore.items.length === 0) void articleGroupsStore.refresh()
 })
 
+// The stored token goes only to the portal address it was entered for.
+const { secretRequired, secretErrorDetail } = useStoredSecret('token', () => ({
+  stored: patConfigured.value,
+  savedAddress: store.edp?.base_url ?? '',
+  address: form.base_url,
+  typed: form.pat,
+}))
+
 function errorDetail(err: unknown): string | undefined {
-  return extractApiError(err) ?? undefined
+  return secretErrorDetail(err) ?? undefined
 }
 
 // ── Save ────────────────────────────────────────────────────────────────
@@ -121,131 +133,146 @@ const canTest = computed(() => canWrite && (patConfigured.value || !!form.pat.tr
 </script>
 
 <template>
-  <AdminSettingsTabShell>
-    <template #controls>
-      <Toolbar>
-        <template #start>
-          <Button
-            :label="t('common.save')"
-            icon="mdi mdi-content-save"
-            text
-            severity="contrast"
-            :loading="saving"
-            :disabled="!canWrite"
-            data-testid="edp-save"
-            @click="onSave"
-          />
-          <Button
-            :label="t('adminSettings.eplanDataPortal.testConnection')"
-            icon="mdi mdi-lan-connect"
-            text
-            severity="contrast"
-            :loading="testing"
-            :disabled="!canTest"
-            data-testid="edp-test"
-            @click="onTest"
-          />
-        </template>
-      </Toolbar>
-    </template>
+  <SettingsLoadGate :loaded="store.edp !== null" :failed="store.edpFailed" @retry="store.fetchEdp()">
+    <AdminSettingsTabShell>
+      <template #controls>
+        <Toolbar>
+          <template #start>
+            <span v-tooltip.bottom="secretRequired || undefined">
+              <Button
+                :label="t('common.save')"
+                icon="mdi mdi-content-save"
+                text
+                severity="contrast"
+                :loading="saving"
+                :disabled="!canWrite || !!secretRequired"
+                data-testid="edp-save"
+                @click="onSave"
+              />
+            </span>
+            <span v-tooltip.bottom="secretRequired || undefined">
+              <Button
+                :label="t('adminSettings.eplanDataPortal.testConnection')"
+                icon="mdi mdi-lan-connect"
+                text
+                severity="contrast"
+                :loading="testing"
+                :disabled="!canTest || !!secretRequired"
+                data-testid="edp-test"
+                @click="onTest"
+              />
+            </span>
+          </template>
+        </Toolbar>
+      </template>
 
-    <div class="settings-fields">
-      <p class="hint">{{ t('adminSettings.eplanDataPortal.intro') }}</p>
+      <div class="settings-fields">
+        <p class="hint">{{ t('adminSettings.eplanDataPortal.intro') }}</p>
 
-      <p class="section-label">{{ t('adminSettings.eplanDataPortal.connectionSection') }}</p>
+        <p class="section-label">{{ t('adminSettings.eplanDataPortal.connectionSection') }}</p>
 
-      <div class="field-row field-row--toggle">
-        <label for="edp-enabled">
-          {{ t('adminSettings.eplanDataPortal.enabled') }}
-          <span class="hint">{{ t('adminSettings.eplanDataPortal.enabledHint') }}</span>
-        </label>
-        <ToggleSwitch v-model="form.enabled" input-id="edp-enabled" :disabled="!canWrite" />
-      </div>
+        <div class="field-row field-row--toggle">
+          <label for="edp-enabled">
+            {{ t('adminSettings.eplanDataPortal.enabled') }}
+            <span class="hint">{{ t('adminSettings.eplanDataPortal.enabledHint') }}</span>
+          </label>
+          <ToggleSwitch v-model="form.enabled" input-id="edp-enabled" :disabled="!canWrite" />
+        </div>
 
-      <div class="field-row">
-        <label for="edp-base-url">{{ t('adminSettings.eplanDataPortal.baseUrl') }}</label>
-        <InputText
-          id="edp-base-url"
-          v-model="form.base_url"
-          :disabled="!canWrite"
-          autocomplete="off"
-        />
-      </div>
-
-      <div class="field-row">
-        <label for="edp-pat">
-          {{ t('adminSettings.eplanDataPortal.pat') }}
-          <span class="hint">{{ t('adminSettings.eplanDataPortal.patHint') }}</span>
-        </label>
-        <div class="edp-inline">
-          <Password
-            v-model="form.pat"
-            input-id="edp-pat"
-            :feedback="false"
-            toggle-mask
-            :placeholder="
-              patConfigured
-                ? t('adminSettings.eplanDataPortal.patStored')
-                : t('adminSettings.eplanDataPortal.patMissing')
-            "
+        <div class="field-row">
+          <label for="edp-base-url">{{ t('adminSettings.eplanDataPortal.baseUrl') }}</label>
+          <InputText
+            id="edp-base-url"
+            v-model="form.base_url"
             :disabled="!canWrite"
             autocomplete="off"
-            data-testid="edp-pat"
           />
-          <Button
-            v-if="patConfigured"
-            :label="t('adminSettings.eplanDataPortal.removeToken')"
-            icon="mdi mdi-key-remove"
-            severity="danger"
-            outlined
-            size="small"
-            :disabled="!canWrite || saving"
-            data-testid="edp-remove-token"
-            @click="onRemoveToken"
+        </div>
+
+        <div class="field-row">
+          <label for="edp-pat">
+            {{ t('adminSettings.eplanDataPortal.pat') }}
+            <span class="hint">{{ t('adminSettings.eplanDataPortal.patHint') }}</span>
+          </label>
+          <div class="edp-inline">
+            <Password
+              v-model="form.pat"
+              input-id="edp-pat"
+              :feedback="false"
+              toggle-mask
+              :placeholder="
+                patConfigured
+                  ? t('adminSettings.eplanDataPortal.patStored')
+                  : t('adminSettings.eplanDataPortal.patMissing')
+              "
+              :disabled="!canWrite"
+              autocomplete="off"
+              data-testid="edp-pat"
+            />
+            <Button
+              v-if="patConfigured"
+              :label="t('adminSettings.eplanDataPortal.removeToken')"
+              icon="mdi mdi-key-remove"
+              severity="danger"
+              outlined
+              size="small"
+              :disabled="!canWrite || saving"
+              data-testid="edp-remove-token"
+              @click="onRemoveToken"
+            />
+          </div>
+          <Message
+            v-if="secretRequired"
+            class="field-row-note"
+            severity="warn"
+            :closable="false"
+            data-testid="edp-secret-required"
+          >
+            {{ secretRequired }}
+          </Message>
+        </div>
+
+        <Divider />
+
+        <p class="section-label">{{ t('adminSettings.eplanDataPortal.itemsSection') }}</p>
+
+        <div class="field-row">
+          <label id="edp-language-label" for="edp-language">
+            {{ t('adminSettings.eplanDataPortal.language') }}
+            <span class="hint">{{ t('adminSettings.eplanDataPortal.languageHint') }}</span>
+          </label>
+          <Select
+            v-model="form.language"
+            input-id="edp-language"
+            aria-labelledby="edp-language-label"
+            :options="languages"
+            option-label="label"
+            option-value="value"
+            :disabled="!canWrite"
+          />
+        </div>
+
+        <div class="field-row">
+          <label id="edp-article-groups-label" for="edp-article-groups">
+            {{ t('adminSettings.eplanDataPortal.defaultArticleGroups') }}
+            <span class="hint">{{ t('adminSettings.eplanDataPortal.defaultArticleGroupsHint') }}</span>
+          </label>
+          <MultiSelect
+            v-model="form.default_article_group_ids"
+            input-id="edp-article-groups"
+            aria-labelledby="edp-article-groups-label"
+            :options="liveArticleGroups"
+            :option-label="labelName"
+            option-value="id"
+            display="chip"
+            filter
+            :loading="articleGroupsStore.loading"
+            :disabled="!canWrite"
           />
         </div>
       </div>
-
-      <Divider />
-
-      <p class="section-label">{{ t('adminSettings.eplanDataPortal.itemsSection') }}</p>
-
-      <div class="field-row">
-        <label id="edp-language-label" for="edp-language">
-          {{ t('adminSettings.eplanDataPortal.language') }}
-          <span class="hint">{{ t('adminSettings.eplanDataPortal.languageHint') }}</span>
-        </label>
-        <Select
-          v-model="form.language"
-          input-id="edp-language"
-          aria-labelledby="edp-language-label"
-          :options="languages"
-          option-label="label"
-          option-value="value"
-          :disabled="!canWrite"
-        />
-      </div>
-
-      <div class="field-row">
-        <label id="edp-article-groups-label" for="edp-article-groups">
-          {{ t('adminSettings.eplanDataPortal.defaultArticleGroups') }}
-          <span class="hint">{{ t('adminSettings.eplanDataPortal.defaultArticleGroupsHint') }}</span>
-        </label>
-        <MultiSelect
-          v-model="form.default_article_group_ids"
-          input-id="edp-article-groups"
-          aria-labelledby="edp-article-groups-label"
-          :options="liveArticleGroups"
-          :option-label="labelName"
-          option-value="id"
-          display="chip"
-          filter
-          :loading="articleGroupsStore.loading"
-          :disabled="!canWrite"
-        />
-      </div>
-    </div>
-  </AdminSettingsTabShell>
+    </AdminSettingsTabShell>
+  </SettingsLoadGate>
 </template>
 
 <style scoped lang="scss">

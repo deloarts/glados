@@ -101,6 +101,7 @@ const capabilities: Schemas['ServerCapabilities'] = {
     time_tracking_provider_label: null,
   },
   mail_enabled: true,
+  ldap_enabled: false,
   mail_attachment_limit_mb: 10,
   maintenance_enabled: false,
   maintenance_message: null,

@@ -6,6 +6,7 @@ import { computed, reactive, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { instantToPickerDate, pickerDateToInstant } from '@/core/utils/dates'
+import { extractApiErrorCode } from '@/core/utils/errors'
 import { useSubmitAction } from '@/shared/composables/useSubmitAction'
 import { HelpDrawer } from '@/shared/help'
 import { addMachineDowntime } from '../api/addMachineDowntime'
@@ -57,7 +58,12 @@ function createEmptyForm(): FormState {
 }
 
 const form = reactive<FormState>(createEmptyForm())
-const { submitting, errorMessage, run } = useSubmitAction()
+const { submitting, errorMessage, run } = useSubmitAction((e) => {
+  const code = extractApiErrorCode(e)
+  if (code === 'MachineAlreadyDownError') return t('productionMachines.downtime.form.errors.alreadyDown')
+  if (code === 'MachineDowntimeOverlapError') return t('productionMachines.downtime.form.errors.overlap')
+  return null
+})
 
 watch(visible, (isVisible) => {
   if (!isVisible) return

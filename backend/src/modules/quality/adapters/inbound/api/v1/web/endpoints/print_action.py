@@ -18,7 +18,7 @@ from fastapi import UploadFile
 from fastapi.routing import APIRouter
 
 from src.modules.platform.adapters.inbound.api.auth_deps import get_current_active_user
-from src.modules.platform.adapters.inbound.api.upload_limits import max_upload_size
+from src.modules.platform.adapters.inbound.api.upload_limits import upload_body_limit
 from src.modules.platform.domain.entities.user import User
 from src.modules.quality.adapters.inbound.api.deps.printing import get_print_document_use_case
 from src.modules.quality.adapters.inbound.api.deps.printing import (
@@ -70,7 +70,7 @@ async def print_document(
 @router.post(
     "/document",
     response_model=UploadedPrintJobResponse,
-    dependencies=[Depends(max_upload_size(MAX_BYTES))],
+    max_body_size=upload_body_limit(MAX_BYTES),
 )
 async def print_uploaded_document(
     file: UploadFile,

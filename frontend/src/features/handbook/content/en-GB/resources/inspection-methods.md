@@ -9,7 +9,7 @@ sourceRefs:
   - backend/src/modules/catalogue/application/services/catalogue_list_order.py
   - backend/src/modules/fulfillment/domain/policies/wait_after.py
   - frontend/src/features/inspection-method-management/components/InspectionMethodFormDialog.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 An inspection method is a kind of quality check, such as a visual check, a thread gauge check or a measurement on the coordinate measuring machine. Every inspection step of a lot uses one. The method carries the defaults a new inspection step starts with and decides whether a completion needs a measurement report. The list lives under Resources, **Inspection Methods**.
@@ -29,6 +29,10 @@ Each method has a **Name** and a **Description** in every language of the interf
 ## Requires evidence
 
 Tick **Requires evidence** when a check must be documented. A completion for a step with this method can only be recorded once at least one measurement report file is attached to the production order.
+
+## Changing the method of a step {#change-method}
+
+A lot's step can switch to another method until its first result is booked, and pieces scrapped there count as a result too. After that the method stays, so a result is always read under the method it was measured with. Someone with **Manage Production Orders** and **Record QA Inspections** can reverse a result without rejected pieces, and then the method can change again. Otherwise the result stands, and you put the correction in the lot's note.
 
 ## Waiting after the check {#wait-after}
 

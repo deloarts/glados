@@ -19,17 +19,24 @@ export function useOrderDetail(orderId: number) {
   const notFound = ref(false)
   const loadError = ref(false)
 
+  // Counts the requests, so an older answer never replaces a newer one.
+  let latest = 0
+
   /**
    * quiet skips the loading flag for background refetches, so a live signal
    * never flashes a spinner.
    */
   async function reload({ quiet = false }: { quiet?: boolean } = {}): Promise<void> {
+    const run = ++latest
     if (!quiet) loading.value = true
     try {
-      order.value = await getOrder(orderId)
+      const loaded = await getOrder(orderId)
+      if (run !== latest) return
+      order.value = loaded
       notFound.value = false
       loadError.value = false
     } catch (e) {
+      if (run !== latest) return
       if (apiErrorStatus(e) === 404) {
         order.value = null
         notFound.value = true
@@ -38,7 +45,7 @@ export function useOrderDetail(orderId: number) {
         loadError.value = true
       }
     } finally {
-      if (!quiet) loading.value = false
+      if (run === latest) loading.value = false
     }
   }
 

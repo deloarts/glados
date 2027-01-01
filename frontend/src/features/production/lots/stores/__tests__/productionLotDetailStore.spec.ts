@@ -116,6 +116,38 @@ describe('useProductionLotDetailStore', () => {
       expect(getMock).toHaveBeenCalledWith('/production-lots/1/events')
       expect(store.events).toEqual(events)
     })
+
+    it('empties the record of the lot before when another lot is fetched', async () => {
+      const store = useProductionLotDetailStore()
+      getMock.mockResolvedValue({ data: makeLot({ id: 1 }) })
+      await store.fetch(1)
+      getMock.mockResolvedValue({ data: [{ id: 5 }] })
+      await Promise.all([store.fetchEvents(1), store.fetchCompletions(1), store.fetchChangelog(1)])
+
+      getMock.mockResolvedValue({ data: makeLot({ id: 1 }) })
+      await store.fetch(1)
+      expect(store.events).toHaveLength(1)
+
+      getMock.mockResolvedValue({ data: makeLot({ id: 2 }) })
+      await store.fetch(2)
+      expect([store.events, store.completions, store.changelog]).toEqual([[], [], []])
+    })
+
+    it('drops the events of a lot that is no longer the one fetched', async () => {
+      const late = deferred<{ data: unknown }>()
+      const store = useProductionLotDetailStore()
+      getMock.mockResolvedValueOnce({ data: makeLot({ id: 1 }) })
+      await store.fetch(1)
+      getMock.mockReturnValueOnce(late.promise)
+      const reading = store.fetchEvents(1)
+
+      getMock.mockResolvedValueOnce({ data: makeLot({ id: 2 }) })
+      await store.fetch(2)
+      late.resolve({ data: [{ id: 1 }] })
+      await reading
+
+      expect(store.events).toEqual([])
+    })
   })
 
   describe('refetch', () => {
@@ -275,9 +307,15 @@ describe('useProductionLotDetailStore', () => {
       label: 'saveStructure',
       verb: 'put',
       url: '/production-lots/1/structure',
-      payload: { positions: [{ steps: [{ id: null, role: 'fabrication' }] }] },
+      payload: {
+        positions: [{ steps: [{ id: null, role: 'fabrication' }] }],
+        expected_edit_version: 0,
+      },
       invoke: (store) =>
-        store.saveStructure(1, { positions: [{ steps: [{ id: null, role: 'fabrication' }] }] }),
+        store.saveStructure(1, {
+          positions: [{ steps: [{ id: null, role: 'fabrication' }] }],
+          expected_edit_version: 0,
+        }),
     },
     {
       label: 'assignPosition',

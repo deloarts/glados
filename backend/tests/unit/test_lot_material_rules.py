@@ -16,15 +16,18 @@ from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.services.lifecycle.facts import LotPositionFacts
 from src.modules.fulfillment.domain.services.lifecycle.facts import PositionLineFacts
 from src.modules.fulfillment.domain.services.lot_material_rules import DemandAction
+from src.modules.fulfillment.domain.services.lot_material_rules import LotMaterial
 from src.modules.fulfillment.domain.services.lot_material_rules import MaterialDecision
 from src.modules.fulfillment.domain.services.lot_material_rules import MaterialSupply
 from src.modules.fulfillment.domain.services.lot_material_rules import capped_to_in_house
+from src.modules.fulfillment.domain.services.lot_material_rules import covered_pieces
 from src.modules.fulfillment.domain.services.lot_material_rules import decide_material
 from src.modules.fulfillment.domain.services.lot_material_rules import first_position
 from src.modules.fulfillment.domain.services.lot_material_rules import first_position_supply
 from src.modules.fulfillment.domain.services.lot_material_rules import in_house_need
 from src.modules.fulfillment.domain.services.lot_material_rules import initial_status
 from src.modules.fulfillment.domain.services.lot_material_rules import lot_supply
+from src.modules.fulfillment.domain.services.lot_material_rules import material_cover
 from src.modules.fulfillment.domain.services.lot_material_rules import position_supplier_share
 from src.modules.fulfillment.domain.services.lot_material_rules import predicts_supplier_material
 from src.modules.fulfillment.domain.services.lot_material_rules import supplier_share
@@ -344,12 +347,111 @@ class TestLotSupply:
 class TestCappedToInHouse:
     def test_mixed_caps_to_the_in_house_share(self) -> None:
         lot = _lot_with(_position(1, LotPositionKind.MIXED, line=(OrderItemStatus.ORDERED, 4.0)))
-        assert capped_to_in_house(lot, MaterialSupply.SHARED, 10.0) == pytest.approx(6.0)
+        assert capped_to_in_house(lot, MaterialSupply.SHARED, 10.0, "pcs", 1.0) == pytest.approx(
+            6.0
+        )
 
     def test_ours_keeps_the_quantity(self) -> None:
         lot = _lot_with(_position(1, LotPositionKind.INTERNAL))
-        assert capped_to_in_house(lot, MaterialSupply.OURS, 12.0) == 12.0
+        assert capped_to_in_house(lot, MaterialSupply.OURS, 12.0, "pcs", 1.0) == 12.0
 
     def test_a_smaller_quantity_stays(self) -> None:
         lot = _lot_with(_position(1, LotPositionKind.MIXED, line=(OrderItemStatus.ORDERED, 4.0)))
-        assert capped_to_in_house(lot, MaterialSupply.SHARED, 3.0) == 3.0
+        assert capped_to_in_house(lot, MaterialSupply.SHARED, 3.0, "pcs", 1.0) == 3.0
+
+    def test_a_quantity_in_metres_is_not_compared_with_pieces(self) -> None:
+        lot = _lot_with(_position(1, LotPositionKind.MIXED, line=(OrderItemStatus.ORDERED, 4.0)))
+        assert capped_to_in_house(lot, MaterialSupply.SHARED, 10.0, "m", 1.0) == 10.0
+
+
+def _material(
+    demand_id: int,
+    arrived: float,
+    quantity: float = 10.0,
+    *,
+    unit: str = "pcs",
+    items_per_unit: float = 1.0,
+    ended_by_hand: bool = False,
+) -> LotMaterial:
+    return LotMaterial(
+        demand_id=demand_id,
+        quantity=quantity,
+        unit=unit,
+        items_per_unit=items_per_unit,
+        arrived=arrived,
+        ended_by_hand=ended_by_hand,
+    )
+
+
+class TestCoveredPieces:
+    @pytest.mark.parametrize(
+        ("materials", "expected"),
+        [
+            ([], 0.0),
+            ([_material(1, 6.0)], 6.0),
+            ([_material(1, 12.0)], 10.0),
+            # Cut to what arrived: the pieces count, not the share.
+            ([_material(1, 6.0, 6.0)], 6.0),
+            ([_material(1, 1.5, 3.0, unit="m")], 5.0),
+            ([_material(1, 3.5, 3.0, unit="m")], 10.0),
+            # One pack of ten blanks, half of the order of two packs.
+            ([_material(1, 1.0, 2.0, items_per_unit=10.0)], 5.0),
+            ([_material(1, 6.0), _material(2, 0.6, 1.2, unit="m")], 8.0),
+            ([_material(1, 1.8, 3.0, unit="m"), _material(2, 4.0, 4.0)], 10.0),
+            # More than the need leaves nothing for the next one.
+            ([_material(1, 12.0), _material(2, 1.0, 2.0, unit="kg")], 10.0),
+        ],
+    )
+    def test_each_demand_covers_the_rest(
+        self, materials: list[LotMaterial], expected: float
+    ) -> None:
+        assert covered_pieces(10.0, materials, vouched=None) == pytest.approx(expected)
+
+    def test_a_vouched_demand_covers_all_of_the_rest(self) -> None:
+        materials = [_material(1, 6.0), _material(2, 0.0)]
+        assert covered_pieces(10.0, materials, vouched=2) == 10.0
+
+
+class TestMaterialCover:
+    def _lot(self, position: LotPosition, *, linked: int = 2) -> ProductionLot:
+        lot = _lot_with(position)
+        lot.input_demand_id = linked
+        return lot
+
+    def test_the_earlier_demand_counts_beside_the_linked_one(self) -> None:
+        lot = self._lot(_position(1, LotPositionKind.INTERNAL))
+        cover = material_cover(
+            lot, [_material(2, 4.0, 4.0), _material(1, 6.0, ended_by_hand=True)], enabled=True
+        )
+        assert (cover.needed, cover.covered, cover.ready) == (10.0, 10.0, True)
+
+    def test_an_earlier_demand_ended_by_a_switch_covers_what_arrived_only(self) -> None:
+        lot = self._lot(_position(1, LotPositionKind.INTERNAL))
+        cover = material_cover(lot, [_material(1, 6.0, ended_by_hand=True)], enabled=True)
+        assert cover.covered == 6.0
+
+    def test_the_linked_demand_ended_by_a_user_covers_the_lot(self) -> None:
+        lot = self._lot(_position(1, LotPositionKind.INTERNAL))
+        cover = material_cover(lot, [_material(2, 6.0, ended_by_hand=True)], enabled=True)
+        assert cover.covered == 10.0
+
+    def test_the_end_of_the_lot_ended_its_demand_and_vouches_for_nothing(self) -> None:
+        lot = self._lot(_position(1, LotPositionKind.INTERNAL))
+        lot.status = LotStatus.COMPLETED
+        cover = material_cover(lot, [_material(2, 6.0, ended_by_hand=True)], enabled=True)
+        assert cover.covered == 6.0
+
+    @pytest.mark.parametrize(
+        ("enabled", "needed", "available"), [(True, 6.0, 10.0), (False, 10.0, 6.0)]
+    )
+    def test_a_shared_position(self, enabled: bool, needed: float, available: float) -> None:
+        position = _position(1, LotPositionKind.MIXED, line=(OrderItemStatus.ORDERED, 4.0))
+        position.order_item_quantity_delivered = 4.0
+        cover = material_cover(self._lot(position), [_material(2, 6.0, 6.0)], enabled=enabled)
+        assert (cover.needed, cover.available) == (needed, available)
+
+    def test_pieces_lost_at_the_receipt_are_still_the_suppliers(self) -> None:
+        position = _position(1, LotPositionKind.MIXED, line=(OrderItemStatus.ORDERED, 4.0))
+        position.quantity, position.lines_lost_quantity = 9.0, 1.0
+        cover = material_cover(self._lot(position), [], enabled=True)
+        assert cover.needed == 6.0

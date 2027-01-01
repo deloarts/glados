@@ -8,7 +8,7 @@ import { useMachinePoolsStore } from '../stores/machinePoolsStore'
 import { useEntityFormDialog } from '@/shared/composables/useEntityFormDialog'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
-import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSelectionWarning.vue'
+import RefusableOption from '@/shared/components/archivable/RefusableOption.vue'
 
 import type { ProductionMachineResponse } from '../types/productionMachinesResponse'
 import type { MachinePoolResponse } from '../types/machinePoolsResponse'
@@ -32,10 +32,14 @@ const machines = ref<ProductionMachineResponse[]>([])
 const machinesLoaded = ref(false)
 const loadingMachines = ref(false)
 
-// Referencing an already-archived machine is allowed. The options include
-// archived rows, sorted after live ones, each tagged (see
-// useArchivableOptions.ts).
-const { sortedOptions: machineOptions, isArchived } = useArchivableOptions(machines)
+// Archived machines are listed last and tagged. One that is a member already
+// may stay, though it does not count; another one cannot be added.
+const { sortedOptions: machineOptions } = useArchivableOptions(machines)
+
+function closedReason(machine: ProductionMachineResponse): string | null {
+  const member = props.pool?.machine_ids.includes(machine.id) ?? false
+  return machine.archived && !member ? t('productionMachinePools.create.archivedMachine') : null
+}
 
 interface FormState {
   name: string
@@ -93,8 +97,8 @@ const { form, submitting, errorMessage, isEditMode, onSubmit, onCancel } = useEn
   unknownErrorMessage: t('productionMachinePools.create.errors.unknown'),
 })
 
-const selectedMachines = computed<ProductionMachineResponse[]>(() =>
-  machineOptions.value.filter((m) => form.machine_ids.includes(m.id)),
+const archivedMembers = computed(
+  () => machines.value.filter((m) => m.archived && form.machine_ids.includes(m.id)).length,
 )
 </script>
 
@@ -125,6 +129,7 @@ const selectedMachines = computed<ProductionMachineResponse[]>(() =>
             :options="machineOptions"
             option-label="internal_name"
             option-value="id"
+            :option-disabled="(option: ProductionMachineResponse) => closedReason(option) !== null"
             :loading="loadingMachines"
             :placeholder="t('productionMachinePools.create.fields.machinesPlaceholder')"
             display="chip"
@@ -132,11 +137,15 @@ const selectedMachines = computed<ProductionMachineResponse[]>(() =>
             fluid
           >
             <template #option="{ option }">
-              <span>{{ option.internal_name }}</span>
-              <ArchivedOptionTag v-if="option.archived" />
+              <RefusableOption :reason="closedReason(option)">
+                <span>{{ option.internal_name }}</span>
+                <ArchivedOptionTag v-if="option.archived" />
+              </RefusableOption>
             </template>
           </MultiSelect>
-          <ArchivedSelectionWarning v-if="isArchived(selectedMachines)" />
+          <small v-if="archivedMembers > 0" class="hint" data-testid="pool-archived-members">
+            {{ t('productionMachinePools.create.archivedMembers', archivedMembers) }}
+          </small>
         </div>
 
         <div class="field field-wide">
@@ -179,6 +188,10 @@ const selectedMachines = computed<ProductionMachineResponse[]>(() =>
     font-size: var(--font-size-sm);
     font-weight: 500;
   }
+}
+
+.hint {
+  color: var(--p-text-muted-color);
 }
 
 .field-wide {

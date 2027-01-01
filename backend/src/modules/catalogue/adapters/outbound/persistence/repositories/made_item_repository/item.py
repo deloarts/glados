@@ -4,6 +4,7 @@ MadeItemProcess children.
 """
 
 from typing import Any
+from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy import ColumnElement
@@ -69,6 +70,7 @@ from src.modules.platform.adapters.outbound.persistence.statements import order_
 # (999 on older builds) when existing_part_numbers is called with a large
 # batch, e.g. the whole part-number registry.
 _PART_NUMBER_CHUNK_SIZE = 500
+_ID_CHUNK_SIZE = 500
 
 # ══════════════════════════════════════════════════════════════════════
 # MadeItem repository
@@ -113,6 +115,13 @@ class SqlAlchemyMadeItemRepository:
     async def lock_for_update(self, id: int) -> None:
         await lock_row(self._db, MadeItemOrmModel, id)
 
+    async def get_for_update(self, id: int) -> MadeItem | None:
+        """The locked row, read past the copy the session may hold."""
+        orm = await self._db.scalar(
+            by_id(MadeItemOrmModel, id, *made_item_load_options(), for_update=True, refresh=True)
+        )
+        return item_orm_to_entity(orm) if orm else None
+
     async def get_revisions(self, part_number: str) -> list[MadeItem]:
         rows = (
             await self._db.scalars(
@@ -126,6 +135,21 @@ class SqlAlchemyMadeItemRepository:
             )
         ).all()
         return [item_orm_to_entity(r) for r in rows]
+
+    async def get_pdm_versions(self, ids: list[int]) -> dict[int, tuple[UUID, int | None]]:
+        """The public id and the PDM file version of each item, by item id,
+        with one query per chunk of ids and none of the item's relations."""
+        found: dict[int, tuple[UUID, int | None]] = {}
+        for start in range(0, len(ids), _ID_CHUNK_SIZE):
+            rows = await self._db.execute(
+                select(
+                    MadeItemOrmModel.id,
+                    MadeItemOrmModel.public_id,
+                    MadeItemOrmModel.pdm_file_version,
+                ).where(MadeItemOrmModel.id.in_(ids[start : start + _ID_CHUNK_SIZE]))
+            )
+            found.update({id: (public_id, version) for id, public_id, version in rows})
+        return found
 
     async def existing_part_numbers(self, part_numbers: list[str]) -> set[str]:
         """Which of `part_numbers` have at least one non-archived row,
@@ -185,10 +209,13 @@ class SqlAlchemyMadeItemRepository:
                     MadeItemOrmModel.pdm_file_id == pdm_file_id,
                     MadeItemOrmModel.archived.is_(False),
                 )
-                # Same "newest first" ordering as get_multi's latest_only
+                # PDM's own order first, the file version a row was last
+                # written from, because the revision labels of a vault need
+                # not sort ("00" before "A"). Then as get_multi's latest_only
                 # window: highest (len(revision), revision) first, ties by
                 # created desc then id desc. See revision_scheme.sort_key.
                 .order_by(
+                    MadeItemOrmModel.pdm_file_version.desc().nulls_last(),
                     func.length(MadeItemOrmModel.revision).desc(),
                     MadeItemOrmModel.revision.desc(),
                     MadeItemOrmModel.created.desc(),

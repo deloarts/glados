@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { buildTodoTasks, sortTodoTasks } from '../buildTodoTasks'
 import type { OrderResponse } from '@/features/orders'
 import type { ProductionOrderResponse } from '@/features/production'
-import type { LotSummaryResponse } from '@/features/production'
+import type { TodoLotSourceResponse } from '../../types/todoSourcesResponse'
+import { Permission } from '@/core/auth/permissions'
 
 const NOW = new Date(2026, 7, 3)
 
@@ -14,7 +15,7 @@ const EMPTY = {
   sourceDemands: [],
   productionOrders: [] as ProductionOrderResponse[],
   productionSchedule: new Map(),
-  lots: [] as LotSummaryResponse[],
+  lots: [] as TodoLotSourceResponse[],
   // Plain concatenation is enough here; this suite doesn't exercise a
   // configured separator, that's madeItemLabel.spec.ts's job.
   madeItemLabel: (partNumber: string, revision: string) => `${partNumber}:${revision}`,
@@ -189,7 +190,7 @@ describe('buildTodoTasks', () => {
           quantity: 4,
           made_item_part_number: 'P-9',
           required_delivery_date: null,
-        } as unknown as LotSummaryResponse,
+        } as unknown as TodoLotSourceResponse,
       ],
     })
     const held = heldLot.find((t) => t.kind === 'resume_lot')
@@ -272,7 +273,7 @@ describe('buildTodoTasks', () => {
           quantity: 1,
           made_item_part_number: 'P-4',
           required_delivery_date: null,
-        } as unknown as LotSummaryResponse,
+        } as unknown as TodoLotSourceResponse,
       ],
     })
     expect(planning[0]?.category).toBe('planning')
@@ -289,5 +290,28 @@ describe('buildTodoTasks', () => {
     const sorted = sortTodoTasks(tasks)
     expect(sorted[0]?.bucket).toBe('overdue')
     expect(sorted[1]?.bucket).toBe('today')
+  })
+})
+
+describe('open demands', () => {
+  const demand = {
+    id: 5,
+    status: 'open',
+    item_article_name: 'Bracket',
+    project_number: 'P1',
+    quantity: 2,
+    desired_delivery_date: null,
+    high_priority: false,
+  }
+
+  it.each([
+    ['boughtDemands', Permission.WRITE_ORDERS, 'todo.tasks.orderDemand.title'],
+    ['sourceDemands', Permission.WRITE_ORDERS, 'todo.tasks.orderDemand.title'],
+    ['madeDemands', Permission.WRITE_LOTS, 'todo.tasks.planDemand.title'],
+  ])('asks those who can settle one of the %s', (list, permission, titleKey) => {
+    const tasks = buildTodoTasks({ ...EMPTY, [list]: [demand] })
+
+    expect(tasks).toHaveLength(1)
+    expect(tasks[0]).toMatchObject({ kind: 'order_demand', permission, titleKey })
   })
 })

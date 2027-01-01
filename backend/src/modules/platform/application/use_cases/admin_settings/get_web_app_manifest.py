@@ -5,6 +5,7 @@ Unauthenticated, a browser fetches the manifest before anyone signs in.
 """
 
 from src.modules.platform.application.dto.web_app_manifest_dto import WebAppManifestResult
+from src.modules.platform.domain.exceptions import StoredFileNotFoundError
 from src.modules.platform.domain.services.install_icon import install_icon_sizes
 from src.modules.platform.ports.outbound.platform_settings_repository import (
     IPlatformSettingsRepository,
@@ -34,10 +35,15 @@ class GetWebAppManifest:
             # connection back to the pool for the storage download.
             if self._uow is not None:
                 await self._uow.commit()
-            data, content_type = await self._storage.download(branding.favicon_key)
-            favicon_sizes = install_icon_sizes(content_type, data)
-            if favicon_sizes is not None:
-                favicon_type = content_type
+            try:
+                data, content_type = await self._storage.download(branding.favicon_key)
+            except StoredFileNotFoundError:
+                # The app stays installable with the Glados icons.
+                pass
+            else:
+                favicon_sizes = install_icon_sizes(content_type, data)
+                if favicon_sizes is not None:
+                    favicon_type = content_type
 
         return WebAppManifestResult(
             name=branding.app_name,

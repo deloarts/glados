@@ -149,6 +149,7 @@ async def _lots(g: Graph, r: Any) -> None:
     await r.get_multi(LotFilterDto())
     await r.maybe_empty.get_multi(LotFilterDto(todo_horizon=TODAY))
     await r.count_by_status()
+    await r.get_todo_rows(TODAY, [lot.id])
     await r.get_by_project_id(lot.project_id)
     await r.get_events(lot.id)
     await r.get_position_by_id(internal.id)
@@ -160,7 +161,9 @@ async def _lots(g: Graph, r: Any) -> None:
     steps = await r.get_steps(lot.id)
     await r.get_step_by_id(steps[0].id)
     await r.maybe_empty.get_raw_material_arrived_quantities([demand.id])
-    await r.get_raw_material_arrived_quantity(demand.id)
+    await r.maybe_empty.get_materials([lot.id])
+    await r.get_material_covers([lot])
+    await r.maybe_empty.get_ids_with_shared_first_position()
     await r.next_lot_number("L-{seq}")
 
 
@@ -373,7 +376,6 @@ async def _downtimes(g: Graph, r: Any) -> None:
     await r.get_open_by_machine_ids([machine.id])
     await r.get_open_by_machine_ids([machine.id], started_by=NOW)
     await r.get_overlapping([machine.id], start, end)
-    await r.minutes_by_machine_in_period([machine.id], start, end)
 
 
 @SCENARIOS.register(SqlAlchemyManufacturingAssessmentRepository)

@@ -6,7 +6,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_lot/record_lot_position_provision.py
   - backend/src/modules/fulfillment/domain/services/lifecycle/intents.py
   - frontend/src/features/production/lots/components/LotsListManageOrdersPanel.vue
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Manage Orders is how a production step gets outsourced. You pick one purchase order, click the steps that should go to its supplier across as many lots as you like, and assign them in one go. Each step becomes a line on that order, so the supplier comes from the order. What the step shows afterwards is explained on [Lot Position Status](/handbook/production/lot-position-lifecycle).
@@ -15,7 +15,7 @@ Manage Orders is how a production step gets outsourced. You pick one purchase or
 
 Click **Manage Orders** in the controls bar of the Lots tab. The button needs **Write Production Lots** and **Write Orders** and shows disabled with a tooltip without them. Pick the order under **Select an order**, or click **Create New Order**, which fills in the preferred supplier of the first selected step. The **Smart Filter** in the **Filters** menu then shows only lots with something left to outsource.
 
-For a single lot, click **Manage** on the lot page and open **Manage Orders** there, or click **Assign Externally** on a position. That form also asks for **Unit** and **Items per Unit**. The step list offers a third way, described in [Manage Production](/handbook/production/manage-production#step-list).
+For a single lot, click **Manage** on the lot page and open **Manage Orders** there, or click **Assign Externally** on a position. That form also asks for **Unit**, which starts with pieces, and **Items per Unit**. The step list offers a third way, described in [Manage Production](/handbook/production/manage-production#step-list).
 
 ## Which steps you can click {#steps}
 

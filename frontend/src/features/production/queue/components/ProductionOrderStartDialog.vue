@@ -8,10 +8,10 @@ import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
+import { productionErrorKey } from '../../utils/productionErrors'
 import { getMachinePools } from '@/features/production-machines'
 import { useArchivableOptions } from '@/shared/composables/useArchivableOptions'
-import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
-import ArchivedSelectionWarning from '@/shared/components/archivable/ArchivedSelectionWarning.vue'
+import AssignTargetOption from '../../components/AssignTargetOption.vue'
 
 import type { ProductionOrderResponse } from '../../types/productionOrdersResponse'
 import type { StartProductionOrderRequest } from '../../types/productionOrdersRequest'
@@ -37,7 +37,10 @@ const store = useProductionQueueStore()
 const currentUserStore = useCurrentUserStore()
 
 const operatorId = ref<number | null>(null)
-const { submitting, errorMessage, run } = useSubmitAction()
+const { submitting, errorMessage, run } = useSubmitAction((e) => {
+  const key = productionErrorKey(e)
+  return key ? t(key) : null
+})
 
 const operatorRequired = computed(() => currentUserStore.isSharedAccount)
 
@@ -59,9 +62,12 @@ const machineId = ref<number | null>(null)
 const poolMachines = ref<ProductionMachineResponse[]>([])
 const loadingPoolMachines = ref(false)
 
-// Archived machines stay selectable, sorted last.
-const { sortedOptions: machineOptions, isArchived: isMachineArchived } =
-  useArchivableOptions(poolMachines)
+// Archived machines are listed last and closed, since they take no new work.
+const { sortedOptions: machineOptions } = useArchivableOptions(poolMachines)
+const hasArchivedMachine = computed(() => poolMachines.value.some((m) => m.archived))
+const allMachinesArchived = computed(
+  () => hasArchivedMachine.value && poolMachines.value.every((m) => m.archived),
+)
 const selectedMachine = computed<ProductionMachineResponse | null>(
   () => machineOptions.value.find((m) => m.id === machineId.value) ?? null,
 )
@@ -153,22 +159,36 @@ async function onSubmit(): Promise<void> {
           :options="machineOptions"
           option-label="internal_name"
           option-value="id"
+          :option-disabled="(option: ProductionMachineResponse) => option.archived"
           :loading="loadingPoolMachines"
           :placeholder="t('productionQueue.start.selectMachinePlaceholder')"
           fluid
         >
           <template #option="{ option }">
-            <span>{{ option.internal_name }}</span>
-            <ArchivedOptionTag v-if="option.archived" />
+            <AssignTargetOption
+              kind="machine"
+              :label="option.internal_name"
+              :archived="option.archived"
+            />
           </template>
           <template #value>
             <span v-if="selectedMachine">{{ selectedMachine.internal_name }}</span>
-            <ArchivedOptionTag v-if="selectedMachine?.archived" />
           </template>
         </Select>
-        <ArchivedSelectionWarning v-if="isMachineArchived(selectedMachine)" />
         <small class="hint">{{
           t('productionQueue.start.poolHint', { pool: order.machine_pool_name })
+        }}</small>
+        <!-- Text rather than the option's tooltip alone, which a tap cannot open. -->
+        <Message
+          v-if="allMachinesArchived"
+          severity="warn"
+          :closable="false"
+          data-testid="start-all-archived"
+        >
+          {{ t('productionQueue.start.allArchived') }}
+        </Message>
+        <small v-else-if="hasArchivedMachine" class="hint" data-testid="start-some-archived">{{
+          t('productionQueue.start.someArchived')
         }}</small>
       </div>
 

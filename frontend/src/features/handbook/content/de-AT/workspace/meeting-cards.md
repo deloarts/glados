@@ -12,7 +12,7 @@ sourceRefs:
   - backend/src/modules/workspace/application/use_cases/meeting/cards.py
   - backend/src/modules/workspace/application/use_cases/meeting/todos.py
   - backend/src/modules/workspace/domain/services/meeting_markdown.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 Das Protokoll einer Besprechung besteht aus Karten, eine pro Thema. **Karte hinzufügen** fügt eine hinzu, und ein Klick auf eine Karte öffnet sie zum Bearbeiten. Jede Karte speichert für sich mit **Karte speichern**, so können mehrere Leute gleichzeitig an verschiedenen Karten derselben Besprechung schreiben.
@@ -25,13 +25,13 @@ Der Bereich sagt, worum es auf einer Karte geht, etwa Vakuumgreifer oder Liefert
 
 Der Editor hat zwei Modi über demselben Text. **Visuell** zeigt die Formatierung beim Schreiben, und die Werkzeugleiste setzt fett, kursiv, Überschriften, Listen, Inline-Code und Links. **Markdown** zeigt den Text mit seinen Zeichen, und nur Überschriften, fett, kursiv, Listen mit zwei Ebenen, Links, Inline-Code, Erwähnungen und Bilder bleiben erhalten, jede andere Syntax wird zu reinem Text. Mit **@** erwähnst du einen Glados-Benutzer. Eine erwähnte Kollegin wird pro Karte einmal benachrichtigt, siehe [Benachrichtigungen und Berechtigungen](/handbook/account/notifications#kinds).
 
-**Intern, nicht im Druck und nicht in der Mail** markiert eine Karte nur für dein eigenes Team. Sie trägt ein Schloss und bleibt aus jedem PDF draußen, außer der Druck oder Versand nimmt interne Karten auf.
+**Intern, nicht im Druck und nicht in der Mail** markiert eine Karte, die nicht für die Empfänger des Protokolls gedacht ist. Wer in Glados angemeldet ist, kann sie trotzdem lesen. Sie trägt ein Schloss und bleibt aus jedem PDF draußen, außer der Druck oder Versand nimmt interne Karten auf.
 
 ## Beschlüsse und Aufgaben
 
 **Beschluss hinzufügen** hält fest, was die Besprechung beschlossen hat. Das PDF druckt die Beschlüsse bei ihrer Karte und wiederholt sie in einem Überblick.
 
-**Aufgabe hinzufügen** hält eine Aufgabe fest, mit **Zuständig**, einem optionalen Datum unter **Fällig** und einer optionalen **Notiz**. Zuständig sind Glados-Benutzer oder Kontakte der Besprechung. Wer für eine offene Aufgabe zuständig ist, findet sie auf der eigenen Aufgabenseite unter Besprechungen, siehe [Besprechungsaufgaben](/handbook/workspace/meeting-todos). Eine Aufgabe, für die nur Kontakte zuständig sind, etwa dass die Kundschaft eine Farbe bestätigt, trägt **Auf keiner Aufgabenseite** und benachrichtigt niemanden. Hakst du eine Aufgabe ab, ist sie für alle erledigt. Wer **Besprechungen schreiben** hat, hakt jede Aufgabe ab, und wer zuständig ist, die eigene.
+**Aufgabe hinzufügen** hält eine Aufgabe fest, mit **Zuständig**, einem optionalen Datum unter **Fällig** und einer optionalen **Notiz**. Zuständig sind Glados-Benutzer oder Kontakte der Besprechung. Wer für eine offene Aufgabe zuständig ist, findet sie auf der eigenen Aufgabenseite unter Besprechungen, siehe [Besprechungsaufgaben](/handbook/workspace/meeting-todos). Eine Aufgabe, für die nur Kontakte zuständig sind, etwa dass die Kundschaft eine Farbe bestätigt, trägt **Auf keiner Aufgabenseite** und benachrichtigt niemanden. Hakst du eine Aufgabe ab, ist sie für alle erledigt. Wer **Besprechungen schreiben** hat, hakt jede Aufgabe ab, und wer zuständig ist, die eigene. Eine Aufgabe, die du gerade bearbeitest, behält deinen Text, auch wenn inzwischen jemand anderes die Besprechung ändert. Bearbeiten zwei Personen dieselbe Aufgabe, gilt, was zuletzt gespeichert wurde.
 
 ## Gleichzeitig schreiben
 

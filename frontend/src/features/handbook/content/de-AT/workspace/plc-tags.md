@@ -5,7 +5,7 @@ sourceRefs:
   - backend/src/modules/workspace/domain/services/plc_naming.py
   - backend/src/modules/workspace/application/use_cases/plc_environment/tags.py
   - backend/src/modules/workspace/domain/services/plc_environment_rules.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 **SPS-Variablen** im Reiter **Geräte** listet jede Variable der Maschine, gebildet aus den Signalen ihrer Geräte, gefolgt von den Variablen, die du von Hand ergänzt. Die Liste folgt den Geräten, ein umbenanntes Gerät benennt also sofort seine Variablen um, und der SPS-Programmierer bekommt eine Tabelle, die zu den Plänen passt.
@@ -18,7 +18,7 @@ Die **SPS-Umgebung** des Produkts bestimmt Präfixe, Umwandlung, **Maximale Vari
 
 ## Hinweise in der Liste
 
-**Zu lang** markiert eine Variable, die länger ist, als die Umgebung erlaubt; der Gerätedialog warnt schon beim Tippen des Namens. **Doppelt** markiert einen Namen, den eine andere Variable der Maschine auch hat, egal in welcher Groß- oder Kleinschreibung. **Keine Adresse** markiert ein Signal ohne SPS-Adresse, **Eigener Name** eine Variable, deren Namen du selbst gesetzt hast. Keiner dieser Hinweise hält dich auf; sie zeigen, was noch offen ist.
+**Zu lang** markiert eine Variable, die länger ist, als die Umgebung erlaubt; der Gerätedialog warnt schon beim Tippen des Namens. **Doppelt** markiert einen Namen, den eine andere Variable der Maschine auch hat, egal in welcher Groß- oder Kleinschreibung. **Adresse doppelt** markiert eine Eingangs-, Ausgangs- oder Merkeradresse, die auch eine andere Variable hat. **Keine Adresse** markiert ein Signal ohne SPS-Adresse, **Eigener Name** eine Variable, deren Namen du selbst gesetzt hast. Keiner dieser Hinweise hält dich auf; sie zeigen, was noch offen ist.
 
 ## Variablen korrigieren und ergänzen
 
@@ -26,7 +26,7 @@ Bearbeite eine gebildete Variable, um ihr einen eigenen Namen zu geben. Der Name
 
 ## Export
 
-**Exportieren** schreibt die Liste als Excel-Datei in den Spalten der Umgebung, auf das Tabellenblatt, das sie nennt, fertig für den Import der SPS-Software. Sicherheitssignale kommen in die Variablentabelle für Sicherheitssignale, wenn die Umgebung eine hat.
+**Exportieren** schreibt die Liste als Excel-Datei in den Spalten der Umgebung, auf das Tabellenblatt, das sie nennt, fertig für den Import der SPS-Software. Sicherheitssignale kommen in die Variablentabelle für Sicherheitssignale, wenn die Umgebung eine hat. Der Datentyp folgt der Adresse: Bool für ein Bit, sonst Byte, Word oder DWord nach ihrer Größe. Er bleibt leer, wo die Adresse ihn nicht verrät, etwa bei einem Datenbaustein. Ein digitales Signal ohne Adresse ist ein Bool.
 
 ## Beispiele
 

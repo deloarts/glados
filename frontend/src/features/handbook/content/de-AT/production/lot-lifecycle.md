@@ -8,7 +8,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/services/lot_cascades.py
   - backend/src/modules/fulfillment/application/use_cases/production_lot/update_lot.py
   - backend/src/modules/fulfillment/application/use_cases/production_lot/notifications.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 <script setup lang="ts">
@@ -35,11 +35,11 @@ Ein neues Los startet als **Entwurf** und wandert über **Teilweise geplant** un
 
 ## Was mit dem Rohmaterial passiert {#material}
 
-Beide Aktionen rechnen den Rohmaterialbedarf des Loses ab. Wurde davon nichts bestellt oder aus dem Lager genommen, wird er storniert. Sonst gilt er beim Eingetroffenen als erfüllt, und der noch nicht eingetroffene Teil seiner Lieferantenpositionen wird freigegeben. Alle mit **Bestellungen schreiben** bekommen eine Benachrichtigung, und eine Mail, wenn Mail eingerichtet ist, mit den Lieferantenpositionen, die noch zu klären sind.
+Beide Aktionen rechnen den Rohmaterialbedarf des Loses ab. Ist davon nichts eingetroffen, wird er storniert, auch wenn schon bestellt wurde. Sonst gilt er beim Eingetroffenen als erfüllt. In beiden Fällen wird der noch nicht eingetroffene Teil seiner Lieferantenpositionen freigegeben, ein anderer Bedarf kann ihn also nehmen. Alle mit **Bestellungen schreiben** bekommen eine Benachrichtigung, und eine Mail, wenn Mail eingerichtet ist, mit den Lieferantenpositionen, die noch zu klären sind: Storniere sie beim Lieferanten. Eine Position für Rohmaterial kann auch für andere Bedarfe bestellt bleiben.
 
 ## Verschrottete Lose {#scrapped}
 
-**Teile verschrotten** nimmt Stück aus einem Schritt, dessen Fertigungsauftrag läuft, mit einem **Grund**. Bei einem pausierten Los wird es nicht angeboten. Standardmäßig legt es ein Neufertigungs-Los für die verschrotteten Stück an. Nimmst du das Häkchen bei **Neufertigungs-Los erstellen** weg, decken einfach weniger Stück die Bedarfe des Loses. Alle mit **Fertigungslose verwalten** werden benachrichtigt. Ein Los, dessen Menge so auf null sinkt, ist **Verschrottet**.
+**Teile verschrotten** nimmt Stück aus einem Schritt, dessen Fertigungsauftrag läuft, mit einem **Grund**. Bei einem pausierten Los wird es nicht angeboten. Bei einer Prüfung braucht es zusätzlich **Qualitätsprüfungen erfassen**. Standardmäßig legt es ein Neufertigungs-Los für die verschrotteten Stück an, mit Priorität und Termin dieses Loses. Nimmst du das Häkchen bei **Neufertigungs-Los erstellen** weg, decken einfach weniger Stück die Bedarfe des Loses. Alle mit **Fertigungslose verwalten** werden benachrichtigt. Ein Los, dessen Menge so auf null sinkt, ist **Verschrottet**.
 
 ## Materialquelle {#source}
 

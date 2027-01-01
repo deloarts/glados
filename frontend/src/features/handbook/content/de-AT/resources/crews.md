@@ -8,14 +8,14 @@ sourceRefs:
   - frontend/src/features/crews/views/CrewsView.vue
   - frontend/src/features/crews/components/CrewFormDialog.vue
   - frontend/src/features/crews/components/ShiftFormDialog.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 Der Tab **Teams** unter Ressourcen hält fest, wer in der Werkstatt arbeitet, für welche Arbeit die Leute qualifiziert sind und wann sie arbeiten. Die Planung liest ihn für die [Teamauslastung](/handbook/production/crew-load) im Tab Kapazität. Die linke Spalte zeigt die **Teams** und die **Schichten**, die rechte die **Personen** der Teams, erklärt unter [Personen in Teams](/handbook/resources/crew-people). Jede angemeldete Person kann den Tab sehen.
 
 ## Ein Team anlegen {#crew}
 
-**Neues Team** öffnet den Teamdialog. **Name** ist Pflicht, **Notiz** ist optional. Unter **Mitglieder** fügst du mit **Personen hinzufügen…** eine Person nach der anderen hinzu. Es erscheinen nur aktive persönliche Konten, nie geteilte Konten oder Dienstkonten. Hak **Leitung** bei den Personen an, die das Team leiten.
+**Neues Team** öffnet den Teamdialog. **Name** ist Pflicht, **Notiz** ist optional. Unter **Mitglieder** fügst du mit **Personen hinzufügen…** eine Person nach der anderen hinzu. Es erscheinen nur aktive persönliche Konten, nie geteilte Konten oder Dienstkonten. Hak **Leitung** bei den Personen an, die das Team leiten. Ein Mitglied mit deaktiviertem Konto bleibt mit dem Tag **Deaktiviert** im Team und zählt nicht zu dessen Kapazität, bis das Konto wieder aktiv ist.
 
 **Mitglieder übernehmen aus** ist optional und erscheint, sobald es Benutzergruppen gibt. Wähl eine Benutzergruppe, und ihre Personen werden einmal in die Mitgliederliste kopiert. Danach bleibt nichts verknüpft, eine spätere Änderung der Gruppe erreicht das Team also nicht.
 
@@ -28,6 +28,8 @@ Der Tab **Teams** unter Ressourcen hält fest, wer in der Werkstatt arbeitet, f�
 **Neue Schicht** fragt nach **Name**, **Arbeitszeiten** und einer optionalen **Notiz**. Das Zeitraster hat eine Zeile je Wochentag mit einem **Beginn** und einer **Dauer** in Minuten, höchstens 1440, oder **Geschlossen**. Eine neue Schicht beginnt mit Montag bis Freitag ab 08:00 für 480 Minuten. Die Zeiten sind Ortszeit des Werks, und eine Schicht über Mitternacht zählt zum Tag, an dem sie beginnt.
 
 Werksfeiertage aus Ressourcen, **Feiertage**, schließen jede Schicht. Nur eine Schichtausnahme einer Person öffnet einen Feiertag, und zwar nur für diese Person.
+
+Eine Maschine, die rund um die Uhr läuft, braucht Leute mit Schichten in ihrem Team. Findet ein Auftrag dort 60 Arbeitstage lang niemanden in Schicht, zeigt er **Keine Teamstunden** und bekommt keine Termine.
 
 ## Archivieren und wiederherstellen {#archive}
 

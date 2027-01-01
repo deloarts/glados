@@ -68,22 +68,22 @@ class ListPdmPreview:
             if row.part_number not in live
         ]
 
+        linked_ids = [r.item_id for r in rows if r.item_id is not None and r.part_number]
+        items = self._made_items if kind == "made" else self._bought_items
+        versions = await items.get_pdm_versions(linked_ids)
         newer: list[PdmPreviewNewerResult] = []
         for row in rows:
             if row.item_id is None or not row.part_number:
                 continue
-            item = (
-                await self._made_items.get_by_id(row.item_id)
-                if kind == "made"
-                else await self._bought_items.get_by_id(row.item_id)
-            )
+            item = versions.get(row.item_id)
             if item is None:
                 continue
-            if item.pdm_file_version is None or row.version > item.pdm_file_version:
+            public_id, ingested_version = item
+            if ingested_version is None or row.version > ingested_version:
                 newer.append(
                     PdmPreviewNewerResult(
-                        item_id=item.id,
-                        item_public_id=item.public_id,
+                        item_id=row.item_id,
+                        item_public_id=public_id,
                         part_number=row.part_number,
                         revision=row.revision,
                         file_id=row.file_id,

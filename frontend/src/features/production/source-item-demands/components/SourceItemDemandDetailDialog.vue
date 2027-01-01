@@ -16,6 +16,7 @@ import { cancelBlockedReason } from '../utils/sourceItemDemandCancel'
 import { useSourceItemsAllocationsStore } from '../stores/sourceItemsAllocationsStore'
 import { useDemandEditForm } from '@/shared/composables/useDemandEditForm'
 import { useDemandUnitOptions } from '@/shared/composables/useDemandUnitOptions'
+import { useFulfillFromStock } from '@/shared/composables/useFulfillFromStock'
 import {
   demandCommonEditFieldsFromResponse,
   demandCommonFieldsToPayload,
@@ -25,10 +26,9 @@ import DemandEditFieldsBlock from '@/shared/components/demands/DemandEditFieldsB
 import ConfirmActionDialog from '@/shared/components/dialogs/ConfirmActionDialog.vue'
 import SourceItemDemandCancelDialog from './SourceItemDemandCancelDialog.vue'
 
-import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useErrorToast } from '@/core/composables/useErrorToast'
 import { BOUGHT_ITEM_UNIT_CODES, formatUnit } from '@/shared/utils/units'
-import { itemSublabel, useSourceItemDemandsStore } from '@/features/source-items'
+import { itemLabel, itemSublabel, useSourceItemDemandsStore } from '@/features/source-items'
 import type { SourceItemDemandResponse } from '@/features/source-items'
 
 // Loaded on demand because it imports the orders barrel, and the orders
@@ -56,24 +56,11 @@ const { toastOnError } = useErrorToast()
 const demandsStore = useSourceItemDemandsStore()
 const allocationsStore = useSourceItemsAllocationsStore()
 
-function itemArticleName(d: SourceItemDemandResponse): string {
-  if (d.bought_item) return d.bought_item.article_name
-  if (d.source_item) return d.source_item.dimension || `Source item #${d.source_item.id}`
-  return getEmptyPlaceholder()
-}
-
-function itemOrderCode(d: SourceItemDemandResponse): string {
-  return itemSublabel(d)
-}
-
 // ── Edit ──────────────────────────────────────────────────────────────
 
 const autoAllocating = ref(false)
-const fulfillingFromStock = ref(false)
 const statusChanging = ref(false)
 const autoAllocateMessage = ref<string | null>(null)
-const fulfillFromStockMessage = ref<string | null>(null)
-const fulfillQuantity = ref<number | null>(null)
 const showManageAllocations = ref(false)
 
 const summary = computed(() =>
@@ -104,8 +91,7 @@ const {
   formFromDemand: (d) => demandCommonEditFieldsFromResponse(d),
   onOpen: (demand) => {
     autoAllocateMessage.value = null
-    fulfillFromStockMessage.value = null
-    fulfillQuantity.value = null
+    resetFulfillFromStock()
     allocationsStore.fetchSummaries([demand.id]).catch(toastOnError())
   },
   save: (id, fields) => demandsStore.update(id, demandCommonFieldsToPayload(fields)),
@@ -127,6 +113,8 @@ const canSetStatus = computed(
 // The demand's state decides which statuses are offered; without both
 // permissions they stay visible but disabled, naming the missing one.
 const { missing } = useMissingPermission()
+// Auto-Allocate, Manage and Fulfill from Stock need write:allocations.
+const allocationsBlocked = computed(() => missing(Permission.WRITE_ALLOCATIONS))
 const setStatusBlocked = computed(() =>
   missing(Permission.WRITE_DEMAND_ITEMS, Permission.MANAGE_DEMAND_ITEMS),
 )
@@ -194,7 +182,7 @@ async function onAutoAllocate(): Promise<void> {
       })
     }
     if (result.demand_status_changed_to) {
-      void demandsStore.refresh()
+      demandsStore.triggerRefresh()
     }
   } catch (e) {
     errorMessage.value = extractApiError(e) ?? t('sourceItems.demands.detail.errors.unknown')
@@ -203,41 +191,31 @@ async function onAutoAllocate(): Promise<void> {
   }
 }
 
-const canFulfillFromStock = computed(
-  () =>
-    !!fulfillQuantity.value &&
-    fulfillQuantity.value > 0 &&
-    (!summary.value || fulfillQuantity.value <= summary.value.unallocated),
-)
-
-async function onFulfillFromStock(): Promise<void> {
-  if (!props.demand || !fulfillQuantity.value) return
-
-  fulfillingFromStock.value = true
-  fulfillFromStockMessage.value = null
-  errorMessage.value = null
-
-  try {
-    const result = await allocationsStore.fulfillFromStock(props.demand.id, fulfillQuantity.value)
-    fulfillFromStockMessage.value = t('sourceItems.demands.detail.fulfillFromStockSuccess', {
-      quantity: result.quantity_fulfilled,
+const {
+  fulfillQuantity,
+  fulfillingFromStock,
+  fulfillFromStockMessage,
+  canFulfillFromStock,
+  resetFulfillFromStock,
+  onFulfillFromStock,
+} = useFulfillFromStock({
+  demandId: () => props.demand?.id,
+  unallocated: () => summary.value?.unallocated,
+  fulfill: allocationsStore.fulfillFromStock,
+  errorMessage,
+  successMessage: (quantity) =>
+    t('sourceItems.demands.detail.fulfillFromStockSuccess', {
+      quantity,
       unit: summary.value?.unit ?? '',
-    })
-    fulfillQuantity.value = null
-    if (result.demand_status_changed_to) {
-      void demandsStore.refresh()
-    }
-  } catch (e) {
-    errorMessage.value = extractApiError(e) ?? t('sourceItems.demands.detail.errors.unknown')
-  } finally {
-    fulfillingFromStock.value = false
-  }
-}
+    }),
+  unknownErrorMessage: () => t('sourceItems.demands.detail.errors.unknown'),
+  onStatusChanged: () => demandsStore.triggerRefresh(),
+})
 
 async function onAllocationsChanged(): Promise<void> {
   if (!props.demand) return
   await allocationsStore.fetchSummaries([props.demand.id])
-  void demandsStore.refresh()
+  demandsStore.triggerRefresh()
 }
 
 // Every cancel of a raw material demand asks what becomes of its lot. The
@@ -284,9 +262,9 @@ async function onCancelChosen(cancelLot: boolean): Promise<void> {
         <div class="detail-meta">
           <span class="meta-label">{{ t('sourceItems.demands.columns.item') }}</span>
           <span class="meta-value"
-            ><strong>{{ itemArticleName(demand) }}</strong></span
+            ><strong>{{ itemLabel(demand) }}</strong></span
           >
-          <span class="meta-value">{{ itemOrderCode(demand) }}</span>
+          <span class="meta-value">{{ itemSublabel(demand) }}</span>
         </div>
         <div class="detail-meta">
           <span class="meta-label">{{ t('sourceItems.demands.columns.project') }}</span>
@@ -429,24 +407,30 @@ async function onCancelChosen(cancelLot: boolean): Promise<void> {
           </div>
 
           <div class="allocation-buttons">
-            <Button
-              :label="t('sourceItems.demands.detail.autoAllocate')"
-              icon="mdi mdi-auto-fix"
-              severity="contrast"
-              outlined
-              :loading="autoAllocating"
-              class="auto-allocate-btn"
-              @click="onAutoAllocate"
-            />
+            <span v-tooltip="allocationsBlocked || undefined">
+              <Button
+                :label="t('sourceItems.demands.detail.autoAllocate')"
+                icon="mdi mdi-auto-fix"
+                severity="contrast"
+                outlined
+                :loading="autoAllocating"
+                class="auto-allocate-btn"
+                :disabled="!!allocationsBlocked"
+                @click="onAutoAllocate"
+              />
+            </span>
 
-            <Button
-              :label="t('sourceItems.demands.detail.manageAllocations')"
-              icon="mdi mdi-sitemap"
-              severity="contrast"
-              outlined
-              class="manage-allocations-btn"
-              @click="showManageAllocations = true"
-            />
+            <span v-tooltip="allocationsBlocked || undefined">
+              <Button
+                :label="t('sourceItems.demands.detail.manageAllocations')"
+                icon="mdi mdi-sitemap"
+                severity="contrast"
+                outlined
+                class="manage-allocations-btn"
+                :disabled="!!allocationsBlocked"
+                @click="showManageAllocations = true"
+              />
+            </span>
           </div>
 
           <Message v-if="autoAllocateMessage" severity="info" :closable="false" class="alloc-msg">
@@ -462,15 +446,17 @@ async function onCancelChosen(cancelLot: boolean): Promise<void> {
               :placeholder="t('sourceItems.demands.detail.fulfillFromStockPlaceholder')"
               fluid
             />
-            <Button
-              :label="t('sourceItems.demands.detail.fulfillFromStock')"
-              icon="mdi mdi-package-variant-closed"
-              severity="contrast"
-              outlined
-              :loading="fulfillingFromStock"
-              :disabled="!canFulfillFromStock"
-              @click="onFulfillFromStock"
-            />
+            <span v-tooltip="allocationsBlocked || undefined">
+              <Button
+                :label="t('sourceItems.demands.detail.fulfillFromStock')"
+                icon="mdi mdi-package-variant-closed"
+                severity="contrast"
+                outlined
+                :loading="fulfillingFromStock"
+                :disabled="!!allocationsBlocked || !canFulfillFromStock"
+                @click="onFulfillFromStock"
+              />
+            </span>
           </div>
 
           <Message
@@ -531,8 +517,8 @@ async function onCancelChosen(cancelLot: boolean): Promise<void> {
     :bought-item-id="demand.bought_item_id"
     :source-item-id="demand.source_item_id"
     :project-id="demand.project_id"
-    :item-article-name="itemArticleName(demand)"
-    :item-order-code="itemOrderCode(demand)"
+    :item-article-name="itemLabel(demand)"
+    :item-order-code="itemSublabel(demand)"
     @changed="onAllocationsChanged"
   />
 </template>
@@ -701,6 +687,11 @@ async function onCancelChosen(cancelLot: boolean): Promise<void> {
   flex-direction: row;
   gap: var(--space-2);
   padding-bottom: var(--space-2);
+}
+
+.allocation-buttons > span {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .auto-allocate-btn {

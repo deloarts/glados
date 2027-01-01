@@ -330,6 +330,10 @@ class ProductionOrderResult(ResultBase):
     completions: list[ProductionOrderCompletionResult] = Field(default_factory=list)
     interruptions: list[ProductionOrderInterruptionResult] = Field(default_factory=list)
     waiting_on_raw_material: bool = False
+    delivery_late: bool = False
+    committed_day_late: bool = False
+    delivery_target_date: date | None = None
+    delivery_days_late: int | None = None
     can_start: bool = False
     # The lifecycle actions the reading user may take now, from the intent
     # table (lifecycle/intents.py); empty where no user is known.

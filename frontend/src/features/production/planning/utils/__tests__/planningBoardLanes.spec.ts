@@ -5,7 +5,6 @@ import {
   buildPlanningLanes,
   crewOverloads,
   externalSteps,
-  isPastCommittedDay,
   laneOf,
   movedOrder,
   placementOf,
@@ -35,6 +34,10 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     lot_id: 1,
     lot_number: 'LOT-1',
     committed_day: null,
+    delivery_late: false,
+    committed_day_late: false,
+    delivery_target_date: null,
+    delivery_days_late: null,
     lot_released: true,
     edit_version: 0,
     estimated_duration_minutes: 90,
@@ -343,15 +346,5 @@ describe('externalSteps', () => {
       { positionId: 1, lotNumber: 'LOT-9', supplierName: 'Hardening Co', firstDay: '2026-08-24', lastDay: '2026-08-27' },
       { positionId: 5, lotNumber: 'LOT-9', supplierName: 'Hardening Co', firstDay: '2026-08-27', lastDay: '2026-08-27' },
     ])
-  })
-})
-
-describe('isPastCommittedDay', () => {
-  it('is true only when the forecast start falls after the committed day', () => {
-    expect(isPastCommittedDay({ committed_day: '2026-08-24', planned_start: at('2026-08-25') })).toBe(true)
-    expect(isPastCommittedDay({ committed_day: '2026-08-24', planned_start: at('2026-08-24') })).toBe(false)
-    expect(isPastCommittedDay({ committed_day: '2026-08-25', planned_start: at('2026-08-24') })).toBe(false)
-    expect(isPastCommittedDay({ committed_day: null, planned_start: at('2026-08-25') })).toBe(false)
-    expect(isPastCommittedDay({ committed_day: '2026-08-24', planned_start: null })).toBe(false)
   })
 })

@@ -743,6 +743,28 @@ class TestSourceFilters:
         }
         assert await _lot_ids(db, source_status=SourceItemDemandStatus.OPEN.value) == set()
 
+    async def test_the_planning_read_carries_the_demand_status_like_the_full_read(
+        self, db, create_user, allow_lifecycle_drift
+    ):
+        """Planning tells by it that material from stock, which has no day, is there."""
+        user = await create_user()
+        project = await SqlAlchemyProjectRepository(db).save(
+            Project(id=0, created=datetime.now(UTC), creator_id=user.id, project_number="P-FACTS")
+        )
+        demand_id = await _make_open_demand(
+            db, user.id, project.id, SourceItemDemandStatus.FULFILLED
+        )
+        with_demand = await _make_bare_lot(db, user.id, "LN-F-A", LotStatus.DRAFT, demand_id)
+        without = await _make_bare_lot(db, user.id, "LN-F-B", LotStatus.DRAFT, None)
+        ids = [with_demand, without]
+        repo = SqlAlchemyProductionLotRepository(db)
+
+        for facts_only in (True, False):
+            db.expunge_all()
+            lots = {lot.id: lot for lot in await repo.get_by_ids(ids, facts_only=facts_only)}
+            assert lots[with_demand].raw_material_fulfilled
+            assert not lots[without].raw_material_fulfilled
+
     async def test_source_delivery_uses_delivery_date_over_expected_date(self, db, create_user):
         user = await create_user()
         project_id = (

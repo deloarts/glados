@@ -13,6 +13,7 @@ from collections.abc import Awaitable
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from fastapi.security.utils import get_authorization_scheme_param
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette.types import ASGIApp
@@ -191,9 +192,9 @@ async def _persist_all(data: _RequestLogData) -> None:
 
 def _session_token(request: Request) -> str | None:
     """The request's session token, resolved like auth_deps.py does."""
-    auth = request.headers.get("Authorization", "")
-    if auth.startswith("Bearer "):
-        return auth[len("Bearer ") :]
+    scheme, token = get_authorization_scheme_param(request.headers.get("Authorization"))
+    if scheme.lower() == "bearer":
+        return token
     return request.cookies.get(SESSION_COOKIE)
 
 

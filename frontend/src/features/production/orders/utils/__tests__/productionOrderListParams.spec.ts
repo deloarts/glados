@@ -11,7 +11,8 @@ function state(overrides: Partial<ProductionOrderListFilterState> = {}): Product
     search: '',
     showCompleted: false,
     showCanceled: false,
-    lateOnly: false,
+    lateDelivery: false,
+    lateCommitted: false,
     hideNotReady: false,
     inspectionsOnly: false,
     statuses: [],
@@ -62,11 +63,20 @@ describe('buildProductionOrderFilterParams', () => {
     ).toEqual(['paused'])
   })
 
+  it('asks for one kind of late alone', () => {
+    const kinds = (overrides: Partial<ProductionOrderListFilterState>) =>
+      buildProductionOrderFilterParams(state(overrides)).late_kinds
+
+    expect(kinds({ lateDelivery: true })).toEqual(['delivery'])
+    expect(kinds({ lateCommitted: true })).toEqual(['committed_day'])
+  })
+
   it('maps every filter onto its wire name', () => {
     const params = buildProductionOrderFilterParams(
       state({
         search: 'shaft',
-        lateOnly: true,
+        lateDelivery: true,
+        lateCommitted: true,
         hideNotReady: true,
         inspectionsOnly: true,
         priorities: ['high'],
@@ -99,7 +109,7 @@ describe('buildProductionOrderFilterParams', () => {
     expect(params).toEqual({
       statuses: ['queued', 'in_progress', 'paused'],
       search: 'shaft',
-      late_only: true,
+      late_kinds: ['delivery', 'committed_day'],
       hide_not_ready: true,
       step_role: 'inspection',
       priorities: ['high'],

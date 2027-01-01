@@ -42,6 +42,7 @@ class ArchiveSupplier:
         saved = await set_archived(
             entity_id=supplier_id,
             archived=True,
+            lock=self._suppliers.lock_for_update,
             load=self._suppliers.get_by_id,
             not_found=lambda sid: SupplierNotFoundError(f"Supplier #{sid} not found."),
             save=self._suppliers.save,

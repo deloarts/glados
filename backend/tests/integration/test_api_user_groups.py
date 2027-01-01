@@ -193,3 +193,28 @@ async def test_bad_groups_are_refused(create_user: CreateUser, client_for: Clien
     assert service_member.status_code == 422, service_member.text
     assert unknown_group.status_code == 422, unknown_group.text
     assert [g["name"] for g in (await admin.get(GROUPS)).json()] == ["Planning"]
+
+
+@pytest.mark.parametrize(
+    ("held", "shown"),
+    [
+        ([], []),
+        ([Permission.READ_SETTINGS], [Permission.WRITE_MACHINES]),
+        ([Permission.WRITE_SETTINGS], [Permission.WRITE_MACHINES]),
+    ],
+)
+async def test_what_a_group_may_do_is_shown_to_readers_of_the_settings_only(
+    create_user: CreateUser, client_for: ClientFor, held: list[str], shown: list[str]
+) -> None:
+    member = await _person(create_user, "member")
+    await _create_group(
+        await _admin(create_user, client_for),
+        permissions=[Permission.WRITE_MACHINES],
+        member_ids=[member.id],
+    )
+    reader = await client_for(await _person(create_user, "someone", held))
+
+    [group] = (await reader.get(GROUPS)).json()
+
+    assert group["permissions"] == shown
+    assert (group["name"], group["member_ids"]) == ("Planning", [member.id])

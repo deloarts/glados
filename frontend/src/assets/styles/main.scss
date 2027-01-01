@@ -322,6 +322,14 @@ a {
   &.field-row--toggle {
     grid-template-columns: 16rem auto 1fr;
   }
+
+  // A message about the row's field stands under the field, in the last
+  // column, which on a phone is the only one.
+  .field-row-note {
+    grid-column: -2 / -1;
+    justify-self: start;
+    max-width: 30rem;
+  }
 }
 
 // The 16rem label column is wider than half a phone screen, which left the

@@ -26,7 +26,7 @@ You change the status with **Status** in the item's edit dialog, which needs the
 
 On an item from PDM the status follows the workflow state of its file, so the field is locked and says "Status is managed by PDM. Move the file to a replaced state in PDM before assigning a successor." The successor itself stays yours to set once PDM has marked the item replaced.
 
-Archiving is separate from the status. **Archive** hides the item from the lists, **Restore** brings it back, and **Merge** archives the item it merges away.
+Archiving is separate from the status. **Archive** hides the item from the lists, **Restore** brings it back, and **Merge** deletes the item it merges away for good.
 
 ## Examples
 

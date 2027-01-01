@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'openvue/useconfirm'
 
 import { useAppToast } from '@/core/composables/useAppToast'
+import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { formatISODateTime } from '@/core/utils/dates'
 import { apiErrorStatus, extractApiError } from '@/core/utils/errors'
 import { deleteMeetingCard, updateMeetingCard } from '../api/meetingsApi'
@@ -64,6 +65,7 @@ const owner = computed(() =>
 )
 
 const editing = useCardEditing({
+  userId: useCurrentUserStore().user?.id ?? null,
   meetingId: () => props.meeting.id,
   card: () => props.card,
   onSaved: (card) => emit('updated', card),

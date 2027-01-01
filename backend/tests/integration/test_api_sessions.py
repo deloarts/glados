@@ -193,7 +193,7 @@ class TestOwnPasswordChangeNeedsTheCurrentOne:
 
         assert response.status_code == 400
         assert response.json()["code"] == "PasswordConfirmationFailedError"
-        assert login_attempts.failures["tester|testclient"] == 1
+        assert login_attempts.failures["pair:tester|testclient"] == 1
         assert (await _login(client)).status_code == 200
 
     async def test_an_admin_sets_someone_elses_without_it(self, client, create_user, db):

@@ -1,14 +1,24 @@
 import { describe, it, expect, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 
+import { createPinia, setActivePinia } from 'pinia'
+
+import { Permission } from '@/core/auth/permissions'
+import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { mountWithApp } from '@/test-utils/mountWithApp'
+import { userWithPermissions } from '@/test-utils/factories'
 import { makeProductionOrderResponse } from '@/test-utils/factories/productionOrder'
 import { useProductionOrderRowMenu, type ProductionOrderRowActions } from '../useProductionOrderRowMenu'
 
+import { makeLot, makePosition } from '../../../lots/__tests__/fixtures'
+
 import type { MenuItem } from 'openvue/menuitem'
+import type { LotStepResponse } from '../../../types/productionLotsResponse'
 import type { ProductionOrderResponse } from '../../../types/productionOrdersResponse'
 
-function mountMenu(row: ProductionOrderRowActions | null) {
+const inspectionStep = { id: 1, role: 'inspection', position_id: 7 } as unknown as LotStepResponse
+
+function mountMenu(row: ProductionOrderRowActions | null, permissions?: string[]) {
   const open = {
     order: vi.fn<(order: ProductionOrderResponse) => void>(),
     lot: vi.fn<(order: ProductionOrderResponse) => void>(),
@@ -23,7 +33,10 @@ function mountMenu(row: ProductionOrderRowActions | null) {
       return () => h('div')
     },
   })
-  mountWithApp(Host)
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  if (permissions) useCurrentUserStore().user = userWithPermissions(permissions)
+  mountWithApp(Host, { pinia })
   return { items: () => items(), open }
 }
 
@@ -95,5 +108,33 @@ describe('useProductionOrderRowMenu', () => {
     const { items } = mountMenu({ order, lot: null, canWrite: true, canManage: true })
 
     expect(items().slice(0, 2).map((item) => item.label)).toEqual(['Open Order', 'Open in New Tab'])
+  })
+
+  describe('scrap at an inspection', () => {
+    const order = makeProductionOrderResponse({
+      status: 'in_progress',
+      lot_position_id: 7,
+      actions: ['scrap'],
+    })
+    const lot = makeLot([
+      makePosition({ id: 7, steps: [inspectionStep] }),
+    ])
+
+    function scrapItem(permissions: string[]) {
+      const { items } = mountMenu({ order, lot, canWrite: true, canManage: true }, permissions)
+      return find(items(), 'Scrap Pieces')
+    }
+
+    it('is disabled with its reason without the inspection permission', () => {
+      const item = scrapItem([Permission.WRITE_PRODUCTION_ORDERS])
+      expect(item?.disabled).toBe(true)
+      expect(item?.title).toContain('QA decision')
+    })
+
+    it('is offered to an inspector', () => {
+      const item = scrapItem([Permission.WRITE_PRODUCTION_ORDERS, Permission.WRITE_INSPECTIONS])
+      expect(item?.disabled).toBe(false)
+      expect(item?.title).toBeUndefined()
+    })
   })
 })

@@ -8,6 +8,7 @@ import { mountWithApp } from '@/test-utils/mountWithApp'
 import { userWithPermissions } from '@/test-utils/factories'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { Permission } from '@/core/auth/permissions'
+import type { WeeklyHours } from '@/shared/utils/weeklyHours'
 import type { ProductionMachineResponse } from '../../types/productionMachinesResponse'
 import type { MachineCalendarExceptionResponse } from '../../types/machineCalendarResponse'
 
@@ -27,8 +28,15 @@ vi.mock('../../api/getMachineCalendarExceptions', () => ({
       } as MachineCalendarExceptionResponse,
     ]),
 }))
-vi.mock('@/features/admin-settings', () => ({
-  useAdminSettingsStore: () => ({ settings: { production: null }, fetch: vi.fn<() => Promise<void>>() }),
+const companyWeek: WeeklyHours = {
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((day) => [day, []])),
+  0: [{ start: '06:00', minutes: 300 }],
+}
+const getDefaultWorkingHoursMock = vi
+  .fn<() => Promise<WeeklyHours>>()
+  .mockImplementation(async () => companyWeek)
+vi.mock('../../api/defaultWorkingHours', () => ({
+  getDefaultWorkingHours: () => getDefaultWorkingHoursMock(),
 }))
 
 import MachineCalendarDialog from '../MachineCalendarDialog.vue'
@@ -82,6 +90,46 @@ describe('MachineCalendarDialog', () => {
     const rowActions = document.body.querySelector('.row-actions')
     expect(rowActions?.querySelectorAll('button:disabled')).toHaveLength(2)
     expect(tooltipOf(rowActions)).toBe('This needs the permission Write Production Machines.')
+    wrapper.unmount()
+  })
+
+  it('reads the default hours from the calendar route', async () => {
+    const wrapper = await mountDialog([Permission.WRITE_MACHINES])
+    expect(wrapper.findComponent({ name: 'WeeklyHoursGrid' }).props('hours')).toEqual(companyWeek)
+    wrapper.unmount()
+  })
+
+  it('closes when the hours of the machine cannot be loaded', async () => {
+    const { getMachineWorkingHours } = await import('../../api/getMachineWorkingHours')
+    vi.mocked(getMachineWorkingHours).mockRejectedValueOnce(new Error('offline'))
+    const wrapper = await mountDialog([Permission.WRITE_MACHINES])
+
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+    wrapper.unmount()
+  })
+
+  it('offers no hours to save when the default cannot be read', async () => {
+    getDefaultWorkingHoursMock.mockRejectedValueOnce(new Error('offline'))
+    const wrapper = await mountDialog([Permission.WRITE_MACHINES])
+
+    expect(document.body.textContent).toContain("The company's working hours could not be loaded.")
+    expect(wrapper.findComponent({ name: 'WeeklyHoursGrid' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'SelectButton' }).props('disabled')).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('ignores the answer of a machine that is no longer open', async () => {
+    let answerFirst: (week: WeeklyHours) => void = () => {}
+    getDefaultWorkingHoursMock.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+    const wrapper = await mountDialog([Permission.WRITE_MACHINES])
+    await wrapper.setProps({ visible: false })
+    await wrapper.setProps({ machine: { id: 2 } as ProductionMachineResponse, visible: true })
+    await flushPromises()
+
+    answerFirst(Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((day) => [day, []])))
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'WeeklyHoursGrid' }).props('hours')).toEqual(companyWeek)
     wrapper.unmount()
   })
 })

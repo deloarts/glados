@@ -51,7 +51,7 @@ const emit = defineEmits<{
 }>()
 
 function onItemCreated(): void {
-  void boughtItemsStore.refresh()
+  boughtItemsStore.triggerRefresh()
 }
 </script>
 

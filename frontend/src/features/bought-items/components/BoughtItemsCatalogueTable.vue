@@ -379,7 +379,7 @@ const { cm, contextMenuItem, onRowContextMenu, contextMenuItems, disabledItemToo
   <BoughtItemCreateForm
     v-model:visible="showCopyForm"
     :copy-from="copyFromItem"
-    @created="boughtItemsStore.refresh()"
+    @created="boughtItemsStore.triggerRefresh()"
   />
   <BoughtItemDemandCreateForm v-model:visible="showDemandForm" :preset-item="demandPresetItem" />
   <component

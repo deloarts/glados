@@ -4,6 +4,8 @@ import type { ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { usePhoneLayout } from '@/core/composables/usePhoneLayout'
+import { usePermissions } from '@/core/composables/usePermissions'
+import { Permission } from '@/core/auth/permissions'
 
 import { storeToRefs } from 'pinia'
 import { APERTURE_PRESET, APERTURE_PRIMARY, useEasterEggs } from '@/core/composables/useEasterEggs'
@@ -25,6 +27,7 @@ import { HelpButton } from '@/shared/help'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import { useConfirmDelete } from '@/shared/composables/useConfirmDelete'
 import { useRegisteredAccountSections, type AccountSectionHandle } from '@/shared/account-page'
+import { createFormSeed } from '@/shared/utils/formSeed'
 
 const { t } = useI18n()
 // A phone keeps the theme only: the profile, the avatar, the regional
@@ -107,22 +110,25 @@ const form = reactive({
   table_striped_rows: false,
 })
 
+const seed = createFormSeed(form)
 watch(
   () => userStore.user,
   (user) => {
     if (!user) return
-    form.full_name = user.full_name
-    form.username = user.username
-    form.email = user.email
-    form.date_format = user.date_format
-    form.start_page = user.start_page
-    form.theme_preset = user.theme_preset
-    form.theme_primary = user.theme_primary
-    form.theme_surface = user.theme_surface
-    form.theme_dark_mode = user.theme_dark_mode
-    form.button_flat_style = user.button_flat_style
-    form.table_gridlines = user.table_gridlines
-    form.table_striped_rows = user.table_striped_rows
+    seed({
+      full_name: user.full_name,
+      username: user.username,
+      email: user.email,
+      date_format: user.date_format,
+      start_page: user.start_page,
+      theme_preset: user.theme_preset,
+      theme_primary: user.theme_primary,
+      theme_surface: user.theme_surface,
+      theme_dark_mode: user.theme_dark_mode,
+      button_flat_style: user.button_flat_style,
+      table_gridlines: user.table_gridlines,
+      table_striped_rows: user.table_striped_rows,
+    })
   },
   { immediate: true },
 )
@@ -203,6 +209,17 @@ async function saveProfile() {
 }
 
 // ── Password dialog ───────────────────────────────────────────────────────────
+
+// The backend rule (UserRules.assert_can_change_username): shared accounts,
+// and everyone while LDAP is on, get their username from an administrator.
+const { hasPermission } = usePermissions()
+const usernameLocked = computed(
+  () =>
+    !hasPermission(Permission.WRITE_SETTINGS) &&
+    (hostStore.ldapEnabled ||
+      userStore.user?.is_shared_account === true ||
+      userStore.user?.auth_provider === 'ldap'),
+)
 
 /**
  * A directory account has no local password, so the button is hidden.
@@ -359,7 +376,18 @@ function getInitials(): string {
         </div>
         <div class="field-row">
           <label :for="`${uid}-username`">{{ t('accountMe.profile.username') }}</label>
-          <InputText v-model="form.username" :id="`${uid}-username`" />
+          <div class="regional-field">
+            <InputText
+              v-model="form.username"
+              :id="`${uid}-username`"
+              :disabled="usernameLocked"
+              :aria-describedby="usernameLocked ? `${uid}-username-hint` : undefined"
+              fluid
+            />
+            <small v-if="usernameLocked" :id="`${uid}-username-hint`" class="regional-hint">
+              {{ t('accountMe.profile.usernameLocked') }}
+            </small>
+          </div>
         </div>
         <div class="field-row">
           <label :for="`${uid}-email`">{{ t('accountMe.profile.email') }}</label>

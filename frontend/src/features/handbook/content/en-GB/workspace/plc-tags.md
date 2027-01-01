@@ -5,7 +5,7 @@ sourceRefs:
   - backend/src/modules/workspace/domain/services/plc_naming.py
   - backend/src/modules/workspace/application/use_cases/plc_environment/tags.py
   - backend/src/modules/workspace/domain/services/plc_environment_rules.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 **PLC Tags** in the **Devices** tab lists every tag of the machine, built from the signals of its devices, followed by the tags you add by hand. The list follows the devices, so a renamed device renames its tags at once, and the PLC programmer gets a table that matches the plans.
@@ -18,7 +18,7 @@ The product's **PLC environment** decides the prefixes, the conversion, the **Ma
 
 ## Notes in the list
 
-**Too long** marks a tag longer than the environment allows; the device dialog already warns while you type the name. **Twice** marks a name that another tag of the machine has too, in any upper or lower case. **No address** marks a signal without a PLC address, and **Own name** a tag whose name you set yourself. None of them stops you; they show what still needs attention.
+**Too long** marks a tag longer than the environment allows; the device dialog already warns while you type the name. **Twice** marks a name that another tag of the machine has too, in any upper or lower case. **Address twice** marks an input, output or memory address that another tag holds too. **No address** marks a signal without a PLC address, and **Own name** a tag whose name you set yourself. None of them stops you; they show what still needs attention.
 
 ## Correcting and adding tags
 
@@ -26,7 +26,7 @@ Edit a built tag to give it a name of your own. The name is kept on the device's
 
 ## Export
 
-**Export** writes the list as an Excel file in the columns of the environment, on the sheet it names, ready for the import of the PLC software. Safety signals go to the safety tag table when the environment has one.
+**Export** writes the list as an Excel file in the columns of the environment, on the sheet it names, ready for the import of the PLC software. Safety signals go to the safety tag table when the environment has one. The data type follows the address: Bool for a bit, else Byte, Word or DWord by its size. It stays empty where the address does not say, such as a data block. A digital signal without an address is a Bool.
 
 ## Examples
 

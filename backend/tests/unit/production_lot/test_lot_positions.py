@@ -41,6 +41,7 @@ from tests.unit.production_lot.fakes import FakeInspectionMethodRepository
 from tests.unit.production_lot.fakes import FakeOrderItemRepository
 from tests.unit.production_lot.fakes import FakeProductionLotRepository
 from tests.unit.production_lot.fakes import FakeProductionOrderRepository
+from tests.unit.production_lot.fakes import FakeRecomputeMachineSchedule
 from tests.unit.production_lot.fakes import FakeUnitOfWork
 from tests.unit.production_lot.fakes import lot_reconciler
 
@@ -362,6 +363,24 @@ class TestAppendLotPosition:
         assert result.sequence == 1
         assert result.kind == "unassigned"
         assert len(result.steps) == 1
+
+    async def test_appending_requests_a_walk(self):
+        lot_repo, lot, actor = await self._lot_for_append()
+        recompute = FakeRecomputeMachineSchedule()
+        use_case = AppendLotPosition(
+            lot_repo,
+            FakeFabricationMethodRepository([make_fabrication_method(1)]),
+            FakeInspectionMethodRepository([make_inspection_method(1)]),
+            uow=FakeUnitOfWork(),
+            reconciler=lot_reconciler(lot_repo),
+            recompute_schedule=recompute,
+        )
+        await use_case.execute(
+            actor,
+            lot.id,
+            AppendLotPositionCommand(steps=[AppendLotPositionStepInput(fabrication_method_id=1)]),
+        )
+        assert recompute.calls == 1
 
     async def test_append_requires_write_lots(self):
         lot_repo, lot, _ = await self._lot_for_append()

@@ -8,7 +8,7 @@ mirroring GetScheduleBoard: read access is whatever the route's plain
 authentication already requires, nothing more specific.
 """
 
-from collections.abc import Callable
+from collections.abc import Iterable
 from datetime import date
 from datetime import datetime
 from datetime import time
@@ -184,17 +184,25 @@ class ComputeProductionKpis:
         return rows
 
     async def _downtime_rows(
-        self, machine_ids: list[int], period: KpiPeriod
+        self, machine_ids: list[int], period: KpiPeriod, windows_for: kpi_rules.WindowsFor
     ) -> list[kpi_rules.DowntimeRow]:
         if not machine_ids:
             return []
         start, end = _period_bounds(period)
-        minutes_by_machine = await self._downtimes.minutes_by_machine_in_period(
-            machine_ids, start, end
-        )
+        by_machine: dict[int, list[tuple[datetime, datetime | None]]] = {}
+        for downtime in await self._downtimes.get_overlapping(machine_ids, start, end):
+            by_machine.setdefault(downtime.machine_id, []).append(
+                (downtime.started_at, downtime.ended_at)
+            )
+        now = now_utc()
         return [
-            kpi_rules.DowntimeRow(machine_id=machine_id, minutes=minutes)
-            for machine_id, minutes in minutes_by_machine.items()
+            kpi_rules.DowntimeRow(
+                machine_id=machine_id,
+                minutes=kpi_rules.working_downtime_minutes(
+                    downtimes, windows_for(machine_id, start, end), start, end, now
+                ),
+            )
+            for machine_id, downtimes in by_machine.items()
         ]
 
     async def _lot_rows_with_target_dates(
@@ -202,7 +210,9 @@ class ComputeProductionKpis:
     ) -> list[kpi_rules.LotRow]:
         if not completed_lots:
             return []
-        lots = await self._repos.lots.get_by_ids([row.lot_id for row in completed_lots])
+        lots = await self._repos.lots.get_by_ids(
+            [row.lot_id for row in completed_lots], facts_only=True
+        )
         target_dates = await describe_lot_target_dates(lots, self._repos)
         return [
             kpi_rules.LotRow(
@@ -215,9 +225,7 @@ class ComputeProductionKpis:
             for row in completed_lots
         ]
 
-    async def _windows_for(
-        self, machine_ids: list[int], period: KpiPeriod
-    ) -> Callable[[int | None, datetime, datetime], list[tuple[datetime, datetime]]]:
+    async def _windows_for(self, machine_ids: list[int], period: KpiPeriod) -> kpi_rules.WindowsFor:
         """The working windows of a machine between two moments: its own
         calendar, or the admin default calendar for work without a machine."""
         default_hours = (await self._settings.get_production()).default_weekly_hours
@@ -239,7 +247,8 @@ class ComputeProductionKpis:
             calendar = calendar or default_calendar
             first = start.astimezone(period.zone).date() - timedelta(days=1)
             days = (end.astimezone(period.zone).date() - first).days + 1
-            return sorted(
+            # A night shift can reach into the shift of the next day.
+            return kpi_rules.merge_windows(
                 window
                 for offset in range(days)
                 for window in calendar.windows_on(first + timedelta(days=offset))
@@ -247,17 +256,25 @@ class ComputeProductionKpis:
 
         return windows_for
 
-    async def _utilization_rows(
+    async def _windows_for_orders(
+        self,
+        orders: list[kpi_rules.CompletedOrderRow],
+        period: KpiPeriod,
+        machine_ids: Iterable[int] = (),
+    ) -> kpi_rules.WindowsFor:
+        """The working windows of the orders' machines and of `machine_ids`."""
+        ordered = {o.machine_id for o in orders if o.machine_id is not None}
+        return await self._windows_for(sorted(ordered | set(machine_ids)), period)
+
+    def _utilization_rows(
         self,
         orders: list[kpi_rules.CompletedOrderRow],
         capacity: list[kpi_rules.CapacityRow],
         period: KpiPeriod,
+        windows_for: kpi_rules.WindowsFor,
     ) -> list[kpi_rules.UtilizationRow]:
         """Utilisation from the work booked inside the period and inside each
         machine's working windows, the same windows its capacity counts."""
-        windows_for = await self._windows_for(
-            sorted({o.machine_id for o in orders if o.machine_id is not None}), period
-        )
         period_start, period_end = _period_bounds(period)
         return kpi_rules.compute_utilization(
             orders,
@@ -278,8 +295,9 @@ class ComputeProductionKpis:
 
         machine_ids, machines = await self._resolve_machine_ids(kpi_filter)
         capacity = await self._capacity_rows(machine_ids, period, machines)
-        downtime = await self._downtime_rows(machine_ids, period)
-        utilization_rows = await self._utilization_rows(orders, capacity, period)
+        windows_for = await self._windows_for_orders(orders, period, machine_ids)
+        downtime = await self._downtime_rows(machine_ids, period, windows_for)
+        utilization_rows = self._utilization_rows(orders, capacity, period, windows_for)
         availability_rows = kpi_rules.compute_availability(capacity, downtime)
 
         overall_utilization = kpi_rules.ratio(
@@ -291,7 +309,9 @@ class ComputeProductionKpis:
             sum(row.ratio.denominator for row in availability_rows),
         )
         first_pass_yield = kpi_rules.compute_first_pass_yield(completions)
-        performance = kpi_rules.compute_performance(orders)
+        performance = kpi_rules.compute_performance(
+            orders, lambda row: kpi_rules.worked_minutes_in_working_time(row, windows_for)
+        )
         oee = kpi_rules.compute_oee(
             overall_availability, overall_utilization, first_pass_yield, performance
         )
@@ -334,8 +354,9 @@ class ComputeProductionKpis:
         orders = await self._kpi_repo.get_completed_orders(period, scope)
         machine_ids, machines = await self._resolve_machine_ids(kpi_filter)
         capacity = await self._capacity_rows(machine_ids, period, machines)
-        downtime = await self._downtime_rows(machine_ids, period)
-        utilization_rows = await self._utilization_rows(orders, capacity, period)
+        windows_for = await self._windows_for_orders(orders, period, machine_ids)
+        downtime = await self._downtime_rows(machine_ids, period, windows_for)
+        utilization_rows = self._utilization_rows(orders, capacity, period, windows_for)
         availability_by_machine = {
             row.machine_id: row for row in kpi_rules.compute_availability(capacity, downtime)
         }
@@ -355,7 +376,10 @@ class ComputeProductionKpis:
         period = await self._period(kpi_filter)
         scope = self._scope(kpi_filter)
         orders = await self._kpi_repo.get_completed_orders(period, scope)
-        rows = kpi_rules.compute_estimate_accuracy(orders)
+        windows_for = await self._windows_for_orders(orders, period)
+        rows = kpi_rules.compute_estimate_accuracy(
+            orders, lambda row: kpi_rules.worked_minutes_in_working_time(row, windows_for)
+        )
         return ProductionKpiEstimateAccuracyResult(
             rows=[mapper.to_estimate_accuracy_row_result(row) for row in rows]
         )
@@ -442,7 +466,8 @@ class ComputeProductionKpis:
                 return None
             first = start.astimezone(period.zone).date() - timedelta(days=1)
             days = (end.astimezone(period.zone).date() - first).days + 1
-            return sorted(
+            # A night shift can reach into the shift of the next day.
+            return kpi_rules.merge_windows(
                 window
                 for offset in range(days)
                 for window in calendar.windows_on(first + timedelta(days=offset))

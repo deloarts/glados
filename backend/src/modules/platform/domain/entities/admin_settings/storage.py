@@ -16,8 +16,8 @@ class AdminStorageSettings(Entity):
 
     provider: StorageProvider
     enabled: bool
-    # CheckDiskSpace warns (mail.alert_recipients) once "/" reaches this
-    # percent full. 0 = disabled.
+    # CheckDiskSpace warns (mail.alert_recipients) once a checked disk
+    # reaches this percent full. 0 = disabled.
     # Carries a dataclass default (same reasoning as
     # AdminProductionSettings.require_source_item_approval's own default)
     # so the half-dozen existing test doubles that build AdminStorageSettings

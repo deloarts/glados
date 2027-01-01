@@ -225,7 +225,8 @@ def build_env(answers: Answers) -> list[tuple[str, list[tuple[str, str]]]]:
         admin.append(("INIT__PASSWORD", admin_password))
     else:
         admin.append(generated("INIT__PASSWORD", url_safe_secret(18)))
-    sections.append(("Initial admin, change the password after the first sign-in", admin))
+    title = "System account. Its password is this value at every start: change it here and restart"
+    sections.append((title, admin))
     if answers.seaweedfs:
         # The bundled SeaweedFS is started with the same pair the backend
         # connects with.

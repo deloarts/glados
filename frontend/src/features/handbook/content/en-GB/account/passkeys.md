@@ -7,7 +7,7 @@ sourceRefs:
   - backend/src/modules/platform/application/use_cases/passkey/register_passkey.py
   - backend/src/modules/platform/application/use_cases/passkey/manage_passkeys.py
   - backend/src/modules/platform/domain/services/login_policy.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 A passkey lets you sign in without typing your password and two-factor code. Your device confirms that it is you, with Windows Hello, Touch ID, a fingerprint or a security key, and Glados lets you in. Each device has its own passkey, and under Account, **Passkeys** you see all of yours.
@@ -29,6 +29,8 @@ Each row shows the **Name**, when the passkey was **Added** and when it was **La
 ## Renaming and removing {#remove}
 
 **Rename** gives a passkey a clearer name, such as Office laptop. **Remove** deletes one passkey, and that device asks for your password again. **Remove All Passkeys** deletes every passkey of your account, which is the right step when a device was lost and you are not sure which one it was.
+
+An administrator can also remove your passkeys. That happens when they set a new password for you or sign your account out everywhere, and you then add them again after signing in with your password. Your passkeys stay when you sign yourself out.
 
 ## Examples
 

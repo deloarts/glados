@@ -48,16 +48,10 @@ from src.modules.platform.adapters.outbound.persistence.models.event_outbox_mode
 )
 from src.modules.platform.adapters.outbound.persistence.session import SessionLocal
 from src.modules.platform.domain.services.backup_alerts import AlertRecord
+from src.modules.platform.infrastructure.events.registry import CONSUMER_GROUPS
 from src.modules.platform.infrastructure.events.registry import EVENTS_STREAM
 from src.modules.platform.infrastructure.redis_client import new_probe_redis_client
 from src.shared_kernel.domain.services.clock import now_utc
-
-# Kept in sync by hand with the EventWorker(group=...) calls main.py's
-# lifespan actually starts: there is no single shared constant for this
-# list elsewhere in the codebase to import instead (see main.py's
-# _handle_notification_event/_handle_webhook_event/_handle_auto_print_event/
-# _handle_pdm_sync_event and the workers built around them).
-_CONSUMER_GROUPS = ("notifications", "webhooks", "auto_print", "pdm_sync")
 
 
 @lru_cache(maxsize=1)
@@ -92,7 +86,7 @@ class SqlAlchemyRedisMetricsSource:
     async def event_stream_pending(self) -> dict[str, int]:
         client = _get_metrics_redis_client()
         pending: dict[str, int] = {}
-        for group in _CONSUMER_GROUPS:
+        for group in CONSUMER_GROUPS:
             try:
                 summary = await client.xpending(EVENTS_STREAM, group)
             except redis.ResponseError as e:

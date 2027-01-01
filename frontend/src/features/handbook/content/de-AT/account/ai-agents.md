@@ -8,7 +8,7 @@ sourceRefs:
   - backend/src/modules/platform/domain/services/agent_policy.py
   - backend/src/modules/platform/domain/entities/admin_settings/agents.py
   - backend/src/modules/fulfillment/adapters/inbound/mcp/draft_tools.py
-lastVerified: 2026-11-12
+lastVerified: 2026-12-30
 ---
 
 Ein KI-Agent wie Claude Code kann dir Fragen zu Glados beantworten und Routinearbeit als Entwurf vorbereiten. Er arbeitet mit einem Agenten-Token, das du im Reiter **KI-Agenten** deines Kontos erstellst, und handelt als du, mit deinen Berechtigungen oder weniger. Der Reiter zeigt auch deine Einwilligung und jeden Aufruf deiner Agenten.
@@ -19,7 +19,7 @@ Drei Dinge müssen stimmen. Dein Unternehmen hält die Freigabe der erlaubten KI
 
 ## Einwilligen und widerrufen {#consent}
 
-**Einwilligen** öffnet einen Dialog, der die freigegebenen Anbieter nennt und sagt, ob Namen von Personen und Preise Glados verlassen. Setze das Häkchen und bestätige. Die Karte **Einwilligung** zeigt dann **Erteilt** mit dem Datum.
+**Einwilligen** öffnet einen Dialog, der die freigegebenen Anbieter nennt und sagt, ob Namen von Personen und Preise Glados verlassen. Setze das Häkchen und bestätige. Die Karte **Einwilligung** zeigt dann **Erteilt** mit dem Datum. Solange Namen verborgen bleiben, lässt Glados die Felder weg, die eine Person nennen, Notizen und anderer freier Text werden aber so übermittelt, wie sie geschrieben sind. Ändert sich der Text der Einwilligung, sagt es die Karte, und deine Agenten warten, bis du wieder einwilligst.
 
 Ändert deine Administration die freigegebenen Anbieter, die KI-Richtlinie oder was Glados verlässt, zeigt die Karte **Bedingungen geändert**. Dein Agent wird abgewiesen, bis du die neuen Bedingungen gelesen und erneut eingewilligt hast.
 

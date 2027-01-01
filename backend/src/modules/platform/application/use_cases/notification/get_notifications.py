@@ -13,6 +13,9 @@ from src.modules.platform.ports.outbound.repositories.notification_repository im
 
 
 class GetNotifications:
+    """The actor's newest notifications. `total` counts the rows returned, while
+    `unread_count` counts every unread row, also those beyond the list."""
+
     def __init__(self, notification_repo: INotificationRepository) -> None:
         self._repo = notification_repo
 

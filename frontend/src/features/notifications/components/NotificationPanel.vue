@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { formatISODateTime } from '@/core/utils/dates'
 import type { NotificationResponse } from '../types/notificationTypes'
+import { notificationLink } from '../utils/notificationLink'
 
 // The unread notifications in the account drawer. The panel is
 // presentational: whoever mounts it (AppHeader) passes the store's list and
@@ -27,17 +28,9 @@ const { t } = useI18n()
 const unreadNotifications = computed(() => props.items.filter((n) => !n.is_read))
 const unreadCount = computed(() => unreadNotifications.value.length)
 
-// The page a notification links to. A meeting opens through its redirect,
-// which finds the meeting's project or product, and a project opens its page.
-function linkOf(notification: NotificationResponse): string | null {
-  if (notification.meeting_id) return `/meetings/${notification.meeting_id}`
-  if (notification.project_id) return `/workspace/projects/${notification.project_id}`
-  return null
-}
-
 function onClick(notification: NotificationResponse): void {
   emit('mark-read', notification.id)
-  const link = linkOf(notification)
+  const link = notificationLink(notification)
   if (link) emit('open', link)
 }
 </script>

@@ -47,7 +47,7 @@ export default {
     printDocketFailed: 'Der Laufzettel konnte nicht gedruckt werden.',
     pinError: 'Anheften konnte nicht aktualisiert werden.',
     committed: 'Zugesagt für {date}',
-    committedLate: 'Zugesagt für {date}, jetzt später geplant',
+    committedLate: 'Zugesagt für {date}, startet nicht an diesem Tag',
     uncommitError: 'Die Zusage konnte nicht aufgehoben werden.',
     cancelError: 'Auftrag konnte nicht storniert werden.',
     cancelConfirm: {
@@ -210,6 +210,8 @@ export default {
     submit: 'Starten',
     selectMachine: 'Maschine',
     selectMachinePlaceholder: 'Maschine auswählen',
+    someArchived: 'Archivierte Maschinen nehmen keine neue Arbeit an.',
+    allArchived: 'Alle Maschinen dieses Pools sind archiviert. Sag der Planung Bescheid.',
     poolHint:
       'Dieser Auftrag wurde dem Pool {pool} zugewiesen, wähle, auf welcher Maschine er laufen soll.',
     errors: {

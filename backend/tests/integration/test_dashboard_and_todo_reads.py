@@ -20,10 +20,17 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.fulfillment.adapters.outbound.persistence.models.bought_item_demand_item_model import (
     BoughtItemDemandItemOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.lot_position_model import (
+    LotPositionOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.made_item_allocation_model import (
+    MadeItemAllocationOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.made_item_demand_item_model import (
     MadeItemDemandItemOrmModel,
@@ -38,8 +45,14 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.order_model im
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.promise_status_model import (
+    LotPromiseStatusOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.source_item_demand_item_model import (
     SourceItemDemandItemOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_lot_repository import (
+    SqlAlchemyProductionLotRepository,
 )
 from src.modules.platform.const import API_WEB
 from src.modules.platform.const import SERVER_DEFAULT_TIMEZONE
@@ -419,7 +432,11 @@ async def test_the_todo_sources_hold_every_row_that_gives_a_task_and_no_finished
         assert returned.keys() < by_id.keys(), key
         # Each row has the shape the list endpoint gives it.
         for row_id, row in returned.items():
-            assert _without_actions(row) == _without_actions(by_id[row_id]), (key, row_id)
+            listed = _without_actions(by_id[row_id])
+            if key == "lots":
+                # A slim row: fewer fields, each as the list shows it.
+                listed = {field: listed[field] for field in row}
+            assert _without_actions(row) == listed, (key, row_id)
         # Finished work never reaches the page, apart from the rows whose
         # other facts still give a task.
         assert not [
@@ -441,3 +458,96 @@ async def test_the_todo_sources_leave_out_the_lots_when_asked(
     body = response.json()
     assert body["lots"] == []
     assert body["orders"]
+
+
+async def _red_promise(seed: _Seed, lot_id: int) -> None:
+    walked = _at_noon(seed.today)
+    seed.db.add(
+        LotPromiseStatusOrmModel(
+            lot_id=lot_id,
+            status="red",
+            reason="queue",
+            estimated=False,
+            assumed=False,
+            forecast_finish=_at_noon(seed.today + timedelta(days=60)),
+            target_date=seed.today + timedelta(days=40),
+            status_since=walked,
+            walk_at=walked,
+            computed_at=walked,
+        )
+    )
+    await seed.db.commit()
+
+
+async def test_a_red_lot_outside_the_horizon_is_listed_after_the_others(
+    seed: _Seed, auth_client: Any
+) -> None:
+    far = seed.today + timedelta(days=40)
+    # The draft is the oldest, so only its due date puts it first.
+    draft = await seed.lot("draft")
+    calm = await seed.lot("planned", required_delivery_date=far)
+    red = await seed.lot("planned", required_delivery_date=far)
+    await _red_promise(seed, red)
+    client = await auth_client(username="viewer", email="viewer@example.com")
+
+    rows = (await client.get(f"{API_WEB}/todo/sources")).json()["lots"]
+
+    assert [row["id"] for row in rows] == [draft, red]
+    assert calm not in [row["id"] for row in rows]
+    assert (rows[0]["promise"], rows[1]["promise"]["status"]) == (None, "red")
+
+
+async def test_a_todo_lot_agrees_with_the_lots_list(seed: _Seed, auth_client: Any) -> None:
+    """The graph's lot has positions, a material demand and an allocation, so
+    the completed quantity, the demand status and the target date all come
+    from somewhere else than the lot itself."""
+    lot = await seed.graph.full_lot()
+    await seed.graph.made_allocation()
+    first, last = sorted(lot.positions, key=lambda position: position.sequence)
+    for position, completed in ((first, 7.0), (last, 3.0)):
+        await seed.db.execute(
+            update(LotPositionOrmModel)
+            .where(LotPositionOrmModel.id == position.id)
+            .values(quantity_completed=completed)
+        )
+    await _red_promise(seed, lot.id)
+    client = await auth_client(username="viewer", email="viewer@example.com")
+
+    lists = await _all_pages(client, "/production-lots/")
+    listed = next(entry for entry in lists if entry["id"] == lot.id)
+    rows = (await client.get(f"{API_WEB}/todo/sources")).json()["lots"]
+    row = next(entry for entry in rows if entry["id"] == lot.id)
+
+    assert row == {field: listed[field] for field in row}
+    assert row["quantity_completed"] == 3.0
+    assert row["demand_status"]
+    assert row["target_date"]
+    assert row["required_delivery_date"] is None
+
+
+async def test_an_allocation_of_nothing_gives_no_target_date(seed: _Seed, auth_client: Any) -> None:
+    await seed.graph.made_allocation()
+    await seed.db.execute(update(MadeItemAllocationOrmModel).values(quantity=0.0))
+    await seed.db.execute(update(ProductionLotOrmModel).values(status="on_hold"))
+    await seed.db.commit()
+    client = await auth_client(username="viewer", email="viewer@example.com")
+
+    [listed] = await _all_pages(client, "/production-lots/")
+    [row] = (await client.get(f"{API_WEB}/todo/sources")).json()["lots"]
+
+    assert (row["target_date"], listed["target_date"]) == (None, None)
+    far = (seed.today + timedelta(days=3650)).isoformat()
+    assert await _all_pages(client, "/production-lots/", target_date_to=far) == []
+
+
+async def test_the_todo_lots_take_one_statement_however_many_there_are(
+    seed: _Seed, query_counter: Any
+) -> None:
+    repo = SqlAlchemyProductionLotRepository(seed.db)
+    horizon = seed.today + timedelta(days=8)
+    for expected in (2, 8):
+        while len(await repo.get_todo_rows(horizon)) < expected:
+            await seed.lot("draft")
+        with query_counter() as statements:
+            rows = await repo.get_todo_rows(horizon)
+        assert (len(rows), len(statements)) == (expected, 1)

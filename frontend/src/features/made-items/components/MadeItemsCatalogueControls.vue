@@ -43,7 +43,7 @@ const emit = defineEmits<{
 }>()
 
 function onItemCreated(): void {
-  void madeItemsStore.refresh()
+  madeItemsStore.triggerRefresh()
 }
 </script>
 

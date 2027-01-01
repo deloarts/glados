@@ -180,6 +180,7 @@ export function movedOrder(order: ScheduleBoardOrderResponse, lane: BoardLane, d
     ...order,
     pinned: true,
     committed_day: day,
+    committed_day_late: false,
     is_floating: false,
     trial_machine_id: null,
     machine_pool_id: lane.machineId === null ? null : order.machine_pool_id,
@@ -208,15 +209,6 @@ export function withOrderOn(
     pools: board.pools.map((p) => ({ ...p, orders: place(p.orders, p.pool_id === order.machine_pool_id) })),
     unassigned: place(board.unassigned, lane.kind === 'manual'),
   }
-}
-
-/** Whether an order is forecast to start after the day the floor was told. */
-export function isPastCommittedDay(order: {
-  committed_day?: string | null
-  planned_start?: string | null
-}): boolean {
-  if (!order.committed_day || !order.planned_start) return false
-  return toDayKey(order.planned_start) > order.committed_day
 }
 
 /** The external steps of the lots that are not delivered yet and have a date. */

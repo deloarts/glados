@@ -1,3 +1,4 @@
+import { AxiosError, type AxiosResponse } from 'axios'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -272,26 +273,6 @@ describe('LotManageProductionPanel', () => {
     })
   })
 
-  // Referencing an already-archived machine is allowed. Selecting one as
-  // the assignment target shows the Archived tag on the selection and the
-  // warning line below the control (see useArchivableOptions.ts).
-  it('shows the Archived tag and warning line when an archived machine is picked as the target', async () => {
-    currentMachines = [
-      ...machinesFixture,
-      { ...machinesFixture[0]!, id: 3, internal_name: 'Retired Mill', archived: true },
-    ]
-    const { wrapper, detailStore } = mountPanel()
-    detailStore.lot = makeLot([makePosition({ id: 1 })])
-    await flushPromises()
-
-    const machineSelect = wrapper.findComponent({ name: 'Select' })
-    await machineSelect.vm.$emit('update:modelValue', 3)
-    await flushPromises()
-
-    expect(wrapper.text()).toContain(i18n.global.t('common.archivedTag'))
-    expect(wrapper.text()).toContain(i18n.global.t('common.archivedSelectionWarning'))
-  })
-
   it('disables and flags a position the selected machine cannot fulfil', async () => {
     const { wrapper, detailStore } = mountPanel()
     detailStore.lot = makeLot([
@@ -563,5 +544,40 @@ describe('LotManageProductionPanel', () => {
     await flushPromises()
 
     expect(wrapper.find('.order-route-row').exists()).toBe(false)
+  })
+
+  it('disables an archived machine or pool as a target', async () => {
+    const retired = { ...machinesFixture[0]!, id: 3, internal_name: 'Retired Mill', archived: true }
+    currentMachines = [...machinesFixture, retired]
+    currentPools = [...poolsFixture, { ...poolsFixture[0]!, id: 10, name: 'Old Pool', archived: true }]
+    const { wrapper, detailStore } = mountPanel()
+    detailStore.lot = makeLot([makePosition({ id: 1 })])
+    await flushPromises()
+
+    const closed = wrapper.findAllComponents({ name: 'Select' }).map((select) => {
+      const disabled = select.props('optionDisabled') as (option: { archived: boolean }) => boolean
+      return (select.props('options') as { id: number; archived: boolean }[])
+        .filter(disabled)
+        .map((option) => option.id)
+    })
+    expect(closed).toEqual([[3], [10]])
+  })
+
+  it('says in the user\'s words that a pool was archived in the meantime', async () => {
+    currentPools = poolsFixture
+    const { wrapper, detailStore } = mountPanel()
+    detailStore.lot = makeLot([makePosition({ id: 1 })])
+    const refused = new AxiosError('Conflict')
+    refused.response = {
+      status: 409,
+      data: { detail: 'English detail', code: 'MachinePoolArchivedError' },
+    } as AxiosResponse
+    detailStore.assignInternal = vi.fn<typeof detailStore.assignInternal>().mockRejectedValue(refused)
+    await flushPromises()
+
+    await wrapper.get('.row-header').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(i18n.global.t('production.errors.poolArchived'))
   })
 })

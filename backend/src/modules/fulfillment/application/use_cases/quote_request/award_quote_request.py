@@ -85,6 +85,7 @@ from src.modules.fulfillment.domain.services.quote_request_rules import (
 )
 from src.modules.fulfillment.domain.services.quote_request_rules import assert_quote_request_action
 from src.modules.fulfillment.domain.services.quote_request_rules import plan_award
+from src.modules.fulfillment.domain.services.quote_request_rules import proposed_extra_costs
 from src.modules.fulfillment.domain.value_objects.extra_cost_kind import ExtraCostKind
 from src.modules.fulfillment.domain.value_objects.lifecycle_aggregate import LifecycleAggregate
 from src.modules.fulfillment.domain.value_objects.order_status import OrderLineType
@@ -129,7 +130,6 @@ from src.modules.platform.application.services.schedule_recompute_port import (
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import ConcurrentModificationError
-from src.modules.platform.domain.services.edit_version import assert_edit_version
 from src.modules.platform.domain.services.edit_version import bump_edit_version
 from src.modules.platform.domain.services.quantities import quantity_gt
 from src.modules.platform.infrastructure.logging.logger import log
@@ -301,9 +301,11 @@ class AwardQuoteRequest:
         """Checks the award against the request as read and plans it: the
         lines each supplier row wins and what each winner books."""
         assert_quote_request_action(LifecycleAction.AWARD, request, actor)
-        assert_edit_version(
-            request, cmd.expected_edit_version, what=f"Quote request {request.request_number}"
-        )
+        if cmd.expected_edit_version not in (None, request.edit_version):
+            raise ConcurrentModificationError(
+                f"Quote request {request.request_number} was changed after you opened it, an "
+                "offer may differ now. Check the prices and award again."
+            )
         plan = plan_award(request, {a.line_id: a.supplier_row_id for a in cmd.awards})
         return plan, self._supplier_inputs(request, plan, cmd)
 
@@ -344,8 +346,9 @@ class AwardQuoteRequest:
         cmd: AwardQuoteRequestCommand,
     ) -> dict[int, AwardSupplierInput]:
         """What the award books per winning supplier row. A row the command
-        leaves out gets a new order and its offer's extra costs in full; a
-        row the command names but that wins nothing is refused."""
+        leaves out gets a new order and the extra costs its award proposes
+        (proposed_extra_costs); a row the command names but that wins nothing
+        is refused."""
         given = {s.supplier_row_id: s for s in cmd.suppliers}
         stray = sorted(set(given) - set(plan))
         if stray:
@@ -366,7 +369,7 @@ class AwardQuoteRequest:
                         note=c.note,
                         line_id=c.line_id,
                     )
-                    for c in row.extra_costs
+                    for c in proposed_extra_costs(request, row)
                 ],
             )
             assert_valid_extra_costs(

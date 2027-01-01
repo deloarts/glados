@@ -74,10 +74,11 @@ class SmtpMailService:
         # Without it, _render uses the packaged template files only.
         self._settings_repo = settings_repo
         self._domain = domain if domain is not None else cfg.domain
-        # Set only on the request path, whose callers send after their own
-        # writes are committed. Committing before the SMTP dialogue ends the
-        # read transaction the template lookup opened, so the connection goes
-        # back to the pool for the up to 30 seconds the mail server may take.
+        # Set on the request path and by the notification and digest jobs, whose
+        # callers send after their own writes are committed. Committing before
+        # the SMTP dialogue ends the read transaction the template lookup
+        # opened, so the connection goes back to the pool while the mail
+        # server takes its time.
         self._uow = uow
 
     async def send_welcome(
@@ -89,6 +90,9 @@ class SmtpMailService:
         created_by_email: str,
         language: Language | None = None,
     ) -> None:
+        if not self._mail.enabled:
+            log.debug("No welcome email to %r, mail is switched off.", email)
+            return
         log.info("Sending welcome email to %r (%s).", email, full_name)
         subject, body = await self._render(
             MailTemplateKind.WELCOME,
@@ -107,10 +111,12 @@ class SmtpMailService:
             MailTemplateKind.SCHEDULE_ERROR, task_name=task_name, message=message
         )
 
-    async def send_disc_space_warning(self, used_gb: float, total_gb: float) -> None:
-        log.warning("Disk space warning: %.1f GB used of %.1f GB total.", used_gb, total_gb)
+    async def send_disc_space_warning(self, used_gb: float, total_gb: float, path: str) -> None:
+        log.warning(
+            "Disk space warning: %.1f GB used of %.1f GB total for %r.", used_gb, total_gb, path
+        )
         await self._send_alert(
-            MailTemplateKind.DISK_SPACE_WARNING, used_gb=used_gb, total_gb=total_gb
+            MailTemplateKind.DISK_SPACE_WARNING, used_gb=used_gb, total_gb=total_gb, path=path
         )
 
     async def send_system_mail(

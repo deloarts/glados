@@ -29,6 +29,7 @@ from src.modules.catalogue.domain.policies.item_field_ownership import WRITEBACK
 from src.modules.catalogue.domain.policies.item_field_ownership import addin_written_fields
 from src.modules.external_data.domain.entities.admin_settings.pdm import AdminPdmSettings
 from src.modules.external_data.ports.outbound.pdm_gateway_port import PdmConfigVariables
+from src.modules.platform.const import MAX_ESTIMATE_MINUTES
 
 # One reason text so every caller reports this condition identically.
 NO_FILE_LEVEL_CONFIGURATION = "no file-level datacard configuration"
@@ -137,7 +138,8 @@ def parse_mass(raw: str | None) -> int | None:
         value = float(text.replace(",", "."))
     except ValueError:
         return None
-    return _round_half_away_from_zero(value)
+    # "inf" and "nan" parse as numbers and would fail the whole check-in.
+    return _round_half_away_from_zero(value) if math.isfinite(value) else None
 
 
 def parse_date(raw: str | None) -> date | None:
@@ -214,6 +216,19 @@ def _entry_role(entry: dict[str, Any]) -> str | None:
     return role.strip() if isinstance(role, str) and role.strip() else None
 
 
+def _minutes(value: Any) -> Any:
+    """An estimate the planner can use. One that is negative, endless or longer
+    than a request may carry counts as none given, so the check-in goes on. The
+    card may hold the number as text, which is judged the same way."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        minutes = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return value if 0 <= minutes <= MAX_ESTIMATE_MINUTES else None
+
+
 def parse_processes(raw: str | None) -> list[CreateMadeItemProcessCommand]:
     """Parses the routing. Top-level garbage yields an empty list, and a
     malformed or role-less step is dropped on its own."""
@@ -233,8 +248,8 @@ def parse_processes(raw: str | None) -> list[CreateMadeItemProcessCommand]:
                     fabrication_method_id=entry.get("fabrication_method_id"),
                     inspection_method_id=entry.get("inspection_method_id"),
                     note=entry.get("note"),
-                    estimated_setup_minutes=entry.get("estimated_setup_minutes"),
-                    estimated_minutes_per_piece=entry.get("estimated_minutes_per_piece"),
+                    estimated_setup_minutes=_minutes(entry.get("estimated_setup_minutes")),
+                    estimated_minutes_per_piece=_minutes(entry.get("estimated_minutes_per_piece")),
                     group_index=entry.get("group_index"),
                 )
             )

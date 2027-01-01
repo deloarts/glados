@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 
 import { formatDateOrDash, formatISODateTime } from '@/core/utils/dates'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { formatUnit } from '@/shared/utils/units'
 import { useMadeItemLabel } from '@/features/made-items'
 
@@ -67,8 +67,8 @@ const { format: madeItemLabel } = useMadeItemLabel()
             <div class="field">
               <span class="field-label">{{ t('production.lots.detail.record.demands.qty') }}</span>
               <span class="field-value"
-                >{{ formatDecimal(demand.allocated_quantity) }} /
-                {{ formatDecimal(demand.quantity) }} {{ formatUnit(demand.unit) }}</span
+                >{{ formatQuantity(demand.allocated_quantity) }} /
+                {{ formatQuantity(demand.quantity) }} {{ formatUnit(demand.unit) }}</span
               >
             </div>
             <div class="field">

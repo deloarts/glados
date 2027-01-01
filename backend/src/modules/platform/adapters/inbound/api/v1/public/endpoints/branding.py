@@ -6,6 +6,7 @@ token yet. Expose only what's safe to show before authentication.
 from fastapi import Depends
 from fastapi import Response
 from fastapi.responses import JSONResponse
+from fastapi.responses import StreamingResponse
 from fastapi.routing import APIRouter
 
 from src.modules.platform.adapters.inbound.api.deps.admin_settings import (
@@ -162,10 +163,11 @@ async def get_public_login_background_video(
     use_case: GetLoginBackgroundVideo = Depends(get_login_background_video_use_case),
 ) -> Response:
     """Stream the login screen's background video bytes. No auth required."""
-    data, content_type = await use_case.execute()
-    return Response(
-        content=data, media_type=content_type, headers={"Cache-Control": "public, max-age=3600"}
-    )
+    video = await use_case.execute()
+    headers = {"Cache-Control": "public, max-age=3600"}
+    if video.size is not None:
+        headers["Content-Length"] = str(video.size)
+    return StreamingResponse(video.chunks, media_type=video.content_type, headers=headers)
 
 
 class WebAppManifestJSONResponse(JSONResponse):

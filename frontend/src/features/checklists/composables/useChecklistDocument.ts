@@ -275,17 +275,37 @@ export function useChecklistDocument(checklistId: Ref<number>) {
     }
   }
 
+  /**
+   * Saves what is on screen and shows what came back. The page stays usable while the request
+   * runs, so when something was answered meanwhile the screen is kept, and
+   * the checklist counts as changed until the next save.
+   */
+  async function saveScreen(id: number, owner: ChecklistOwner): Promise<void> {
+    const sentHeader = headerToRecord(header)
+    const sentAnswers = answers.value
+    const sentRemarks = remarks.value
+    const saved = await updateChecklist(id, payload(owner))
+    const untouched =
+      answers.value === sentAnswers &&
+      remarks.value === sentRemarks &&
+      sameRecord(headerToRecord(header), sentHeader)
+    if (untouched) show(saved)
+    else checklist.value = saved
+  }
+
   async function save(): Promise<void> {
     const current = checklist.value
     if (!current) return
     await run(async () => {
-      show(await updateChecklist(current.id, payload(ownerOf(current))))
+      await saveScreen(current.id, ownerOf(current))
       revisions.value = await getChecklistRevisions(current.id)
     })
   }
 
   /** Releases the checklist on screen: unsaved answers are saved first, and the release ends editing. */
   async function release(): Promise<void> {
+    if (dirty.value) await save()
+    // Something changed while that save ran belongs to the release as well.
     if (dirty.value) await save()
     await lifecycle.release()
   }
@@ -296,7 +316,7 @@ export function useChecklistDocument(checklistId: Ref<number>) {
     if (!current) return
     await run(async () => {
       liveOwner.value = await ownerData.load(owner)
-      show(await updateChecklist(current.id, payload(owner)))
+      await saveScreen(current.id, owner)
     })
   }
 

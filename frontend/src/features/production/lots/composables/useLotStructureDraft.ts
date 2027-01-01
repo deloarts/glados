@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppToast } from '@/core/composables/useAppToast'
 
@@ -6,7 +6,7 @@ import { useProductionLotDetailStore } from '../stores/productionLotDetailStore'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { parseAssignTargetKey } from '../utils/lotStepAssignOptions'
 import { MADE_ITEM_ORDER_UNIT } from '../../utils/madeItemOrderUnit'
-import { extractApiError } from '@/core/utils/errors'
+import { extractApiError, extractApiErrorCode } from '@/core/utils/errors'
 
 import type { ReplaceLotStructureStepRequest } from '../../types/productionLotsRequest'
 import type {
@@ -56,6 +56,10 @@ export function useLotStructureDraft(lot: Ref<LotResponse | null>) {
   const saving = ref(false)
   let nextTempId = -1
 
+  // The stored lot and structure the draft started from.
+  let baseLotId: number | null = null
+  const baseStructure = ref('')
+
   // Staged machine and order picks, written only by save(). Separate maps,
   // because an assignment addresses a position, which may still have a
   // placeholder id, while a reassignment addresses an existing order.
@@ -73,11 +77,23 @@ export function useLotStructureDraft(lot: Ref<LotResponse | null>) {
       }))
   }
 
+  // The part of a structure a save writes, so a refresh that only moves
+  // progress or a status compares as equal.
+  function structureOf(positions: LotDraftPosition[]): string {
+    return JSON.stringify(
+      positions.map((position) => ({ id: position.id, steps: position.steps.map(toPayloadStep) })),
+    )
+  }
+
+  const structureDirty = computed(() => structureOf(draft.value) !== baseStructure.value)
+
   // Rebuilds only the step draft, never the pick maps, because save()
   // itself triggers refetches while it is still applying them.
   function rebuildDraft(): void {
     nextTempId = -1
     draft.value = buildDraft()
+    baseLotId = lot.value?.id ?? null
+    baseStructure.value = structureOf(draft.value)
   }
 
   function reset(): void {
@@ -86,9 +102,22 @@ export function useLotStructureDraft(lot: Ref<LotResponse | null>) {
     pendingReassignmentsRaw.value = {}
   }
 
-  // Rebuilt on every load, so the draft starts from what is stored. Stale
-  // picks are filtered for display and dropped by save().
-  watch(lot, rebuildDraft, { immediate: true })
+  // A live refresh keeps unsaved steps as long as the stored ones are still
+  // those the draft started from. Steps somebody else changed win, because a
+  // save deletes every stored step it does not name. Stale picks are filtered
+  // for display and dropped by save().
+  function onLotLoaded(): void {
+    if (lot.value?.id === baseLotId && structureDirty.value) {
+      const stored = structureOf(buildDraft())
+      if (stored === baseStructure.value) return
+      if (!saving.value && stored !== structureOf(draft.value)) {
+        toast.warn(t('production.lots.editSteps.changedElsewhere'))
+      }
+    }
+    rebuildDraft()
+  }
+
+  watch(lot, onLotLoaded, { immediate: true })
 
   // Flattened views for the child components, which speak steps +
   // positions. Sequences are recomputed from the draft order so the table
@@ -168,7 +197,7 @@ export function useLotStructureDraft(lot: Ref<LotResponse | null>) {
 
   const isDirty = computed(
     () =>
-      JSON.stringify(draft.value) !== JSON.stringify(buildDraft()) ||
+      structureDirty.value ||
       Object.keys(pendingAssignments.value).length > 0 ||
       Object.keys(pendingReassignments.value).length > 0,
   )
@@ -322,19 +351,45 @@ export function useLotStructureDraft(lot: Ref<LotResponse | null>) {
     return false
   }
 
+  // Sends the draft with the edit version of the lot it was compared with. A
+  // lot that moved since is read again: when only something else changed, the
+  // draft is still good and goes out once more, otherwise onLotLoaded has
+  // replaced it and said so.
+  async function storeStructure(lotId: number): Promise<boolean> {
+    const send = () =>
+      detailStore.saveStructure(lotId, {
+        positions: draft.value.map((position) => ({ steps: position.steps.map(toPayloadStep) })),
+        expected_edit_version: lot.value?.edit_version ?? 0,
+      })
+    try {
+      await send()
+      return true
+    } catch (e) {
+      if (extractApiErrorCode(e) !== 'ConcurrentModificationError') throw e
+      const before = lot.value
+      saving.value = false
+      await detailStore.refetch()
+      await nextTick()
+      saving.value = true
+      if (lot.value === before) throw e
+      if (!structureDirty.value) return false
+      await send()
+      return true
+    }
+  }
+
   async function save(lotId: number): Promise<boolean> {
     saving.value = true
     try {
       // Snapshot before saveStructure() below can change what buildDraft()
       // reflects (it reads off `lot`, which a structure save refetches).
       const draftIds = draft.value.map((position) => position.id)
-      const structureDirty = JSON.stringify(draft.value) !== JSON.stringify(buildDraft())
 
-      if (structureDirty) {
+      if (structureDirty.value) {
+        const before = lot.value
         // A failure here aborts save() before any pick is applied.
-        await detailStore.saveStructure(lotId, {
-          positions: draft.value.map((position) => ({ steps: position.steps.map(toPayloadStep) })),
-        })
+        if (!(await storeStructure(lotId))) return false
+        if (lot.value !== before) rebuildDraft()
       }
 
       // Group i is saved with sequence i + 1, so draft and saved positions

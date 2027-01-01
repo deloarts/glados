@@ -7,7 +7,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/services/demand_status_rules.py
   - backend/src/modules/fulfillment/application/use_cases/made_item_demand/cancel_demand.py
   - backend/src/modules/fulfillment/application/use_cases/made_item_demand/update_demand_item_status.py
-lastVerified: 2026-11-10
+lastVerified: 2026-12-30
 ---
 
 <script setup lang="ts">
@@ -30,7 +30,7 @@ Deckt ein Los mehrere Bedarfe, gehen die fertigen Teile in einer festen Reihenfo
 
 Von Hand setzt du nur zwei Status, **Erfüllt** und **Abgebrochen**, über **Status setzen** im Zeilenmenü oder über die Status-Schaltflächen im Bedarfsdialog. Für beide brauchst du **Bedarfsteile schreiben** und **Bedarfsteile verwalten**; ohne sie sind die Schaltflächen ausgegraut, und der Tooltip nennt die fehlende Berechtigung. Markierst du einen Bedarf als erfüllt, bleiben seine Lose, wie sie sind: Sie fertigen weiter, und ihre Teile bleiben ihm zugeteilt.
 
-Abbrechen zeigt zuerst, was mitgeht: Die nur für diesen Bedarf gebauten Lose werden mit ihren Fertigungsaufträgen, Lieferantenpositionen und Rohmaterialbedarfen storniert, ein Los, das auch anderen Bedarfen gehört, verliert nur den Anteil dieses Bedarfs, und die Lagerzuteilung wird freigegeben. Decken Lose den Bedarf, brauchst du dafür auch **Fertigungslose verwalten**. Ein nur für diesen Bedarf gebautes Los, das schon Gutteile hat, wird nicht storniert, das Abbrechen wird also abgelehnt: Schließ dieses Los zuerst mit **Los abschließen** vorzeitig ab, siehe [Lebenszyklus eines Loses](/handbook/production/lot-lifecycle), und brich den Bedarf danach ab. Ein erfüllter oder abgebrochener Bedarf nimmt keine der beiden Aktionen mehr an und lässt sich nicht mehr bearbeiten. Jede Aktion steht unter [Statusübergänge eines Fertigungsteile-Bedarfs](/handbook/procurement/made-item-demand-transitions).
+Abbrechen zeigt zuerst, was mitgeht: Die nur für diesen Bedarf gebauten Lose werden mit ihren Fertigungsaufträgen, Lieferantenpositionen und Rohmaterialbedarfen storniert, ein Los, das auch anderen Bedarfen gehört, verliert nur den Anteil dieses Bedarfs, und die Lagerzuteilung wird freigegeben. Der Dialog markiert, was bleibt: Eine schon bestellte Lieferantenposition bleibt offen, damit der Einkauf sie klären kann, und ein Rohmaterialbedarf behält, was eingetroffen ist. Decken Lose den Bedarf, brauchst du dafür auch **Fertigungslose verwalten**. Ein nur für diesen Bedarf gebautes Los, das schon Gutteile hat, wird nicht storniert, das Abbrechen wird also abgelehnt: Schließ dieses Los zuerst mit **Los abschließen** vorzeitig ab, siehe [Lebenszyklus eines Loses](/handbook/production/lot-lifecycle), und brich den Bedarf danach ab. Ein erfüllter oder abgebrochener Bedarf nimmt keine der beiden Aktionen mehr an und lässt sich nicht mehr bearbeiten. Jede Aktion steht unter [Statusübergänge eines Fertigungsteile-Bedarfs](/handbook/procurement/made-item-demand-transitions).
 
 ## Beispiele
 

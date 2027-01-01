@@ -38,6 +38,7 @@ from src.modules.fulfillment.domain.services import production_order_rules
 from src.modules.fulfillment.domain.services.expected_setup import planning_duration_minutes
 from src.modules.fulfillment.domain.services.lifecycle.intents import PRODUCTION_ORDER_INTENTS
 from src.modules.fulfillment.domain.services.lifecycle.intents import ProductionOrderContext
+from src.modules.fulfillment.domain.services.lot_rules import draws_on_our_material
 from src.modules.fulfillment.domain.services.lot_rules import open_input
 from src.modules.fulfillment.domain.services.production_order_rules import assert_capability_match
 from src.modules.fulfillment.domain.services.production_order_rules import (
@@ -145,13 +146,14 @@ class SchedulingRepos:
 
 async def resolve_lot_target_date(lot: ProductionLot, repos: SchedulingRepos) -> date | None:
     """The lot's due date: its explicit required_delivery_date, otherwise the
-    earliest desired delivery date of the demands it is allocated to."""
+    earliest desired delivery date of the demands it is allocated to. A share
+    that scrapped pieces cut to zero dates nothing."""
     if lot.required_delivery_date is not None:
         return lot.required_delivery_date
     allocations = await repos.made_item_allocations.get_by_lot_id(lot.id)
     if not allocations:
         return None
-    demand_ids = [a.demand_item_id for a in allocations]
+    demand_ids = [a.demand_item_id for a in allocations if quantity_gt(a.quantity, 0.0)]
     demands = await repos.made_item_demands.get_by_ids(demand_ids)
     dates = [d.desired_delivery_date for d in demands if d.desired_delivery_date is not None]
     return min(dates) if dates else None
@@ -195,7 +197,7 @@ async def _resolve_demand_target_dates(
         lot.id: [] for lot in demand_lots
     }
     for allocation in await repos.made_item_allocations.get_by_lot_ids(list(allocations_by_lot_id)):
-        if allocation.lot_id is not None and allocation.lot_id in allocations_by_lot_id:
+        if allocation.lot_id in allocations_by_lot_id and quantity_gt(allocation.quantity, 0.0):
             allocations_by_lot_id[allocation.lot_id].append(allocation)
     demand_ids = {
         allocation.demand_item_id
@@ -411,7 +413,8 @@ async def _describe_open_positions(
     at its end plus the position's wait, and the completed orders of a
     position hold it until their wait is over too. An outsourced UNASSIGNED
     position carries the lead days of its steps, since it has no order line
-    yet."""
+    yet. The first position of a lot without a raw material demand, or whose
+    material came from stock and so has no day, is ready `today`."""
     described: list[PredecessorPosition] = []
     for earlier in positions:
         wait = position_wait_after_minutes(earlier.kind, step_waits(earlier.steps))
@@ -462,6 +465,10 @@ async def _describe_open_positions(
             material_ready_at = await resolve_material_ready_at(
                 lot, repos, material_ready_at_cache, zone=zone, today=today
             )
+            if material_ready_at is None and (
+                lot.input_demand_id is None or lot.raw_material_fulfilled
+            ):
+                material_ready_at = today
         described.append(
             PredecessorPosition(
                 position_id=earlier.id,
@@ -484,6 +491,7 @@ async def _describe_open_positions(
                 completed=closed,
                 order_item_id=order_item_id,
                 arrival_late=arrival_late,
+                forecast_floor=today,
             )
         )
     return tuple(described)
@@ -674,22 +682,19 @@ def resolve_readiness(
     return readiness
 
 
-async def _resolve_raw_material_arrived(
+async def _resolve_material_available(
     lot: ProductionLot,
     repos: SchedulingRepos,
     cache: dict[int, float] | None = None,
 ) -> float:
-    """The arrived raw-material quantity gating a sequence-1 position,
-    resolved like Start does: 0.0 without a linked demand, never
-    unconstrained."""
-    if lot.input_demand_id is None:
-        return 0.0
-    if cache is not None and lot.input_demand_id in cache:
-        return cache[lot.input_demand_id]
-    arrived = await repos.lots.get_raw_material_arrived_quantity(lot.input_demand_id)
+    """The pieces a sequence-1 position can process in total from the
+    material that is there, resolved like Start does."""
+    if cache is not None and lot.id in cache:
+        return cache[lot.id]
+    available = (await repos.lots.get_material_covers([lot]))[lot.id].available
     if cache is not None:
-        cache[lot.input_demand_id] = arrived
-    return arrived
+        cache[lot.id] = available
+    return available
 
 
 async def _prefetch_sibling_orders_by_position(
@@ -771,17 +776,9 @@ async def _prefetch_material_ready_at_by_lot(
 
 
 def _gates_on_raw_material(lot: ProductionLot) -> bool:
-    """Whether some position of `lot` reads the raw-material arrived
-    quantity in _resolve_upstream_input_available: a linked demand, not an
-    alteration lot, and an INTERNAL/MIXED position at sequence 1."""
-    return (
-        lot.input_demand_id is not None
-        and not lot.is_alteration
-        and any(
-            p.sequence == 1 and p.kind in (LotPositionKind.INTERNAL, LotPositionKind.MIXED)
-            for p in lot.positions
-        )
-    )
+    """Whether some position of `lot` reads the lot's material in
+    _resolve_upstream_input_available."""
+    return any(draws_on_our_material(lot, p) for p in lot.positions)
 
 
 @dataclass
@@ -793,7 +790,7 @@ class SchedulingPrefetch:
     order_items_by_position: dict[int, OrderItem]
     target_date_by_lot: dict[int, date | None]
     material_ready_at_by_lot: dict[int, date | None]
-    raw_material_arrived_by_demand: dict[int, float]
+    material_available_by_lot: dict[int, float]
     pools_by_id: dict[int, MachinePool | None]
     # The day of the tenant's timezone the prefetch counted a passed
     # expected arrival as, so every context built from it agrees.
@@ -839,18 +836,9 @@ async def prefetch_scheduling_data(
         lots_loaded, repos, zone, today
     )
 
-    arrived_demand_ids = sorted(
-        {
-            lot.input_demand_id
-            for lot in lots_loaded
-            if lot.input_demand_id is not None and _gates_on_raw_material(lot)
-        }
-    )
-    raw_material_arrived_by_demand = (
-        await repos.lots.get_raw_material_arrived_quantities(arrived_demand_ids)
-        if arrived_demand_ids
-        else {}
-    )
+    gated = [lot for lot in lots_loaded if _gates_on_raw_material(lot)]
+    covers = await repos.lots.get_material_covers(gated) if gated else {}
+    material_available_by_lot = {lot_id: cover.available for lot_id, cover in covers.items()}
 
     pools_by_id: dict[int, MachinePool | None] = {}
     pool_ids = sorted({o.machine_pool_id for o in active if o.machine_pool_id is not None})
@@ -864,7 +852,7 @@ async def prefetch_scheduling_data(
         order_items_by_position=order_items_by_position,
         target_date_by_lot={lot_id: entry[0] for lot_id, entry in target_dates.items()},
         material_ready_at_by_lot=material_ready_at_by_lot,
-        raw_material_arrived_by_demand=raw_material_arrived_by_demand,
+        material_available_by_lot=material_available_by_lot,
         pools_by_id=pools_by_id,
         today=today,
     )
@@ -1016,20 +1004,16 @@ async def _resolve_upstream_input_available(
     position: LotPosition | None,
     lot: ProductionLot,
     repos: SchedulingRepos,
-    raw_material_arrived_by_demand: dict[int, float] | None,
+    material_available_by_lot: dict[int, float] | None,
 ) -> bool:
     """Mirrors lot_rules.assert_position_has_available_input exactly, so the
     badge and can_start say what Start enforces."""
     if position is None:
         return True
     raw_material_arrived = None
-    if (
-        position.sequence == 1
-        and position.kind in (LotPositionKind.INTERNAL, LotPositionKind.MIXED)
-        and not lot.is_alteration
-    ):
-        raw_material_arrived = await _resolve_raw_material_arrived(
-            lot, repos, raw_material_arrived_by_demand
+    if draws_on_our_material(lot, position):
+        raw_material_arrived = await _resolve_material_available(
+            lot, repos, material_available_by_lot
         )
     return quantity_gt(open_input(position, lot.positions, lot.quantity, raw_material_arrived), 0.0)
 
@@ -1058,7 +1042,7 @@ async def build_order_context(
     target_date: date | None,
     sibling_orders_by_position: dict[int, list[ProductionOrder]] | None = None,
     response_time_days: int = 0,
-    raw_material_arrived_by_demand: dict[int, float] | None = None,
+    material_available_by_lot: dict[int, float] | None = None,
     order_items_by_position: dict[int, OrderItem] | None = None,
     pool: MachinePool | None = None,
     default_external_lead_days: int = 0,
@@ -1109,7 +1093,7 @@ async def build_order_context(
     is_manual_step = position_is_manual(steps)
 
     upstream_input_available = await _resolve_upstream_input_available(
-        position, lot, repos, raw_material_arrived_by_demand
+        position, lot, repos, material_available_by_lot
     )
     position_sequence = position.sequence if position is not None else 1
 
@@ -1214,7 +1198,7 @@ async def build_contexts(
     target_date_cache = dict(prefetch.target_date_by_lot)
     pool_cache = dict(prefetch.pools_by_id)
     material_ready_at_cache = dict(prefetch.material_ready_at_by_lot)
-    raw_material_arrived_by_demand = dict(prefetch.raw_material_arrived_by_demand)
+    material_available_by_lot = dict(prefetch.material_available_by_lot)
 
     contexts = []
     for order in active:
@@ -1232,7 +1216,7 @@ async def build_contexts(
                 target_date_cache[order.lot_id],
                 prefetch.sibling_orders_by_position,
                 response_time_days,
-                raw_material_arrived_by_demand,
+                material_available_by_lot,
                 prefetch.order_items_by_position,
                 pool=await _resolve_pool(order.machine_pool_id, pool_repo, pool_cache),
                 default_external_lead_days=default_external_lead_days,
@@ -1277,7 +1261,7 @@ async def _build_order_contexts(
     }
     pool_cache = dict(prefetch.pools_by_id)
     target_date_cache = dict(prefetch.target_date_by_lot)
-    raw_material_arrived_by_demand = dict(prefetch.raw_material_arrived_by_demand)
+    material_available_by_lot = dict(prefetch.material_available_by_lot)
     material_ready_at_cache = dict(prefetch.material_ready_at_by_lot)
     result: dict[int, tuple[ProductionLot, OrderSchedulingContext]] = {}
 
@@ -1300,7 +1284,7 @@ async def _build_order_contexts(
             target_date_cache,
             prefetch.sibling_orders_by_position,
             prefetch.order_items_by_position,
-            raw_material_arrived_by_demand,
+            material_available_by_lot,
             material_ready_at_cache,
             zone,
             prefetch.today,
@@ -1320,7 +1304,7 @@ async def _build_one_order_context(
     target_date_cache: dict[int, date | None],
     sibling_orders_by_position: dict[int, list[ProductionOrder]],
     order_items_by_position: dict[int, OrderItem],
-    raw_material_arrived_by_demand: dict[int, float],
+    material_available_by_lot: dict[int, float],
     material_ready_at_cache: dict[int, date | None],
     zone: tzinfo,
     today: date,
@@ -1342,7 +1326,7 @@ async def _build_one_order_context(
         repos,
         target_date_cache[order.lot_id],
         sibling_orders_by_position,
-        raw_material_arrived_by_demand=raw_material_arrived_by_demand,
+        material_available_by_lot=material_available_by_lot,
         order_items_by_position=order_items_by_position,
         pool=await _resolve_pool(order.machine_pool_id, pool_repo, pool_cache),
         material_ready_at_cache=material_ready_at_cache,

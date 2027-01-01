@@ -71,6 +71,7 @@ from src.modules.platform.application.services.schedule_recompute_port import (
     recompute_schedule_after_commit,
 )
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.edit_version import bump_edit_version
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 from src.shared_kernel.domain.services.changelog_service import append_changelog
@@ -87,6 +88,14 @@ async def locked_lot(
     return found_or_raise(
         await lots.get_by_id_for_update(lot_id), LotNotFoundError, f"Lot #{lot_id} not found."
     )
+
+
+async def move_structure_version(lots: IProductionLotRepository, lot: ProductionLot) -> None:
+    """Moves the locked lot's edit version, as every write of its steps and
+    positions does, so a structure save that was based on the ones before is
+    refused."""
+    bump_edit_version(lot)
+    await lots.save(lot)
 
 
 async def lock_quote_requests_of_positions(
@@ -244,6 +253,7 @@ class RegroupLotPositions:
                 f"Positions regrouped into {len(cmd.groups)} group(s).",
             )
         )
+        await move_structure_version(self._lots, lot)
         self._reconciler.touch_lots([lot_id])
         await self._reconciler.run(actor, now)
         await self._uow.commit()
@@ -263,7 +273,11 @@ class AppendLotPosition:
         *,
         uow: IUnitOfWork,
         reconciler: LifecycleReconciler,
+        recompute_schedule: ScheduleRecompute | None = None,
     ) -> None:
+        """`recompute_schedule` runs after the commit, since the walk dates the
+        new position and the promise of the lot counts it."""
+        self._recompute = recompute_schedule
         self._lots = lot_repo
         self._fabrication_methods = fabrication_method_repo
         self._inspection_methods = inspection_method_repo
@@ -377,9 +391,13 @@ class AppendLotPosition:
                 entity_id=saved_position.id,
             )
         )
+        await move_structure_version(self._lots, lot)
         self._reconciler.touch_lots([lot_id])
         await self._reconciler.run(actor, now)
         await self._uow.commit()
+        await recompute_schedule_after_commit(
+            self._recompute, after="appending a lot position; the position itself is committed."
+        )
         log.info(f"Appended a position to lot #{lot_id}.")
         refreshed = found_or_raise(
             await self._lots.get_position_by_id(saved_position.id),

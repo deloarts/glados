@@ -7,7 +7,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/services/scheduling/candidate_ordering.py
   - frontend/src/features/production/components/AutoPlanDialog.vue
   - backend/src/modules/fulfillment/application/use_cases/production_schedule/_redated.py
-lastVerified: 2026-12-15
+lastVerified: 2026-12-30
 ---
 
 Auto-Planen baut die Maschinenwarteschlangen in einem Durchlauf neu auf. Es nimmt die wartenden Aufträge, die es bewegen darf, in einer festen Reihenfolge und legt jeden auf eine Maschine oder einen Pool, rund um die Aufträge, die es nicht anrühren darf. Die Regeln dahinter stehen unter [So plant Auto-Planen Aufträge ein](/handbook/production/auto-plan-rules) und [Wann ein Auftrag starten kann](/handbook/production/auto-plan-timing).
@@ -18,7 +18,7 @@ Jeder Lauf endet mit einem Entwurf. Es ändert sich nichts, bis du den Entwurf p
 
 ## Ausführen {#run}
 
-Du öffnest Auto-Planen mit dem Button **Auto-Planen** im Tab Lose oder im Tab Kapazität. Der Button braucht **Fertigungsaufträge schreiben** und ist ohne diese Berechtigung deaktiviert, mit einem Tooltip. Im Dialog wählst du die **Planungsebene**, und unter **Einzubeziehende Maschinen** nimmst du das Häkchen bei jeder Maschine weg, die der Lauf in Ruhe lassen soll. **Maschinenzuweisung erlauben** ist standardmäßig aus, ein Auftrag bewegt sich also nur innerhalb seiner Maschine. **Überschreiben von manuell geplanten Terminen erlauben** ist standardmäßig aus, angeheftete Aufträge bleiben also, wo sie sind. **Heute geplante Aufträge ausschließen** ist standardmäßig an, damit die heutige Warteschlange in der Werkstatt nicht durcheinanderkommt. **Reaktionszeit für geplanten Start (Tage)** ist aus der Admin-Einstellung vorbefüllt, und eine Änderung hier gilt nur für diesen Lauf. Sie kommt nach der Lieferung eines Lieferanten und nach der Ankunft des Rohmaterials dazu, nicht nach einem Schritt in der Eigenfertigung.
+Du öffnest Auto-Planen mit dem Button **Auto-Planen** im Tab Lose oder im Tab Kapazität. Der Button braucht **Fertigungsaufträge schreiben** und ist ohne diese Berechtigung deaktiviert, mit einem Tooltip. Im Dialog wählst du die **Planungsebene**, und unter **Einzubeziehende Maschinen** nimmst du das Häkchen bei jeder Maschine weg, die der Lauf in Ruhe lassen soll. **Maschinenzuweisung erlauben** ist standardmäßig aus, ein Auftrag bewegt sich also nur innerhalb seiner Maschine. **Überschreiben von manuell geplanten Terminen erlauben** ist standardmäßig aus, angeheftete Aufträge bleiben also, wo sie sind. **Heute geplante Aufträge ausschließen** ist standardmäßig an, damit die heutige Warteschlange in der Werkstatt nicht durcheinanderkommt. **Reaktionszeit für geplanten Start (Tage)** ist leer, dann gilt die Einstellung der Firma. Ein Wert hier gilt nur für diesen Lauf. Sie kommt nach der Lieferung eines Lieferanten und nach der Ankunft des Rohmaterials dazu, nicht nach einem Schritt in der Eigenfertigung.
 
 Es kann immer nur ein Lauf gleichzeitig laufen. Während der Lauf eines anderen läuft, zeigt der Dialog, wer ihn wann gestartet hat, und **Auto-Plan ausführen** bleibt deaktiviert, bis dieser Lauf fertig ist. Schließt du den Dialog während deines eigenen Laufs, läuft der Lauf im Hintergrund weiter, und der Button zeigt ein drehendes Symbol, bis er endet.
 

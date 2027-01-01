@@ -5,6 +5,7 @@ export default {
   count: 'No exceptions | One exception | {count} exceptions',
   noPartNumber: 'No part number',
   empty: 'Nothing needs a decision right now.',
+  loadFailed: 'The planning exceptions could not be loaded.',
   line: '{order} pos. {position}',
   columns: {
     rowNumber: '#',

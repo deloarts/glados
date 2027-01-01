@@ -109,7 +109,7 @@ describe('useMadeItemsDemandsStore', () => {
       getDemandsMock.mockRejectedValueOnce(new Error('network error'))
       const store = useMadeItemsDemandsStore()
 
-      await store.refresh()
+      await store.refresh({})
 
       expect(store.loading).toBe(false)
       expect(store.items).toEqual([])
@@ -126,7 +126,7 @@ describe('useMadeItemsDemandsStore', () => {
   it('clear resets items and total', async () => {
     getDemandsMock.mockResolvedValue(page([makeMadeItemDemandResponse()], 1))
     const store = useMadeItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
 
     store.clear()
 
@@ -155,7 +155,7 @@ describe('useMadeItemsDemandsStore', () => {
   it('update calls the API and replaces the matching item in the cached list', async () => {
     getDemandsMock.mockResolvedValue(page([makeMadeItemDemandResponse({ id: 1, quantity: 5 })], 1))
     const store = useMadeItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
 
     const updated = makeMadeItemDemandResponse({ id: 1, quantity: 9 })
     updateMock.mockResolvedValue(updated)
@@ -183,7 +183,7 @@ describe('useMadeItemsDemandsStore', () => {
       page([makeMadeItemDemandResponse({ id: 1, status: 'open' })], 1),
     )
     const store = useMadeItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
 
     const updated = makeMadeItemDemandResponse({ id: 1, status: 'canceled' })
     updateStatusMock.mockResolvedValue(updated)
@@ -200,7 +200,7 @@ describe('useMadeItemsDemandsStore', () => {
       page([makeMadeItemDemandResponse({ id: 1, bucket_id: null })], 1),
     )
     const store = useMadeItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
 
     const updated = makeMadeItemDemandResponse({ id: 1, bucket_id: 7 })
     setBucketMock.mockResolvedValue(updated)
@@ -229,7 +229,7 @@ describe('useMadeItemsDemandsStore', () => {
       page([makeMadeItemDemandResponse({ id: 1 }), makeMadeItemDemandResponse({ id: 2 })], 2),
     )
     const store = useMadeItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
     deleteMock.mockResolvedValue(makeMadeItemDemandResponse({ id: 1 }))
 
     await store.remove(1)
@@ -259,7 +259,7 @@ describe('useMadeItemsDemandsStore', () => {
       ),
     )
     const store = useMadeItemsDemandsStore()
-    await store.refresh()
+    await store.refresh({})
 
     store.replaceItem(makeMadeItemDemandResponse({ id: 2, quantity: 99 }))
 

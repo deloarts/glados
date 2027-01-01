@@ -9,9 +9,28 @@ import asyncio
 import json
 
 import pytest
+import redis
 
+from src.modules.platform.infrastructure.events import live_subscriber
 from src.modules.platform.infrastructure.events.live_subscriber import LiveEventSubscriber
 from src.modules.platform.ports.outbound.live_signal import LiveSignal
+
+
+class FakeConnection:
+    """The two callback methods of redis.asyncio's Connection."""
+
+    def __init__(self) -> None:
+        self.callbacks: list = []
+
+    def register_connect_callback(self, callback) -> None:
+        self.callbacks.append(callback)
+
+    def deregister_connect_callback(self, callback) -> None:
+        self.callbacks.remove(callback)
+
+    async def reconnect(self) -> None:
+        for callback in self.callbacks:
+            await callback(self)
 
 
 class FakePubSub:
@@ -21,6 +40,7 @@ class FakePubSub:
     def __init__(self, messages: list[dict | None]):
         self._messages = list(messages)
         self.subscribed_channel: str | None = None
+        self.connection = FakeConnection()
 
     async def __aenter__(self) -> "FakePubSub":
         return self
@@ -102,3 +122,62 @@ async def test_subscriber_survives_a_raising_handler():
         raise RuntimeError("boom")
 
     await _run_subscriber(fake, failing_handler)  # must not propagate RuntimeError
+
+
+class DroppingPubSub(FakePubSub):
+    """Subscribes and then loses Redis, once."""
+
+    async def get_message(
+        self,
+        ignore_subscribe_messages: bool = True,
+        timeout: float = 0.0,  # noqa: ASYNC109
+    ):
+        raise redis.ConnectionError("gone")
+
+
+async def test_a_subscription_after_a_redis_error_asks_for_a_resync(monkeypatch):
+    monkeypatch.setattr(live_subscriber, "_ERROR_BACKOFF_S", 0)
+    fake = FakeAsyncRedis(messages=[])
+    scripted = [DroppingPubSub([]), FakePubSub([])]
+    fake.pubsub = lambda **_kwargs: scripted.pop(0)  # type: ignore[method-assign]
+    resyncs: list[int] = []
+    subscriber = LiveEventSubscriber(
+        fake,  # type: ignore[arg-type]
+        handler=lambda signals: None,
+        on_resubscribed=lambda: resyncs.append(len(scripted)),
+    )
+
+    with pytest.raises(asyncio.CancelledError):
+        await subscriber.run()
+
+    # Once, and only when the second subscription stood.
+    assert resyncs == [0]
+
+
+async def test_only_a_reconnect_of_the_connection_asks_for_a_resync():
+    calls: list[str] = []
+
+    class ReconnectingPubSub(FakePubSub):
+        async def get_message(
+            self,
+            ignore_subscribe_messages: bool = True,
+            timeout: float = 0.0,  # noqa: ASYNC109
+        ):
+            assert calls == []  # the first subscription asks for none
+            await self.connection.reconnect()
+            raise asyncio.CancelledError
+
+    pubsub = ReconnectingPubSub([])
+    fake = FakeAsyncRedis(messages=[])
+    fake.pubsub = lambda **_kwargs: pubsub  # type: ignore[method-assign]
+    subscriber = LiveEventSubscriber(
+        fake,  # type: ignore[arg-type]
+        handler=lambda signals: None,
+        on_resubscribed=lambda: calls.append("resync"),
+    )
+
+    with pytest.raises(asyncio.CancelledError):
+        await subscriber.run()
+
+    assert calls == ["resync"]
+    assert pubsub.connection.callbacks == []  # the pooled connection keeps nothing

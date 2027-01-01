@@ -7,7 +7,9 @@
 
 export { useAdminSettingsStore } from './stores/adminSettingsStore'
 export { useSettingsSave } from './composables/useSettingsSave'
+export { useStoredSecret } from './composables/useStoredSecret'
 export { default as AdminSettingsTabShell } from './components/AdminSettingsTabShell.vue'
+export { default as SettingsLoadGate } from './components/SettingsLoadGate.vue'
 
 export type {
   AdminEdpSettings,

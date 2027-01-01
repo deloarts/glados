@@ -9,6 +9,7 @@ import { Permission } from '@/core/auth/permissions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useSettingsSave } from '../composables/useSettingsSave'
+import { useStoredSecret } from '../composables/useStoredSecret'
 import { sendTestMail } from '../api/sendTestMail'
 import AdminSettingsTabShell from './AdminSettingsTabShell.vue'
 import MailTemplateEditorDialog from './MailTemplateEditorDialog.vue'
@@ -95,6 +96,21 @@ watch(
   { immediate: true },
 )
 
+// The stored password goes only to the server it was entered for.
+const { secretRequired, secretErrorDetail } = useStoredSecret('password', () => {
+  const saved = store.settings?.mail
+  return {
+    stored: form.password_configured,
+    savedAddress: saved ? serverOf(saved.host, saved.port) : '',
+    address: serverOf(form.host, form.port),
+    typed: form.password,
+  }
+})
+
+function serverOf(host: string, port: number): string {
+  return host.trim() ? `${host.trim()}:${port}` : ''
+}
+
 const { saving, onSave } = useSettingsSave(() =>
   store.saveMail({
     enabled: form.enabled,
@@ -113,6 +129,7 @@ const { saving, onSave } = useSettingsSave(() =>
     send_lock_minutes: form.send_lock_minutes,
     attachment_limit_mb: form.attachment_limit_mb,
   }),
+  secretErrorDetail,
 )
 
 // ── Alert recipients ────────────────────────────────────────────────────
@@ -307,15 +324,17 @@ async function onSendTestMail() {
     <template #controls>
       <Toolbar>
         <template #start>
-          <Button
-            :label="t('common.save')"
-            icon="mdi mdi-content-save"
-            text
-            severity="contrast"
-            :loading="saving"
-            :disabled="!canWrite"
-            @click="onSave"
-          />
+          <span v-tooltip.bottom="secretRequired || undefined">
+            <Button
+              :label="t('common.save')"
+              icon="mdi mdi-content-save"
+              text
+              severity="contrast"
+              :loading="saving"
+              :disabled="!canWrite || !!secretRequired"
+              @click="onSave"
+            />
+          </span>
           <Button
             :label="t('adminSettings.mail.sendTestMail')"
             icon="mdi mdi-email-fast-outline"
@@ -377,6 +396,15 @@ async function onSendTestMail() {
               : t('adminSettings.mail.passwordPlaceholder')
           "
         />
+        <Message
+          v-if="secretRequired"
+          class="field-row-note"
+          severity="warn"
+          :closable="false"
+          data-testid="mail-secret-required"
+        >
+          {{ secretRequired }}
+        </Message>
       </div>
       <div class="field-row">
         <label :for="`${uid}-from-address`">{{ t('adminSettings.mail.fromAddress') }}</label>

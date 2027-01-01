@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 
 import { formatISODateTime } from '@/core/utils/dates'
 import { formatBytes } from '@/core/utils/bytes'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { Permission } from '@/core/auth/permissions'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import FilePreviewDialog from '@/core/components/FilePreviewDialog.vue'
@@ -154,13 +154,14 @@ function startedByFor(order: ProductionOrderResponse): string | null {
 }
 
 // Completions are stored in order, so once the order is completed the last
-// one finished it.
+// one finished it. The operator did the work, also where a shared account
+// recorded it.
 function endedByFor(order: ProductionOrderResponse): string | null {
   if (order.status !== 'completed' || (order.completions?.length ?? 0) === 0) return null
   const completions = order.completions!
   const last = completions[completions.length - 1]
   if (!last) return null
-  return (last.recorded_by ?? last.operator)?.full_name ?? null
+  return (last.operator ?? last.recorded_by)?.full_name ?? null
 }
 
 function durationFor(order: ProductionOrderResponse): string | null {
@@ -249,8 +250,8 @@ const productionOrderDetailAssessment = computed(() =>
 
         <span class="field-label">{{ t('production.lots.detail.record.execution.qty') }}</span>
         <span class="position-progress"
-          >{{ formatDecimal(position.quantity_completed) }} /
-          {{ formatDecimal(position.quantity) }}</span
+          >{{ formatQuantity(position.quantity_completed) }} /
+          {{ formatQuantity(position.quantity) }}</span
         >
 
         <span class="field-label">{{
@@ -259,7 +260,7 @@ const productionOrderDetailAssessment = computed(() =>
         <span
           class="position-progress"
           v-tooltip.top="t('production.lots.detail.record.execution.unorderedQtyTooltip')"
-          >{{ formatDecimal(position.quantity_remaining) }}</span
+          >{{ formatQuantity(position.quantity_remaining) }}</span
         >
       </div>
       <div v-if="position.note" class="position-note">{{ position.note }}</div>
@@ -300,6 +301,7 @@ const productionOrderDetailAssessment = computed(() =>
           v-for="row in enrichedOrders"
           :key="row.order.id"
           :row="row"
+          :is-inspection="hasInspectionStep"
           @open="openProductionOrderDetail"
           @reverse="openReverseCompletion"
         />

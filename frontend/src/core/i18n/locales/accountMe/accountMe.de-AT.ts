@@ -8,6 +8,7 @@ export default {
     title: 'Profil',
     fullName: 'Vollständiger Name',
     username: 'Benutzername',
+    usernameLocked: 'Diesen Benutzernamen kann nur ein Administrator ändern.',
     email: 'E-Mail',
   },
   avatar: {
@@ -50,6 +51,7 @@ export default {
     newPassword: 'Neues Passwort',
     confirmPassword: 'Passwort bestätigen',
     change: 'Passwort ändern',
+    removePasskeys: 'Auch meine Passkeys entfernen. Mach das, wenn ein Gerät verloren ging oder jemand dein Passwort kannte.',
   },
   timeTracking: {
     title: '{provider}-Zeiterfassung',
@@ -105,6 +107,7 @@ export default {
     currentPasswordEmpty: 'Gib dein aktuelles Passwort ein.',
     currentPasswordWrong: 'Dein aktuelles Passwort stimmt nicht.',
     tooManyAttempts: 'Zu viele falsche Passwörter. Warte kurz und versuch es dann erneut.',
+    passwordTooShort: 'Dieses Passwort ist zu kurz. Die Mindestlänge legt ein Administrator fest.',
     avatarUploadFailed: 'Avatar-Upload fehlgeschlagen. Bitte versuche es erneut.',
   },
   permissions: {
@@ -207,7 +210,7 @@ export default {
         'Beliebige Fertigungsaufträge bearbeiten, umplanen oder stornieren und eine falsche Fertigmeldung mit einem Grund stornieren, der erhalten bleibt.',
       write_production_plan:
         'Fertigung planen: eine Benachrichtigung bekommen, wenn die Terminzusage eines Loses oder Projekts die Farbe wechselt, und die Morgenübersicht der Terminzusagen.',
-      write_inspections: 'Rückmeldungen auf Prüfpositionen erfassen und ihre Nachweisdateien verwalten.',
+      write_inspections: 'Rückmeldungen auf Prüfpositionen erfassen, dort Teile verschrotten, ein Prüfergebnis stornieren und die Nachweisdateien verwalten. Die Berechtigung für die Aktion selbst ist zusätzlich nötig.',
       read_machines: 'Fertigungsmaschinen anzeigen.',
       read_crews: 'Teams, Schichten, Personen, Abwesenheiten und die Teamauslastung anzeigen.',
       write_crews:

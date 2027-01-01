@@ -6,6 +6,7 @@ template metadata.
 from src.modules.catalogue.application.dto.supplier_dto import CreateSupplierCommand
 from src.modules.catalogue.application.dto.supplier_dto import SupplierResult
 from src.modules.catalogue.application.mappers.supplier_mapper import SupplierMapper
+from src.modules.catalogue.application.services.supplier_references import SupplierReferences
 from src.modules.catalogue.domain.entities.supplier import Supplier
 from src.modules.catalogue.domain.errors import SupplierAlreadyExistsError
 from src.modules.catalogue.domain.errors import SupplierEdpCodeInUseError
@@ -28,9 +29,13 @@ class CreateSupplier:
         supplier_repo: ISupplierRepository,
         *,
         uow: IUnitOfWork,
+        # None only for unit tests that predate the check; the deps factory
+        # always passes it.
+        references: SupplierReferences | None = None,
     ) -> None:
         self._suppliers = supplier_repo
         self._uow = uow
+        self._references = references
 
     async def execute(self, actor: User, cmd: CreateSupplierCommand) -> SupplierResult:
         SupplierRules.assert_can_create(actor)
@@ -45,6 +50,9 @@ class CreateSupplier:
             raise SupplierAlreadyExistsError(
                 f"A supplier with VAT ID {cmd.vat_id!r} already exists."
             )
+
+        if self._references is not None:
+            await self._references.assert_exist(cmd.capability_ids, cmd.article_group_ids)
 
         now = now_utc()
         supplier = Supplier(

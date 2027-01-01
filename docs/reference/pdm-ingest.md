@@ -43,6 +43,7 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 - The payload's workflow state id decides the linked row's target `status`: `released_state_ids_for(kind)` gives `active`, `obsolete_state_ids_for(kind)` gives `inactive`, and `replaced_state_ids_for(kind)` gives `replaced`.
 - Made and bought items are checked against their own triple of lists.
 - Any other state is `skipped` ("state not watched").
+- A skip leaves the snapshot on the item it is linked to, so a file that is deleted while somebody works on it still marks its item `missing`.
 - State is checked first because a file still being worked on usually has no PDM revision yet and would otherwise be reported as an identity problem.
 - Whenever the resulting status is `active` or `inactive`, a `successor_item_id` already on the row is cleared with its own changelog line ("successor cleared by PDM state ...").
 - A `replaced` target never touches the successor, because PDM carries no successor reference of its own and the successor stays a web decision ([field-ownership.md section 4](field-ownership.md#4-lifecycle-mapping)).
@@ -92,11 +93,13 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 ### 2.8 rule 8, made items
 
 - No existing row for the file creates one through `CreateMadeItem`, the same use case the web and PAT paths use.
+- The newest Glados revision of a file is the row written from its highest file version, because the revision labels of a vault need not sort ("00" before "A"). The item lists show the highest label as the latest revision ([field-ownership.md section 2.1](field-ownership.md#21-identity-and-revision)).
 - An existing row whose `PDM.Revision` differs from the newest Glados revision creates the next revision through `CreateMadeItemRevision`, with the predecessor status taken from the PDM predecessor setting.
 - When the predecessor already carried a different successor than the new revision, because a human set one earlier, the override is recorded with its own changelog line.
 - Both the create and the revise path first check required fields and `skip` without writing anything if one is missing ([section 7](#7-required-fields)).
 - An existing row at the same revision is updated in place and never checked against required fields.
 - An in-place update overwrites only fields flagged "PDM: update in place" in the revision policy, and only when they are mapped and actually different.
+- A blank revision date or note on the datacard leaves the stored one alone, since it may come from the release transition ([section 5](#5-pdm-releaser-attribution)).
 - `source_item_id` follows its own dual-owned shadow rule regardless of that flag, so the CAD value wins only when it moved since the last sync.
 - `processes` is a whole-routing replace, gated by its own policy flag.
 - Because the target status here is always `active`, this path also reactivates a row left `inactive` or `replaced` without a revision bump and clears a stale successor, as rule 1 does on the status-flip path.
@@ -109,6 +112,9 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 - Failing a part-number match, an exact match among unclaimed items (`gtin`, or `manufacturer_id` plus `order_code_1`) is claimed: `data_source` flips to `CAD`, the part number is replaced by PDM's (the old number released from the registry if now unused), and a changelog line records the file and the number of fields overwritten.
 - With no match at all, a new row is created.
 - All three paths (part-number claim, gtin or order-code claim, create) first check required fields and `skip` if one is missing.
+- An empty optional value on the card clears the field to NULL. An empty `gtin` in particular means none, because the unique index on live rows exempts only NULL.
+- A `gtin` that belongs to another live item is a `conflict`, on create as well as on a linked or claimed row. Copying a file in the vault copies its GTIN.
+- The in-place update and the claim write only the values that differ, so a check-in that changed no mapped value adds no changelog line.
 - A resolved `manufacturer_id` is separately required to reach any of the three paths, and an unresolved value is a `conflict` there, while an in-place update simply leaves the field untouched.
 - Because the target status here is always `active`, the in-place update and the claim path also reactivate a row left `inactive` or `replaced` and clear a stale successor.
 - All three writes apply `edp_part_id` under its dual-owned shadow rule (`pdm_edp_part_id`), so the CAD value wins only when it moved since the last sync.
@@ -124,7 +130,8 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 
 - `PdmFileIngested` (`vault_id`, `file_id`, `kind`, `item_id`, `action`, `part_number`, `revision`) publishes on every successful write, with `action` one of `created`, `revised`, `updated`, `status` or `claimed`.
 - `PdmIngestConflict` (`vault_id`, `file_id`, `kind`, `part_number`, `reason`) publishes whenever a write is parked instead.
-- Both key on `(vault_id, file_id)` rather than only the Glados item id, since a conflict may never resolve to an item.
+- A status flip, an in-place update or a claim that changes the item's status publishes `MadeItemStatusChanged` or `BoughtItemStatusChanged` too, with the system user as its actor.
+- `PdmFileIngested` and `PdmIngestConflict` key on `(vault_id, file_id)` rather than only the Glados item id, since a conflict may never resolve to an item.
 
 ## 3 the single transaction
 
@@ -134,13 +141,18 @@ The rules `IngestPdmFile` applies to one PDM file, the required-field check it s
 - It commits exactly once per ingested file through `retry_on_conflict.commit_with_number_retry`, and `IPdmFileSnapshotRepository.upsert_many` never commits on its own for exactly this caller.
 - A crash mid-ingest therefore leaves either nothing or a fully linked row, the same guarantee the in-place update, the obsolete-state transition and the bought claim and update give.
 - Two files that carry the same new part number and are ingested at once, by two poll workers or by a poll and the trigger worker, both pass the checks before the write. The second one's registry claim waits for the first's transaction and then fails on the registry's key, and `commit_with_number_retry` rolls it back without a retry. `IngestPdmFile.execute` then decides the file once more against what the first one committed, so the second file gets the outcome the next poll would give it, a `conflict` with the item the first file created, and nothing else of its write remains. Should that second decision lose a race as well, the file is parked as a `conflict` ("part number N was written by a concurrent ingest"), so a race never escapes as an exception. `tests/pg/test_pdm_ingest_number_races.py` holds this on Postgres.
+- A row that was read before a commit or a PDM call is never saved. `IngestOutcomeRecorder._fresh` reads it again through `get_for_update` at the start of every write, with its lock held to the commit, because `save` writes every column and would undo an edit a person saved in between. The lock is taken after the PDM call, so a slow vault never keeps a person's save waiting.
+- When the row is gone by then, or its archived flag, part number, revision, PDM link or file version changed, the write rolls back and `IngestPdmFile.execute` decides the file once more. A second change parks it as a `conflict` ("the item was changed in Glados while the file was read"), which the next poll takes up again. The status is not among these values, so a flip goes through on a row whose status a person changed and its changelog line names the status read under the lock.
+- A renumbering locks its rows before it claims the new number, as an edit in the web does. The two can still wait for each other when somebody renumbers a made item with several revisions in the web at that moment, which only works while ownership enforcement is off. Postgres then ends one of them, and the next poll takes the file again.
+- `set_item_pdm_sync_state` and `link_edp_part`, which write an item outside the ingest, read it through `get_for_update` too.
 
 ## 4 renumbering
 
 - PDM owns a linked row's part number.
 - Before the version guard, ingest compares the linked row (for a made item, the whole family linked to the file) with the part number the file carries now.
 - When they differ, every linked row takes PDM's number in its own committed step: the new number is claimed in the part-number registry, the old one stays registered because part numbers are never reused, and each row gets a changelog line ("Part number changed by PDM from X to Y.").
-- A file that is otherwise in sync reports this as an `updated` outcome, so the run log and write-back see the change; any other outcome carries the note in front of its own message.
+- A file that is otherwise in sync reports this as an `updated` outcome, so the run log and write-back see the change; any other outcome carries the note in front of its own message. When an edit in Glados makes the ingest decide again after the new number was stored, the number stays and only the changelog names it.
+- When PDM takes a renumbering back, the same rows take their former number again, which their changelog names. Another file never gets a former number.
 - When the new number already belongs to another item, the file is parked as a `conflict` naming that item, and nothing is renumbered ([field-ownership.md section 5](field-ownership.md#5-conflicts-and-parked-events)).
 
 ## 5 pdm releaser attribution

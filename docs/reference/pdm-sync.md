@@ -126,7 +126,7 @@ The exact behaviour of the two paths that discover a change in the PDM vault, th
 
 ### 3.4 parallel ingest
 
-- After a folder's diff is stored, its changed files are ingested by up to `ingest_concurrency` workers at once.
+- After a folder's diff is stored, its changed files are ingested by up to `ingest_concurrency` workers at once, and never more than the database connections of the process allow ([pdm-settings.md section 7](pdm-settings.md#7-sync-pacing)).
 - Each worker runs the same per-file stack (variables read, ingest, write-back, thumbnail, run entry) on its own database session, built by the scheduler's worker factory, since one session cannot serve concurrent requests.
 - Workers drain a shared list of the folder's files and hold each file's lock while working on it, so the trigger path never ingests the same file at the same time.
 - With `ingest_concurrency` at 1, or a folder with a single changed file, the poller ingests on its own session.
@@ -146,7 +146,7 @@ The exact behaviour of the two paths that discover a change in the PDM vault, th
 - Membership is decided by folder id, never by comparing paths, which a rename would silently break.
 - The sweep is a set difference over the snapshot rows already read for the walked folders, computed once, not a second database scan.
 - A folder whose root browse failed contributes nothing to the sweep.
-- A linked file that comes back at the same version and workflow state it had when it went missing is flipped back to `ingested`, and its item to `synced`, without calling ingest again, since nothing could have changed while it was unreachable.
+- A linked file that comes back at the same version and workflow state it had when it went missing is flipped back to `ingested`, and its item to `synced`, without calling ingest again, since nothing could have changed while it was unreachable. A version that was skipped before never reached the item, so it is ingested.
 - A file that reappears at a different version or state is an ordinary change and is re-ingested.
 - A missing document only moves its snapshot row ([pdm-documents.md section 5](pdm-documents.md#5-replacement-and-missing-files)).
 
@@ -157,6 +157,7 @@ The exact behaviour of the two paths that discover a change in the PDM vault, th
 - When the path no longer resolves, as after a rename or move in PDM, the walk follows the stored `folder_id`.
 - Either disagreement is recorded as an `error` entry on every run until the admin picks the folder again, because the trigger path, pre-release validation and the settings save all match files to watched folders by path and treat the files of a stale path as unwatched.
 - With no stored id and no resolvable path, the root resolution fails as described in [section 3.2](#32-the-folder-walk).
+- A move or a rename makes no new version in PDM. The poll then writes the new name, path and folder to the snapshot, without an ingest.
 - A file that moves between two explicit folders while still unlinked adopts the new folder's kind.
 
 ### 3.8 kind conflicts and skips

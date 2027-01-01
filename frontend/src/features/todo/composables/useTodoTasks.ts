@@ -16,8 +16,7 @@ import type { OrderResponse } from '@/features/orders'
 import type { BoughtItemDemandResponse } from '@/features/bought-items'
 import type { MadeItemDemandResponse } from '@/features/made-items'
 import type { SourceItemDemandResponse } from '@/features/source-items'
-import type { LotSummaryResponse } from '@/features/production'
-import type { MeetingTodoSourceResponse } from '../types/todoSourcesResponse'
+import type { MeetingTodoSourceResponse, TodoLotSourceResponse } from '../types/todoSourcesResponse'
 import {
   TODO_CATEGORIES,
   type TodoBucket,
@@ -43,7 +42,7 @@ export function useTodoTasks() {
   const boughtDemands = ref<BoughtItemDemandResponse[]>([])
   const madeDemands = ref<MadeItemDemandResponse[]>([])
   const sourceDemands = ref<SourceItemDemandResponse[]>([])
-  const lots = ref<LotSummaryResponse[]>([])
+  const lots = ref<TodoLotSourceResponse[]>([])
   const meetingTodos = ref<MeetingTodoSourceResponse[]>([])
   const loading = ref(false)
   const errored = ref(false)

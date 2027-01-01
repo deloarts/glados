@@ -18,10 +18,9 @@ import type { TerminalResponse } from '../types/terminalResponse'
 
 /**
  * Terminals that registered and wait for someone to type their pairing
- * code. The code is shown so the person can tell which row belongs to the
- * TV in front of them; approving still means typing it. The short list
- * keeps its actions column, and the row context menu offers the same two
- * actions.
+ * code. The code is not in the list, since only the TV may tell it; the
+ * address and the time tell the rows apart. The short list keeps its actions
+ * column, and the row context menu offers the same two actions.
  */
 const props = defineProps<{
   terminals: TerminalResponse[]
@@ -135,11 +134,6 @@ const contextMenuItems = computed<MenuItem[]>(() => {
         </div>
       </template>
     </Column>
-    <Column :header="t('terminals.columns.code')" class="column-fit">
-      <template #body="{ data }: { data: TerminalResponse }">
-        <span class="pairing-code">{{ data.pairing_code ?? getEmptyPlaceholder() }}</span>
-      </template>
-    </Column>
     <Column :header="t('terminals.columns.ip')" class="column-fit">
       <template #body="{ data }: { data: TerminalResponse }">
         <span v-if="data.last_ip" class="mono">{{ data.last_ip }}</span>
@@ -181,13 +175,6 @@ const contextMenuItems = computed<MenuItem[]>(() => {
 </template>
 
 <style scoped lang="scss">
-.pairing-code {
-  font-family: monospace;
-  font-size: var(--font-size-md);
-  font-weight: 600;
-  letter-spacing: 0.15em;
-}
-
 .mono {
   font-family: monospace;
 }

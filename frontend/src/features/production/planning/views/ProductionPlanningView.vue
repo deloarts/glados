@@ -282,6 +282,7 @@ function openMoveTo(order: ScheduleBoardOrderResponse): void {
         <span class="legend-item"><span class="swatch swatch--committed" />{{ t('productionPlanning.board.legend.committed') }}</span>
         <span class="legend-item"><span class="swatch swatch--provisional" />{{ t('productionPlanning.board.legend.provisional') }}</span>
         <span class="legend-item"><span class="swatch swatch--late" />{{ t('productionPlanning.board.legend.late') }}</span>
+        <span class="legend-item"><i class="mdi mdi-clock-alert-outline" aria-hidden="true" />{{ t('productionPlanning.board.legend.deliveryLate') }}</span>
         <span class="legend-item"><span class="swatch swatch--overdue" />{{ t('productionPlanning.board.legend.overdue') }}</span>
         <span class="legend-item"><span class="swatch swatch--crew" />{{ t('productionPlanning.board.legend.crewOver') }}</span>
         <span v-if="overview" class="legend-last-commit" data-testid="planning-last-commit">

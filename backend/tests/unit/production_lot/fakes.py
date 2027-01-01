@@ -55,13 +55,14 @@ from src.modules.fulfillment.ports.outbound.repositories.order_repository import
 from src.modules.platform.domain.value_objects.localized_text import LocalizedText
 from src.modules.workspace.domain.entities.project import Project
 from tests.unit._external_work import external_work_lot_ids
+from tests.unit._lot_materials import LinkedDemandMaterials
 from tests.unit._tenant_settings import TenantSettings
 from tests.unit.production_lot._helpers import make_inspection_method
 from tests.unit.production_order.fakes import FakeProductionOrderInterruptionRepository
 from tests.unit.production_order.fakes import production_order_reconciler
 
 
-class FakeProductionLotRepository:
+class FakeProductionLotRepository(LinkedDemandMaterials):
     def __init__(self, raw_material_arrived_by_demand: dict[int, float] | None = None) -> None:
         self._lots: dict[int, ProductionLot] = {}
         self._positions: dict[int, LotPosition] = {}
@@ -90,11 +91,8 @@ class FakeProductionLotRepository:
         """The stored lots by id, for assertions."""
         return self._lots
 
-    async def get_raw_material_arrived_quantity(self, demand_id: int) -> float:
-        return self._raw_material_arrived_by_demand.get(demand_id, 0.0)
-
     async def get_raw_material_arrived_quantities(self, demand_ids: list[int]) -> dict[int, float]:
-        return {d: await self.get_raw_material_arrived_quantity(d) for d in demand_ids}
+        return {d: self._raw_material_arrived_by_demand.get(d, 0.0) for d in demand_ids}
 
     def _with_orders(self, position: LotPosition) -> LotPosition:
         if self.production_orders is not None:

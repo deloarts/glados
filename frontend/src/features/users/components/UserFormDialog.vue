@@ -183,6 +183,14 @@ const needsCurrentPassword = computed(
     form.password.trim() !== '',
 )
 
+const resetsSomeoneElse = computed(
+  () =>
+    isEditMode.value &&
+    props.user?.id !== currentUserStore.user?.id &&
+    !isLdap.value &&
+    form.password.trim() !== '',
+)
+
 watch(visible, (isVisible) => {
   if (!isVisible) return
 
@@ -312,7 +320,11 @@ async function onSubmit(): Promise<void> {
       })
 
       if (pendingAvatarFile.value) {
-        await managementStore.uploadAvatar(saved.id, pendingAvatarFile.value)
+        // The user exists by now, so a failed picture must not keep the
+        // dialog open for a second create.
+        await managementStore
+          .uploadAvatar(saved.id, pendingAvatarFile.value)
+          .catch(() => toast.warn(saved.username, t('settings.users.errors.avatarUploadFailedAfterCreate')))
         resetAvatarState()
       }
     }
@@ -325,6 +337,8 @@ async function onSubmit(): Promise<void> {
       onTimeTrackingNotAllowed()
     } else if (code === 'PasswordConfirmationFailedError') {
       errorMessage.value = t('settings.users.errors.currentPasswordWrong')
+    } else if (code === 'PasswordCriteriaError') {
+      errorMessage.value = t('settings.users.errors.passwordTooShort')
     } else if (code === 'LoginLockedError') {
       errorMessage.value = t('settings.users.errors.tooManyAttempts')
     } else {
@@ -398,7 +412,20 @@ function onCancel(): void {
               fluid
             />
             <span v-else class="hint">{{ t('settings.users.fields.passwordLdapHint') }}</span>
+            <span v-if="resetsSomeoneElse" class="hint">
+              {{ t('settings.users.fields.passwordResetHint') }}
+            </span>
           </div>
+
+          <span v-if="isEditMode && isLdap" class="hint field-wide" data-testid="directory-leave-hint">
+            {{
+              t(
+                form.is_shared_account
+                  ? 'settings.users.fields.directorySharedLeaveHint'
+                  : 'settings.users.fields.directoryLeaveHint',
+              )
+            }}
+          </span>
 
           <div v-if="needsCurrentPassword" class="field">
             <label for="u-current-password">

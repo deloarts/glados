@@ -34,7 +34,10 @@ export type LotPositionProductionOrderSummary = Pick<
   | 'planned_end'
   | 'actual_start'
   | 'actual_end'
->
+> &
+  // Whether the position has booked results, which fix its inspection method.
+  // Optional although the schema marks it required; readers fall back to [].
+  Partial<Pick<ProductionOrderResponse, 'completions'>>
 
 // Flattened for the lots list, with planned_by reduced to a name.
 export type LotSummaryProductionOrderResponse = Schemas['LotSummaryProductionOrderResponse']

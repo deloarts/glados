@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import ConfirmationService from 'openvue/confirmationservice'
+import ToastEventBus from 'openvue/toasteventbus'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import { i18n } from '@/core/i18n'
@@ -366,6 +367,41 @@ describe('LotDetailContent', () => {
     expect(putMock).toHaveBeenCalledTimes(1)
     expect(putMock.mock.calls[0]![0]).toBe('/production-lots/1/structure')
 
+    wrapper.unmount()
+  })
+
+  it('names the reason when the inspection method was locked meanwhile', async () => {
+    const shown = vi.spyOn(ToastEventBus, 'emit')
+    putMock.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 409, data: { code: 'InspectionMethodLockedError', detail: 'raw text' } },
+    })
+    const wrapper = mountDialog([Permission.WRITE_LOTS, Permission.MANAGE_LOTS])
+    await flushPromises()
+    await flushPromises()
+    await wrapper
+      .findAll('button')
+      .find((b) => /manage/i.test(b.text()))!
+      .trigger('click')
+    await flushPromises()
+    await wrapper
+      .findComponent({ name: 'LotStepList' })
+      .findAllComponents({ name: 'InputText' })
+      .at(-1)!
+      .setValue('staged note')
+    await flushPromises()
+
+    await wrapper
+      .findAllComponents({ name: 'Button' })
+      .find((b) => b.element.closest('.structure-draft-bar') !== null && b.props('label') === 'Save')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(shown).toHaveBeenCalledWith(
+      'add',
+      expect.objectContaining({ detail: i18n.global.t('production.errors.inspectionMethodLocked') }),
+    )
+    shown.mockRestore()
     wrapper.unmount()
   })
 

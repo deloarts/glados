@@ -174,8 +174,8 @@ def shift_calendars(sources: CrewLoadSources, plant: MachineCalendar) -> dict[in
 
 
 def people_capacities(sources: CrewLoadSources, plant: MachineCalendar) -> list[PersonCapacity]:
-    """Every crew member's capacity, by user id."""
-    user_ids = sorted({m.user_id for crew in sources.crews for m in crew.members})
+    """The capacity of every active crew member, by user id."""
+    user_ids = sorted({m.user_id for crew in sources.crews for m in crew.members if m.is_active})
     calendars = person_shift_calendars(
         user_ids,
         sources.plannings,
@@ -261,6 +261,8 @@ def _exception_day(
 
 
 def crew_definition(crew: Crew) -> CrewDefinition:
+    """A deactivated member is named too. They have no minutes to draw, so work
+    only they could do waits for people instead of running without any."""
     return CrewDefinition(
         crew_id=crew.id,
         member_ids=frozenset(crew.member_ids),

@@ -27,14 +27,16 @@ from src.modules.platform.application.services.login_session import issue_sessio
 from src.modules.platform.application.services.login_session import read_session_limits
 from src.modules.platform.application.services.login_session import session_cookie_max_age
 from src.modules.platform.application.services.security_audit import SecurityAudit
-from src.modules.platform.application.use_cases.user.authenticate_user import AuthenticateUser
 from src.modules.platform.application.use_cases.user.confirm_totp_enrollment import (
     ConfirmTOTPEnrollment,
 )
 from src.modules.platform.application.use_cases.user.disable_totp import DisableTOTP
 from src.modules.platform.application.use_cases.user.enroll_totp import EnrollTOTP
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.exceptions import InvalidTokenError
 from src.modules.platform.domain.value_objects.security_event_type import LoginMethod
+from src.modules.platform.domain.value_objects.security_event_type import LoginRefusal
+from src.modules.platform.domain.value_objects.security_event_type import SecurityEventOutcome
 from src.modules.platform.domain.value_objects.security_event_type import SecurityEventType
 from src.modules.platform.infrastructure.security.session_cookie import set_session_cookie
 from src.modules.platform.ports.outbound.platform_settings_repository import (
@@ -45,6 +47,7 @@ from src.modules.platform.ports.outbound.repositories.user_session_repository im
     IUserSessionRepository,
 )
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
+from src.shared_kernel.domain.services.clock import now_utc
 
 router = APIRouter()
 
@@ -122,11 +125,32 @@ async def confirm_totp(
         return TOTPConfirmResponse(detail="2FA enabled")
 
     # Forced enrolment: the user arrived with a setup token and no session.
-    # Re-read the user, ConfirmTOTPEnrollment has just saved it, so the
-    # session carries the current token_version.
-    enrolled = await user_repo.get_by_id(actor.user.id)
-    assert enrolled is not None  # just confirmed above
-    await AuthenticateUser.complete_login(user_repo, enrolled)
+    # Like every completed login, the stamp writes only its own fields and
+    # refuses an account that was deactivated or signed out meanwhile.
+    stamped = await user_repo.stamp_login(
+        actor.user.id,
+        expected_hash=actor.user.hashed_password,
+        expected_token_version=actor.user.token_version,
+        last_logged_in=now_utc(),
+        password_verified_at=None,
+    )
+    enrolled = await user_repo.get_by_id_fresh(actor.user.id)
+    if not stamped or enrolled is None:
+        active = enrolled is not None and enrolled.is_active
+        await audit.record(
+            SecurityEventType.LOGIN,
+            actor=enrolled or actor.user,
+            outcome=SecurityEventOutcome.FAILURE,
+            target_user=enrolled or actor.user,
+            detail={
+                "method": LoginMethod.TOTP_ENROLMENT.value,
+                "reason": (
+                    LoginRefusal.INVALID_CREDENTIALS if active else LoginRefusal.INACTIVE
+                ).value,
+            },
+        )
+        await uow.commit()
+        raise InvalidTokenError("Session invalidated")
     # Committed with the session below, like every other completed login.
     await audit.record(
         SecurityEventType.LOGIN,

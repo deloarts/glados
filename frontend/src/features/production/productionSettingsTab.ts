@@ -15,6 +15,7 @@ export const productionSettingsTab: Plugin = {
       value: 'production',
       icon: 'mdi-robot-industrial-outline',
       component: asyncTab(() => import('./components/AdminSettingsTabProduction.vue')),
+      needsSettings: true,
       // Between Numbering and Branding.
       order: 115,
     })

@@ -1,6 +1,6 @@
 """
 The rows the Todo page builds its tasks from, in the shapes of their list
-endpoints.
+endpoints, the lots as slim rows.
 """
 
 from datetime import date
@@ -14,12 +14,11 @@ from src.modules.fulfillment.adapters.inbound.api.schemas.made_item_demand_schem
     MadeItemDemandResponse,
 )
 from src.modules.fulfillment.adapters.inbound.api.schemas.order_schema import OrderResponse
-from src.modules.fulfillment.adapters.inbound.api.schemas.production_lot_schema import (
-    LotSummaryResponse,
-)
+from src.modules.fulfillment.adapters.inbound.api.schemas.promise_schema import LotPromiseResponse
 from src.modules.fulfillment.adapters.inbound.api.schemas.source_item_demand_schema import (
     SourceItemDemandResponse,
 )
+from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
 from src.modules.platform.adapters.inbound.api.schemas.base import ResponseModel
 from src.modules.workspace.domain.value_objects.meeting import MeetingOwnerKind
 
@@ -41,10 +40,31 @@ class MeetingTodoSourceResponse(ResponseModel):
     card_scope: str | None
 
 
+class TodoLotSourceResponse(ResponseModel):
+    """A lot with what its task shows. Its positions, steps and conflicts are
+    left to the lots endpoints."""
+
+    id: int
+    lot_number: str
+    quantity: float
+    quantity_completed: float
+    status: str
+    promise: LotPromiseResponse | None = None
+    priority: UrgencyClass
+    required_delivery_date: date | None
+    target_date: date | None
+    made_item_part_number: str
+    made_item_article_name: str
+    made_item_revision: str
+    demand_status: str
+    project_number: str
+    source_approval_status: str
+
+
 class TodoSourcesResponse(ResponseModel):
     """Every order, demand and lot that can give a Todo task on or before
     `horizon`, a day in the tenant's timezone, as their list endpoints show
-    them but without the lifecycle actions. Rows that can never give a task,
+    them but without the lifecycle actions, and the lots as slim rows. Rows that can never give a task,
     such as delivered orders or fulfilled demands, are left out. The meeting
     todos are the signed-in user's open ones, due by `horizon` or undated."""
 
@@ -53,5 +73,5 @@ class TodoSourcesResponse(ResponseModel):
     bought_demands: list[DemandItemResponse] = Field(default_factory=list)
     made_demands: list[MadeItemDemandResponse] = Field(default_factory=list)
     source_demands: list[SourceItemDemandResponse] = Field(default_factory=list)
-    lots: list[LotSummaryResponse] = Field(default_factory=list)
+    lots: list[TodoLotSourceResponse] = Field(default_factory=list)
     meeting_todos: list[MeetingTodoSourceResponse] = Field(default_factory=list)

@@ -13,7 +13,8 @@ export default {
     onlyDrafts:
       'Der Agent liest mit deinen Berechtigungen oder weniger und bereitet nur Entwürfe vor, die du selbst prüfst und abschließt.',
     namesSent: 'Namen von Personen werden übermittelt.',
-    namesHidden: 'Namen von Personen werden nicht übermittelt.',
+    namesHidden: 
+      'Felder, die eine Person nennen, werden nicht übermittelt. Notizen und anderer freier Text werden so übermittelt, wie sie geschrieben sind.',
     pricesSent: 'Preise und Kosten werden übermittelt.',
     pricesHidden: 'Preise und Kosten werden nicht übermittelt.',
     logged: 'Jeder Aufruf deines Agenten wird protokolliert und dir und den Administratoren angezeigt.',

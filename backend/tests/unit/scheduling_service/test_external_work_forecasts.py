@@ -24,12 +24,19 @@ from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.order_item import OrderItem
 from src.modules.fulfillment.domain.entities.production_lot import ProductionLot
 from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
+from src.modules.fulfillment.domain.services.scheduling.walk_context import PredecessorPosition
+from src.modules.fulfillment.domain.services.scheduling.walk_context import (
+    resolve_chain_external_forecasts,
+)
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.order_status import OrderItemStatus
 from src.modules.fulfillment.domain.value_objects.order_status import OrderLineType
 from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.production_status import UrgencyClass
+from src.modules.fulfillment.domain.value_objects.source_item_demand_status import (
+    SourceItemDemandStatus,
+)
 from tests.unit._scheduling_clock import pin_scheduling_clock
 from tests.unit._tenant_settings import TenantSettings
 from tests.unit.auto_plan._helpers import DEFAULT_WEEKLY_HOURS
@@ -456,3 +463,103 @@ async def test_a_lot_without_a_target_date_gets_no_latest_pickup(monkeypatch):
     await recompute.execute_all()
 
     assert hardening.latest_pickup_date is None
+
+
+# A day in December, long after everything the fixtures date.
+_TODAY = date(2026, 12, 1)
+
+
+def _pred(sequence: int, **overrides: object) -> PredecessorPosition:
+    values: dict[str, object] = dict(
+        position_id=sequence,
+        sequence=sequence,
+        kind=LotPositionKind.EXTERNAL,
+        external_ready_at=None,
+        stored_internal_ready_at=None,
+        lead_days=_HARDENING_LEAD_DAYS,
+        forecast_floor=_TODAY,
+    )
+    values.update(overrides)
+    return PredecessorPosition(**values)  # type: ignore[arg-type]
+
+
+def _pickups(*positions: PredecessorPosition) -> dict[int, date | None]:
+    forecasts = resolve_chain_external_forecasts(positions, {}, _RESPONSE_TIME_DAYS)
+    return {position_id: f.planned_pickup_date for position_id, f in forecasts.items()}
+
+
+def test_a_first_step_whose_material_is_long_there_counts_from_today():
+    past, future = date(2026, 3, 1), date(2026, 12, 20)
+
+    assert _pickups(_pred(1, material_ready_at=past)) == {1: _TODAY + timedelta(days=1)}
+    assert _pickups(_pred(1, material_ready_at=future)) == {1: future + timedelta(days=1)}
+    assert _pickups(_pred(1, material_ready_at=None)) == {1: None}
+
+
+def test_a_later_step_counts_from_today_when_nothing_is_open_before_it():
+    assert _pickups(_pred(3)) == {3: _TODAY + timedelta(days=1)}
+
+
+def test_a_step_stays_undated_while_an_earlier_open_step_has_no_date():
+    milling = _pred(1, kind=LotPositionKind.INTERNAL)
+
+    assert _pickups(milling, _pred(2)) == {2: None}
+
+
+def test_a_forecast_without_a_floor_keeps_its_past_day():
+    past = date(2026, 3, 1)
+
+    forecasts = _pickups(_pred(1, material_ready_at=past, forecast_floor=None))
+
+    assert forecasts == {1: past + timedelta(days=1)}
+    assert _pickups(_pred(2, forecast_floor=None)) == {2: None}
+
+
+async def test_the_walk_dates_a_step_whose_earlier_steps_are_done_and_the_orders_after_it(
+    monkeypatch,
+):
+    pin_scheduling_clock(monkeypatch, _BEFORE_THE_FIXTURES)
+    today = _BEFORE_THE_FIXTURES.date()
+    milling, hardening = _milling(), _hardening(LotPositionKind.EXTERNAL)
+    milling.status = LotPositionStatus.COMPLETED
+    recompute, orders = _recompute(
+        _lot(milling, hardening, _inspection()), [_inspection_order()], [_hardening_line()]
+    )
+
+    await recompute.execute_all()
+
+    assert hardening.planned_pickup_date == today + timedelta(days=1)
+    back = today + timedelta(days=1 + _HARDENING_LEAD_DAYS)
+    assert hardening.planned_delivery_date == back
+    inspection = orders.orders[3] if isinstance(orders.orders, dict) else orders.orders[0]
+    assert inspection.planned_start is not None
+    assert inspection.planned_start.date() > back
+
+
+async def test_a_first_step_of_a_lot_without_raw_material_counts_from_today(monkeypatch):
+    pin_scheduling_clock(monkeypatch, _BEFORE_THE_FIXTURES)
+    hardening = _hardening(LotPositionKind.EXTERNAL, sequence=1)
+    lot = _lot(hardening)
+    lot.input_demand_id = None
+    recompute, _orders = _recompute(lot, [], [_hardening_line()])
+
+    await recompute.execute_all()
+
+    assert hardening.planned_pickup_date == _BEFORE_THE_FIXTURES.date() + timedelta(days=1)
+
+
+async def test_a_first_step_whose_material_came_from_stock_counts_from_today(monkeypatch):
+    """Stock carries no delivery day, so only the demand tells that the material is there."""
+    pin_scheduling_clock(monkeypatch, _BEFORE_THE_FIXTURES)
+    hardening = _hardening(LotPositionKind.EXTERNAL, sequence=1)
+    lot = _lot(hardening)
+    lot.input_demand_id = 1
+    lot.demand_status = SourceItemDemandStatus.OPEN
+    recompute, _orders = _recompute(lot, [], [_hardening_line()])
+
+    await recompute.execute_all()
+    assert hardening.planned_pickup_date is None
+
+    lot.demand_status = SourceItemDemandStatus.FULFILLED
+    await recompute.execute_all()
+    assert hardening.planned_pickup_date == _BEFORE_THE_FIXTURES.date() + timedelta(days=1)

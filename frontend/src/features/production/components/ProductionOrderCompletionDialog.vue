@@ -10,6 +10,7 @@ import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { Permission } from '@/core/auth/permissions'
 import { useProductionQueueStore } from '../stores/productionQueueStore'
+import { useEvidenceDeleteGuard } from '../composables/useEvidenceDeleteGuard'
 import { useProductionOrderFilesStore } from '../stores/productionOrderFilesStore'
 import { getProductionOrderFileBlob } from '../api/getProductionOrderFileBlob'
 import { productionErrorKey } from '../utils/productionErrors'
@@ -64,6 +65,11 @@ const isInspectionOrder = computed(() => inspectionStep.value !== null)
 const requiresEvidence = computed(
   () => inspectionStep.value?.inspection_method_requires_evidence === true,
 )
+const { deleteLock, deleteErrorText } = useEvidenceDeleteGuard({
+  order: () => props.order,
+  requiresEvidence: () => requiresEvidence.value,
+  files: () => (props.order ? filesStore.getFiles(props.order.id) : []),
+})
 const canRecordInspection = computed(() => hasPermission(Permission.WRITE_INSPECTIONS))
 const permissionBlocked = computed(() => isInspectionOrder.value && !canRecordInspection.value)
 
@@ -420,6 +426,8 @@ defineExpose({
             :can-edit="true"
             title-key="productionQueue.completion.files.title"
             :fetch-blob="getProductionOrderFileBlob"
+            :delete-lock="deleteLock"
+            :delete-error-text="deleteErrorText"
           />
           <Message v-if="!hasMeasurementFile" severity="warn" :closable="false">
             {{ t('productionQueue.completion.evidenceRequired') }}

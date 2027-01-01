@@ -201,7 +201,11 @@ const addItemBlocked = computed(() =>
     : '',
 )
 const addFileBlocked = computed(() => missing(Permission.WRITE_ORDERS))
-const markAllBlocked = computed(() => missing(Permission.WRITE_ORDERS))
+// The collapsed menu also holds Deliver All, which goods receiving may use
+// without the right to edit orders.
+const markAllBlocked = computed(() =>
+  canReceiveDeliveries.value ? '' : missing(Permission.WRITE_ORDERS),
+)
 const isCancelable = computed(() => hasAction(order.value, 'cancel'))
 // A cancel the state allows names the permission it lacks: write:orders, or
 // manage:orders once the order is past REQUESTED.
@@ -449,7 +453,7 @@ watch([showDeliverDialog, showMoveItemDialog], (open, wasOpen) => {
                 :label="t('orders.actions.markAll')"
                 severity="contrast"
                 text
-                :disabled="!canWrite"
+                :disabled="markAllBlocked !== ''"
                 :loading="markingRequested || markingOrdered"
                 @click="toggleMenu(markAllMenu, $event)"
               />

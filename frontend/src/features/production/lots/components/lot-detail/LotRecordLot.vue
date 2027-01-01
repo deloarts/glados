@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 
 import { useClipboard } from '@/core/composables/useClipboard'
 import { formatDateOrDash, formatISODateTime } from '@/core/utils/dates'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { lotPrioritySeverity, lotStatusSeverity } from '../../../utils/lotStatus'
 import { useChangedByUser } from '../../composables/useChangedByUser'
 import { useLotDetail } from '@/shared/composables/useLotDetail'
@@ -97,17 +97,17 @@ const releasedBy = computed(() =>
           <div class="field">
             <span class="field-label">{{ t('production.lots.detail.record.lot.quantity') }}</span>
             <span class="field-value">
-              {{ formatDecimal(lot.quantity_completed) }} / {{ formatDecimal(lot.quantity) }}
+              {{ formatQuantity(lot.quantity_completed) }} / {{ formatQuantity(lot.quantity) }}
               <span class="field-sublabel"
                 >({{
                   t('production.lots.detail.record.lot.remaining', {
-                    count: formatDecimal(remaining),
+                    count: formatQuantity(remaining),
                   })
                 }})</span
               >
               <span v-if="quantityScrapped > 0" class="field-sublabel field-sublabel-scrap">{{
                 t('production.lots.detail.record.lot.quantityScrapped', {
-                  count: formatDecimal(quantityScrapped),
+                  count: formatQuantity(quantityScrapped),
                 })
               }}</span>
             </span>
@@ -194,7 +194,7 @@ const releasedBy = computed(() =>
               >{{
                 t(`production.lots.detail.record.lot.followUp.${followUp.disposition}`, {
                   lotNumber: followUp.lot_number,
-                  quantity: formatDecimal(followUp.quantity),
+                  quantity: formatQuantity(followUp.quantity),
                 })
               }}</span
             >

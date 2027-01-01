@@ -5,7 +5,7 @@ sourceRefs:
   - frontend/src/features/production/orders/views/ProductionOrderDetailView.vue
   - frontend/src/features/production/orders/components/detail/OrderDetailControls.vue
   - backend/src/modules/fulfillment/adapters/outbound/persistence/repositories/production_order_repository.py
-lastVerified: 2026-12-27
+lastVerified: 2026-12-30
 ---
 
 An inspection is a position of a lot like any other, with a production order of its own. The order is queued as soon as the lot is created. With **Require QA Inspection** on under System Settings, Production, every new lot whose route does not end with an inspection gets one added.
@@ -22,7 +22,7 @@ An inspection order opens the [page every production order has](/handbook/produc
 
 ## Evidence {#evidence}
 
-When the inspection method requires evidence, the result can only be recorded after a measurement report is uploaded. The order's page shows this as a warning. Upload the report in the evidence panel, or photograph it with **Add Document** on a tablet or phone.
+When the inspection method requires evidence, the result can only be recorded after a measurement report is uploaded. The order's page shows this as a warning. Upload the report in the evidence panel, or photograph it with **Add Document** on a tablet or phone. Once a result is booked, the last report stays: upload the right one first, then delete the wrong one. The lot's history lists every report that was deleted.
 
 ## Examples
 

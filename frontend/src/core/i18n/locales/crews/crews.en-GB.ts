@@ -45,7 +45,9 @@ export default {
         members: 'The members are qualified for the crew\'s methods.',
         leadOnly: 'As its lead you change the members of this crew who are not leads.',
         addFrom: 'Copies the group\'s people once; later changes of the group are not followed.',
+        deactivated: 'This person does not count towards the crew\'s capacity.',
       },
+      deactivated: 'Deactivated',
       removeMember: 'Remove {name}',
       errors: {
         required: 'Please fill in all required fields.',

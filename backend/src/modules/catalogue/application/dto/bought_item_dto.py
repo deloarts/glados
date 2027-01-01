@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from pydantic import Field
 
 from src.modules.catalogue.application.dto.article_group_dto import ArticleGroupResult
+from src.modules.catalogue.application.dto.optional_code import OptionalCode
 from src.modules.catalogue.application.dto.product_family_dto import ProductFamilyResult
 from src.modules.platform.application.dto.base import ResultBase
 from src.modules.platform.application.dto.base import ResultModel
@@ -32,7 +33,7 @@ class BoughtItemPdfFileResult(ResultModel):
 class CreateBoughtItemCommand(BaseModel):
     order_code_1: str = Field(..., min_length=1)
     order_code_2: str | None = None
-    gtin: str | None = None
+    gtin: OptionalCode = None
     ean: str | None = None
     tariff_number: str | None = None
     article_name: str = Field(..., min_length=1)
@@ -57,7 +58,7 @@ class CreateBoughtItemCommand(BaseModel):
 class UpdateBoughtItemCommand(BaseModel):
     order_code_1: str = Field(..., min_length=1)
     order_code_2: str | None = None
-    gtin: str | None = None
+    gtin: OptionalCode = None
     ean: str | None = None
     tariff_number: str | None = None
     article_name: str = Field(..., min_length=1)

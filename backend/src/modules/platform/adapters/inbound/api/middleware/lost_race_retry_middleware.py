@@ -12,7 +12,9 @@ failed is answered with the 503 and repeated by the client.
 
 Pure ASGI, like UnhandledExceptionMiddleware, which it wraps: the request
 body is recorded as the app reads it so the second run reads it again, and
-a 503 answer is held back until it is clear whether to send it or retry.
+a 503 answer is held back until it is clear whether to send it or retry. A
+body over MAX_RECORDED_BYTES, a file upload, is not kept, and its request is
+not run again.
 Every other answer streams through unchanged.
 """
 
@@ -32,6 +34,7 @@ from src.modules.platform.infrastructure.logging.logger import log
 _WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _LOST_RACE_CODES = frozenset({"DatabaseConflictError", "DatabaseLockTimeoutError"})
 _RETRY_DELAY_SECONDS = (0.05, 0.25)
+MAX_RECORDED_BYTES = 1024 * 1024
 
 
 def _lost_race(held: list[Message]) -> bool:
@@ -56,10 +59,16 @@ class LostRaceRetryMiddleware:
             return
 
         received: list[Message] = []
+        recorded_bytes = 0
 
         async def recording_receive() -> Message:
+            nonlocal recorded_bytes
             message = await receive()
-            received.append(message)
+            recorded_bytes += len(message.get("body", b""))
+            if recorded_bytes > MAX_RECORDED_BYTES:
+                received.clear()
+            else:
+                received.append(message)
             return message
 
         held: list[Message] = []
@@ -77,7 +86,8 @@ class LostRaceRetryMiddleware:
         with track_commits() as committed:
             await self._app(scope, recording_receive, holding_send)
 
-        if status == 503 and not committed() and _lost_race(held):
+        repeatable = recorded_bytes <= MAX_RECORDED_BYTES and not committed()
+        if status == 503 and repeatable and _lost_race(held):
             log.warning(
                 "%s %s lost a race in the database and runs once more.",
                 scope["method"],

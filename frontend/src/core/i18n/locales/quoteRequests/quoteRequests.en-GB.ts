@@ -163,6 +163,10 @@ export default {
     created: 'New',
     added: 'Added',
     withAlternative: '{line} as {item}',
+    stale:
+      'This request was changed after you opened the dialog, an offer may differ now. Close the dialog, check the prices and award again.',
+    costsAlreadyBooked:
+      '{supplier} already won a line of this request, so the costs for the whole offer are left out. Add them again if this order needs them.',
     errors: {
       unknown: 'The award did not go through. Please try again.',
     },
@@ -182,6 +186,7 @@ export default {
   },
   edit: {
     title: 'Edit Quote Request',
+    stale: 'This request was changed after you opened the dialog. Close it and open it again.',
     errors: {
       unknown: 'The quote request could not be saved. Please try again.',
     },

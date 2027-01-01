@@ -21,11 +21,12 @@ from src.modules.platform.domain.exceptions import StorageNotEnabledError
 from src.modules.platform.domain.value_objects.permission import Permission
 from tests.factories import make_user
 from tests.unit.fakes import FakeUnitOfWork
+from tests.unit.fakes import UserRowWrites
 
 # ── Helpers ───────────────────────────────────────────────────────────
 
 
-class FakeUserRepository:
+class FakeUserRepository(UserRowWrites):
     def __init__(self, users: list[User] | None = None) -> None:
         self._users: dict[int, User] = {u.id: u for u in (users or [])}
         self.saved: User | None = None
@@ -421,3 +422,15 @@ async def test_get_user_avatar_commits_before_the_download() -> None:
     await uc.execute(user_id=7)
 
     assert log == ["commit", "download:users/avatars/7/abc123.png"]
+
+
+async def test_a_removed_avatar_leaves_the_storage_after_the_commit() -> None:
+    log: list[str] = []
+    repo = SequencedUserRepository(log, [make_user(id=7, avatar_key="users/avatars/7/old.jpg")])
+    uc = DeleteUserAvatar(
+        repo, SequencedStorage(log), FakeUserPdmLinkRepository(), uow=RecordingUow(log)
+    )
+
+    await uc.execute(actor=make_user(id=7), user_id=7)
+
+    assert log == ["save", "commit", "delete:users/avatars/7/old.jpg"]

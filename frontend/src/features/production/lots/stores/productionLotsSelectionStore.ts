@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { getLot } from '../../api/getLot'
-import { ordersWithoutMachine } from '../../utils/productionOrderConflicts'
+import { ordersToRoute } from '../../utils/productionOrderConflicts'
 
 import type { LotPositionResponse, LotResponse } from '../../types/productionLotsResponse'
 import type { OrderResponse } from '@/features/orders'
@@ -25,11 +25,11 @@ export type SelectionMode = 'orders' | 'machines'
 // Manage Orders can start or top up the external share of a position that
 // offers an external assignment. Manage Production can start or top up the
 // internal share of a position that offers an internal assignment, or fill in
-// a machine on a queued machine-less order.
+// a machine on an order that has none.
 function isPositionActionable(position: LotPositionResponse, mode: SelectionMode): boolean {
   if (mode === 'orders') return hasAction(position, 'assign_external')
   if (hasAction(position, 'assign_internal')) return true
-  return ordersWithoutMachine(position).length > 0
+  return ordersToRoute(position).length > 0
 }
 
 function itemKey(lotId: number, positionId: number): string {
@@ -107,6 +107,27 @@ export const useProductionLotsSelectionStore = defineStore('productionLotsSelect
     }
   }
 
+  // Drops the cached lot after a write, so a new selection reads its fresh
+  // quantities.
+  function forgetLot(lotId: number): void {
+    lotCache.delete(lotId)
+  }
+
+  // Takes orders that were routed out of a selected position that stays.
+  function removeOrders(lotId: number, positionId: number, orderIds: readonly number[]): void {
+    items.value = items.value.map((i) =>
+      i.lotId === lotId && i.position.id === positionId
+        ? {
+            ...i,
+            position: {
+              ...i.position,
+              production_orders: i.position.production_orders.filter((o) => !orderIds.includes(o.id)),
+            },
+          }
+        : i,
+    )
+  }
+
   function clearItems(): void {
     items.value = []
   }
@@ -128,6 +149,8 @@ export const useProductionLotsSelectionStore = defineStore('productionLotsSelect
     resolvingKeys,
     toggleStep,
     removeItem,
+    removeOrders,
+    forgetLot,
     clearItems,
     clearSelection,
   }

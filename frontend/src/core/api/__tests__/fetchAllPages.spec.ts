@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 
-import { fetchAllPages } from '../fetchAllPages'
+import { fetchAllById, fetchAllPages } from '../fetchAllPages'
 import type { PageWindow } from '../fetchAllPages'
 import type { PageResponse } from '../types'
 
@@ -73,5 +73,26 @@ describe('fetchAllPages', () => {
       .mockRejectedValue(new Error('offline'))
 
     await expect(fetchAllPages(fetchPage)).rejects.toThrow('offline')
+  })
+})
+
+describe('fetchAllById', () => {
+  it('lists a row that moved to a later page meanwhile once', async () => {
+    const row = (id: number) => ({ id })
+    const first = Array.from({ length: API_MAX_PAGE_SIZE }, (_, i) => row(i + 1))
+    const fetchPage = vi
+      .fn<(window: PageWindow) => Promise<PageResponse<{ id: number }>>>()
+      .mockResolvedValueOnce({ items: first, total: first.length + 1, limit: first.length, skip: 0 })
+      // A new row at the top pushed the last one of the first page down.
+      .mockResolvedValueOnce({
+        items: [row(first.length), row(first.length + 1)],
+        total: first.length + 2,
+        limit: first.length,
+        skip: first.length,
+      })
+
+    const ids = (await fetchAllById(fetchPage)).map((item) => item.id)
+
+    expect(ids).toEqual([...first.map((item) => item.id), first.length + 1])
   })
 })

@@ -8,7 +8,7 @@ sourceRefs:
   - backend/src/modules/platform/domain/services/agent_policy.py
   - backend/src/modules/platform/domain/entities/admin_settings/agents.py
   - backend/src/modules/fulfillment/adapters/inbound/mcp/draft_tools.py
-lastVerified: 2026-11-12
+lastVerified: 2026-12-30
 ---
 
 An AI agent such as Claude Code can answer questions about Glados for you and prepare routine work as drafts. It works with an agent token you create on the **AI Agents** tab of your account, and it acts as you, with your permissions or fewer. The tab also shows your consent and every call your agents made.
@@ -19,7 +19,7 @@ Three things must be in place. Your company records its approval of the AI provi
 
 ## Giving and withdrawing consent {#consent}
 
-**Give Consent** opens a dialog that names the approved providers and says whether names of people and prices leave Glados. Tick the box and confirm. The **Consent** card then shows **Given** with the date.
+**Give Consent** opens a dialog that names the approved providers and says whether names of people and prices leave Glados. Tick the box and confirm. The **Consent** card then shows **Given** with the date. While names stay hidden, Glados leaves out the fields that name a person, but notes and other free text are sent as they were written. When the text of the consent changes, the card says so and your agents wait until you consent again.
 
 When your administrator changes the approved providers, the AI policy or what leaves Glados, the card shows **Terms changed**. Your agent is refused until you read the new terms and consent again.
 

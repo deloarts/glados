@@ -10,6 +10,7 @@ from datetime import UTC
 from datetime import date
 from datetime import datetime
 
+from src.modules.catalogue.domain.value_objects.step_role import StepRole
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.machine_pool_repository import (
     SqlAlchemyMachinePoolRepository,
 )
@@ -19,13 +20,18 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_machine_repository import (
     SqlAlchemyProductionMachineRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_repository import (
+    SqlAlchemyProductionOrderRepository,
+)
 from src.modules.fulfillment.domain.entities.lot_position import LotPosition
 from src.modules.fulfillment.domain.entities.lot_step import LotStep
 from src.modules.fulfillment.domain.entities.machine_pool import MachinePool
 from src.modules.fulfillment.domain.entities.production_machine import ProductionMachine
+from src.modules.fulfillment.domain.entities.production_order import ProductionOrder
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionStatus
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
+from src.modules.fulfillment.domain.value_objects.production_status import ProductionOrderStatus
 from src.modules.fulfillment.domain.value_objects.source_item_demand_status import (
     SourceItemDemandStatus,
 )
@@ -41,6 +47,7 @@ from tests.integration.production_lot_repository._helpers import _make_fabricati
 from tests.integration.production_lot_repository._helpers import _make_internal_position_with_order
 from tests.integration.production_lot_repository._helpers import _make_lot_with_position
 from tests.integration.production_lot_repository._helpers import _make_open_demand
+from tests.integration.production_lot_repository.test_column_filters import _make_inspection_method
 
 
 class TestActionableForSource:
@@ -561,3 +568,155 @@ class TestCoverableByFilters:
 
         assert lot_id not in [lot.id for lot in partial]
         assert lot_id in [lot.id for lot in full]
+
+
+async def _archive(db, machine: ProductionMachine) -> None:
+    machine.archived = True
+    await SqlAlchemyProductionMachineRepository(db).save(machine)
+    await db.commit()
+
+
+async def _lots(db, **filters) -> list[int]:
+    _, lots = await SqlAlchemyProductionLotRepository(db).get_multi(LotFilterDto(**filters))
+    return [lot.id for lot in lots]
+
+
+async def _the_order(db, position_id: int) -> ProductionOrder:
+    [order] = await SqlAlchemyProductionOrderRepository(db).get_by_lot_position_id(position_id)
+    return order
+
+
+async def _save_order(db, order: ProductionOrder) -> None:
+    await SqlAlchemyProductionOrderRepository(db).save(order)
+    await db.commit()
+
+
+async def _make_inspection_lot(db, user_id: int, lot_number: str) -> tuple[int, int]:
+    """A lot whose one position is an inspection with a queued order that has
+    no machine, as a new lot gets it."""
+    method = await _make_inspection_method(db, user_id, f"Visual check {lot_number}")
+    lot_id, position_id = await _make_internal_position_with_order(db, user_id, lot_number, [])
+    await SqlAlchemyProductionLotRepository(db).save_step(
+        LotStep(
+            id=0,
+            created=datetime.now(UTC),
+            note=None,
+            estimated_setup_minutes=None,
+            estimated_minutes_per_piece=None,
+            sequence=1,
+            creator_id=user_id,
+            fabrication_method_id=None,
+            lot_id=lot_id,
+            position_id=position_id,
+            source_process_id=None,
+            role=StepRole.INSPECTION,
+            inspection_method_id=method.id,
+        )
+    )
+    await db.commit()
+    return lot_id, position_id
+
+
+async def _make_qa_machine(db, user_id: int, method_ids: list[int]) -> ProductionMachine:
+    machine = await _make_machine(db, user_id, "Measuring machine", method_ids)
+    machine.is_qa_machine = True
+    saved = await SqlAlchemyProductionMachineRepository(db).save(machine)
+    await db.commit()
+    return saved
+
+
+class TestArchivedPoolMembers:
+    async def test_an_archived_member_does_not_limit_the_pool(self, db, create_user):
+        user = await create_user()
+        method = await _make_fabrication_method(db, user.id, "Turning-ARC")
+        other = await _make_fabrication_method(db, user.id, "Milling-ARC")
+        lot_id, _ = await _make_lot_with_position(db, user.id, "LN-ARC-1", [method.id])
+        able = await _make_machine(db, user.id, "Lathe ARC", [method.id])
+        unable = await _make_machine(db, user.id, "Mill ARC", [other.id])
+        pool = await _make_pool(db, user.id, "Pool ARC", [able.id, unable.id])
+        assert lot_id not in await _lots(db, coverable_by_pool_id=pool.id)
+
+        await _archive(db, unable)
+
+        assert lot_id in await _lots(db, coverable_by_pool_id=pool.id)
+        assert lot_id in await _lots(db, coverable_by_any_pool=True)
+
+    async def test_a_pool_of_only_archived_members_covers_nothing(self, db, create_user):
+        user = await create_user()
+        method = await _make_fabrication_method(db, user.id, "Turning-ARC2")
+        lot_id, _ = await _make_lot_with_position(db, user.id, "LN-ARC-2", [method.id])
+        machine = await _make_machine(db, user.id, "Lathe ARC2", [method.id])
+        pool = await _make_pool(db, user.id, "Pool ARC2", [machine.id])
+        assert lot_id in await _lots(db, coverable_by_pool_id=pool.id)
+
+        await _archive(db, machine)
+
+        assert lot_id not in await _lots(db, coverable_by_pool_id=pool.id)
+        assert lot_id not in await _lots(db, coverable_by_any_pool=True)
+
+
+class TestInspectionWorkForAMachine:
+    async def test_only_a_qa_machine_lists_unrouted_inspection_work(self, db, create_user):
+        user = await create_user()
+        method = await _make_fabrication_method(db, user.id, "Turning-QA")
+        inspection, _ = await _make_inspection_lot(db, user.id, "LN-QA-1")
+        turning, _ = await _make_lot_with_position(db, user.id, "LN-QA-2", [method.id])
+        qa_machine = await _make_qa_machine(db, user.id, [method.id])
+        lathe = await _make_machine(db, user.id, "Lathe QA", [method.id])
+
+        for_qa = await _lots(db, coverable_by_machine_id=qa_machine.id)
+        for_lathe = await _lots(db, coverable_by_machine_id=lathe.id)
+
+        assert inspection in for_qa and turning not in for_qa
+        assert turning in for_lathe and inspection not in for_lathe
+
+    async def test_a_routed_inspection_is_not_listed(self, db, create_user):
+        user = await create_user()
+        lot_id, position_id = await _make_inspection_lot(db, user.id, "LN-QA-3")
+        qa_machine = await _make_qa_machine(db, user.id, [])
+        order = await _the_order(db, position_id)
+        order.machine_id = qa_machine.id
+        await _save_order(db, order)
+
+        assert lot_id not in await _lots(db, coverable_by_machine_id=qa_machine.id)
+
+    async def test_a_running_inspection_is_not_listed(self, db, create_user, allow_lifecycle_drift):
+        user = await create_user()
+        lot_id, position_id = await _make_inspection_lot(db, user.id, "LN-QA-4")
+        qa_machine = await _make_qa_machine(db, user.id, [])
+        order = await _the_order(db, position_id)
+        order.status = ProductionOrderStatus.IN_PROGRESS
+        order.actual_start = datetime.now(UTC)
+        await _save_order(db, order)
+
+        assert lot_id not in await _lots(db, coverable_by_machine_id=qa_machine.id)
+
+
+class TestOrdersThatNeedNoMachine:
+    async def test_an_order_on_a_pool_is_not_actionable(self, db, create_user):
+        user = await create_user()
+        method = await _make_fabrication_method(db, user.id, "Turning-POOL")
+        machine = await _make_machine(db, user.id, "Lathe POOL", [method.id])
+        pool = await _make_pool(db, user.id, "Pool POOL", [machine.id])
+        lot_id, position_id = await _make_internal_position_with_order(
+            db, user.id, "LN-POOL-1", [method.id]
+        )
+        assert lot_id in await _lots(db, actionable_for="machines")
+        order = await _the_order(db, position_id)
+        order.machine_pool_id = pool.id
+        await _save_order(db, order)
+
+        assert lot_id not in await _lots(db, actionable_for="machines")
+
+    async def test_a_canceled_order_is_not_actionable(self, db, create_user, allow_lifecycle_drift):
+        user = await create_user()
+        method = await _make_fabrication_method(db, user.id, "Turning-CAN")
+        lot_id, position_id = await _make_internal_position_with_order(
+            db, user.id, "LN-CAN-1", [method.id]
+        )
+        order = await _the_order(db, position_id)
+        order.status = ProductionOrderStatus.CANCELED
+        order.canceled_at = datetime.now(UTC)
+        await _save_order(db, order)
+
+        assert lot_id not in await _lots(db, actionable_for="machines")

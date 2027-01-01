@@ -180,10 +180,13 @@ export default {
       'Die gespeicherten Zeiterfassungs-Zugangsdaten von {name} entfernen? Die Zeitdaten bleiben im Zeiterfassungssystem, nur die gespeicherte Anmeldung wird entfernt.',
     removeTimeTrackingDone:
       'Zeiterfassungs-Zugangsdaten entfernt. Speichere erneut, um deine Änderungen zu übernehmen.',
-    terminateSessionConfirm: 'Sitzung für {name} beenden?',
+    terminateSessionConfirm:
+      '{name} überall abmelden? Das beendet alle Sitzungen, Zugriffstoken und vertrauenswürdigen Geräte und entfernt die Passkeys.',
+    terminateSharedSessionConfirm:
+      '{name} auf allen Terminals abmelden? Das beendet alle Sitzungen, Zugriffstoken und vertrauenswürdigen Geräte des gemeinsamen Kontos und entfernt seine Passkeys.',
     terminateAllSessions: 'Alle Sitzungen beenden',
     terminateAllSessionsConfirm:
-      'Alle aktiven Sitzungen beenden? Alle Benutzer werden abgemeldet.',
+      'Alle abmelden? Das beendet alle Sitzungen, Zugriffstoken und vertrauenswürdigen Geräte und entfernt die Passkeys aller Benutzer. Deine eigene Sitzung und deine Passkeys bleiben.',
     columns: {
       actions: 'Aktionen',
       username: 'Benutzername',
@@ -207,6 +210,8 @@ export default {
       email: 'Email',
       password: 'Passwort',
       passwordHint: 'Leer lassen, um das Passwort beizubehalten',
+      passwordResetHint:
+        'Ein neues Passwort beendet alle Sitzungen, Zugriffstoken und vertrauenswürdigen Geräte dieses Benutzers und entfernt die Passkeys.',
       currentPassword: 'Dein aktuelles Passwort',
       language: 'Sprache',
       dateFormat: 'Datumsformat',
@@ -237,6 +242,10 @@ export default {
       authProviderHint:
         'LDAP-Konten melden sich ausschließlich am Verzeichnis an. Sie haben kein lokales Passwort und können sich daher nicht anmelden, solange das Verzeichnis nicht erreichbar ist.',
       passwordLdapHint: 'Nicht erforderlich. Das Passwort dieses Kontos liegt im Verzeichnis.',
+      directoryLeaveHint:
+        'Wer im Verzeichnis gesperrt wird, bleibt in Glados angemeldet. Deaktiviere das Konto auch hier.',
+      directorySharedLeaveHint:
+        'Wenn jemand geht: Deaktiviere das Mitglied, ändere das Passwort im Verzeichnis und beende dann die Sitzungen dieses Kontos.',
       pdmLinks: 'PDM-Benutzer',
       pdmLinksNone: 'Keine PDM-Benutzer verknüpft',
     },
@@ -343,8 +352,11 @@ export default {
       currentPasswordRequired: 'Gib dein aktuelles Passwort ein, um dein eigenes zu ändern.',
       currentPasswordWrong: 'Dein aktuelles Passwort stimmt nicht.',
       tooManyAttempts: 'Zu viele falsche Passwörter. Warte kurz und versuch es dann erneut.',
+      passwordTooShort: 'Dieses Passwort ist kürzer als die Mindestlänge in den Sicherheitseinstellungen.',
       unknown: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
       avatarUploadFailed: 'Avatar-Upload fehlgeschlagen. Bitte versuche es erneut.',
+      avatarUploadFailedAfterCreate:
+        'Der Benutzer ist angelegt, aber der Avatar konnte nicht hochgeladen werden. Öffne den Benutzer und lade den Avatar noch einmal hoch.',
       avatarDeleteFailed: 'Avatar-Entfernung fehlgeschlagen. Bitte versuche es erneut.',
     },
   },

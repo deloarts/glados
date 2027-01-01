@@ -33,6 +33,8 @@ from typing import Protocol
 import pytest
 
 from src.modules.catalogue.ports.outbound.bought_item_usage_port import IBoughtItemUsages
+from src.modules.catalogue.ports.outbound.cad_item_store_port import IBoughtItemCadStore
+from src.modules.catalogue.ports.outbound.cad_item_store_port import IMadeItemCadStore
 from src.modules.catalogue.ports.outbound.made_item_usage_port import IMadeItemUsages
 from src.modules.catalogue.ports.outbound.repositories.article_group_repository import (
     IArticleGroupRepository,
@@ -132,6 +134,7 @@ from src.modules.platform.application.services.schedule_recompute_port import Sc
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
 from src.modules.platform.ports.outbound.login_attempt_tracker_port import ILoginAttemptTracker
 from src.modules.platform.ports.outbound.replay_guard_port import IReplayGuard
+from src.modules.platform.ports.outbound.repositories.passkey_repository import IPasskeyRepository
 from src.modules.platform.ports.outbound.repositories.user_pdm_link_repository import (
     IUserPdmLinkRepository,
 )
@@ -178,6 +181,8 @@ CONTRACTS: list[Contract] = [
     # tests/unit/fakes.py
     _contract(shared_fakes.FakeUnitOfWork, IUnitOfWork),
     _contract(shared_fakes.FakeEventBus, IEventBus),
+    _contract(shared_fakes.UserRowWrites, IUserRepository, partial=True),
+    _contract(shared_fakes.FakePasskeyRemovals, IPasskeyRepository, partial=True),
     _contract(shared_fakes.FakeBoughtItemUsages, IBoughtItemUsages),
     _contract(shared_fakes.FakeMadeItemUsages, IMadeItemUsages),
     # tests/integration/fakes.py
@@ -226,8 +231,15 @@ CONTRACTS: list[Contract] = [
     _contract(auto_plan_fakes.MemoryPlanRepo, IProductionPlanRepository, partial=True),
     _contract(auto_plan_fakes.MemoryPromiseRepo, IPromiseStatusRepository, partial=True),
     # tests/unit/ingest_pdm_file/fakes.py
-    _contract(ingest_fakes.FakeMadeItemRepository, IMadeItemRepository, partial=True),
-    _contract(ingest_fakes.FakeBoughtItemRepository, IBoughtItemRepository, partial=True),
+    _contract(
+        ingest_fakes.FakeMadeItemRepository, IMadeItemRepository, IMadeItemCadStore, partial=True
+    ),
+    _contract(
+        ingest_fakes.FakeBoughtItemRepository,
+        IBoughtItemRepository,
+        IBoughtItemCadStore,
+        partial=True,
+    ),
     _contract(ingest_fakes.FakeArticleGroupRepository, IArticleGroupRepository, partial=True),
     _contract(ingest_fakes.FakeSourceItemRepository, ISourceItemRepository, partial=True),
     _contract(ingest_fakes.FakeSupplierRepository, ISupplierRepository, partial=True),

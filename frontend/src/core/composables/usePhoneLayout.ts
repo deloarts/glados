@@ -19,6 +19,11 @@ export type PhoneScope = true | { param: string; tabs: readonly string[] }
 declare module 'vue-router' {
   interface RouteMeta {
     phone?: PhoneScope
+    /**
+     * The param that names the record a page shows. The page is mounted anew
+     * when it changes, and kept when only another param, such as a tab, does.
+     */
+    keyBy?: string
   }
 }
 

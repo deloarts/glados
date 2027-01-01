@@ -22,13 +22,12 @@ from src.modules.platform.application.use_cases.user.force_logout_all_users impo
     ForceLogoutAllUsers,
 )
 from src.modules.platform.application.use_cases.user.force_logout_user import ForceLogoutUser
-from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.domain.exceptions import SystemUserProtectedError
 from src.modules.platform.domain.exceptions import UserNotFoundError
 from src.modules.platform.domain.value_objects.permission import Permission
-from src.modules.platform.ports.outbound.repositories.user_repository import UserFilterDto
 from tests.factories import make_user
+from tests.unit.fakes import FakePasskeyRemovals
 from tests.unit.fakes import FakeUnitOfWork
 from tests.unit.test_pat_use_cases import FakePatRepository
 from tests.unit.test_user_use_cases import FakeEventBus
@@ -38,27 +37,16 @@ from tests.unit.test_user_use_cases import FakeUserRepository
 from tests.unit.test_user_use_cases import FakeUserSessionRepository
 
 
-class FakeUserRepositoryHonoringIsActive(FakeUserRepository):
-    """FakeUserRepository (imported above) ignores every UserFilterDto
-    field but skip/limit, fine for the pagination-shaped tests it was
-    written for, but ForceLogoutAllUsers depends on `get_multi(is_active=
-    True)` actually filtering, the way the real SQLAlchemy repository
-    does. This subclass adds only that."""
-
-    async def get_multi(self, filters: UserFilterDto) -> tuple[int, list[User]]:
-        users = list(self._users.values())
-        if filters.is_active is not None:
-            users = [u for u in users if u.is_active == filters.is_active]
-        return len(users), users
-
-
-def make_force_logout_user(users, pats=None, sessions=None, devices=None, links=None, bus=None):
+def make_force_logout_user(
+    users, pats=None, sessions=None, devices=None, links=None, bus=None, passkeys=None
+):
     return ForceLogoutUser(
         user_repo=users,
         pat_repo=pats or FakePatRepository(),
         session_repo=sessions or FakeUserSessionRepository(),
         trusted_device_repo=devices or FakeTrustedDeviceRepository(),
         link_repo=links or FakeUserPdmLinkRepository(),
+        passkey_repo=passkeys or FakePasskeyRemovals(),
         event_bus=bus or FakeEventBus(),
         uow=FakeUnitOfWork(),
     )
@@ -130,6 +118,24 @@ class TestForceLogoutUserOnSomeoneElse:
         assert user.token_version == 1
 
 
+class TestForceLogoutAndPasskeys:
+    async def test_passkeys_go_only_when_the_route_asks_for_it(self):
+        """The administrator's route asks, also when they aim it at their own
+        row. Signing oneself out everywhere does not."""
+        admin = make_user(id=1, permissions=[Permission.WRITE_SETTINGS])
+        target = make_user(id=2, username="target")
+        users = FakeUserRepository([admin, target])
+        passkeys = FakePasskeyRemovals({1: 1, 2: 3})
+        use_case = make_force_logout_user(users, passkeys=passkeys)
+
+        await use_case.execute(actor=target, target_id=target.id)
+        assert passkeys.held == {1: 1, 2: 3}
+        await use_case.execute(actor=admin, target_id=target.id, remove_passkeys=True)
+        assert passkeys.held == {1: 1}
+        await use_case.execute(actor=admin, target_id=admin.id, remove_passkeys=True)
+        assert passkeys.held == {}
+
+
 class TestForceLogoutAllUsers:
     async def test_requires_write_settings(self):
         admin = make_user(id=1, permissions=[])
@@ -139,6 +145,7 @@ class TestForceLogoutAllUsers:
             pat_repo=FakePatRepository(),
             session_repo=FakeUserSessionRepository(),
             trusted_device_repo=FakeTrustedDeviceRepository(),
+            passkey_repo=FakePasskeyRemovals(),
             uow=FakeUnitOfWork(),
         )
 
@@ -150,27 +157,30 @@ class TestForceLogoutAllUsers:
         other_active = make_user(id=2, username="other")
         inactive = make_user(id=3, username="inactive", is_active=False)
         system_user = make_user(id=4, username="system", is_systemuser=True)
-        users = FakeUserRepositoryHonoringIsActive([admin, other_active, inactive, system_user])
+        users = FakeUserRepository([admin, other_active, inactive, system_user])
         sessions = FakeUserSessionRepository()
         devices = FakeTrustedDeviceRepository()
+        passkeys = FakePasskeyRemovals({1: 1, 2: 2, 4: 1})
         use_case = ForceLogoutAllUsers(
             user_repo=users,
             pat_repo=FakePatRepository(),
             session_repo=sessions,
             trusted_device_repo=devices,
+            passkey_repo=passkeys,
             uow=FakeUnitOfWork(),
         )
 
         count = await use_case.execute(actor=admin)
 
-        # inactive is excluded by the get_multi(is_active=True) filter, the
-        # system user and the actor themselves are excluded explicitly.
+        # The inactive user, the system user and the actor are left out.
         assert count == 1
         assert other_active.token_version == 1
         assert admin.token_version == 0
         assert system_user.token_version == 0
         assert sessions.revoked_except == [(other_active.id, None)]
         assert devices.revoked_for == [other_active.id]
+        # The acting administrator keeps the own passkey.
+        assert passkeys.held == {1: 1, 4: 1}
 
     async def test_no_other_active_users_logs_out_nobody(self):
         admin = make_user(id=1, permissions=[Permission.WRITE_SETTINGS])
@@ -180,6 +190,7 @@ class TestForceLogoutAllUsers:
             pat_repo=FakePatRepository(),
             session_repo=FakeUserSessionRepository(),
             trusted_device_repo=FakeTrustedDeviceRepository(),
+            passkey_repo=FakePasskeyRemovals(),
             uow=FakeUnitOfWork(),
         )
 

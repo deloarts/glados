@@ -6,7 +6,7 @@
 import { useI18n } from 'vue-i18n'
 
 import { formatISODateTime } from '@/core/utils/dates'
-import { formatDecimal } from '@/core/utils/numbers'
+import { formatQuantity } from '@/core/utils/numbers'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 
 import type {
@@ -96,13 +96,13 @@ const { t } = useI18n()
         </span>
         <span v-if="orderItem" class="field-sublabel">
           {{ t('production.lots.detail.record.orderDetail.quantity') }}:
-          {{ formatDecimal(orderItem.quantity_delivered) }} /
-          {{ formatDecimal(orderItem.quantity) }}
+          {{ formatQuantity(orderItem.quantity_delivered) }} /
+          {{ formatQuantity(orderItem.quantity) }}
           {{ orderItem.unit }}
           <template v-if="orderItem.items_per_unit !== 1">
             ({{
               t('production.lots.detail.record.orderDetail.itemsPerUnit', {
-                count: formatDecimal(orderItem.items_per_unit),
+                count: formatQuantity(orderItem.items_per_unit),
               })
             }})
           </template>
@@ -156,7 +156,7 @@ const { t } = useI18n()
       </div>
       <span class="field-sublabel">
         {{ t('production.lots.detail.record.orderDetail.quantity') }}:
-        {{ formatDecimal(line.quantity_delivered) }} / {{ formatDecimal(line.quantity) }}
+        {{ formatQuantity(line.quantity_delivered) }} / {{ formatQuantity(line.quantity) }}
         {{ line.unit }}
       </span>
     </div>
@@ -164,7 +164,7 @@ const { t } = useI18n()
     <div v-if="provisions.length" class="provisions">
       <div v-for="provision in provisions" :key="provision.id" class="provision-row">
         <i class="mdi mdi-truck-fast-outline" aria-hidden="true" />
-        <span class="field-value">{{ formatDecimal(provision.quantity) }}</span>
+        <span class="field-value">{{ formatQuantity(provision.quantity) }}</span>
         <span class="field-sublabel">{{ provision.provision_date }}</span>
         <span class="field-sublabel">{{
           provision.creator?.full_name ?? getEmptyPlaceholder()

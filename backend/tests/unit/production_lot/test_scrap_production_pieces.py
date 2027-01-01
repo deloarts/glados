@@ -396,6 +396,26 @@ class TestScrapProductionPieces:
         self._new_request()
         return lot
 
+    async def test_scrap_event_names_the_operator_and_the_completion(self):
+        lot = await self._create_lot_with_demand(quantity=4.0)
+        order_repo = await self._queue_order(lot, order_id=1, quantity=4.0)
+
+        await self._scrap_use_case(order_repo).execute(
+            self.operator,
+            ScrapProductionPiecesCommand(
+                production_order_id=1, quantity=1.0, reason="other", create_replacement=False
+            ),
+        )
+
+        [row] = await order_repo.get_completions(1)
+        [event] = [
+            e
+            for e in await self.lot_repo.get_events(lot.id)
+            if e.event_type == LotEventType.PIECES_SCRAPPED
+        ]
+        assert event.payload["operator_id"] == self.operator.id
+        assert event.payload["completion_id"] == row.id
+
 
 class TestScrapLotPieces:
     def setup_method(self):

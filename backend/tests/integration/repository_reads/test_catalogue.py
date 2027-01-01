@@ -156,7 +156,26 @@ async def _made_items(g: Graph, r: Any) -> None:
     await g.made_item_revision()
     assert item.part_number is not None
     await r.existing_part_numbers([item.part_number])
+    archived = await SqlAlchemyMadeItemRepository(g.db).save(
+        dataclasses.replace(
+            item,
+            id=0,
+            public_id=uuid4(),
+            part_number="OLD-1",
+            revision="Z",
+            pdm_file_id=99,
+            pdm_file_version=7,
+            archived=True,
+        )
+    )
+    await g.db.commit()
+    # Archived items count too, and an id without a row is left out.
+    assert await r.get_pdm_versions([item.id, archived.id, 999_999]) == {
+        item.id: (item.public_id, item.pdm_file_version),
+        archived.id: (archived.public_id, 7),
+    }
     await r.get_by_id(item.id)
+    await r.get_for_update(item.id)
     await r.get_by_part_number_and_revision(item.part_number, item.revision)
     await r.get_family(item.part_number)
     await r.get_family_by_pdm_file("vault", 12)
@@ -172,6 +191,25 @@ async def _bought_items(g: Graph, r: Any) -> None:
     item = await g.bought_item()
     assert item.part_number is not None and item.gtin is not None
     await r.existing_part_numbers([item.part_number])
+    archived = await SqlAlchemyBoughtItemRepository(g.db).save(
+        dataclasses.replace(
+            item,
+            id=0,
+            public_id=uuid4(),
+            part_number="OLD-1",
+            gtin=None,
+            ean=None,
+            pdm_file_id=99,
+            pdm_file_version=7,
+            archived=True,
+        )
+    )
+    await g.db.commit()
+    # Archived items count too, and an id without a row is left out.
+    assert await r.get_pdm_versions([item.id, archived.id, 999_999]) == {
+        item.id: (item.public_id, item.pdm_file_version),
+        archived.id: (archived.public_id, 7),
+    }
     # A claim candidate is a web-created item without a PDM link.
     web_item = await SqlAlchemyBoughtItemRepository(g.db).save(
         dataclasses.replace(
@@ -189,6 +227,7 @@ async def _bought_items(g: Graph, r: Any) -> None:
     await r.find_claim_candidate(gtin=web_item.gtin, manufacturer_id=None, order_code_1=None)
     await r.get_by_gtin(item.gtin)
     await r.get_by_id(item.id)
+    await r.get_for_update(item.id)
     await r.get_by_part_number(item.part_number)
     await r.get_by_pdm_file("vault", 11)
     await r.get_multi(BoughtItemFilterDto())
@@ -435,6 +474,8 @@ async def _users(g: Graph, r: Any) -> None:
     await r.get_by_email(g.user.email)
     await r.get_by_email_ci(g.user.email.upper())
     await r.get_by_id(g.uid)
+    await r.get_by_id_fresh(g.uid)
+    await r.get_for_update(g.uid)
     await r.maybe_empty.get_by_rfid("0000")
     await r.get_by_username(g.user.username)
     await r.get_by_username_ci(g.user.username.upper())

@@ -10,7 +10,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/order/_file_kind.py
   - backend/src/modules/quality/application/use_cases/print_document/print_document.py
   - frontend/src/features/orders/components/OrderPrintButton.vue
-lastVerified: 2026-11-20
+lastVerified: 2026-12-30
 ---
 
 Eine Bestellung sammelt, was zum Lieferanten geht und was zurückkommt: die Mails, die du sendest, den Laufzettel, der mit der Ware geht, die Zusatzkosten auf der Rechnung und die Dateien wie die Auftragsbestätigung. Du erreichst all das von der Bestellseite aus, die Mails und Laufzettel auch per Rechtsklick auf die Bestellung in der Bestellliste.
@@ -33,7 +33,7 @@ Auf der Bestellseite öffnet **Drucken** ein Menü mit **Laufzettel herunterlade
 
 ## Bestelldateien {#files}
 
-Ist ein Dateispeicher eingerichtet, legt **Datei hinzufügen** ein PDF als **Angebot**, **Auftragsbestätigung**, **Lieferschein**, **Rechnung** oder **Allgemein** ab, oder ein Bild unter **Bilder**, und **Foto aufnehmen** nutzt die Kamera. Jede Datei darf bis zu 25 MB groß sein. Die Dateien stehen im Panel neben den Positionen, und vor dem Löschen fragt die App nach. Dateien hinzufügen und löschen braucht **Bestellungen schreiben**.
+Ist ein Dateispeicher eingerichtet, legt **Datei hinzufügen** ein PDF als **Angebot**, **Auftragsbestätigung**, **Lieferschein**, **Rechnung** oder **Allgemein** ab, oder ein Bild unter **Bilder**, und **Foto aufnehmen** nutzt die Kamera. Jede Datei darf bis zu 25 MB groß sein. Die Dateien stehen im Panel neben den Positionen, und vor dem Löschen fragt die App nach. Dateien hinzufügen und löschen braucht **Bestellungen schreiben**. Eine gelöschte Datei oder ein gelöschtes Lieferfoto steht im **Änderungsprotokoll** unter den Dateien.
 
 ## Beispiele
 

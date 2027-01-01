@@ -17,6 +17,7 @@ from src.modules.catalogue.ports.outbound.repositories.customer_repository impor
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
+from src.shared_kernel.domain.services.changelog_service import append_changelog
 from src.shared_kernel.domain.services.clock import now_utc
 
 
@@ -42,7 +43,7 @@ class CreateCustomer:
             id=0,
             created=now_utc(),
             changed=None,
-            changes=[],
+            changes=append_changelog([], actor.full_name, "Customer created."),
             archived=False,
             name=cmd.name,
             legal_name=cmd.legal_name,

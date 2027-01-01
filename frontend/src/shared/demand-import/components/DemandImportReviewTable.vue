@@ -12,6 +12,7 @@ import { useHostStore } from '@/core/host/stores/hostStore'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import EmptyState from '@/shared/components/EmptyState.vue'
+import { ImportCellIssues, type ImportCellIssue } from '@/shared/spreadsheet-import'
 
 import type { DemandImportDraftStore } from '../stores/createDemandImportDraftStore'
 import type {
@@ -113,6 +114,10 @@ function headerKey(column: ReviewColumnSpec<TRow, R>): string {
   return column.headerKey.startsWith(prefix) ? column.headerKey : `${prefix}${column.headerKey}`
 }
 
+function issueLabel(issue: ImportCellIssue): string {
+  return t(`${props.adapter.i18nPrefix}.mapColumns.fieldLabel.${issue.fieldKey}`)
+}
+
 function onRowAdded(data: TRow): void {
   props.store.addRow(data)
 }
@@ -121,9 +126,22 @@ function onRowAdded(data: TRow): void {
 <template>
   <div class="card">
     <div
-      v-if="store.blockedRowCount > 0 || store.warningRowCount > 0"
+      v-if="
+        store.blockedRowCount > 0 ||
+        store.warningRowCount > 0 ||
+        store.unreadableRowCount > 0 ||
+        store.ambiguousRowCount > 0
+      "
       class="review-summary"
     >
+      <span v-if="store.unreadableRowCount > 0" class="summary-item summary-item-danger">
+        <i class="mdi mdi-alert-circle-outline" aria-hidden="true" />
+        {{ t('spreadsheetImport.cells.unreadableCount', { count: store.unreadableRowCount }) }}
+      </span>
+      <span v-if="store.ambiguousRowCount > 0" class="summary-item summary-item-warn">
+        <i class="mdi mdi-help-circle-outline" aria-hidden="true" />
+        {{ t('spreadsheetImport.cells.ambiguousCount', { count: store.ambiguousRowCount }) }}
+      </span>
       <span v-if="store.blockedRowCount > 0" class="summary-item summary-item-danger">
         <i class="mdi mdi-alert-circle-outline" aria-hidden="true" />
         {{ t(`${adapter.i18nPrefix}.review.blockedCount`, { count: store.blockedRowCount }) }}
@@ -237,6 +255,13 @@ function onRowAdded(data: TRow): void {
       <Column :header="t(`${adapter.i18nPrefix}.review.details`)" style="min-width: 16rem">
         <template #body="{ data }">
           <div class="details-cell">
+            <ImportCellIssues
+              :issues="(data as DraftRow<TRow>).issues ?? []"
+              :field-label="issueLabel"
+              @resolve="
+                (issue, value) => store.resolveIssue((data as DraftRow<TRow>).clientId, issue, value)
+              "
+            />
             <template v-if="hasDivergenceWarning(data as DraftRow<TRow>)">
               <span
                 v-for="divergence in divergences(data as DraftRow<TRow>)"

@@ -38,14 +38,6 @@ class DeleteCompanyLogo:
 
         current = await self._repo.get_general()
 
-        # Best-effort: clearing the reference is the part that matters, so a
-        # storage hiccup must not leave the setting pointing at an image the
-        # admin has already decided to remove.
-        if current.company_logo_key and self._storage is not None:
-            await delete_storage_object_best_effort(
-                self._storage, current.company_logo_key, context="removing company logo"
-            )
-
         saved = await self._repo.save_general(replace(current, company_logo_key=None))
 
         await self._repo.append_audit(
@@ -56,6 +48,13 @@ class DeleteCompanyLogo:
             )
         )
         await self._uow.commit()
+
+        # Best-effort and after the commit, so a stored reference never
+        # names a file that is gone.
+        if current.company_logo_key and self._storage is not None:
+            await delete_storage_object_best_effort(
+                self._storage, current.company_logo_key, context="removing company logo"
+            )
 
         log.info("Removed the company logo.")
         return GeneralSettingsMapper.general_to_result(saved)

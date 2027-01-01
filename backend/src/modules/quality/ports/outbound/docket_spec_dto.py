@@ -157,8 +157,10 @@ class DocketTable(BaseModel):
 
 
 class DocketPage(BaseModel):
-    width_mm: float
-    height_mm: float
+    """At most A3 in either direction, since the page is drawn at 300 dpi."""
+
+    width_mm: float = Field(gt=0, le=420)
+    height_mm: float = Field(gt=0, le=420)
 
 
 class DocketSpec(BaseModel):

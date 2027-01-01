@@ -21,7 +21,6 @@ disposition may cut.
 
 from datetime import datetime
 
-from src.modules.catalogue.domain.value_objects.step_role import StepRole
 from src.modules.fulfillment.application.dto.production_order_dto import CreatedLotResult
 from src.modules.fulfillment.application.dto.production_order_dto import ProductionOrderResult
 from src.modules.fulfillment.application.dto.production_order_dto import (
@@ -31,6 +30,7 @@ from src.modules.fulfillment.application.mappers.production_order_mapper import 
     ProductionOrderMapper,
 )
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
+from src.modules.fulfillment.application.services.lot_material_cover import material_available
 from src.modules.fulfillment.application.services.piece_disposition import DispositionOutcome
 from src.modules.fulfillment.application.services.piece_disposition import DispositionRepositories
 from src.modules.fulfillment.application.services.piece_disposition import apply_disposition
@@ -71,11 +71,11 @@ from src.modules.fulfillment.domain.services.production_order_rules import (
 )
 from src.modules.fulfillment.domain.services.production_order_rules import assert_valid_disposition
 from src.modules.fulfillment.domain.services.production_order_rules import assert_whole_completion
+from src.modules.fulfillment.domain.services.production_order_rules import inspection_step_for
 from src.modules.fulfillment.domain.services.production_order_rules import production_order_context
 from src.modules.fulfillment.domain.services.production_order_rules import resolve_completion_split
 from src.modules.fulfillment.domain.services.production_order_rules import resolve_operator_id
 from src.modules.fulfillment.domain.value_objects.lot_event_type import LotEventType
-from src.modules.fulfillment.domain.value_objects.lot_status import LotPositionKind
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.production_order_file_category import (
     ProductionOrderFileCategory,
@@ -121,9 +121,7 @@ from src.modules.platform.application.services.schedule_recompute_port import (
 )
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.domain.entities.user import User
-from src.modules.platform.domain.exceptions import InsufficientPermissionsError
 from src.modules.platform.domain.services.quantities import quantity_gt
-from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.platform.infrastructure.label_languages import resolve_label
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
@@ -217,6 +215,8 @@ class RecordProductionOrderCompletion:
             budget_orders=self._projects is not None,
         )
         self._assert_can_record_completion(actor, order, lot)
+        # Read again, since a step edit may have changed the method meanwhile.
+        inspection_step = inspection_step_for(actor, position, "record a result")
         # Under the order's lock, which an evidence delete takes as well, so
         # the file checked here is still there at commit.
         await self._assert_evidence_present(order, inspection_step)
@@ -235,7 +235,7 @@ class RecordProductionOrderCompletion:
             now.astimezone(zone).date(),
             order.actual_start.astimezone(zone).date() if order.actual_start else None,
         )
-        saved_order = await self._record_completion_and_update_order(
+        saved_order, completion_id = await self._record_completion_and_update_order(
             actor, order, cmd, operator_id, accepted, rejected, processed_total, now
         )
         await self._record_completion_lot_events(
@@ -248,6 +248,7 @@ class RecordProductionOrderCompletion:
             rejected,
             operator_id,
             production_order_id,
+            completion_id,
         )
 
         outcome = DispositionOutcome()
@@ -273,7 +274,7 @@ class RecordProductionOrderCompletion:
             BudgetOrders(self._orders, self._reconciler.lock_plan),
         )
 
-        await self._publish_events(actor, saved_order, position.id, outcome.events)
+        await self._publish_events(actor, saved_order, position.id, accepted, outcome.events)
         await self._uow.commit()
 
         await self._recompute_schedule_after_commit(production_order_id)
@@ -300,7 +301,7 @@ class RecordProductionOrderCompletion:
     ) -> None:
         """The checks before the locks, and again on the locked order and
         its lot, which must not be on hold."""
-        ProductionOrderRules.assert_can_update(actor, order)
+        ProductionOrderRules.assert_can_write(actor)
         held = lot is not None and lot.status == LotStatus.ON_HOLD
         assert_production_order_action(
             LifecycleAction.RECORD_COMPLETION,
@@ -318,13 +319,7 @@ class RecordProductionOrderCompletion:
             LotPositionNotFoundError,
             f"Position #{order.lot_position_id} not found.",
         )
-        inspection_step = next((s for s in position.steps if s.role == StepRole.INSPECTION), None)
-        if inspection_step is not None and not actor.has_permission(Permission.WRITE_INSPECTIONS):
-            raise InsufficientPermissionsError(
-                f"User #{actor.id} ({actor.full_name}) cannot record an inspection completion; "
-                "write:inspections is required."
-            )
-        return position, inspection_step
+        return position, inspection_step_for(actor, position, "record a result")
 
     def _resolve_completion_split(
         self,
@@ -371,11 +366,11 @@ class RecordProductionOrderCompletion:
         rejected: float,
         processed_total: float,
         now: datetime,
-    ) -> ProductionOrder:
+    ) -> tuple[ProductionOrder, int]:
         """Writes the completion row, on top of the `processed_total` execute
-        capped the batch against. The order's status, actual_end and
+        capped the batch against, and returns the order with the row's id. The order's status, actual_end and
         completed count follow from the rows, through the reconciler."""
-        await self._orders.save_completion(
+        completion = await self._orders.save_completion(
             ProductionOrderCompletion(
                 id=0,
                 production_order_id=order.id,
@@ -403,7 +398,7 @@ class RecordProductionOrderCompletion:
             f"Completion recorded: {accepted:.3f} accepted, {rejected:.3f} rejected "
             f"(processed {new_processed_total:.3f}/{order.quantity:.3f}).",
         )
-        return await self._orders.save(order)
+        return await self._orders.save(order), completion.id
 
     async def _assert_input_available(
         self, lot: ProductionLot, position: LotPosition, processed: float
@@ -415,17 +410,7 @@ class RecordProductionOrderCompletion:
         the position and it has not processed yet."""
         if not quantity_gt(processed, 0.0):
             return
-        raw_material_arrived = None
-        if (
-            position.sequence == 1
-            and position.kind in (LotPositionKind.INTERNAL, LotPositionKind.MIXED)
-            and not lot.is_alteration
-        ):
-            raw_material_arrived = (
-                await self._lots.get_raw_material_arrived_quantity(lot.input_demand_id)
-                if lot.input_demand_id is not None
-                else 0.0
-            )
+        raw_material_arrived = await material_available(self._lots, lot, position)
         assert_completion_within_available(
             position, lot.positions, lot.quantity, processed, raw_material_arrived
         )
@@ -441,6 +426,7 @@ class RecordProductionOrderCompletion:
         rejected: float,
         operator_id: int,
         production_order_id: int,
+        completion_id: int,
     ) -> None:
         await self._lots.record_event(
             build_lot_event(
@@ -456,6 +442,7 @@ class RecordProductionOrderCompletion:
                     "quantity_accepted": accepted,
                     "quantity_rejected": rejected,
                     "operator_id": operator_id,
+                    "completion_id": completion_id,
                     "completion_date": cmd.completion_date.isoformat(),
                 },
             )
@@ -480,6 +467,8 @@ class RecordProductionOrderCompletion:
                             inspection_step.inspection_method_name
                         ),
                         "reject_reason": cmd.reject_reason if rejected > 0 else None,
+                        "operator_id": operator_id,
+                        "completion_id": completion_id,
                     },
                 )
             )
@@ -489,6 +478,7 @@ class RecordProductionOrderCompletion:
         actor: User,
         saved_order: ProductionOrder,
         position_id: int,
+        accepted: float,
         lot_events: list[DomainEvent],
     ) -> None:
         """Staged before the commit and the fallible recompute; lost events,
@@ -507,6 +497,7 @@ class RecordProductionOrderCompletion:
                 lot_position_id=position.id,
                 quantity_completed=position.quantity_completed,
                 actor_id=actor.id,
+                quantity_accepted=accepted,
             )
         )
         for event in lot_events:

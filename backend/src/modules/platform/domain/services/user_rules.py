@@ -13,6 +13,7 @@ from src.modules.platform.domain.exceptions import SystemUserProtectedError
 from src.modules.platform.domain.exceptions import TerminalPermissionNotAssignableError
 from src.modules.platform.domain.exceptions import TimeTrackingCredentialsNotAllowedError
 from src.modules.platform.domain.services.crud_permission_rules import assert_has_permission
+from src.modules.platform.domain.services.token_permission_rules import NEVER_GRANTABLE_TO_TOKENS
 from src.modules.platform.domain.value_objects.auth_provider import AuthProvider
 from src.modules.platform.domain.value_objects.permission import Permission
 
@@ -31,12 +32,9 @@ ADMIN_ONLY_USER_FIELDS = (
 
 def _force_back_admin_only_fields(d: dict[str, Any], target: User) -> dict[str, Any]:
     """Revert every admin-only field to the target's current value."""
-    d["is_active"] = target.is_active
-    d["permissions"] = list(target.permissions)
-    d["is_shared_account"] = target.is_shared_account
-    d["member_ids"] = list(target.member_ids)
-    d["group_ids"] = list(target.group_ids)
-    d["auth_provider"] = target.auth_provider
+    for field in ADMIN_ONLY_USER_FIELDS:
+        current = getattr(target, field)
+        d[field] = list(current) if isinstance(current, list) else current
     return d
 
 
@@ -83,6 +81,21 @@ class UserRules:
             raise ReservedUsernameError("The system account cannot be renamed.")
         if target.username != SYSTEM_USER:
             UserRules.assert_username_not_reserved(new_username)
+
+    @staticmethod
+    def assert_can_change_username(actor: User, target: User, *, ldap_enabled: bool) -> None:
+        """People may rename themselves, with two exceptions that need
+        write:settings. A shared account is signed in on several terminals,
+        and a new name would lock all of them out. While LDAP is on, usernames
+        are issued by an administrator, and a directory account is looked up
+        by the stored one."""
+        if actor.has_permission(Permission.WRITE_SETTINGS):
+            return
+        if target.is_shared_account or ldap_enabled or target.auth_provider == AuthProvider.LDAP:
+            raise InsufficientPermissionsError(
+                "Only an administrator can change this username. It is a shared account, "
+                "or sign-in runs through the company directory."
+            )
 
     # ------------------------------------------------------------------
     # Update rules
@@ -173,8 +186,9 @@ class UserRules:
         """The terminal connect permission is held only by the service
         account of a terminal key, which CreateTerminalKey creates. A person
         or another service account never receives it, and a terminal key's
-        account keeps exactly that one permission. `target` is None for a
-        new user."""
+        account keeps exactly that one permission. The account of an API key
+        holds no permission a token may never carry either, or this route
+        would be a way around that rule. `target` is None for a new user."""
         requested = set(permissions)
         holds = target is not None and Permission.CONNECT_TERMINALS in target.permissions
         if holds and requested != {Permission.CONNECT_TERMINALS}:
@@ -185,6 +199,12 @@ class UserRules:
             raise TerminalPermissionNotAssignableError(
                 f"{Permission.CONNECT_TERMINALS} is held only by terminal keys."
             )
+        if target is not None and target.is_service_account:
+            forbidden = (requested & NEVER_GRANTABLE_TO_TOKENS) - {Permission.CONNECT_TERMINALS}
+            if forbidden:
+                raise InsufficientPermissionsError(
+                    f"A service account cannot hold {', '.join(sorted(forbidden))}."
+                )
 
     # ------------------------------------------------------------------
     # Shared-account membership rules

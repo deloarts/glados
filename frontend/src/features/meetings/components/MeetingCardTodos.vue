@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'openvue/useconfirm'
 
 import { useAppToast } from '@/core/composables/useAppToast'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { formatISODate, todayKey } from '@/core/utils/dates'
-import { extractApiError } from '@/core/utils/errors'
 import { createMeetingTodo, deleteMeetingTodo, setMeetingTodoDone, updateMeetingTodo } from '../api/meetingsApi'
+import { meetingErrorMessage } from '../utils/meetingErrors'
 import { ownedOnlyByContacts } from '../utils/todoOwners'
 import type { TodoOwnerOption } from '../utils/todoOwners'
 import MeetingTodoForm from './MeetingTodoForm.vue'
@@ -37,6 +37,7 @@ const toast = useAppToast()
 const confirm = useConfirm()
 const currentUserStore = useCurrentUserStore()
 
+const addForm = useTemplateRef<{ reset: () => void }>('addForm')
 const editingId = ref<number | null>(null)
 const saving = ref(false)
 const busy = ref<Set<number>>(new Set())
@@ -70,7 +71,7 @@ async function run(label: string, action: () => Promise<unknown>): Promise<boole
     emit('changed')
     return true
   } catch (err) {
-    toast.error(label, extractApiError(err) ?? t('meetings.errors.unknown'))
+    toast.error(label, meetingErrorMessage(err, t))
     return false
   }
 }
@@ -85,7 +86,7 @@ async function onTick(todo: MeetingTodoResponse, done: boolean): Promise<void> {
 
 async function onAdd(body: MeetingTodoRequest): Promise<void> {
   saving.value = true
-  await run(body.title, () => createMeetingTodo(props.meetingId, props.card.id, body))
+  if (await run(body.title, () => createMeetingTodo(props.meetingId, props.card.id, body))) addForm.value?.reset()
   saving.value = false
 }
 
@@ -206,7 +207,13 @@ function askDelete(todo: MeetingTodoResponse): void {
     <p v-else class="empty-note">{{ t('meetings.todos.none') }}</p>
 
     <template v-if="editable">
-      <MeetingTodoForm v-if="canWrite" :owner-options="ownerOptions" :saving="saving" @submit="onAdd" />
+      <MeetingTodoForm
+        v-if="canWrite"
+        ref="addForm"
+        :owner-options="ownerOptions"
+        :saving="saving"
+        @submit="onAdd"
+      />
       <span v-else v-tooltip.top="writeBlocked || undefined" class="todo-add">
         <Button :label="t('meetings.todos.add')" icon="mdi mdi-plus" size="small" severity="secondary" disabled />
       </span>

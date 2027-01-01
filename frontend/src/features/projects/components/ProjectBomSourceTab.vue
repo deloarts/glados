@@ -57,13 +57,14 @@ const sourceItemDetail = useSourceItemDetail()
 
 const bomItems = computed<SourceBomRow[]>(() =>
   aggregateBomRows<SourceItemDemandResponse, SourceBomRow>(props.demands, {
-    // The key is prefixed by side, since the id spaces overlap. A demand without
-    // either keeps its own row.
+    // The key is prefixed by side, since the id spaces overlap, and ends with
+    // the unit, since 5 m and 2 pcs of an item do not add up. A demand without
+    // either item keeps its own row.
     key: (d) =>
       d.bought_item_id != null
-        ? `b:${d.bought_item_id}`
+        ? `b:${d.bought_item_id}|${d.unit}`
         : d.source_item_id != null
-          ? `s:${d.source_item_id}`
+          ? `s:${d.source_item_id}|${d.unit}`
           : `d:${d.id}`,
     seed: (d, key) => ({
       key,

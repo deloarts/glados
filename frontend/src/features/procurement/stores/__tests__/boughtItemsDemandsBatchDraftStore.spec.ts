@@ -165,8 +165,8 @@ describe('useBoughtItemsDemandsBatchDraftStore', () => {
     expect(reloaded.hasDraft).toBe(false)
   })
 
-  it('uses the v2 storage key', () => {
-    expect(BATCH_DEMAND_IMPORT_DRAFT_STORAGE_KEY).toBe('glados.batchDemandImport.draft.v2')
+  it('uses the v3 storage key', () => {
+    expect(BATCH_DEMAND_IMPORT_DRAFT_STORAGE_KEY).toBe('glados.batchDemandImport.draft.v3')
   })
 
   it('ignores malformed persisted state and starts with an empty draft', () => {

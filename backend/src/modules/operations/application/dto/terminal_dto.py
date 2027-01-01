@@ -149,7 +149,6 @@ class TerminalResult(ResultBase):
     name: str | None
     status: TerminalStatusValue
     mode: TerminalModeValue
-    pairing_code: str | None
     pairing_expires_at: datetime | None
     infoscreen_id: int | None
     infoscreen_name: str | None

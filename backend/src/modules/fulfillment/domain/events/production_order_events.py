@@ -59,10 +59,15 @@ class ProductionOrderResumed(DomainEvent):
 
 @dataclass(frozen=True)
 class ProductionOrderCompletionRecorded(DomainEvent):
+    """`quantity_completed` is the position's running total after the
+    booking, `quantity_accepted` the good pieces of this booking alone."""
+
     production_order_id: int
     lot_position_id: int
     quantity_completed: float
     actor_id: int
+    # With a default, so an event stored before the field existed still loads.
+    quantity_accepted: float = 0.0
 
 
 @dataclass(frozen=True)

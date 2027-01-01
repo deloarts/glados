@@ -51,7 +51,9 @@ from src.modules.platform.infrastructure.process_identity import worker_identity
 
 
 def postgres_connect_args(settings: DatabaseSettings, application_name: str) -> dict[str, str]:
-    """libpq connection parameters carrying the server-side timeouts."""
+    """libpq connection parameters carrying the server-side timeouts. JIT is
+    off: Postgres compiles a query once it expects it to be expensive, and for
+    the many small joins here the compiling takes longer than the query."""
     options = " ".join(
         f"-c {name}={seconds}s"
         for name, seconds in (
@@ -60,7 +62,7 @@ def postgres_connect_args(settings: DatabaseSettings, application_name: str) -> 
             ("idle_in_transaction_session_timeout", settings.idle_in_transaction_timeout_seconds),
         )
     )
-    return {"options": options, "application_name": application_name[:63]}
+    return {"options": f"{options} -c jit=off", "application_name": application_name[:63]}
 
 
 _pool_options: dict[str, object] = (

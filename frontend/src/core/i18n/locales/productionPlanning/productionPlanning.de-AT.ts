@@ -21,7 +21,7 @@ export default {
     externalTooltip: '{lot} bei {supplier}, zurück {date}',
     orderTooltip: '{order} · Los {lot} · {item}',
     committedTooltip: 'Zugesagt für {date}',
-    lateTooltip: 'Prognose nach dem zugesagten Tag {date}',
+    lateTooltip: 'Zugesagt für {date}, startet nicht an diesem Tag',
     overdueTooltip: 'Überfällig, hätte am {date} enden sollen',
     provisionalTooltip: 'Vorläufig',
     openLane: 'Aufträge von {name} anzeigen',
@@ -60,7 +60,8 @@ export default {
     legend: {
       committed: 'Zugesagt',
       provisional: 'Vorläufig',
-      late: 'Prognose nach dem zugesagten Tag',
+      late: 'Zugesagter Tag verpasst',
+      deliveryLate: 'Lieferung verspätet',
       overdue: 'Überfällig',
       crewOver: 'Team über seinen Stunden',
     },

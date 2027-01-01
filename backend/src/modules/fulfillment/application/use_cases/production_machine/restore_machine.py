@@ -55,6 +55,7 @@ class RestoreProductionMachine:
         saved = await set_archived(
             entity_id=machine_id,
             archived=False,
+            lock=self._machines.lock_for_update,
             load=self._machines.get_by_id,
             not_found=lambda mid: ProductionMachineNotFoundError(
                 f"Production machine #{mid} not found."

@@ -14,6 +14,7 @@ import { getCurrentUser } from '@/core/api/users/getCurrentUser'
 import { getCurrentSession } from '@/core/api/users/getCurrentSession'
 import { postLogout } from '@/core/api/users/postLogout'
 import { Permission } from '@/core/auth/permissions'
+import { markSignInChange } from '@/core/session/signIn'
 
 import type { UserResponse } from '@/core/types/userResponse'
 
@@ -90,6 +91,7 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
 
     try {
       const response = await getCurrentUser()
+      if (!user.value) markSignInChange()
       user.value = response
 
       if (response.is_systemuser) {
@@ -136,18 +138,21 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
   }
 
   /**
-   * Shared teardown for every way a session ends: clears the cookie (best
-   * effort), every store and the user's preferences, and switches i18n to
-   * the tenant default for whoever signs in next.
+   * Shared teardown for every way a session ends: clears the cookie, every
+   * store and the user's preferences, and switches i18n to the tenant default
+   * for whoever signs in next. It proceeds at once and resolves later with
+   * whether the server confirmed the end of the session.
    */
-  function teardownSession(): void {
-    void postLogout().catch(() => {
-      // Best effort; the teardown proceeds regardless.
-    })
+  function teardownSession(): Promise<boolean> {
+    const confirmed = postLogout().then(
+      () => true,
+      () => false,
+    )
     const loginLocale = tenantDefaultLocale()
     resetAllStores()
     clearPersistedDrafts()
 
+    markSignInChange()
     user.value = null
     sessionExpiresAt.value = null
     systemUserWarningPending.value = false
@@ -156,13 +161,21 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
     setDisplayDateFormat(null)
     // Nothing else revokes the cached avatar blob URLs.
     useUserAvatarsStore().clear()
+    return confirmed
   }
 
+  /**
+   * The user signing out. Without the server's answer the session cookie is
+   * still valid and a reload would sign them back in, which matters on a
+   * shared terminal, so the login screen then says so.
+   */
   function logout() {
-    teardownSession()
+    const confirmed = teardownSession()
+    const left = router.push({ name: 'Login' })
 
-    void router.push({
-      name: 'Login',
+    void Promise.all([confirmed, left]).then(([ended]) => {
+      if (ended || user.value) return
+      void router.replace({ name: 'Login', query: { reason: 'unconfirmed' } })
     })
   }
 
@@ -174,7 +187,7 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
   function sessionExpired() {
     if (!user.value) return
 
-    teardownSession()
+    void teardownSession()
 
     const current = router.currentRoute.value
     if (current.name === 'Login') return
@@ -195,7 +208,7 @@ export const useCurrentUserStore = defineStore('currentUser', () => {
   function maintenanceLockout() {
     if (!user.value) return
 
-    teardownSession()
+    void teardownSession()
 
     const current = router.currentRoute.value
     if (current.name === 'Login') return

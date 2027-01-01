@@ -6,6 +6,9 @@ distinct receiver, it checks that mail and email notifications are
 enabled in admin settings, looks up the receiver's email address, sends
 a digest email via the mail service, and deletes the successfully sent
 records from the queue, committing each receiver's deletes on their own.
+The mail service ends the read transaction before it talks to the mail
+server, so a slow server cannot cost the job its database session between
+the mail and the delete.
 
 Each receiver is processed independently so a single bad address does not
 block everyone else.

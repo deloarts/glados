@@ -15,7 +15,7 @@ The **Planning** tab under Production shows the working days of the next four we
 
 The band above the days reads **Committed through** with the last committed day. The floor works from the committed days in a fixed sequence, so a committed block is green. Later days are a forecast that moves with every change, so a provisional block is grey with a dashed edge, and only the lot promises are committed there. The legend below the board says when the last commit was made.
 
-An orange block is forecast past the day it was committed for. The floor still has the committed day, so check whether the order can catch up or whether its lot's promise is at risk. A block with a red bar on its left is overdue: it should have ended before today, sits on the first day of the board, and its tooltip names that day.
+An orange block has not started and will miss the day it was committed for. The floor still has the committed day, so check whether the order can catch up or whether its lot's promise is at risk. A clock on a block says that its lot will miss the target date, and pointing at the block names the date. A block with a red bar on its left is overdue: it should have ended before today, sits on the first day of the board, and its tooltip names that day.
 
 ## Reading the lanes {#lanes}
 

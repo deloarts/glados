@@ -4,7 +4,7 @@ import { buildTodoTasks } from '../buildTodoTasks'
 import { Permission } from '@/core/auth/permissions'
 import type { OrderResponse } from '@/features/orders'
 import type { ProductionOrderResponse } from '@/features/production'
-import type { LotSummaryResponse } from '@/features/production'
+import type { TodoLotSourceResponse } from '../../types/todoSourcesResponse'
 
 const NOW = new Date(2026, 7, 3)
 
@@ -15,12 +15,12 @@ const EMPTY = {
   sourceDemands: [],
   productionOrders: [] as ProductionOrderResponse[],
   productionSchedule: new Map(),
-  lots: [] as LotSummaryResponse[],
+  lots: [] as TodoLotSourceResponse[],
   madeItemLabel: (partNumber: string, revision: string) => `${partNumber}:${revision}`,
   now: NOW,
 }
 
-function lotWith(overrides: Record<string, unknown>): LotSummaryResponse {
+function lotWith(overrides: Record<string, unknown>): TodoLotSourceResponse {
   return {
     id: 4,
     lot_number: 'LOT-4',
@@ -31,7 +31,7 @@ function lotWith(overrides: Record<string, unknown>): LotSummaryResponse {
     required_delivery_date: null,
     source_approval_status: 'not_required',
     ...overrides,
-  } as unknown as LotSummaryResponse
+  } as unknown as TodoLotSourceResponse
 }
 
 describe('buildTodoTasks - approve_lot_source', () => {

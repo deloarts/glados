@@ -95,11 +95,13 @@ class SaveCrew:
         self._recompute = recompute_schedule
 
     async def execute(self, actor: User, crew_id: int | None, cmd: SaveCrewCommand) -> CrewResult:
-        members = await self._members(cmd)
+        if crew_id is None:
+            CrewRules.assert_can_manage(actor, "create", "crews")
+        stored = await self._crews.get_by_id(crew_id) if crew_id is not None else None
+        members = await self._members(cmd, set(stored.member_ids) if stored else set())
         await self._check_methods(cmd)
         now = now_utc()
         if crew_id is None:
-            CrewRules.assert_can_manage(actor, "create", "crews")
             crew = Crew(
                 id=0,
                 created=now,
@@ -112,11 +114,7 @@ class SaveCrew:
                 creator_id=actor.id,
             )
         else:
-            crew = found_or_raise(
-                await self._crews.get_by_id(crew_id),
-                CrewNotFoundError,
-                f"Crew #{crew_id} not found.",
-            )
+            crew = found_or_raise(stored, CrewNotFoundError, f"Crew #{crew_id} not found.")
             self._authorize_update(actor, crew, cmd, members)
             entry = diff_changes(_audited(crew), _audited_of(cmd, members))
             crew.changes = append_changelog(crew.changes, actor.full_name, entry)
@@ -150,7 +148,9 @@ class SaveCrew:
             CrewRules.assert_can_manage(actor, "update", "crews")
         CrewRules.assert_can_change_members(actor, crew, crew.members, members)
 
-    async def _members(self, cmd: SaveCrewCommand) -> list[CrewMember]:
+    async def _members(self, cmd: SaveCrewCommand, already: set[int]) -> list[CrewMember]:
+        """The submitted members. Only the ones new to the crew must be active
+        people, so a crew with a deactivated member can still be saved."""
         members: list[CrewMember] = []
         seen: set[int] = set()
         for member in cmd.members:
@@ -160,8 +160,11 @@ class SaveCrew:
             user = await self._users.get_by_id(member.user_id)
             if user is None:
                 raise UserNotFoundError(f"User #{member.user_id} not found.")
-            CrewRules.assert_valid_member(user)
-            members.append(CrewMember(member.user_id, member.is_lead, user.full_name))
+            if user.id not in already:
+                CrewRules.assert_valid_member(user)
+            members.append(
+                CrewMember(member.user_id, member.is_lead, user.full_name, user.is_active)
+            )
         return members
 
     async def _check_methods(self, cmd: SaveCrewCommand) -> None:

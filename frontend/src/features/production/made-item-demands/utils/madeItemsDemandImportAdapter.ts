@@ -3,6 +3,7 @@
 // is invalid. Made item demands are always counted in PCS.
 import { BATCH_MADE_ITEM_DEMAND_IMPORT_DRAFT_STORAGE_KEY } from '@/core/stores/resetOnLogout'
 
+import { formatISODate } from '@/core/utils/dates'
 import type { DemandImportAdapter, DemandImportFieldSpec } from '@/shared/demand-import'
 import {
   commitBatchMadeItemDemands,
@@ -154,6 +155,12 @@ export const madeItemsDemandImportAdapter: DemandImportAdapter<
       width: '18rem',
       primary: (row) => row.article_name,
       secondary: (_row, result) => catalogueArticleName(result),
+    },
+    {
+      key: 'desiredDeliveryDate',
+      headerKey: 'mapColumns.fieldLabel.desiredDeliveryDate',
+      width: '9rem',
+      primary: (row) => (row.desired_delivery_date ? formatISODate(row.desired_delivery_date) : null),
     },
   ],
   thumbnail: {

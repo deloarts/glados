@@ -15,7 +15,7 @@ from fastapi.routing import APIRouter
 
 from src.modules.platform.adapters.inbound.api.auth_deps import get_current_active_user
 from src.modules.platform.adapters.inbound.api.download_headers import read_upload
-from src.modules.platform.adapters.inbound.api.upload_limits import enforce_max_upload_size
+from src.modules.platform.const import MAX_UPLOAD_BYTES
 from src.modules.platform.domain.entities.user import User
 from src.modules.workspace.adapters.inbound.api.deps.plc_environments import (
     get_create_manual_plc_tag_use_case,
@@ -288,7 +288,7 @@ async def restore_product_device(
 @device_router.post(
     "/{device_id}/images/{slot}",
     response_model=ProductDeviceResponse,
-    dependencies=[Depends(enforce_max_upload_size)],
+    max_body_size=MAX_UPLOAD_BYTES,
 )
 async def set_product_device_image(
     device_id: int,

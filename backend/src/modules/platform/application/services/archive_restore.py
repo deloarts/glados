@@ -8,6 +8,9 @@ timestamp stamping, changelog entries, extra field changes), flip
 archiving an already-archived entity, or restoring an already-live one,
 is not an error, it just re-runs `before_save` and re-saves.
 
+`lock` takes the row lock before the entity is read, the way the update use
+cases do, so an edit saved at the same moment is not written over.
+
 Permission checks are the caller's responsibility and must run before
 this helper is ever invoked, so an unauthorized caller cannot use a
 missing id's error to learn whether that id exists. This module never
@@ -37,7 +40,10 @@ async def set_archived(
     not_found: Callable[[int], Exception],
     save: Callable[[TEntity], Awaitable[TEntity]],
     before_save: Callable[[TEntity], Awaitable[None]] | None = None,
+    lock: Callable[[int], Awaitable[None]] | None = None,
 ) -> TEntity:
+    if lock is not None:
+        await lock(entity_id)
     entity = await load(entity_id)
     if entity is None:
         raise not_found(entity_id)

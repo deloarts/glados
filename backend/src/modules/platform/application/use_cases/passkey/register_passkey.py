@@ -17,6 +17,7 @@ from collections.abc import Callable
 from src.modules.platform.application.dto.passkey_dto import PasskeyChallenge
 from src.modules.platform.application.dto.passkey_dto import PasskeyResult
 from src.modules.platform.application.dto.passkey_dto import RegisterPasskeyCommand
+from src.modules.platform.application.services.lookup import found_or_raise
 from src.modules.platform.application.services.passkey_challenge import issue_passkey_challenge
 from src.modules.platform.application.services.passkey_challenge import redeem_passkey_challenge
 from src.modules.platform.application.services.security_audit import SecurityAudit
@@ -26,7 +27,9 @@ from src.modules.platform.application.use_cases.user.password_confirmation impor
 )
 from src.modules.platform.domain.entities.passkey import make_passkey
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.exceptions import InactiveUserError
 from src.modules.platform.domain.exceptions import PasskeyRegistrationFailedError
+from src.modules.platform.domain.exceptions import UserNotFoundError
 from src.modules.platform.domain.services.user_rules import UserRules
 from src.modules.platform.domain.value_objects import token_scope
 from src.modules.platform.domain.value_objects.security_event_type import SecurityEventType
@@ -74,7 +77,7 @@ class BeginPasskeyRegistration:
         self, actor: User, password: str, *, client_ip: str | None = None
     ) -> PasskeyChallenge:
         UserRules.assert_can_register_passkey(actor)
-        user = await PasswordConfirmation(
+        await PasswordConfirmation(
             user_repo=self._user_repo,
             settings_repo=self._settings,
             attempts=self._attempts,
@@ -84,8 +87,16 @@ class BeginPasskeyRegistration:
             audit=self._audit,
         ).confirm(actor, password, client_ip=client_ip)
 
-        # A confirmed password is as good as a password login for the
-        # directory recheck of later passkey logins.
+        # Read again under a lock, because the password check takes a while and
+        # the row is written whole. A confirmed password is as good as a
+        # password login for the directory recheck of later passkey logins.
+        user = found_or_raise(
+            await self._user_repo.get_for_update(actor.id),
+            UserNotFoundError,
+            f"User #{actor.id} not found.",
+        )
+        if not user.is_active:
+            raise InactiveUserError("Account is inactive.")
         user.password_verified_at = now_utc()
         await self._user_repo.save(user)
 

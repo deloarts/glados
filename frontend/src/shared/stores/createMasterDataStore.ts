@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 import { FilterMatchMode } from '@openvue/core/api'
 import type { DataTableFilterMeta } from 'openvue/datatable'
 
+import { fetchAllById } from '@/core/api/fetchAllPages'
 import type { PageResponse } from '@/core/api/types'
 import { useSequencedFetch } from '@/core/composables/useSequencedFetch'
 import { filterMetaValue, hasActiveFilterMeta } from '@/core/utils/filterMeta'
@@ -194,7 +195,10 @@ export function createMasterDataStore<
     const { api } = config
     const tableOnly = config.tableOnly ?? false
 
-    const pickerFetch = useSequencedFetch(api.list)
+    // Reads every page, since a picker cannot offer what it does not hold.
+    const pickerFetch = useSequencedFetch((params: TParams) =>
+      fetchAllById((window) => api.list({ ...params, ...window })),
+    )
     const tableFetch = useSequencedFetch(api.list)
     const loading = computed(() => pickerFetch.loading.value || tableFetch.loading.value)
     const error = computed(() => pickerFetch.error.value ?? tableFetch.error.value)
@@ -286,10 +290,10 @@ export function createMasterDataStore<
         return
       }
 
-      const response = await pickerFetch.run({ ...params, include_archived: true } as TParams)
-      if (!response) return
+      const all = await pickerFetch.run({ ...params, include_archived: true } as TParams)
+      if (!all) return
 
-      items.value = response.items
+      items.value = all
     }
 
     async function refreshTable(page?: { skip: number; limit: number }): Promise<void> {

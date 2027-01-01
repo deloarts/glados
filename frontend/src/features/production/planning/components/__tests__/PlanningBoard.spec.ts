@@ -20,6 +20,10 @@ function makeOrder(overrides: Partial<ScheduleBoardOrderResponse> = {}): Schedul
     lot_id: 1,
     lot_number: 'LOT-10',
     committed_day: null,
+    delivery_late: false,
+    committed_day_late: false,
+    delivery_target_date: null,
+    delivery_days_late: null,
     lot_released: true,
     edit_version: 3,
     estimated_duration_minutes: 90,
@@ -123,6 +127,24 @@ describe('PlanningBoard', () => {
     for (const wrapper of mounted) wrapper.unmount()
     mounted.length = 0
     document.body.innerHTML = ''
+  })
+
+  it('colours a block by what the server says about its committed day', () => {
+    const block = (order: ScheduleBoardOrderResponse) =>
+      mountBoard(order).get('[data-testid="planning-block"]')
+
+    // A started order may lie past its day, the server no longer calls it late.
+    const started = makeOrder({ status: 'in_progress', committed_day: '2026-08-20' })
+    expect(block(started).classes()).not.toContain('block--late')
+    const late = makeOrder({ committed_day: '2026-08-20', committed_day_late: true })
+    expect(block(late).classes()).toContain('block--late')
+  })
+
+  it('marks the block of an order whose delivery is late', () => {
+    const mark = '[data-testid="planning-block-delivery-late"]'
+
+    expect(mountBoard().find(mark).exists()).toBe(false)
+    expect(mountBoard(makeOrder({ delivery_late: true })).find(mark).exists()).toBe(true)
   })
 
   it('hands up a queued order dropped on another lane and day', async () => {

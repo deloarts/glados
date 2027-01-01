@@ -468,7 +468,7 @@ stateDiagram-v2
     s_open --> s_fulfilled: allocate_source, fulfil_source_demand, source_from_stock
     s_open --> s_ordered: allocate_source
     s_ordered --> s_allocated: cascade
-    s_ordered --> s_canceled: cancel_source_demand_request
+    s_ordered --> s_canceled: cancel_source_demand_request, cascade
     s_ordered --> s_fulfilled: fulfil_source_demand, cascade
     s_ordered --> s_open: cascade
     s_canceled --> [*]

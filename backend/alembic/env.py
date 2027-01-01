@@ -59,8 +59,10 @@ from src.modules.platform.infrastructure.config.settings import cfg
 config = context.config
 
 # Override sqlalchemy.url with the value from Settings so alembic.ini
-# doesn't need to contain the real DB credentials.
-config.set_main_option("sqlalchemy.url", cfg.database.url)
+# doesn't need to contain the real DB credentials. The config reads a percent
+# sign as the start of a placeholder, and a password with special characters
+# carries some, so each one is doubled.
+config.set_main_option("sqlalchemy.url", cfg.database.url.replace("%", "%%"))
 
 # Set up Python logging from alembic.ini [loggers] section.
 if config.config_file_name is not None:

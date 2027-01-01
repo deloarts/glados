@@ -22,7 +22,7 @@ from pydantic import BaseModel
 
 from src.modules.platform.adapters.inbound.api.auth_deps import get_current_active_user
 from src.modules.platform.adapters.inbound.api.schemas.mail_schema import validated_recipients
-from src.modules.platform.adapters.inbound.api.upload_limits import max_upload_size
+from src.modules.platform.adapters.inbound.api.upload_limits import upload_body_limit
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.value_objects.language import Language
 from src.modules.workspace.adapters.inbound.api.deps import meetings as deps
@@ -124,7 +124,7 @@ async def read_meeting_issue(
     "/{meeting_id}/distribution/download",
     response_model=MeetingDistributionEntryResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(max_upload_size(MAX_PDF_BYTES))],
+    max_body_size=upload_body_limit(MAX_PDF_BYTES),
 )
 async def download_meeting_notes(
     meeting_id: int,
@@ -158,7 +158,7 @@ async def download_meeting_notes(
 @router.post(
     "/{meeting_id}/distribution/print",
     response_model=MeetingPrintResponse,
-    dependencies=[Depends(max_upload_size(MAX_PDF_BYTES))],
+    max_body_size=upload_body_limit(MAX_PDF_BYTES),
 )
 async def print_meeting_notes(
     meeting_id: int,
@@ -202,7 +202,7 @@ async def print_meeting_notes(
     "/{meeting_id}/distribution/send",
     response_model=MeetingDistributionEntryResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(max_upload_size(MAX_PDF_BYTES))],
+    max_body_size=upload_body_limit(MAX_PDF_BYTES),
 )
 async def send_meeting_notes(
     meeting_id: int,

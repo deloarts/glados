@@ -140,7 +140,12 @@ class UpdateProject:
         # The project, the recomputed time budgets with the durations they
         # snapshot, the propagated dates and the event commit together.
         await self._uow.commit()
-        if touched_machine_ids:
+        # The date is the target of the project's lots that have none.
+        dated = (
+            saved.required_delivery_date_made != change.old_delivery_date_made
+            or change.propagate_delivery_date_made
+        )
+        if touched_machine_ids or dated:
             await recompute_schedule_after_commit(
                 self._recompute,
                 after=f"updating project #{saved.id}; the update itself is committed.",

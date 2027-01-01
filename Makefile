@@ -42,8 +42,8 @@ dev-backend:
 dev-frontend:
 	cd frontend && $(NPM) run dev
 
-# The backend tests need Redis on localhost (database 15), `make infra`
-# provides it. The database itself is a throwaway SQLite file.
+# The backend tests need neither Redis nor Postgres, the database is a
+# throwaway SQLite file.
 test-fast:
 	cd backend && $(POETRY) run pytest tests/unit -q -n auto --maxprocesses 15 -m "not benchmark"
 	cd backend && $(POETRY) run pytest tests/integration -m smoke -q

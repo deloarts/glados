@@ -17,6 +17,8 @@ from src.modules.platform.application.services.archive_restore import set_archiv
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
+from src.shared_kernel.domain.services.changelog_service import append_changelog
+from src.shared_kernel.domain.services.clock import now_utc
 
 
 class RestoreCustomer:
@@ -40,9 +42,15 @@ class RestoreCustomer:
                         f"A customer with VAT ID {customer.vat_id!r} already exists."
                     )
 
+            customer.changed = now_utc()
+            customer.changes = append_changelog(
+                customer.changes, actor.full_name, "Customer restored."
+            )
+
         saved = await set_archived(
             entity_id=customer_id,
             archived=False,
+            lock=self._customers.lock_for_update,
             load=self._customers.get_by_id,
             not_found=lambda cid: CustomerNotFoundError(f"Customer #{cid} not found."),
             save=self._customers.save,

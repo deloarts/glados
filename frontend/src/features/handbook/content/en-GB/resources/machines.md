@@ -14,7 +14,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/crew/machine_planning.py
   - backend/src/modules/fulfillment/domain/entities/machine_planning.py
   - frontend/src/features/production-machines/components/MachinePlanningDialog.vue
-lastVerified: 2026-12-11
+lastVerified: 2026-12-30
 ---
 
 The **Production Machines** list holds every machine the schedule can plan work on. A machine says which fabrication methods it can do, when it works and when it is down, and the schedule only places an order on a machine that can do all of its steps and has working time.
@@ -31,7 +31,7 @@ The **Status** column is set by Glados. A machine is Down while a downtime is op
 
 **Default Calendar** in the toolbar sets the weekly hours every machine uses unless it has its own, and manual work is planned on it too. Saving it needs the permission **Write Production Machines**.
 
-**Manage Calendar** on a row opens the calendar of one machine. Under **Working Hours**, **Use Global Default** follows the default calendar, while **Custom Override** gives the machine its own weekly shifts. **Calendar Exceptions** change a single date, at most one per date: tick **Closed** for a day off, or set a **Start** and the available minutes, 0 to 1440, for a maintenance window or an extra shift. An exception also opens a machine on a holiday.
+**Manage Calendar** on a row opens the calendar of one machine. Under **Working Hours**, **Use Global Default** follows the default calendar, while **Custom Override** gives the machine its own weekly shifts. **Calendar Exceptions** change a single date, at most one per date: tick **Closed** for a day off, or set a **Start** and the available minutes, 0 to 1440, for a maintenance window or an extra shift. An exception also opens a machine on a holiday. A day an exception closes stays closed for work without operators too.
 
 ## Downtimes {#downtimes}
 

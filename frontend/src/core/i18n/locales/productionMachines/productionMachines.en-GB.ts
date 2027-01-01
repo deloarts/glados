@@ -88,6 +88,8 @@ export default {
     title: 'Calendar, {name}',
     workingHours: {
       title: 'Working Hours',
+      loadFailed:
+        'The company\'s working hours could not be loaded. Close the dialog and try again.',
       useDefault: 'Use Global Default',
       useCustom: 'Custom Override',
     },
@@ -136,6 +138,8 @@ export default {
         note: 'Note',
       },
       errors: {
+        alreadyDown: 'This machine is already reported as down. Close the dialog and check the list.',
+        overlap: 'This machine already has a downtime in that period. Close the dialog and check the list.',
         required: 'Please fill in all required fields.',
         unknown: 'Something went wrong. Please try again.',
       },

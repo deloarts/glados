@@ -38,7 +38,8 @@ class IStoragePort(Protocol):
         ...
 
     async def download(self, key: str) -> tuple[bytes, str]:
-        """Return (data, content_type) for the object at key."""
+        """Return (data, content_type) for the object at key. Raises
+        StoredFileNotFoundError, answered as 404, when there is none."""
         ...
 
     async def open_stream(self, key: str) -> StoredObjectStream:

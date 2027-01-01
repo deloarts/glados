@@ -80,6 +80,8 @@ export default {
   notEncrypted: 'Not Encrypted',
   cloud: 'Cloud Copy',
   cloudOff: 'Off',
+  noSecondCopy:
+    'Glados knows of no second copy. Unless you copy the backups elsewhere yourself, they are lost together with this server.',
   cloudLocked: 'Locked for {count} day against deletion | Locked for {count} days against deletion',
   testCloud: 'Test Cloud Copy',
   cloudTestSuccess: 'The cloud copy works.',

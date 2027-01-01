@@ -55,6 +55,13 @@ const props = withDefaults(
      * are hidden.
      */
     missingHint?: string
+    /**
+     * Why this one file cannot be deleted, '' when it can. Its delete button
+     * stays visible but disabled with the reason as its tooltip.
+     */
+    deleteLock?: (file: SectionFile) => string
+    /** The text for a refused delete, null to show the server's own. */
+    deleteErrorText?: (e: unknown) => string | null
   }>(),
   {
     singletons: () => [],
@@ -63,6 +70,8 @@ const props = withDefaults(
     allowCapture: false,
     multiLayout: 'stack',
     missingHint: '',
+    deleteLock: () => '',
+    deleteErrorText: () => null,
   },
 )
 
@@ -119,6 +128,7 @@ const {
   filesStore: () => props.filesStore,
   singletons: () => props.singletons,
   multi: () => props.multi,
+  deleteErrorText: (e) => props.deleteErrorText(e),
   fileForCat,
 })
 
@@ -225,6 +235,7 @@ const { urls: imageBlobUrls, revokeAll: revokeImageUrls } = useImagePreviewCache
           :missing-hint="actionsMissingHint"
           :deleting-ids="deletingIds"
           :allow-capture="allowCapture"
+          :delete-lock="deleteLock"
           @pick="onMultiInput($event, spec.key)"
           @drop-file="handleFile($event, spec.key)"
           @remove-pending="removePendingMulti(spec.key, $event)"

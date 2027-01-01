@@ -45,3 +45,15 @@ class MachinePool(Entity):
 
     # ── Denormalized (read-only, populated by repository mapper) ──────
     machines: list[ProductionMachine] = field(default_factory=list)
+
+    @property
+    def active_machine_ids(self) -> list[int]:
+        """The members that take work now. An archived machine stays a member,
+        so that restoring it brings it back, but it can do nothing for the
+        pool until then."""
+        archived = {machine.id for machine in self.machines if machine.archived}
+        return [machine_id for machine_id in self.machine_ids if machine_id not in archived]
+
+    @property
+    def active_machines(self) -> list[ProductionMachine]:
+        return [machine for machine in self.machines if not machine.archived]

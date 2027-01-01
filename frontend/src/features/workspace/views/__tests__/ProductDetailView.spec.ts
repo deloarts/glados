@@ -330,11 +330,18 @@ describe('ProductDetailView', () => {
 
   it.each([
     {
-      name: 'without permissions',
+      name: 'without permissions as the designated user',
       userId: 1,
       permissions: [],
+      enabled: true,
+      reason: undefined,
+    },
+    {
+      name: 'without permissions on another user\'s product',
+      userId: 2,
+      permissions: [],
       enabled: false,
-      reason: 'This needs the permission Write Projects.',
+      reason: 'Only the designated user or a project manager edits this product.',
     },
     {
       name: 'with write:projects on another user\'s product',

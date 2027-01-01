@@ -114,6 +114,7 @@ The settings, bars and widgets of an infoscreen, everything its feed carries and
 - Both services ask every client to name itself: the User-Agent is `Glados/<version>` with the organisation's support or imprint URL and contact email from the general settings, never a user's address.
 - A day is the entries on that calendar day: the highest and lowest temperature, the precipitation in millimetres with each period counted once, and as its symbol the twelve hour summary starting nearest 06:00, else the period nearest noon. The weather now is the first entry, with the wind converted to km/h.
 - Forecasts are cached in each process per coordinate, day count and timezone for 15 minutes; when a fetch fails, a forecast fetched within the last 12 hours stands in with its own `fetched_at`, and the display shows its time once it is older than an hour.
+- A failed fetch is remembered for a minute, so while the service is down the screens get the stand-in or `unavailable` at once, and the fetch itself gives up after 3 seconds without an answer.
 - Without any forecast the widget answers `unavailable`.
 - The security setting `enable_infoscreen_weather` (default true) switches the weather off: the feed answers `off` without calling either service, and the place search answers 503 (`WeatherUnavailableError`).
 - Temperatures are in degrees Celsius, the wind in km/h and precipitation in millimetres; `symbol` is MET Norway's symbol code, such as `partlycloudy_day`, which the display draws as an icon.

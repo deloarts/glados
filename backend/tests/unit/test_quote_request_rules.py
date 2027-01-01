@@ -31,6 +31,7 @@ from src.modules.fulfillment.domain.services.quote_request_rules import cheapest
 from src.modules.fulfillment.domain.services.quote_request_rules import cheapest_per_line
 from src.modules.fulfillment.domain.services.quote_request_rules import offer_totals
 from src.modules.fulfillment.domain.services.quote_request_rules import plan_award
+from src.modules.fulfillment.domain.services.quote_request_rules import proposed_extra_costs
 from src.modules.fulfillment.domain.services.quote_request_rules import substitute_of_line_kind
 from src.modules.fulfillment.domain.services.quote_request_rules import substitute_reason
 from src.modules.fulfillment.domain.value_objects.extra_cost_kind import ExtraCostKind
@@ -280,3 +281,42 @@ def test_quote_request_substitute_must_fit_the_line() -> None:
         assert_line_substitutable(sourced)
     assert substitute_reason("  ") is None
     assert substitute_reason(" Stainless. ") == "Stainless."
+
+
+def _costs(row_id: int, *costs: tuple[int, int | None]) -> list[QuoteExtraCost]:
+    return [
+        QuoteExtraCost(
+            id=0,
+            supplier_row_id=row_id,
+            kind=ExtraCostKind.SHIPPING,
+            amount=amount,
+            position=position,
+            line_id=line_id,
+        )
+        for position, (amount, line_id) in enumerate(costs, start=1)
+    ]
+
+
+def test_offer_total_leaves_out_the_costs_of_a_dropped_line() -> None:
+    dropped = _line(2, dropped_at=NOW)
+    row = _row(1, {1: 100, 2: 100}, extra_costs=_costs(1, (30, 1), (500, 2)))
+
+    totals = offer_totals(_request([_line(1), dropped], [row]), row)
+
+    assert (totals.lines_total, totals.extra_costs_total) == (200, 30)
+
+
+def test_offer_total_keeps_costs_without_a_line() -> None:
+    row = _row(1, {1: 100}, extra_costs=_costs(1, (70, None)))
+
+    assert offer_totals(_request([_line(1)], [row]), row).total == 270
+
+
+def test_a_second_award_proposes_no_costs_of_the_whole_offer() -> None:
+    won = _line(1, awarded_at=NOW, awarded_supplier_id=1)
+    winner = _row(1, {1: 100, 2: 100}, extra_costs=_costs(1, (70, None), (30, 2)))
+    other = _row(2, {2: 100}, extra_costs=_costs(2, (80, None)))
+    request = _request([won, _line(2)], [winner, other])
+
+    assert [c.amount for c in proposed_extra_costs(request, winner)] == [30]
+    assert [c.amount for c in proposed_extra_costs(request, other)] == [80]

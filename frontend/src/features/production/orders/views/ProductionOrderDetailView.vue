@@ -13,7 +13,6 @@ import { usePermissions } from '@/core/composables/usePermissions'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { LiveResource } from '@/core/realtime/resources'
 import { useLiveRefresh } from '@/core/realtime/useLiveRefresh'
-import { todayStart } from '@/core/utils/dates'
 import { apiErrorStatus } from '@/core/utils/errors'
 import { useInspectionMethodsStore } from '@/features/inspection-methods'
 import { useMadeItemLabel } from '@/features/made-items'
@@ -25,6 +24,7 @@ import { getLot } from '../../api/getLot'
 import { getProductionOrderFileBlob } from '../../api/getProductionOrderFileBlob'
 import { getProductionOrder } from '../../lots/api/getProductionOrder'
 import { useOrderActionGuards } from '../../queue'
+import { useEvidenceDeleteGuard } from '../../composables/useEvidenceDeleteGuard'
 import { useProductionOrderFilesStore } from '../../stores/productionOrderFilesStore'
 import { useProductionQueueStore } from '../../stores/productionQueueStore'
 import { productionOrderPrioritySeverity } from '../../utils/productionOrderStatus'
@@ -40,7 +40,6 @@ import OrderPausesPanel from '../components/detail/OrderPausesPanel.vue'
 import OrderResultsPanel from '../components/detail/OrderResultsPanel.vue'
 import OrderWorkPanel from '../components/detail/OrderWorkPanel.vue'
 import { EVIDENCE_FILES } from '../utils/evidenceFiles'
-import { isProductionOrderLate } from '../utils/productionOrderLateness'
 
 import type { LiveSignal } from '@/core/realtime/types'
 import type { LotResponse } from '../../types/productionLotsResponse'
@@ -163,7 +162,6 @@ const position = computed(
 const isTerminal = computed(
   () => order.value?.status === 'completed' || order.value?.status === 'canceled',
 )
-const isLate = computed(() => order.value !== null && isProductionOrderLate(order.value, todayStart()))
 
 const { startBlockedTooltip } = useOrderActionGuards({
   order: () => order.value as ProductionOrderResponse,
@@ -207,6 +205,11 @@ const showEvidence = computed(
   () =>
     canReadEvidence.value && (inspectionStep.value !== null || evidenceFiles.value.length > 0),
 )
+const { deleteLock, deleteErrorText } = useEvidenceDeleteGuard({
+  order: () => order.value,
+  requiresEvidence: () => inspectionStep.value?.inspection_method_requires_evidence === true,
+  files: () => evidenceFiles.value,
+})
 const evidenceBlocking = computed(
   () =>
     !isTerminal.value &&
@@ -232,7 +235,7 @@ const itemDialogs = useTemplateRef<InstanceType<typeof OrderItemDialogs>>('itemD
               :aria-label="t('productionOrders.columns.pinned')"
             />
             <span class="info-sep" />
-            <ProductionOrderTagsCell :order="order" :late="isLate" />
+            <ProductionOrderTagsCell :order="order" />
             <Tag
               :value="t(`productionQueue.priority.${order.priority}`)"
               :severity="productionOrderPrioritySeverity[order.priority]"
@@ -328,6 +331,8 @@ const itemDialogs = useTemplateRef<InstanceType<typeof OrderItemDialogs>>('itemD
               :can-edit="!isTerminal"
               allow-capture
               :fetch-blob="getProductionOrderFileBlob"
+              :delete-lock="deleteLock"
+              :delete-error-text="deleteErrorText"
             />
           </Panel>
           <OrderPausesPanel

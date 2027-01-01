@@ -269,4 +269,35 @@ describe('productionLotsSelectionStore', () => {
     await store.toggleStep(1, 1, 'orders')
     expect(getMock).toHaveBeenCalledTimes(1)
   })
+
+  it('forgets a lot so a new selection reads fresh quantities', async () => {
+    getMock.mockResolvedValueOnce({ data: makeLot(1, [makePosition({ id: 1 })]) })
+    getMock.mockResolvedValueOnce({
+      data: makeLot(1, [makePosition({ id: 1, quantity_remaining: 2 })]),
+    })
+    const store = useProductionLotsSelectionStore()
+    await store.toggleStep(1, 1, 'machines')
+    store.removeItem(1, 1)
+
+    store.forgetLot(1)
+    await store.toggleStep(1, 1, 'machines')
+
+    expect(store.items[0]!.position.quantity_remaining).toBe(2)
+  })
+
+  it('accepts an inspection position whose order has no machine', async () => {
+    const position = makePosition({
+      id: 1,
+      kind: 'internal',
+      quantity_remaining: 0,
+      steps: [{ role: 'inspection' }] as LotPositionResponse['steps'],
+      production_orders: [
+        { id: 5, machine_id: null, machine_pool_id: null, status: 'queued', conflicts: [] },
+      ] as unknown as LotPositionResponse['production_orders'],
+    })
+    getMock.mockResolvedValue({ data: makeLot(1, [position]) })
+    const store = useProductionLotsSelectionStore()
+
+    expect(await store.toggleStep(1, 1, 'machines')).toBe('added')
+  })
 })
