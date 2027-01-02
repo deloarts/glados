@@ -1,5 +1,61 @@
 // Messages for production, merged into the en-GB locale.
 export default {
+  costs: {
+    title: 'Costs',
+    expectedTitle: 'Expected Costs',
+    work: 'Work',
+    time: 'Time',
+    kind: 'Kind of Cost',
+    total: 'Total',
+    soFar: 'So Far',
+    stillExpected: 'Still Expected',
+    parts: {
+      setup: 'Setup',
+      attended: 'Attended',
+      unattended: 'Unattended',
+    },
+    kinds: {
+      material: 'Raw Material',
+      external_work: 'External Work',
+      machine: 'Machine',
+      labour: 'Labour',
+    },
+    machineRate: 'Machine {amount} per hour, valid from {date}.',
+    labourRate:
+      'Labour {amount} per hour, valid from {date}. People needed: {persons}, bound to {share} % while the machine runs attended.',
+    expectedHint: 'From the planned time and the rates of today. The real costs replace it when the order is completed.',
+    splitEstimated: 'Nobody assessed this order, so the split of its time into attended and unattended work is a plan.',
+    pending: 'The costs are worked out within a few minutes.',
+    noPlannedTime: 'The order has no planned time yet.',
+    gaps: {
+      machine: 'The order still waits in a pool. Its costs are known once it has a machine.',
+      machine_rate: 'No hourly rate of the machine covers the day.',
+      labour_rate: 'No hourly rate for production staff covers the day.',
+      time: 'The order has no time inside working hours.',
+    },
+    missing:
+      'One purchased part has no price, so the real costs are higher. | {count} purchased parts have no price, so the real costs are higher.',
+    uncostedOrders:
+      'One completed production order has no costs yet. | {count} completed production orders have no costs yet.',
+    unknownOpenOrders:
+      'The costs of one open production order cannot be told yet. | The costs of {count} open production orders cannot be told yet.',
+    perGoodPiece: '{amount} per good piece, over {pieces} good pieces.',
+    partlyEstimated:
+      'Partly estimated, from a last purchase price or a split of the working time nobody assessed.',
+    openOrdersHint:
+      'Still expected is what one open production order costs at the rates of today. Orders not created yet, and open purchases, are not in it. | Still expected is what {count} open production orders cost at the rates of today. Orders not created yet, and open purchases, are not in it.',
+    purchase: 'Purchase',
+    quantity: 'Quantity',
+    source: 'Price From',
+    amount: 'Costs',
+    basis: {
+      order: 'Order',
+      last_price: 'From stock, last purchase price',
+      no_price: 'Order without a price',
+      no_purchase: 'From stock, never bought at a price',
+      made_item: 'Made item of our own',
+    },
+  },
   lots: {
     report: {
       title: 'Inspection report {lot}',

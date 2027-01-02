@@ -15,11 +15,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.fulfillment.adapters.outbound.persistence.models.production_lot_model import (
     ProductionLotOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_cost_model import (
+    ProductionOrderCostOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.cost_rate_repository import (
+    SqlAlchemyCostRateRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository import (
     SqlAlchemyCrewRepository,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository import (
     SqlAlchemyShiftRepository,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.engineering_time_repository import (
+    SqlAlchemyEngineeringTimeRepository,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.learned_estimate_sample_repository import (
     SqlAlchemyLearnedEstimateSampleRepository,
@@ -45,6 +54,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_machine_repository import (
     SqlAlchemyProductionMachineRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_cost_repository import (
+    SqlAlchemyProductionOrderCostRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_file_repository import (
     SqlAlchemyProductionOrderFileRepository,
 )
@@ -60,8 +72,10 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.promise_status_repository import (
     SqlAlchemyPromiseStatusRepository,
 )
+from src.modules.fulfillment.domain.entities.cost_rate import CostRate
 from src.modules.fulfillment.domain.entities.crew import Crew
 from src.modules.fulfillment.domain.entities.crew import CrewMember
+from src.modules.fulfillment.domain.entities.engineering_time import EngineeringTime
 from src.modules.fulfillment.domain.entities.learned_estimate_sample import LearnedEstimateSample
 from src.modules.fulfillment.domain.entities.learned_estimate_sample import SampleEstimates
 from src.modules.fulfillment.domain.entities.machine_calendar_exception import (
@@ -74,6 +88,8 @@ from src.modules.fulfillment.domain.entities.manufacturing_assessment import Man
 from src.modules.fulfillment.domain.entities.person_planning import PersonAbsence
 from src.modules.fulfillment.domain.entities.person_planning import PersonPlanning
 from src.modules.fulfillment.domain.entities.person_planning import PersonShiftException
+from src.modules.fulfillment.domain.entities.production_order_cost import CostTerms
+from src.modules.fulfillment.domain.entities.production_order_cost import ProductionOrderCost
 from src.modules.fulfillment.domain.entities.production_order_file import ProductionOrderFile
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlan
 from src.modules.fulfillment.domain.entities.production_plan import ProductionPlanEntry
@@ -81,6 +97,11 @@ from src.modules.fulfillment.domain.entities.production_plan import ProductionPl
 from src.modules.fulfillment.domain.entities.promise_status import LotPromiseStatus
 from src.modules.fulfillment.domain.entities.promise_status import ProjectPromiseStatus
 from src.modules.fulfillment.domain.entities.shift import Shift
+from src.modules.fulfillment.domain.services.production_order_cost_rules import build_cost
+from src.modules.fulfillment.domain.value_objects.cost_rate_kind import CostRateKind
+from src.modules.fulfillment.domain.value_objects.engineering_time_source import (
+    EngineeringTimeSource,
+)
 from src.modules.fulfillment.domain.value_objects.learning import SampleSource
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
 from src.modules.fulfillment.domain.value_objects.machine_downtime_reason import (
@@ -110,6 +131,9 @@ from src.modules.fulfillment.ports.outbound.repositories.production_lot_reposito
 )
 from src.modules.fulfillment.ports.outbound.repositories.production_machine_repository import (
     ProductionMachineFilterDto,
+)
+from src.modules.fulfillment.ports.outbound.repositories.production_order_cost_repository import (
+    CostScope,
 )
 from src.modules.fulfillment.ports.outbound.repositories.production_order_repository import (
     ProductionOrderFilterDto,
@@ -151,6 +175,7 @@ async def _lots(g: Graph, r: Any) -> None:
     await r.count_by_status()
     await r.get_todo_rows(TODAY, [lot.id])
     await r.get_by_project_id(lot.project_id)
+    await r.get_by_made_item_id(lot.made_item_id)
     await r.get_events(lot.id)
     await r.get_position_by_id(internal.id)
     positions = await r.get_positions(lot.id)
@@ -463,13 +488,13 @@ async def _shifts(g: Graph, r: Any) -> None:
     await r.next_sort_order()
 
 
-@SCENARIOS.register(SqlAlchemyLearnedEstimateSampleRepository)
-async def _learned_estimate_samples(g: Graph, r: Any) -> None:
+async def _sample(g: Graph) -> LearnedEstimateSample:
+    """A saved learning sample of the graph's production order."""
     order = await g.production_order()
     project = await g.project()
     item = await g.made_item()
     repo = SqlAlchemyLearnedEstimateSampleRepository(g.db)
-    await repo.add(
+    sample = await repo.add(
         LearnedEstimateSample(
             id=0,
             production_order_id=order.id,
@@ -495,13 +520,106 @@ async def _learned_estimate_samples(g: Graph, r: Any) -> None:
         )
     )
     await g.db.commit()
+    return sample
+
+
+@SCENARIOS.register(SqlAlchemyLearnedEstimateSampleRepository)
+async def _learned_estimate_samples(g: Graph, r: Any) -> None:
+    sample = await _sample(g)
     await r.get_active()
-    await r.get_active_by_project_ids([project.id])
-    await r.get_active_by_order_ids([order.id])
+    await r.get_active_by_project_ids([sample.project_id])
+    await r.get_active_by_order_ids([sample.production_order_id])
     await r.get_completed_order_ids_without_sample(10)
     await r.get_sample_ids_of_reopened_orders()
     await r.get_order_ids_with_newer_assessment()
     await r.get_manual_order_ids_worked_between(NOW - timedelta(days=1), NOW)
+
+
+async def _rate(g: Graph, kind: CostRateKind) -> CostRate:
+    rate = await SqlAlchemyCostRateRepository(g.db).save(
+        CostRate(
+            id=0,
+            created=NOW,
+            changed=None,
+            kind=kind,
+            machine_id=None,
+            valid_from=TODAY,
+            amount=6000,
+            note=None,
+            creator_id=g.uid,
+        )
+    )
+    await g.db.commit()
+    return rate
+
+
+async def _order_cost(g: Graph) -> ProductionOrderCost:
+    """The active cost of the graph's production order, as manual work."""
+    sample = await _sample(g)
+    rate = await _rate(g, CostRateKind.PRODUCTION_LABOUR)
+    terms = CostTerms(
+        machine_rate_id=None,
+        machine_hourly=0,
+        labour_rate_id=rate.id,
+        labour_hourly=rate.amount,
+        tending_load=100.0,
+        persons=1.0,
+    )
+    cost = await SqlAlchemyProductionOrderCostRepository(g.db).add(
+        build_cost(sample, None, terms, 0.0, NOW)
+    )
+    await g.db.commit()
+    return cost
+
+
+@SCENARIOS.register(SqlAlchemyCostRateRepository)
+async def _cost_rates(g: Graph, r: Any) -> None:
+    rate_id = (await _order_cost(g)).terms.labour_rate_id
+    await r.get_by_id(rate_id)
+    await r.get_history(CostRateKind.PRODUCTION_LABOUR, None)
+    await r.get_started_by(TODAY)
+    assert await r.get_used_ids([rate_id]) == {rate_id}
+
+
+@SCENARIOS.register(SqlAlchemyProductionOrderCostRepository)
+async def _production_order_costs(g: Graph, r: Any) -> None:
+    cost = await _order_cost(g)
+    scope = CostScope(date_from=TODAY - timedelta(days=366), date_to=TODAY + timedelta(days=366))
+    await r.get_active_by_order_ids([cost.production_order_id])
+    sums = await r.get_project_sums(cost.project_id)
+    assert (sums.labour, sums.completed_orders, sums.uncosted_orders) == (6000, 1, 0)
+    await r.get_completed_between(scope, UTC)
+    assert await r.count_uncosted_between(scope, UTC) == 0
+    await r.maybe_empty.get_awaiting_replacement()
+
+    await g.db.execute(update(ProductionOrderCostOrmModel).values(superseded_at=NOW))
+    await g.db.commit()
+    await r.get_awaiting_replacement()
+    await r.get_uncosted()
+    assert await r.count_uncosted_between(scope, UTC) == 1
+
+
+@SCENARIOS.register(SqlAlchemyEngineeringTimeRepository)
+async def _engineering_times(g: Graph, r: Any) -> None:
+    item = await g.made_item()
+    entry = await SqlAlchemyEngineeringTimeRepository(g.db).save(
+        EngineeringTime(
+            id=0,
+            created=NOW,
+            changed=None,
+            made_item_id=item.id,
+            person_id=g.uid,
+            worked_on=TODAY,
+            minutes=90,
+            source=EngineeringTimeSource.MANUAL,
+            note=None,
+            creator_id=g.uid,
+        )
+    )
+    await g.db.commit()
+    await r.get_by_id(entry.id)
+    await r.get_by_made_item_id(item.id)
+    await r.get_uncosted()
 
 
 @SCENARIOS.register(SqlAlchemyPersonPlanningRepository)

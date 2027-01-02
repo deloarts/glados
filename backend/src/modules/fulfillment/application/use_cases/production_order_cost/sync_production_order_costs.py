@@ -87,7 +87,7 @@ class SyncProductionOrderCosts:
         """Supersedes the costs that no longer hold and writes the next batch
         of missing ones; returns how many it wrote."""
         moment = as_utc(now or now_utc())
-        superseded = await self._costs.supersede_outdated(moment)
+        superseded = await self._costs.mark_outdated_superseded(moment)
         waiting = await self._costs.get_uncosted()
         kept = await self._kept_terms(waiting)
         rates = await self._rates_by_order(waiting)

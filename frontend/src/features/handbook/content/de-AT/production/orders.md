@@ -16,7 +16,8 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/split_production_order.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/merge_production_orders.py
   - backend/src/modules/fulfillment/domain/value_objects/pause_cause.py
-lastVerified: 2026-12-27
+  - frontend/src/features/production/costs/components/OrderCostPanel.vue
+lastVerified: 2027-01-02
 ---
 
 Der Reiter **Fertigungsaufträge** unter Produktion zeigt jeden Fertigungsauftrag, entweder als Liste oder als Board mit einer Spalte je Maschine. Der Reiter öffnet mit der Liste, **Board** wechselt zum Board und **Zurück zur Liste** wieder zurück, und dieser Browser merkt sich die zuletzt gewählte Ansicht. Beide aktualisieren sich von selbst, wenn jemand einen Auftrag ändert.
@@ -32,6 +33,8 @@ Eine Zelle wird orange, wenn etwas an ihr Aufmerksamkeit braucht, zum Beispiel *
 Die Seite zeigt alles zu einem Auftrag. Links steht das Teil mit Los, Projekt, Menge, Fälligkeit und Ausgangsmaterial, darunter sein 3D-Modell und seine Zeichnung, wenn sie hinterlegt sind. Rechts steht die Arbeit mit Maschine, geplanten und tatsächlichen Zeiten, Arbeitsschritten und Notizen, danach folgen die bisher erfassten Ergebnisse, die Pausen und die gemessenen Zeiten. Warnungen und der Grund, warum der Auftrag nicht starten kann, stehen unter **Arbeit**.
 
 Die Leiste oben bietet dieselben Aktionen wie die Karte auf dem Board: **Starten** oder **Fortsetzen**, **Pausieren**, **Abschließen**, **Nach oben anheften**, **Etikett drucken**, **Laufzettel drucken** und den Rest unter **Mehr**. Ein Prüfauftrag bietet **Ergebnis erfassen** statt **Abschließen**, siehe [QS-Prüfungen](/handbook/production/qa#task).
+
+Mit **Kosten lesen** zeigt die Seite auch **Kosten**: Zeit, Maschine und Personal für Rüsten und für Arbeit mit und ohne Bedienung, dazu die verwendeten Stundensätze. Ein offener Auftrag zeigt stattdessen **Erwartete Kosten** aus seiner geplanten Zeit und den heutigen Sätzen. Fehlt etwas, etwa ein Stundensatz, sagt der Bereich, was es ist. Siehe [Stundensätze](/handbook/resources/machines#hourly-rates).
 
 ## Aufträge finden {#views}
 

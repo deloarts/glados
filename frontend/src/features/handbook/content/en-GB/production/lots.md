@@ -11,7 +11,8 @@ sourceRefs:
   - frontend/src/shared/promise/PromiseStatusTag.vue
   - frontend/src/features/production/lots/components/LotStepList.vue
   - frontend/src/features/production/lots/components/lot-detail/LotPositionLearning.vue
-lastVerified: 2026-12-11
+  - frontend/src/features/production/lots/components/lot-detail/LotRecordCosts.vue
+lastVerified: 2027-01-02
 ---
 
 A lot makes one made item in a set quantity for one project, along a route of positions. The **Lots** tab under Production lists every lot. A click opens a lot in a dialog, and **Open Lot** in its header opens the lot's own page.
@@ -35,6 +36,8 @@ In the filter row, the item and source columns search their two lines separately
 The top bar shows the lot number, its status and tags such as **Waiting on raw material**, **Awaiting QA** or **Late**. The tabs on the right are **Execution** with positions, production orders and completions, **Source & Demand** with the raw material, its demand and receipts, **Piece Balance** with where every piece went, **Project** and **Audit Trail**.
 
 The buttons above print the docket, the label, the scrap tag or the inspection report, and offer **Manage**, **Put on Hold**, **Resume**, **Scrap Pieces**, **Complete Lot** and **Cancel Lot**, explained in [Lot Lifecycle](/handbook/production/lot-lifecycle). **Manage** needs **Write Production Lots** and opens the material source, the steps, the position grouping and the position panels. Ending a lot also needs **Manage Production Lots**, and **Scrap Pieces** needs **Write Production Orders**. A button shows disabled with a tooltip naming the permission you lack.
+
+With **Read Costs** there is also a **Costs** tab. **So Far** sums up the raw material, the external work, the machines and the labour, and **Still Expected** is what the open production orders will cost at the rates of today. The two are never added up. The list below names each purchase and where its price comes from. A dash stands for a cost nobody knows yet, and a yellow note says what is missing. What the finished lots of an item cost together is on [the item's page](/handbook/catalogue/made-items#real-cost).
 
 ## The promise {#promise}
 

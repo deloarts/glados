@@ -10,7 +10,7 @@ sourceRefs:
   - frontend/src/features/projects/components/ProjectFormDialog.vue
   - frontend/src/features/workspace/views/ProjectDetailView.vue
   - frontend/src/features/workspace/components/ProjectOverviewTab.vue
-lastVerified: 2026-12-30
+lastVerified: 2027-01-02
 ---
 
 Workspace, **Projects** lists every project: a customer order to build a machine or a part of one, which demands, lots, orders, calculations and checklists belong to. A project usually belongs to a [product](/handbook/workspace/products), the machine it builds, and several projects can share one product. On a phone, Workspace offers only the projects, and a project only its overview.
@@ -38,6 +38,8 @@ While production planning is switched on, the **Overview** shows **All Made Part
 ## Time against what was sold {#time-against-sold}
 
 The **Overview** shows **Production booked** and **QA booked**, the hours spent on the project's production orders. Each row is followed by the hours sold and a percentage that turns orange above 100 %, or by **No budget** when the project has none. Production is compared with **Production Time Budget** and QA with **QA Time Budget**, and an order counts as QA when every step of its position is an inspection. As the line **Counts completed orders only** says, an open order adds nothing yet. A completed order joins within about five minutes, a reversed completion takes it out again, and canceled orders never count. The time is the operator's assessment where there is one, otherwise the time booked within working hours. The rows show whether learned estimates are on or off, but only while production planning is switched on.
+
+**In-house costs** below it shows what the same completed orders cost, machine and labour together and apart, at the rates of the days they were completed on. A yellow tag counts the orders without costs, so the real sum is higher. Material and external work are in the **Costs** tab. You see the row only with **Read Costs**.
 
 ## Deleting a project {#delete}
 

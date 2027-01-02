@@ -23,7 +23,7 @@ class GetProjectCost:
             ProjectNotFoundError,
             f"Project {project_id} not found.",
         )
-        sums = await self._costs.sum_project(project_id)
+        sums = await self._costs.get_project_sums(project_id)
         return ProjectCostResult(
             project_id=project_id,
             machine=sums.machine,

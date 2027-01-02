@@ -149,7 +149,7 @@ class SqlAlchemyProductionOrderCostRepository:
         await self._db.flush()
         return _to_entity(orm)
 
-    async def supersede_outdated(self, at: datetime) -> int:
+    async def mark_outdated_superseded(self, at: datetime) -> int:
         ids = list(
             await self._db.scalars(
                 select(_Model.id)
@@ -197,7 +197,7 @@ class SqlAlchemyProductionOrderCostRepository:
         )
         return [_to_entity(r) for r in rows]
 
-    async def sum_project(self, project_id: int) -> ProjectCostSums:
+    async def get_project_sums(self, project_id: int) -> ProjectCostSums:
         machine, labour = (
             await self._db.execute(
                 select(

@@ -10,6 +10,7 @@ import PageLayout from '@/shared/components/resource-view/PageLayout.vue'
 import SectionCard from '@/shared/components/resource-view/SectionCard.vue'
 import AsyncChunkLoading from '@/shared/components/layout/AsyncChunkLoading.vue'
 import { useKpiFormat } from '../composables/useKpiFormat'
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import KpiFiltersBar from '../components/KpiFiltersBar.vue'
 import KpiTile from '../components/KpiTile.vue'
@@ -23,12 +24,14 @@ import type { LearningReportResponse } from '../../learning/types/learnedEstimat
 import KpiWaitingTimePanel from '../components/KpiWaitingTimePanel.vue'
 import KpiLateLotsTable from '../components/KpiLateLotsTable.vue'
 import KpiQualityByItemTable from '../components/KpiQualityByItemTable.vue'
+import KpiMachineCostsTable from '../components/KpiMachineCostsTable.vue'
 import KpiScrapByReasonChart from '../components/KpiScrapByReasonChart.vue'
 import KpiRejectedPerSupplierTable from '../components/KpiRejectedPerSupplierTable.vue'
 import { useProductionKpiStore } from '../stores/productionKpiStore'
 
 const { t } = useI18n()
 const { formatPercent, formatDays: formatDayCount } = useKpiFormat()
+const { canReadCosts } = useCostAccess()
 const store = useProductionKpiStore()
 const {
   periodPreset,
@@ -47,6 +50,7 @@ const {
   qualityByItem,
   scrapByReason,
   rejectedPerSupplier,
+  machineCosts,
   loading,
   error,
 } = storeToRefs(store)
@@ -235,6 +239,7 @@ function reload(): void {
   void store.load()
   void store.loadScrapKpis()
   void store.loadBookingQuality()
+  if (canReadCosts.value) void store.loadMachineCosts()
 }
 
 // A custom range holds [Date, null] while the second date is being picked,
@@ -308,6 +313,10 @@ watch(
           </SectionCard>
           <KpiRejectedPerSupplierTable :rows="rejectedPerSupplier?.rows ?? []" />
         </section>
+
+        <section v-if="canReadCosts" class="kpi-costs">
+          <KpiMachineCostsTable :costs="machineCosts" />
+        </section>
       </template>
     </div>
   </PageLayout>
@@ -321,6 +330,7 @@ watch(
   // Never below the cards' own minimum height, so a row cannot overlap the
   // next one on a short screen; the page scrolls instead.
   grid-template-rows: auto repeat(4, minmax(18rem, 1fr));
+  grid-auto-rows: minmax(18rem, 1fr);
   gap: var(--space-1);
   height: 100%;
   min-height: 0;
@@ -338,7 +348,8 @@ watch(
 .kpi-charts,
 .kpi-panels,
 .kpi-tables,
-.kpi-scrap {
+.kpi-scrap,
+.kpi-costs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
   gap: var(--space-1);
@@ -359,6 +370,10 @@ watch(
 
 .kpi-scrap {
   grid-row: 5;
+}
+
+.kpi-costs {
+  grid-row: 6;
 }
 
 .kpi-chart-card {

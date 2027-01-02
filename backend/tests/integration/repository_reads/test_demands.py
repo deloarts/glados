@@ -123,6 +123,7 @@ async def _source_demands(g: Graph, r: Any) -> None:
     await r.get_by_id(demand.id)
     await r.get_by_id_for_update(demand.id)
     await r.get_by_ids([demand.id])
+    await r.get_by_lot_ids([demand.lot_id])
     await r.get_ids_after(0, 10)
     await r.get_multi(SourceItemDemandFilterDto())
     await r.maybe_empty.get_multi(SourceItemDemandFilterDto(todo_horizon=TODAY))

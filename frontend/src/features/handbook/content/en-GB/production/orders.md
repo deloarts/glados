@@ -16,7 +16,8 @@ sourceRefs:
   - backend/src/modules/fulfillment/application/use_cases/production_order/split_production_order.py
   - backend/src/modules/fulfillment/application/use_cases/production_order/merge_production_orders.py
   - backend/src/modules/fulfillment/domain/value_objects/pause_cause.py
-lastVerified: 2026-12-27
+  - frontend/src/features/production/costs/components/OrderCostPanel.vue
+lastVerified: 2027-01-02
 ---
 
 The **Production Orders** tab under Production shows every production order, either as a list or as a board with one column per machine. The list is where the tab opens, **Board** switches to the board and **Back to List** returns, and this browser remembers the mode you picked last. Both update by themselves when someone changes an order.
@@ -32,6 +33,8 @@ A cell turns orange when something about it needs attention, for example **Estim
 The page shows everything about one order. The left side holds the part with its lot, project, quantity, due date and source material, then its 3D model and drawing when they are on file. The right side holds the work with its machine, planned and real times, steps and notes, followed by the results recorded so far, the pauses and the measured times. Warnings and the reason the order cannot start stand in **Work**.
 
 The bar at the top carries the same actions as the board's card: **Start** or **Resume**, **Pause**, **Complete**, **Pin to Top**, **Print Label**, **Print Docket** and the rest under **More**. An inspection order offers **Record Result** in place of **Complete**, see [QA Inspections](/handbook/production/qa#task).
+
+With **Read Costs** the page also shows **Costs**: the time, the machine and the labour for setup, attended and unattended work, and the hourly rates they were charged with. An open order shows **Expected Costs** instead, worked out from its planned time and the rates of today. When something is missing, such as an hourly rate, the panel says what. See [Hourly rates](/handbook/resources/machines#hourly-rates).
 
 ## Finding orders {#views}
 

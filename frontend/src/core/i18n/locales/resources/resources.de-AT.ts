@@ -313,6 +313,11 @@ export default {
         totalDelivered: 'Gesamt geliefert',
         minutes: '{count} min',
         withFindings: '{count} mit Befunden',
+        inHouseCost: {
+          label: 'Kosten der Eigenfertigung',
+          parts: 'Maschine {machine}, Personal {labour}',
+          uncosted: '{count} Auftrag ohne Kosten | {count} Aufträge ohne Kosten',
+        },
         timeAgainstSold: {
           production: 'Fertigung gebucht',
           qa: 'QS gebucht',

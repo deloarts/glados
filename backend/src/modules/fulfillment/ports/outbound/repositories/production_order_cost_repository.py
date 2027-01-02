@@ -52,7 +52,7 @@ class ProjectCostSums:
 class IProductionOrderCostRepository(Protocol):
     async def add(self, cost: ProductionOrderCost) -> ProductionOrderCost: ...
 
-    async def supersede_outdated(self, at: datetime) -> int:
+    async def mark_outdated_superseded(self, at: datetime) -> int:
         """Marks every active cost whose learning sample was superseded, and
         returns how many there were."""
         ...
@@ -65,7 +65,7 @@ class IProductionOrderCostRepository(Protocol):
 
     async def get_active_by_order_ids(self, order_ids: list[int]) -> list[ProductionOrderCost]: ...
 
-    async def sum_project(self, project_id: int) -> ProjectCostSums:
+    async def get_project_sums(self, project_id: int) -> ProjectCostSums:
         """The active costs of one project, and how many of its completed
         orders have none."""
         ...

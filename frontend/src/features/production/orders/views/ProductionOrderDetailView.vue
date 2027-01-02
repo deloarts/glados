@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 
 import { Permission } from '@/core/auth/permissions'
 import { usePageTitle } from '@/core/composables/usePageTitle'
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { LiveResource } from '@/core/realtime/resources'
@@ -23,6 +24,7 @@ import { useLocalizedText } from '@/shared/composables/useLocalizedText'
 import { getLot } from '../../api/getLot'
 import { getProductionOrderFileBlob } from '../../api/getProductionOrderFileBlob'
 import { getProductionOrder } from '../../lots/api/getProductionOrder'
+import OrderCostPanel from '../../costs/components/OrderCostPanel.vue'
 import { useOrderActionGuards } from '../../queue'
 import { useEvidenceDeleteGuard } from '../../composables/useEvidenceDeleteGuard'
 import { useProductionOrderFilesStore } from '../../stores/productionOrderFilesStore'
@@ -51,6 +53,7 @@ const { t } = useI18n()
 const { localize } = useLocalizedText()
 const { format: madeItemLabel } = useMadeItemLabel()
 const { hasPermission } = usePermissions()
+const { canReadCosts } = useCostAccess()
 const hostStore = useHostStore()
 const evidenceStore = useProductionOrderFilesStore()
 const methodsStore = useInspectionMethodsStore()
@@ -322,6 +325,7 @@ const itemDialogs = useTemplateRef<InstanceType<typeof OrderItemDialogs>>('itemD
             :start-blocked="startBlockedTooltip"
           />
           <OrderResultsPanel :completions="order.completions ?? []" />
+          <OrderCostPanel v-if="canReadCosts" :order="order" />
           <Panel v-if="showEvidence" :header="t('productionOrderDetail.evidence')">
             <FilesSection
               :key="order.id"

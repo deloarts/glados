@@ -22,6 +22,11 @@ vi.mock('../../api/getProjectTimeAgainstSold', () => ({
   getProjectTimeAgainstSold: (projectId: number) => getTimeAgainstSoldMock(projectId),
 }))
 
+const getProjectCostMock = vi.fn<(projectId: number) => Promise<unknown>>()
+vi.mock('../../api/getProjectCost', () => ({
+  getProjectCost: (projectId: number) => getProjectCostMock(projectId),
+}))
+
 import ProjectOverviewTab from '../ProjectOverviewTab.vue'
 
 function makeProject(overrides: Partial<ProjectResponse> = {}): ProjectResponse {
@@ -87,6 +92,8 @@ function count(wrapper: ReturnType<typeof mountTab>, row: string): string {
 
 describe('ProjectOverviewTab', () => {
   beforeEach(() => {
+    getProjectCostMock.mockReset()
+    getProjectCostMock.mockRejectedValue(new Error('not mocked'))
     getTimeAgainstSoldMock.mockReset()
     getTimeAgainstSoldMock.mockRejectedValue(new Error('not mocked'))
     getCalculationsMock.mockReset()
@@ -111,6 +118,28 @@ describe('ProjectOverviewTab', () => {
     expect(wrapper.text()).toContain('On Hold')
     expect(wrapper.text()).toContain('ACME Corp')
     expect(wrapper.get('[data-testid="project-product-link"]').attributes('href')).toBe('/workspace/products/4')
+  })
+
+  it('shows the in-house costs to a reader of costs only', async () => {
+    getProjectCostMock.mockResolvedValue({
+      project_id: 7,
+      machine: 6200,
+      labour: 4800,
+      total: 11000,
+      completed_orders: 3,
+      uncosted_orders: 1,
+    })
+    const reader = mountTab(makeProject())
+    await flushPromises()
+    const row = reader.get('[data-testid="project-in-house-cost"]').text()
+    expect(row).toContain('€110.00')
+    expect(row).toContain('1 order without costs')
+
+    getProjectCostMock.mockClear()
+    const other = mountTab(makeProject(), makeSummary(), 0, [])
+    await flushPromises()
+    expect(other.find('[data-testid="project-in-house-cost"]').exists()).toBe(false)
+    expect(getProjectCostMock).not.toHaveBeenCalled()
   })
 
   it('shows the procurement figures and tags only the demand statuses some demand has', () => {

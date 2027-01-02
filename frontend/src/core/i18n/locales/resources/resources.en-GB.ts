@@ -312,6 +312,11 @@ export default {
         totalDelivered: 'Total delivered',
         minutes: '{count} min',
         withFindings: '{count} with findings',
+        inHouseCost: {
+          label: 'In-house costs',
+          parts: 'machine {machine}, labour {labour}',
+          uncosted: '{count} order without costs | {count} orders without costs',
+        },
         timeAgainstSold: {
           production: 'Production booked',
           qa: 'QA booked',

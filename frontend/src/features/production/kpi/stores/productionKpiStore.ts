@@ -6,6 +6,7 @@ import { defineStore } from 'pinia'
 
 import { toDateKey } from '@/core/utils/dates'
 import { useSequencedFetch } from '@/core/composables/useSequencedFetch'
+import { getMachineCosts } from '../api/getMachineCosts'
 import { getProductionKpiSummary } from '../api/getProductionKpiSummary'
 import { getProductionKpiWeekly } from '../api/getProductionKpiWeekly'
 import { getProductionKpiUtilization } from '../api/getProductionKpiUtilization'
@@ -32,6 +33,7 @@ import type {
   ProductionKpiWaitingTimeResult,
   ProductionKpiWeeklyResult,
 } from '../types/productionKpiResponse'
+import type { MachineCostsResponse } from '../../costs/types/productionCosts'
 import type { ProjectRef } from '@/core/types/projectRef'
 import type { CustomerResponse } from '@/features/customers'
 
@@ -215,6 +217,16 @@ export const useProductionKpiStore = defineStore('productionKpi', () => {
     bookingQuality.value = result
   }
 
+  // Only for a reader of costs, so its caller decides whether to load it.
+  const machineCosts = ref<MachineCostsResponse | null>(null)
+  const { run: runMachineCosts } = useSequencedFetch(getMachineCosts)
+
+  async function loadMachineCosts(): Promise<void> {
+    const result = await runMachineCosts(queryParams.value)
+    if (!result) return
+    machineCosts.value = result
+  }
+
   return {
     periodPreset,
     customRange,
@@ -246,5 +258,7 @@ export const useProductionKpiStore = defineStore('productionKpi', () => {
     bookingQualityLoading,
     bookingQualityError,
     loadBookingQuality,
+    machineCosts,
+    loadMachineCosts,
   }
 })

@@ -10,7 +10,8 @@ sourceRefs:
   - frontend/src/features/production/kpi/components/KpiBookingQualityPanel.vue
   - backend/src/modules/quality/domain/services/booking_quality.py
   - frontend/src/features/production/kpi/components/KpiLearnedEstimatesPanel.vue
-lastVerified: 2026-12-30
+  - frontend/src/features/production/kpi/components/KpiMachineCostsTable.vue
+lastVerified: 2027-01-02
 ---
 
 Der Reiter **KPIs** unter Produktion misst, wie gut die Fertigung ihre Termine gehalten, ihre Maschinen genutzt und gute Teile gemacht hat. Jede Zahl entsteht aus den bereits erfassten Aufträgen, Fertigmeldungen und Lieferungen, eingeben musst du hier also nichts, und die Kacheln folgen den Definitionen der ISO 22400.
@@ -38,6 +39,10 @@ Das Wochendiagramm stellt Terminplantreue und Liefertreue je Kalenderwoche neben
 ## Gelernte Schätzungen {#learned-estimates}
 
 Der Bereich **Gelernte Schätzungen** zeigt, wie weit jede Art von Schätzung danebenlag, über alle abgeschlossenen Aufträge, aus denen Glados gelernt hat. Anders als **Schätzgenauigkeit je Fertigungsverfahren** gelten Zeitraum und Filter hier nicht, und solange das Lernen auf **Aus** steht, fehlt der Bereich. Die Tabelle nennt jede **Schätzquelle** der Fertigungsaufträge mit ihren **Aufträge**, ihrer **Korrektur**, dem **Median-Verhältnis** und der **Streuung**. Eine Korrektur von × 1.20 heißt, die Ist-Minuten lagen insgesamt ein Fünftel über dieser Schätzung, und eine hohe Streuung heißt, die Aufträge waren sehr unterschiedlich. **Erwartete und bewertete Komplexität** sagt, wie oft die **Erwartete Komplexität** der Losposition zur Bewertung des Bedieners gepasst hat, mit einer Zeile je Paar. **Prüfminuten** zeigt je Prüfmethode die mittleren Minuten je Stück und die mittlere Rüstzeit, mit der Zahl der Aufträge. [Gelernte Schätzungen](/handbook/production/learned-estimates) erklärt die Quellen.
+
+## Kosten je Maschine {#machine-costs}
+
+**Kosten je Maschine und Monat** zeigt, was die im Zeitraum abgeschlossenen Aufträge gekostet haben, mit einer Zeile je Maschine und einer Spalte je Monat. Unter jeder Summe stehen Maschine und Personal getrennt, und **Ohne Maschine** sammelt Handarbeit und Prüfung. Die Filter gelten auch hier. Ein Auftrag zählt im Monat seines Abschlusses, und die Zeile unter dem Titel sagt, wie viele Aufträge noch keine Kosten haben. Du siehst die Tabelle nur mit **Kosten lesen**.
 
 ## Beispiele {#examples}
 

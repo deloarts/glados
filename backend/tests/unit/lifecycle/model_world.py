@@ -258,6 +258,9 @@ ACTOR = make_user(
         Permission.WRITE_INSPECTIONS,
         Permission.WRITE_ORDERS,
         Permission.MANAGE_ORDERS,
+        # An award sets prices.
+        Permission.READ_COSTS,
+        Permission.WRITE_COSTS,
         Permission.RECEIVE_DELIVERIES,
         Permission.WRITE_ALLOCATIONS,
         Permission.WRITE_DEMAND_ITEMS,

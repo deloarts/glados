@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import type { Pinia } from 'pinia'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
+import { Permission } from '@/core/auth/permissions'
 import { i18n } from '@/core/i18n'
-import { RouteStub, makeTestRouter } from '@/test-utils/factories'
+import { useCurrentUserStore } from '@/core/stores/currentUserStore'
+import { RouteStub, makeTestRouter, userWithPermissions } from '@/test-utils/factories'
 
 import type {
   ProductionKpiEstimateAccuracyResult,
@@ -156,12 +160,13 @@ function makeRouter() {
   return makeTestRouter([{ path: '/production/lots/:id(\\d+)', component: RouteStub }])
 }
 
-async function mountView() {
+async function mountView(pinia?: Pinia) {
   const router = makeRouter()
   await router.push('/')
   await router.isReady()
 
   const wrapper = mountWithApp(ProductionKpiView, {
+    ...(pinia ? { pinia } : {}),
     global: {
       plugins: [router],
       stubs: { Chart: chartStub },
@@ -213,6 +218,24 @@ describe('ProductionKpiView', () => {
     // Quality by item table
     expect(wrapper.text()).toContain('PN-5')
     expect(wrapper.text()).toContain('Bracket')
+  })
+
+  it('loads and shows the costs per machine only for a reader of costs', async () => {
+    getMock.mockClear()
+    const without = await mountView()
+    expect(without.text()).not.toContain('Costs per Machine and Month')
+    expect(getMock.mock.calls.map(([url]) => url)).not.toContain('/production-costs/machines')
+
+    activeRoutes = {
+      ...ROUTES,
+      '/production-costs/machines': { months: [], rows: [], uncosted_orders: 0 },
+    }
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useCurrentUserStore().user = userWithPermissions([Permission.READ_COSTS])
+    const wrapper = await mountView(pinia)
+    expect(wrapper.text()).toContain('Costs per Machine and Month')
+    expect(getMock.mock.calls.map(([url]) => url)).toContain('/production-costs/machines')
   })
 
   it('renders explicit empty states, never a blank chart or table, when nothing matches', async () => {

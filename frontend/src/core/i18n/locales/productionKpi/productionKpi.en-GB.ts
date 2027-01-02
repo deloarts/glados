@@ -184,6 +184,15 @@ export default {
       yield: 'Yield',
     },
   },
+  machineCosts: {
+    title: 'Costs per Machine and Month',
+    hint: 'Completed orders by the month they were completed in. Below each sum: machine + labour.',
+    uncosted: '{count} completed order has no costs yet. | {count} completed orders have no costs yet.',
+    machine: 'Machine',
+    noMachine: 'Without a machine',
+    total: 'Total',
+    empty: 'No costs in this period.',
+  },
   rejectedPerSupplier: {
     title: 'Rejected at Receipt by Supplier',
     empty: 'No deliveries in this period.',

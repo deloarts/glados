@@ -1,5 +1,61 @@
 // Messages for production, merged into the de-AT locale.
 export default {
+  costs: {
+    title: 'Kosten',
+    expectedTitle: 'Erwartete Kosten',
+    work: 'Arbeit',
+    time: 'Zeit',
+    kind: 'Kostenart',
+    total: 'Gesamt',
+    soFar: 'Bisher',
+    stillExpected: 'Noch erwartet',
+    parts: {
+      setup: 'Rüsten',
+      attended: 'Mit Bedienung',
+      unattended: 'Ohne Bedienung',
+    },
+    kinds: {
+      material: 'Rohmaterial',
+      external_work: 'Fremdbearbeitung',
+      machine: 'Maschine',
+      labour: 'Personal',
+    },
+    machineRate: 'Maschine {amount} pro Stunde, gültig ab {date}.',
+    labourRate:
+      'Personal {amount} pro Stunde, gültig ab {date}. Benötigte Personen: {persons}, zu {share} % gebunden, solange die Maschine mit Bedienung läuft.',
+    expectedHint: 'Aus der geplanten Zeit und den heutigen Sätzen. Nach dem Abschluss stehen hier die echten Kosten.',
+    splitEstimated: 'Diesen Auftrag hat niemand bewertet, darum ist die Aufteilung seiner Zeit in Arbeit mit und ohne Bedienung ein Planwert.',
+    pending: 'Die Kosten werden in wenigen Minuten berechnet.',
+    noPlannedTime: 'Der Auftrag hat noch keine geplante Zeit.',
+    gaps: {
+      machine: 'Der Auftrag wartet noch in einem Pool. Seine Kosten stehen fest, sobald er eine Maschine hat.',
+      machine_rate: 'Kein Stundensatz der Maschine deckt den Tag ab.',
+      labour_rate: 'Kein Stundensatz für das Fertigungspersonal deckt den Tag ab.',
+      time: 'Der Auftrag hat keine Zeit innerhalb der Arbeitszeiten.',
+    },
+    missing:
+      'Ein zugekaufter Teil hat keinen Preis, die echten Kosten sind also höher. | {count} zugekaufte Teile haben keinen Preis, die echten Kosten sind also höher.',
+    uncostedOrders:
+      'Ein fertiger Fertigungsauftrag hat noch keine Kosten. | {count} fertige Fertigungsaufträge haben noch keine Kosten.',
+    unknownOpenOrders:
+      'Die Kosten eines offenen Fertigungsauftrags lassen sich noch nicht sagen. | Die Kosten von {count} offenen Fertigungsaufträgen lassen sich noch nicht sagen.',
+    perGoodPiece: '{amount} je Gutteil, über {pieces} Gutteile.',
+    partlyEstimated:
+      'Teilweise geschätzt, aus einem letzten Einkaufspreis oder einer Aufteilung der Arbeitszeit, die niemand bewertet hat.',
+    openOrdersHint:
+      'Noch erwartet ist, was ein offener Fertigungsauftrag zu den heutigen Sätzen kostet. Noch nicht angelegte Aufträge und offene Einkäufe sind nicht dabei. | Noch erwartet ist, was {count} offene Fertigungsaufträge zu den heutigen Sätzen kosten. Noch nicht angelegte Aufträge und offene Einkäufe sind nicht dabei.',
+    purchase: 'Einkauf',
+    quantity: 'Menge',
+    source: 'Preis aus',
+    amount: 'Kosten',
+    basis: {
+      order: 'Bestellung',
+      last_price: 'Aus dem Lager, letzter Einkaufspreis',
+      no_price: 'Bestellung ohne Preis',
+      no_purchase: 'Aus dem Lager, nie mit Preis gekauft',
+      made_item: 'Eigenes Fertigungsteil',
+    },
+  },
   lots: {
     report: {
       title: 'Prüfbericht {lot}',

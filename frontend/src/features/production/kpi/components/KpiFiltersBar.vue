@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import ViewsBar from '@/shared/components/resource-view/ViewsBar.vue'
 import { HelpButton } from '@/shared/help'
 import ProjectSelect from '@/shared/components/project/ProjectSelect.vue'
@@ -20,6 +21,7 @@ import type { ProductionKpiPeriodPreset } from '../utils/periodPresets'
 
 const { t } = useI18n()
 const store = useProductionKpiStore()
+const { canReadCosts } = useCostAccess()
 const {
   periodPreset,
   customRange,
@@ -38,6 +40,11 @@ const presetOptions = computed(() => [
   { value: 'custom' as ProductionKpiPeriodPreset, label: t('productionKpi.filters.periodPresets.custom') },
 ])
 
+function onSync(): void {
+  void store.load()
+  if (canReadCosts.value) void store.loadMachineCosts()
+}
+
 // clearFilters() resets the same refs the parent view's watcher observes,
 // so that watcher re-fetches; no explicit load() needed here, unlike sync.
 function onClear(): void {
@@ -51,7 +58,7 @@ function onClear(): void {
     hide-views-toggle
     :syncing="loading"
     :has-active-filters="hasActiveFilters"
-    @sync="store.load()"
+    @sync="onSync"
     @clear="onClear"
   >
     <template #extra>

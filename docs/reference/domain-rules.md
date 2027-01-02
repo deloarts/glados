@@ -352,6 +352,17 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A purchased part without a price, stock that was never bought at a price, and the made item a rework lot starts from have no amount. They are counted in `missing`, and completed production orders without a cost in `uncosted_orders`, so a sum is never taken for complete when it is not.
 - The cost per piece divides by the good pieces of a completed lot, so scrap raises it.
 
+### Expected costs of open orders
+
+- An open production order has an expected cost: its planned time, with the expected setup in place of the estimated one, at the rates in force today (`PlannedOrderCosts`). It is never stored and never added to a real cost. An order that still waits in a pool has none, since its machine is not known.
+- `GET /production-costs/production-orders/{id}` answers with the frozen cost of a completed order or the expected cost of an open one, and names in `gaps` what is missing to know it. No cost and no gap means that the next run of the job writes it.
+- The lot cost carries the expected cost of the lot's open orders in `open`, apart from its sums. Orders not created yet and open purchases are not in it.
+
+### Costs of a project and of a machine
+
+- `GET /production-costs/projects/{id}` sums the frozen costs of a project's completed orders, and `GET /production-costs/machines` those completed in a period, per machine and month of the tenant's timezone. Both count the completed orders without a cost.
+- The machine report takes the filters of the KPI page. It is an endpoint of its own, because the KPI endpoints are open to every user and costs are not.
+
 ### Engineering time
 
 - An engineering time entry (`engineering_time_table`) holds the minutes one person spent on one day designing a made item, for the revision it names. Its source is `manual` or `add_in`. A day that has not come yet is refused (`EngineeringTimeInFutureError`, 422).

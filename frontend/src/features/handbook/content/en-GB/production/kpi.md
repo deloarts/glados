@@ -10,7 +10,8 @@ sourceRefs:
   - frontend/src/features/production/kpi/components/KpiBookingQualityPanel.vue
   - backend/src/modules/quality/domain/services/booking_quality.py
   - frontend/src/features/production/kpi/components/KpiLearnedEstimatesPanel.vue
-lastVerified: 2026-12-30
+  - frontend/src/features/production/kpi/components/KpiMachineCostsTable.vue
+lastVerified: 2027-01-02
 ---
 
 The **KPIs** tab under Production measures how well production kept its dates, used its machines and made good parts. Every figure is worked out from the orders, completions and deliveries already recorded, so nothing needs to be entered here, and the tiles follow the ISO 22400 definitions.
@@ -38,6 +39,10 @@ The weekly chart puts schedule adherence and on-time delivery side by side per c
 ## Learned estimates {#learned-estimates}
 
 The **Learned Estimates** panel shows how far each kind of estimate has been off, over every completed order Glados has learned from. It ignores the period and the other filters, unlike **Estimate Accuracy by Fabrication Method**, and it is hidden while learning is **Off**. The table lists each **Estimate Source** of the fabrication orders with its **Orders**, its **Correction**, the **Median Ratio** and the **Spread**. A correction of × 1.20 means the actual minutes were a fifth above that estimate in total, and a high spread means the orders varied a lot. **Expected Against Assessed Complexity** says how often the **Expected Complexity** of the lot position matched the operator's assessment, with one line per pair. **Inspection Minutes** gives the median minutes per piece and the median setup of each inspection method, with the number of orders. [Learned Estimates](/handbook/production/learned-estimates) explains the sources.
+
+## Costs per machine {#machine-costs}
+
+**Costs per Machine and Month** shows what the orders completed in the period cost, one row per machine and one column per month. Below each sum stand the machine and the labour apart, and **Without a machine** collects manual work and inspection. The filters apply here too. An order counts in the month it was completed, and the line under the title says how many orders have no costs yet. You see the table only with **Read Costs**.
 
 ## Examples {#examples}
 

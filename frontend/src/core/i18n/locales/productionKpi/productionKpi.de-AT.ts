@@ -184,6 +184,16 @@ export default {
       yield: 'Ausbeute',
     },
   },
+  machineCosts: {
+    title: 'Kosten je Maschine und Monat',
+    hint: 'Abgeschlossene Aufträge nach dem Monat ihres Abschlusses. Unter jeder Summe: Maschine + Personal.',
+    uncosted:
+      '{count} abgeschlossener Auftrag hat noch keine Kosten. | {count} abgeschlossene Aufträge haben noch keine Kosten.',
+    machine: 'Maschine',
+    noMachine: 'Ohne Maschine',
+    total: 'Gesamt',
+    empty: 'Keine Kosten in diesem Zeitraum.',
+  },
   rejectedPerSupplier: {
     title: 'Zurückweisungen bei Wareneingang je Lieferant',
     empty: 'Keine Lieferungen in diesem Zeitraum.',

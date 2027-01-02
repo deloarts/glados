@@ -99,7 +99,10 @@ async def _order_items(g: Graph, r: Any) -> None:
     await r.get_by_order_id(bought.order_id)
     await r.get_by_order_ids([bought.order_id])
     bought.quantity_rejected_lost = 1.0
+    bought.price = 1000
+    bought.ordered_date = NOW
     await r.save(bought)
+    await r.get_last_priced_line(source_item_id=None, bought_item_id=bought.bought_item_id, by=NOW)
     await r.get_settled_short(10)
     await r.get_by_source_item_id(source.source_item_id)
     await r.next_position(bought.order_id)

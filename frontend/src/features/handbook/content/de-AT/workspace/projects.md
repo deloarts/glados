@@ -10,7 +10,7 @@ sourceRefs:
   - frontend/src/features/projects/components/ProjectFormDialog.vue
   - frontend/src/features/workspace/views/ProjectDetailView.vue
   - frontend/src/features/workspace/components/ProjectOverviewTab.vue
-lastVerified: 2026-12-30
+lastVerified: 2027-01-02
 ---
 
 Workspace, **Projekte** listet jedes Projekt: einen Kundenauftrag, eine Maschine oder einen Teil davon zu bauen, zu dem Bedarfe, Lose, Bestellungen, Berechnungen und Prüflisten gehören. Ein Projekt gehört meist zu einem [Produkt](/handbook/workspace/products), der Maschine, die es baut, und mehrere Projekte können ein Produkt teilen. Am Handy bietet Workspace nur die Projekte an, und ein Projekt nur seine Übersicht.
@@ -38,6 +38,8 @@ Solange die Fertigungsplanung eingeschaltet ist, zeigt die **Übersicht** **Alle
 ## Zeit gegenüber dem Verkauften {#time-against-sold}
 
 Die **Übersicht** zeigt **Fertigung gebucht** und **QS gebucht**, die Stunden, die auf die Fertigungsaufträge des Projekts gegangen sind. Hinter jeder Zeile stehen die verkauften Stunden und ein Prozentwert, der über 100 % orange wird, oder **Kein Budget**, wenn das Projekt keines hat. Die Fertigung wird mit dem **Fertigungszeitbudget** verglichen und die QS mit dem **QS-Zeitbudget**, und ein Auftrag zählt zur QS, wenn jeder Schritt seiner Position eine Prüfung ist. Wie die Zeile **Zählt nur abgeschlossene Aufträge** sagt, trägt ein offener Auftrag noch nichts bei. Ein abgeschlossener Auftrag kommt innerhalb von etwa fünf Minuten dazu, eine zurückgenommene Fertigmeldung nimmt ihn wieder heraus, und stornierte Aufträge zählen nie. Die Zeit ist die Bewertung des Bedieners, wo es eine gibt, sonst die innerhalb der Arbeitszeit gebuchte Zeit. Die Zeilen erscheinen unabhängig davon, ob die gelernten Schätzungen ein- oder ausgeschaltet sind, aber nur, solange die Produktionsplanung eingeschaltet ist.
+
+**Kosten der Eigenfertigung** darunter zeigt, was dieselben abgeschlossenen Aufträge gekostet haben, Maschine und Personal zusammen und getrennt, zu den Sätzen ihrer Abschlusstage. Ein gelbes Schild zählt die Aufträge ohne Kosten, die echte Summe ist dann höher. Material und Fremdbearbeitung stehen im Reiter **Kosten**. Du siehst die Zeile nur mit **Kosten lesen**.
 
 ## Ein Projekt löschen {#delete}
 

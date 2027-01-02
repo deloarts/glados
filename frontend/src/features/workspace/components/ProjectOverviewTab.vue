@@ -14,6 +14,8 @@ import { getCalculations } from '@/features/tools'
 import { PromiseStatusTag } from '@/shared/promise'
 import type { ProjectPromiseResponse } from '@/shared/promise'
 import { getProjectPromise } from '../api/getProjectPromise'
+import { getProjectCost } from '../api/getProjectCost'
+import type { ProjectCostResponse } from '../api/getProjectCost'
 import { getProjectTimeAgainstSold } from '../api/getProjectTimeAgainstSold'
 import type { ProjectTimeAgainstSoldResponse } from '../api/getProjectTimeAgainstSold'
 import { formatDuration } from '@/shared/utils/formatDuration'
@@ -99,6 +101,24 @@ watch(
       if (props.project.id === id) timeAgainstSold.value = result
     } catch {
       timeAgainstSold.value = null
+    }
+  },
+  { immediate: true },
+)
+
+// What the in-house work cost so far, for a reader of costs only.
+const inHouseCost = ref<ProjectCostResponse | null>(null)
+
+watch(
+  () => [props.project.id, canReadCosts.value] as const,
+  async ([id, mayRead]) => {
+    inHouseCost.value = null
+    if (!hostStore.productionPlanningEnabled || !mayRead) return
+    try {
+      const result = await getProjectCost(id)
+      if (props.project.id === id) inHouseCost.value = result
+    } catch {
+      inHouseCost.value = null
     }
   },
   { immediate: true },
@@ -276,6 +296,29 @@ function shownCount(value: number | null | undefined): string {
                   count: timeAgainstSold.completed_orders,
                 })
               }}
+            </dd>
+          </template>
+          <template v-if="inHouseCost">
+            <dt>{{ t('resources.projects.detail.overview.inHouseCost.label') }}</dt>
+            <dd class="tag-list" data-testid="project-in-house-cost">
+              <span>{{ formatPrice(inHouseCost.total) }}</span>
+              <span class="promise-note">{{
+                t('resources.projects.detail.overview.inHouseCost.parts', {
+                  machine: formatPrice(inHouseCost.machine),
+                  labour: formatPrice(inHouseCost.labour),
+                })
+              }}</span>
+              <Tag
+                v-if="inHouseCost.uncosted_orders > 0"
+                severity="warn"
+                :value="
+                  t(
+                    'resources.projects.detail.overview.inHouseCost.uncosted',
+                    { count: inHouseCost.uncosted_orders },
+                    inHouseCost.uncosted_orders,
+                  )
+                "
+              />
             </dd>
           </template>
           <template v-if="hostStore.productionPlanningEnabled">

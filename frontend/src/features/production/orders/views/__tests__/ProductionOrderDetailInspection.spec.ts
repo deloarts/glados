@@ -42,6 +42,9 @@ vi.mock('../../../lots/api/getProductionOrder', () => ({
   getProductionOrder: () => getProductionOrderMock(),
 }))
 vi.mock('../../../api/getLot', () => ({ getLot: () => getLotMock() }))
+vi.mock('../../../costs/api/getProductionOrderCost', () => ({
+  getProductionOrderCost: () => Promise.resolve({ production_order_id: 1, cost: null, gaps: [] }),
+}))
 
 let hasPermissionMock: (permission?: string) => boolean = () => true
 vi.mock('@/core/composables/usePermissions', () => ({

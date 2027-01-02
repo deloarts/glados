@@ -213,8 +213,9 @@
     'costs  costs  costs  costs     costs     costs'
     'usedin usedin usedin changelog changelog changelog';
 
+  // The sums and the lots stack here, which takes more height than the other cards.
   @media (max-width: $bp-lg) {
-    grid-template-rows: none;
+    grid-template-rows: repeat(3, minmax(16rem, auto)) 40rem;
     grid-template-areas:
       'orders'
       'demands'

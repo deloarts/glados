@@ -1,0 +1,46 @@
+// The sums of the cost panels: labels left, amounts right, notes below.
+
+.cost-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+
+  th,
+  td {
+    padding: var(--space-1) var(--space-2);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th:first-child {
+    padding-left: 0;
+    text-align: left;
+    font-weight: 400;
+  }
+
+  thead th {
+    font-weight: 500;
+    color: var(--p-text-muted-color);
+  }
+
+  tfoot :is(th, td) {
+    border-top: 1px solid var(--p-content-border-color);
+    font-weight: 600;
+  }
+}
+
+.cost-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--p-text-muted-color);
+
+  p {
+    margin: 0;
+  }
+}
+
+.cost-table + .cost-notes {
+  margin-top: var(--space-3);
+}

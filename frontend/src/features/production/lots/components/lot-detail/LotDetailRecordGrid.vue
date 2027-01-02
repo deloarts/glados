@@ -4,6 +4,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { usePhoneLayout } from '@/core/composables/usePhoneLayout'
 
 import type { LotResponse, LotEventResponse } from '../../../types/productionLotsResponse'
@@ -19,6 +20,7 @@ import LotRecordLot from './LotRecordLot.vue'
 import LotRecordProject from './LotRecordProject.vue'
 import LotRecordItem from './LotRecordItem.vue'
 import LotRecordSource from './LotRecordSource.vue'
+import LotRecordCosts from './LotRecordCosts.vue'
 import LotRecordDemands from './LotRecordDemands.vue'
 import LotRecordMaterialReceipts from './LotRecordMaterialReceipts.vue'
 import LotRecordPositionBalances from './LotRecordPositionBalances.vue'
@@ -54,8 +56,9 @@ defineEmits<{
   'reject-source': []
 }>()
 
-// Five tabs do not fit a phone's width, so the strip scrolls there.
+// The tabs do not fit a phone's width, so the strip scrolls there.
 const { isPhone } = usePhoneLayout()
+const { canReadCosts } = useCostAccess()
 const { t } = useI18n()
 
 // Execution is the working area and the reason most people open a lot, so
@@ -107,6 +110,9 @@ const positionsInProgress = computed(
         <Tab class="record-tab" value="balance">
           <span class="tab-title">{{ t('production.lots.detail.record.tabs.balance') }}</span>
           <span class="tab-hint">{{ t('production.lots.detail.record.tabs.balanceHint') }}</span>
+        </Tab>
+        <Tab v-if="canReadCosts" class="record-tab" value="costs">
+          <span class="tab-title">{{ t('production.costs.title') }}</span>
         </Tab>
         <Tab class="record-tab" value="project">
           <span class="tab-title">{{ t('production.lots.detail.record.project.title') }}</span>
@@ -172,6 +178,10 @@ const positionsInProgress = computed(
 
         <TabPanel class="record-panel" value="balance">
           <LotRecordPositionBalances class="record-card record-card--scroll" :lot-id="lot.id" />
+        </TabPanel>
+
+        <TabPanel v-if="canReadCosts" class="record-panel" value="costs">
+          <LotRecordCosts class="record-card record-card--scroll" :lot="lot" />
         </TabPanel>
 
         <TabPanel class="record-panel" value="project">

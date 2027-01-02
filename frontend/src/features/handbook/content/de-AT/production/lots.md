@@ -11,7 +11,8 @@ sourceRefs:
   - frontend/src/shared/promise/PromiseStatusTag.vue
   - frontend/src/features/production/lots/components/LotStepList.vue
   - frontend/src/features/production/lots/components/lot-detail/LotPositionLearning.vue
-lastVerified: 2026-12-11
+  - frontend/src/features/production/lots/components/lot-detail/LotRecordCosts.vue
+lastVerified: 2027-01-02
 ---
 
 Ein Los fertigt ein Fertigungsteil in einer festen Menge für ein Projekt, entlang eines Arbeitsplans aus Positionen. Der Reiter **Lose** unter Produktion listet alle Lose. Ein Klick öffnet ein Los in einem Dialog, und **Los öffnen** in dessen Kopfzeile öffnet die eigene Seite des Loses.
@@ -35,6 +36,8 @@ In der Filterzeile durchsuchen die Spalten Artikel und Quelle ihre beiden Zeilen
 Die obere Leiste zeigt Losnummer, Status und Hinweise wie **Wartet auf Rohmaterial**, **Wartet auf Qualitätsprüfung** oder **Verspätet**. Die Reiter rechts sind **Ausführung** mit Positionen, Fertigungsaufträgen und Fertigmeldungen, **Material & Bedarf** mit dem Rohmaterial, seinem Bedarf und den Eingängen, **Stückbilanz** mit dem Verbleib jedes Stücks, **Projekt** und **Prüfprotokoll**.
 
 Die Schaltflächen darüber drucken Laufzettel, Etikett, Ausschuss-Etikett oder Prüfbericht und bieten **Verwalten**, **Pausieren**, **Fortsetzen**, **Teile verschrotten**, **Los abschließen** und **Los stornieren**, erklärt in [Lebenszyklus eines Loses](/handbook/production/lot-lifecycle). **Verwalten** braucht **Fertigungslose schreiben** und öffnet Materialquelle, Arbeitsschritte, Positionsgruppierung und die Positionsbereiche. Ein Los zu beenden braucht zusätzlich **Fertigungslose verwalten**, und **Teile verschrotten** braucht **Fertigungsaufträge schreiben**. Fehlt dir die Berechtigung, ist die Schaltfläche deaktiviert und ihr Tooltip nennt sie.
+
+Mit **Kosten lesen** gibt es auch den Reiter **Kosten**. **Bisher** zählt Rohmaterial, Fremdbearbeitung, Maschinen und Personal zusammen, **Noch erwartet** ist, was die offenen Fertigungsaufträge zu den heutigen Sätzen kosten werden. Die beiden werden nie zusammengezählt. Die Liste darunter nennt jeden Einkauf und woher sein Preis kommt. Ein Strich steht für Kosten, die noch niemand kennt, und ein gelber Hinweis sagt, was fehlt. Was die fertigen Lose eines Artikels zusammen gekostet haben, steht auf [der Seite des Artikels](/handbook/catalogue/made-items#real-cost).
 
 ## Die Terminzusage {#promise}
 
