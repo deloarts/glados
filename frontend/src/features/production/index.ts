@@ -3,6 +3,7 @@
 
 export { getLot } from './api/getLot'
 export { getLots } from './api/getLots'
+export { getMadeItemCost } from './costs/api/getMadeItemCost'
 export { getProductionOrderFileBlob } from './api/getProductionOrderFileBlob'
 export { useProductionSchedule } from './composables/useProductionSchedule'
 export { assignExternalPosition } from './lots/api/assignExternalPosition'
@@ -37,6 +38,7 @@ export type {
   ScheduleConflict,
   ScrapReason,
 } from './types/productionOrdersResponse'
+export type { MadeItemCostResponse, MadeItemLotCostResponse } from './costs/types/productionCosts'
 export type { ProjectedSpan } from './utils/productionPlanningTasks'
 
 export { default as LotCreateDialog } from './lots/components/LotCreateDialog.vue'

@@ -1,6 +1,6 @@
 """
-SqlAlchemyMadeItemUsages: the lots and demands that name a made item, moved
-to another item when the item is merged away. Catalogue owns the port
+SqlAlchemyMadeItemUsages: the lots, demands and engineering time that name a
+made item, moved to another item when the item is merged away. Catalogue owns the port
 (IMadeItemUsages).
 """
 
@@ -9,6 +9,9 @@ from sqlalchemy import or_
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.fulfillment.adapters.outbound.persistence.models.engineering_time_model import (
+    EngineeringTimeOrmModel,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.models.made_item_demand_item_model import (
     MadeItemDemandItemOrmModel,
 )
@@ -22,6 +25,14 @@ class SqlAlchemyMadeItemUsages:
 
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
+
+    async def merge_engineering_time(self, source_id: int, target_id: int) -> None:
+        await self._db.execute(
+            sa.update(EngineeringTimeOrmModel)
+            .where(EngineeringTimeOrmModel.made_item_id == source_id)
+            .values(made_item_id=target_id)
+            .execution_options(synchronize_session=False)
+        )
 
     async def merge_lots_and_demands(self, source_id: int, target_id: int) -> None:
         """Points the lots and the demands that name the source item at the

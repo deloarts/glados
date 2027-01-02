@@ -95,12 +95,17 @@ vi.mock('@/features/orders', async (importOriginal) => {
 })
 
 const getLotsMock = vi.fn<(...args: unknown[]) => Promise<unknown>>()
+const getMadeItemCostMock = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => null)
 // Partial mock, same reasoning as @/features/orders above: CatalogueItemLotsCard
 // reads lotStatusSeverity from this barrel and the view itself reads
 // useLotDetail. Only getLots is swapped.
 vi.mock('@/features/production', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/production')>()
-  return { ...actual, getLots: (...args: unknown[]) => getLotsMock(...args) }
+  return {
+    ...actual,
+    getLots: (...args: unknown[]) => getLotsMock(...args),
+    getMadeItemCost: (...args: unknown[]) => getMadeItemCostMock(...args),
+  }
 })
 
 const getProjectsMock = vi.fn<(...args: unknown[]) => Promise<unknown>>()

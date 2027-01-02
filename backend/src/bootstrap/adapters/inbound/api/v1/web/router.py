@@ -55,6 +55,7 @@ from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import (
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import cost_rates
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import crews
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import dashboard
+from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import engineering_times
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import external_work
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import learned_estimates
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import made_items_allocations
@@ -62,6 +63,7 @@ from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import made_i
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import made_items_demand_buckets
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import order_files
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import orders
+from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_costs
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_exceptions
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_lots
 from src.modules.fulfillment.adapters.inbound.api.v1.web.endpoints import production_machine_pools
@@ -472,6 +474,12 @@ router.include_router(
     tags=["web/production-machine-pools"],
 )
 router.include_router(cost_rates.router, prefix=f"{API_WEB}/cost-rates", tags=["web/cost-rates"])
+router.include_router(
+    engineering_times.router, prefix=f"{API_WEB}/engineering-times", tags=["web/engineering-times"]
+)
+router.include_router(
+    production_costs.router, prefix=f"{API_WEB}/production-costs", tags=["web/production-costs"]
+)
 router.include_router(crews.crews_router, prefix=f"{API_WEB}/crews", tags=["web/crews"])
 router.include_router(
     learned_estimates.router,

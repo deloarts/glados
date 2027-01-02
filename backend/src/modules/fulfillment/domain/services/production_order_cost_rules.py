@@ -1,6 +1,7 @@
 """
-Computes what a completed production order cost from its actual minutes and
-the rates in force on the day it was completed. No I/O.
+Computes what a production order cost from its actual minutes and the rates
+in force on the day it was completed, and what an open one is expected to
+cost from its planned minutes. No I/O.
 
 Setup binds every person the work needs. Attended processing binds them by
 the machine's tending load, and unattended processing binds nobody. The
@@ -12,8 +13,10 @@ from collections.abc import Callable
 from collections.abc import Sequence
 from datetime import datetime
 
+from src.modules.fulfillment.domain.entities.cost_rate import CostRate
 from src.modules.fulfillment.domain.entities.learned_estimate_sample import LearnedEstimateSample
 from src.modules.fulfillment.domain.entities.lot_step import LotStep
+from src.modules.fulfillment.domain.entities.machine_planning import MachinePlanning
 from src.modules.fulfillment.domain.entities.production_order_cost import CostParts
 from src.modules.fulfillment.domain.entities.production_order_cost import CostTerms
 from src.modules.fulfillment.domain.entities.production_order_cost import ProductionOrderCost
@@ -69,6 +72,36 @@ def work_minutes(sample: LearnedEstimateSample, unattended_share: float) -> Work
         attended=sample.actual_total_minutes - unattended,
         unattended=unattended,
         split_estimated=True,
+    )
+
+
+def planned_minutes(duration: float, setup: float, unattended_share: float) -> WorkMinutes:
+    """The planned duration by kind: its setup, and the rest split by
+    `unattended_share`."""
+    setup = min(setup, duration)
+    unattended = (duration - setup) * unattended_share / 100
+    return WorkMinutes(
+        setup=setup,
+        attended=duration - setup - unattended,
+        unattended=unattended,
+        split_estimated=True,
+    )
+
+
+def build_terms(
+    machine_rate: CostRate | None,
+    labour_rate: CostRate,
+    machine: MachinePlanning | None,
+    steps: Sequence[LotStep],
+) -> CostTerms:
+    """The terms of an order on `machine`, or of work without one."""
+    return CostTerms(
+        machine_rate_id=machine_rate.id if machine_rate else None,
+        machine_hourly=machine_rate.amount if machine_rate else 0,
+        labour_rate_id=labour_rate.id,
+        labour_hourly=labour_rate.amount,
+        tending_load=machine.tending_load if machine else FULL_TENDING_LOAD,
+        persons=persons_for(steps),
     )
 
 

@@ -12112,6 +12112,16 @@
         "title": "CorrectDeliveryRequest",
         "type": "object"
       },
+      "CostGap": {
+        "enum": [
+          "machine",
+          "machine_rate",
+          "labour_rate",
+          "time"
+        ],
+        "title": "CostGap",
+        "type": "string"
+      },
       "CostRateCreateRequest": {
         "properties": {
           "amount": {
@@ -15412,6 +15422,282 @@
         "title": "EdpSearchResponse",
         "type": "object"
       },
+      "EngineeringCostResult": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "per_piece": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Piece"
+          },
+          "uncosted_minutes": {
+            "title": "Uncosted Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes",
+          "amount",
+          "uncosted_minutes",
+          "per_piece"
+        ],
+        "title": "EngineeringCostResult",
+        "type": "object"
+      },
+      "EngineeringTimeCreateRequest": {
+        "properties": {
+          "made_item_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Made Item Id",
+            "type": "integer"
+          },
+          "minutes": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1440.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "person_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Person Id",
+            "type": "integer"
+          },
+          "worked_on": {
+            "format": "date",
+            "title": "Worked On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "person_id",
+          "worked_on",
+          "minutes",
+          "made_item_id"
+        ],
+        "title": "EngineeringTimeCreateRequest",
+        "type": "object"
+      },
+      "EngineeringTimeResult": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "changed": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed"
+          },
+          "changed_by_full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By Full Name"
+          },
+          "changed_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By Id"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "costs_hidden": {
+            "title": "Costs Hidden",
+            "type": "boolean"
+          },
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "creator_full_name": {
+            "title": "Creator Full Name",
+            "type": "string"
+          },
+          "creator_id": {
+            "title": "Creator Id",
+            "type": "integer"
+          },
+          "hourly": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "made_item_id": {
+            "title": "Made Item Id",
+            "type": "integer"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "person_full_name": {
+            "title": "Person Full Name",
+            "type": "string"
+          },
+          "person_id": {
+            "title": "Person Id",
+            "type": "integer"
+          },
+          "public_id": {
+            "format": "uuid",
+            "title": "Public Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/EngineeringTimeSource"
+          },
+          "worked_on": {
+            "format": "date",
+            "title": "Worked On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "public_id",
+          "created",
+          "changed",
+          "made_item_id",
+          "person_id",
+          "person_full_name",
+          "worked_on",
+          "minutes",
+          "source",
+          "note",
+          "hourly",
+          "amount",
+          "costs_hidden",
+          "creator_id",
+          "creator_full_name",
+          "changed_by_id",
+          "changed_by_full_name",
+          "changes"
+        ],
+        "title": "EngineeringTimeResult",
+        "type": "object"
+      },
+      "EngineeringTimeSource": {
+        "enum": [
+          "manual",
+          "add_in"
+        ],
+        "title": "EngineeringTimeSource",
+        "type": "string"
+      },
+      "EngineeringTimeUpdateRequest": {
+        "properties": {
+          "minutes": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1440.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "person_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Person Id",
+            "type": "integer"
+          },
+          "worked_on": {
+            "format": "date",
+            "title": "Worked On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "person_id",
+          "worked_on",
+          "minutes"
+        ],
+        "title": "EngineeringTimeUpdateRequest",
+        "type": "object"
+      },
       "ErrorResponse": {
         "description": "`code` is the refusing error's class name, which a client branches\non; a refusal of the HTTP layer itself, such as a missing token, carries\nonly `detail`.",
         "properties": {
@@ -17079,6 +17365,76 @@
           "refs"
         ],
         "title": "FindAgentCreatedRecordsRequest",
+        "type": "object"
+      },
+      "FinishedLotsCostResult": {
+        "properties": {
+          "estimated": {
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "external_work": {
+            "title": "External Work",
+            "type": "integer"
+          },
+          "good_pieces": {
+            "title": "Good Pieces",
+            "type": "number"
+          },
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "lots": {
+            "title": "Lots",
+            "type": "integer"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "material": {
+            "title": "Material",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "per_piece": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Piece"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "uncosted_orders": {
+            "title": "Uncosted Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lots",
+          "good_pieces",
+          "material",
+          "external_work",
+          "machine",
+          "labour",
+          "total",
+          "per_piece",
+          "missing",
+          "uncosted_orders",
+          "estimated"
+        ],
+        "title": "FinishedLotsCostResult",
         "type": "object"
       },
       "FollowUpLotResponse": {
@@ -21106,6 +21462,93 @@
         "title": "LookupsResponse",
         "type": "object"
       },
+      "LotCostWithOpenOrdersResult": {
+        "properties": {
+          "estimated": {
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "external_work": {
+            "title": "External Work",
+            "type": "integer"
+          },
+          "good_pieces": {
+            "title": "Good Pieces",
+            "type": "number"
+          },
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "lot_id": {
+            "title": "Lot Id",
+            "type": "integer"
+          },
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "material": {
+            "title": "Material",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "open": {
+            "$ref": "#/components/schemas/OpenOrdersCostResult"
+          },
+          "per_piece": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Piece"
+          },
+          "purchases": {
+            "items": {
+              "$ref": "#/components/schemas/LotPurchaseResult"
+            },
+            "title": "Purchases",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "uncosted_orders": {
+            "title": "Uncosted Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lot_id",
+          "lot_number",
+          "purchases",
+          "material",
+          "external_work",
+          "machine",
+          "labour",
+          "total",
+          "missing",
+          "uncosted_orders",
+          "estimated",
+          "good_pieces",
+          "per_piece",
+          "open"
+        ],
+        "title": "LotCostWithOpenOrdersResult",
+        "type": "object"
+      },
       "LotCreateRequest": {
         "properties": {
           "demand_allocations": {
@@ -22317,6 +22760,93 @@
           "frozen"
         ],
         "title": "LotPromiseResponse",
+        "type": "object"
+      },
+      "LotPurchaseBasis": {
+        "description": "Where the amount comes from, or why there is none.",
+        "enum": [
+          "order",
+          "last_price",
+          "no_price",
+          "no_purchase",
+          "made_item"
+        ],
+        "title": "LotPurchaseBasis",
+        "type": "string"
+      },
+      "LotPurchaseKind": {
+        "enum": [
+          "material",
+          "external_work"
+        ],
+        "title": "LotPurchaseKind",
+        "type": "string"
+      },
+      "LotPurchaseResult": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/LotPurchaseBasis"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LotPurchaseKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "order_item_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Item Id"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "basis",
+          "name",
+          "quantity",
+          "unit",
+          "amount",
+          "order_id",
+          "order_item_id"
+        ],
+        "title": "LotPurchaseResult",
         "type": "object"
       },
       "LotResponse": {
@@ -24716,6 +25246,91 @@
         "title": "MachineCapacityDayResponse",
         "type": "object"
       },
+      "MachineCostResult": {
+        "properties": {
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
+          },
+          "machine_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Name"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MachineMonthCostResult"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "machine_id",
+          "machine_name",
+          "months",
+          "machine",
+          "labour",
+          "total"
+        ],
+        "title": "MachineCostResult",
+        "type": "object"
+      },
+      "MachineCostsResult": {
+        "properties": {
+          "months": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MachineCostResult"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "uncosted_orders": {
+            "title": "Uncosted Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "months",
+          "rows",
+          "uncosted_orders"
+        ],
+        "title": "MachineCostsResult",
+        "type": "object"
+      },
       "MachineDetailWidgetConfig": {
         "properties": {
           "machine_id": {
@@ -25147,6 +25762,35 @@
           "valid_from"
         ],
         "title": "MachineHourlyCostResponse",
+        "type": "object"
+      },
+      "MachineMonthCostResult": {
+        "properties": {
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "machine",
+          "labour",
+          "total"
+        ],
+        "title": "MachineMonthCostResult",
         "type": "object"
       },
       "MachinePlanningRequest": {
@@ -25697,6 +26341,35 @@
         ],
         "title": "MadeItemCatalogueStatus",
         "type": "string"
+      },
+      "MadeItemCostResult": {
+        "properties": {
+          "engineering": {
+            "$ref": "#/components/schemas/EngineeringCostResult"
+          },
+          "finished": {
+            "$ref": "#/components/schemas/FinishedLotsCostResult"
+          },
+          "lots": {
+            "items": {
+              "$ref": "#/components/schemas/MadeItemLotCostResult"
+            },
+            "title": "Lots",
+            "type": "array"
+          },
+          "made_item_id": {
+            "title": "Made Item Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "made_item_id",
+          "finished",
+          "engineering",
+          "lots"
+        ],
+        "title": "MadeItemCostResult",
+        "type": "object"
       },
       "MadeItemCreateRequest": {
         "properties": {
@@ -26716,6 +27389,121 @@
           "groups"
         ],
         "title": "MadeItemLearnedEstimatesResponse",
+        "type": "object"
+      },
+      "MadeItemLotCostResult": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "estimated": {
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "external_work": {
+            "title": "External Work",
+            "type": "integer"
+          },
+          "good_pieces": {
+            "title": "Good Pieces",
+            "type": "number"
+          },
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "lot_id": {
+            "title": "Lot Id",
+            "type": "integer"
+          },
+          "lot_number": {
+            "title": "Lot Number",
+            "type": "string"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "material": {
+            "title": "Material",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "per_piece": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Piece"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "integer"
+          },
+          "project_number": {
+            "title": "Project Number",
+            "type": "string"
+          },
+          "purchases": {
+            "items": {
+              "$ref": "#/components/schemas/LotPurchaseResult"
+            },
+            "title": "Purchases",
+            "type": "array"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LotStatus"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "uncosted_orders": {
+            "title": "Uncosted Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lot_id",
+          "lot_number",
+          "purchases",
+          "material",
+          "external_work",
+          "machine",
+          "labour",
+          "total",
+          "missing",
+          "uncosted_orders",
+          "estimated",
+          "good_pieces",
+          "per_piece",
+          "status",
+          "project_id",
+          "project_number",
+          "quantity",
+          "completed_at"
+        ],
+        "title": "MadeItemLotCostResult",
         "type": "object"
       },
       "MadeItemMergeTargetResponse": {
@@ -33445,6 +34233,40 @@
         "title": "OpenMachineDowntimeResult",
         "type": "object"
       },
+      "OpenOrdersCostResult": {
+        "description": "What the lot's orders that are not completed yet are expected to cost\nat today's rates.",
+        "properties": {
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "orders": {
+            "title": "Orders",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unknown_orders": {
+            "title": "Unknown Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orders",
+          "machine",
+          "labour",
+          "total",
+          "unknown_orders"
+        ],
+        "title": "OpenOrdersCostResult",
+        "type": "object"
+      },
       "OpenQuoteRequestRefResponse": {
         "properties": {
           "id": {
@@ -33475,6 +34297,127 @@
           "rfid"
         ],
         "title": "OperatorIdentifyRequest",
+        "type": "object"
+      },
+      "OrderCostPartResult": {
+        "properties": {
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "number"
+          }
+        },
+        "required": [
+          "minutes",
+          "machine",
+          "labour"
+        ],
+        "title": "OrderCostPartResult",
+        "type": "object"
+      },
+      "OrderCostResult": {
+        "properties": {
+          "attended": {
+            "$ref": "#/components/schemas/OrderCostPartResult"
+          },
+          "is_actual": {
+            "title": "Is Actual",
+            "type": "boolean"
+          },
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "labour_hourly": {
+            "title": "Labour Hourly",
+            "type": "integer"
+          },
+          "labour_rate_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labour Rate From"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "machine_hourly": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Hourly"
+          },
+          "machine_rate_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Rate From"
+          },
+          "persons": {
+            "title": "Persons",
+            "type": "number"
+          },
+          "setup": {
+            "$ref": "#/components/schemas/OrderCostPartResult"
+          },
+          "split_estimated": {
+            "title": "Split Estimated",
+            "type": "boolean"
+          },
+          "tending_load": {
+            "title": "Tending Load",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unattended": {
+            "$ref": "#/components/schemas/OrderCostPartResult"
+          }
+        },
+        "required": [
+          "is_actual",
+          "split_estimated",
+          "setup",
+          "attended",
+          "unattended",
+          "machine",
+          "labour",
+          "total",
+          "machine_hourly",
+          "machine_rate_from",
+          "labour_hourly",
+          "labour_rate_from",
+          "persons",
+          "tending_load"
+        ],
+        "title": "OrderCostResult",
         "type": "object"
       },
       "OrderCreateRequest": {
@@ -46691,6 +47634,38 @@
         "title": "ProductionOrderCompletionResponse",
         "type": "object"
       },
+      "ProductionOrderCostResult": {
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderCostResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/CostGap"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "production_order_id": {
+            "title": "Production Order Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "production_order_id",
+          "cost",
+          "gaps"
+        ],
+        "title": "ProductionOrderCostResult",
+        "type": "object"
+      },
       "ProductionOrderFileCategory": {
         "description": "Evidence files attached to a production order completion. A\ncompletion whose inspection method requires evidence needs at least one\nsuch file before it can be recorded.",
         "enum": [
@@ -47537,6 +48512,45 @@
           "delivered_cost"
         ],
         "title": "ProjectCostBySupplier",
+        "type": "object"
+      },
+      "ProjectCostResult": {
+        "description": "The in-house work of a project's completed orders.",
+        "properties": {
+          "completed_orders": {
+            "title": "Completed Orders",
+            "type": "integer"
+          },
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "uncosted_orders": {
+            "title": "Uncosted Orders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project_id",
+          "machine",
+          "labour",
+          "total",
+          "completed_orders",
+          "uncosted_orders"
+        ],
+        "title": "ProjectCostResult",
         "type": "object"
       },
       "ProjectCreateRequest": {
@@ -81191,6 +82205,198 @@
         ]
       }
     },
+    "/api/v1/web/engineering-times/": {
+      "get": {
+        "description": "The entries of one made item revision, newest day first.",
+        "operationId": "read_engineering_times_api_v1_web_engineering_times__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "made_item_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "title": "Made Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EngineeringTimeResult"
+                  },
+                  "title": "Response Read Engineering Times Api V1 Web Engineering Times  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Engineering Times",
+        "tags": [
+          "web/engineering-times"
+        ]
+      },
+      "post": {
+        "operationId": "create_engineering_time_api_v1_web_engineering_times__post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngineeringTimeCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineeringTimeResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Engineering Time",
+        "tags": [
+          "web/engineering-times"
+        ]
+      }
+    },
+    "/api/v1/web/engineering-times/{entry_id}": {
+      "delete": {
+        "operationId": "delete_engineering_time_api_v1_web_engineering_times__entry_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Engineering Time",
+        "tags": [
+          "web/engineering-times"
+        ]
+      },
+      "put": {
+        "operationId": "update_engineering_time_api_v1_web_engineering_times__entry_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngineeringTimeUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineeringTimeResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Engineering Time",
+        "tags": [
+          "web/engineering-times"
+        ]
+      }
+    },
     "/api/v1/web/external-work/": {
       "get": {
         "operationId": "read_external_work_api_v1_web_external_work__get",
@@ -96724,6 +97930,321 @@
         "summary": "Restore Product Family",
         "tags": [
           "web/product-families"
+        ]
+      }
+    },
+    "/api/v1/web/production-costs/lots/{lot_id}": {
+      "get": {
+        "description": "What a lot cost so far: material, external work, machine and labour, and\nwhat its open orders are expected to cost.",
+        "operationId": "read_lot_cost_api_v1_web_production_costs_lots__lot_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lot_id",
+            "required": true,
+            "schema": {
+              "title": "Lot Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotCostWithOpenOrdersResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Lot Cost",
+        "tags": [
+          "web/production-costs"
+        ]
+      }
+    },
+    "/api/v1/web/production-costs/machines": {
+      "get": {
+        "description": "What the orders completed in a period cost, per machine and month.",
+        "operationId": "read_machine_costs_api_v1_web_production_costs_machines_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "machine_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Machine Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "machine_pool_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Machine Pool Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "customer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineCostsResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Machine Costs",
+        "tags": [
+          "web/production-costs"
+        ]
+      }
+    },
+    "/api/v1/web/production-costs/made-items/{made_item_id}": {
+      "get": {
+        "description": "What a made item revision cost: each lot, all finished lots, and engineering.",
+        "operationId": "read_made_item_cost_api_v1_web_production_costs_made_items__made_item_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "made_item_id",
+            "required": true,
+            "schema": {
+              "title": "Made Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeItemCostResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Made Item Cost",
+        "tags": [
+          "web/production-costs"
+        ]
+      }
+    },
+    "/api/v1/web/production-costs/production-orders/{order_id}": {
+      "get": {
+        "description": "What a completed order cost, or what an open one is expected to cost.",
+        "operationId": "read_production_order_cost_api_v1_web_production_costs_production_orders__order_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderCostResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Production Order Cost",
+        "tags": [
+          "web/production-costs"
+        ]
+      }
+    },
+    "/api/v1/web/production-costs/projects/{project_id}": {
+      "get": {
+        "description": "What the in-house work on a project cost so far.",
+        "operationId": "read_project_cost_api_v1_web_production_costs_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCostResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Project Cost",
+        "tags": [
+          "web/production-costs"
         ]
       }
     },

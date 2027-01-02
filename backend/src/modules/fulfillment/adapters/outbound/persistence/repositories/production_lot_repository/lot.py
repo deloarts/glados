@@ -341,6 +341,16 @@ class SqlAlchemyProductionLotRepository(LotReadModelMixin):
         ).all()
         return sorted(await self.get_by_ids(list(ids), refresh=refresh), key=lambda lot: lot.id)
 
+    async def get_by_made_item_id(self, made_item_id: int) -> list[ProductionLot]:
+        ids = (
+            await self._db.scalars(
+                select(ProductionLotOrmModel.id).where(
+                    ProductionLotOrmModel.made_item_id == made_item_id
+                )
+            )
+        ).all()
+        return sorted(await self.get_by_ids(list(ids)), key=lambda lot: lot.id)
+
     async def lock_time_budgets(self, project_id: int) -> None:
         """A transaction-scoped advisory lock per project, see the port."""
         if self._db.bind is None or self._db.bind.dialect.name != "postgresql":

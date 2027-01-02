@@ -728,3 +728,11 @@ class CostRateDayTakenError(ConflictError):
 
 class CostRateInUseError(ConflictError):
     """The cost of finished work was computed with the rate."""
+
+
+class EngineeringTimeNotFoundError(NotFoundError):
+    pass
+
+
+class EngineeringTimeInFutureError(InvalidInputError):
+    """Time entered for a day that has not come yet."""

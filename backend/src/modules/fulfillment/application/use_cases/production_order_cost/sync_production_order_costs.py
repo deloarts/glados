@@ -19,9 +19,8 @@ from src.modules.fulfillment.domain.entities.machine_planning import MachinePlan
 from src.modules.fulfillment.domain.entities.production_order_cost import CostTerms
 from src.modules.fulfillment.domain.services.cost_rate_rules import RateKey
 from src.modules.fulfillment.domain.services.cost_rate_rules import rates_on
-from src.modules.fulfillment.domain.services.production_order_cost_rules import FULL_TENDING_LOAD
 from src.modules.fulfillment.domain.services.production_order_cost_rules import build_cost
-from src.modules.fulfillment.domain.services.production_order_cost_rules import persons_for
+from src.modules.fulfillment.domain.services.production_order_cost_rules import build_terms
 from src.modules.fulfillment.domain.services.production_order_cost_rules import (
     planned_unattended_share,
 )
@@ -158,7 +157,9 @@ class SyncProductionOrderCosts:
                 else None
             )
             own_steps = steps.get(order.order_id, [])
-            terms = kept.get(order.order_id) or _terms(rates[order.order_id], machine, own_steps)
+            terms = kept.get(order.order_id) or build_terms(
+                *rates[order.order_id], machine, own_steps
+            )
             share = (
                 planned_unattended_share(own_steps, machine.default_unattended_share)
                 if machine
@@ -177,15 +178,3 @@ class SyncProductionOrderCosts:
             )
         }
         return {o.id: positions.get(o.lot_position_id, []) for o in orders}
-
-
-def _terms(rates: _Rates, machine: MachinePlanning | None, steps: list[LotStep]) -> CostTerms:
-    machine_rate, labour_rate = rates
-    return CostTerms(
-        machine_rate_id=machine_rate.id if machine_rate else None,
-        machine_hourly=machine_rate.amount if machine_rate else 0,
-        labour_rate_id=labour_rate.id,
-        labour_hourly=labour_rate.amount,
-        tending_load=machine.tending_load if machine else FULL_TENDING_LOAD,
-        persons=persons_for(steps),
-    )

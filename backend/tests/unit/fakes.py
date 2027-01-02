@@ -146,5 +146,8 @@ class FakeMadeItemUsages:
     def __init__(self) -> None:
         self.calls: list[tuple[int, int]] = []
 
+    async def merge_engineering_time(self, source_id: int, target_id: int) -> None:
+        """Nothing to move: the unit tests hold no engineering time."""
+
     async def merge_lots_and_demands(self, source_id: int, target_id: int) -> None:
         self.calls.append((source_id, target_id))

@@ -242,6 +242,10 @@ class IProductionLotRepository(Protocol):
         by id. With refresh, rows the session already holds are read again."""
         ...
 
+    async def get_by_made_item_id(self, made_item_id: int) -> list[ProductionLot]:
+        """Every lot that makes the item with its positions, unpaged, by id."""
+        ...
+
     async def lock_time_budgets(self, project_id: int) -> None:
         """Serializes the recomputes of one project's step time budgets
         until the caller's transaction ends, so a recompute reads what the

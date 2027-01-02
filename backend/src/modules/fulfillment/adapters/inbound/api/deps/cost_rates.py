@@ -39,18 +39,14 @@ from src.modules.fulfillment.ports.outbound.repositories.person_planning_reposit
 from src.modules.fulfillment.ports.outbound.repositories.production_machine_repository import (
     IProductionMachineRepository,
 )
-from src.modules.fulfillment.ports.outbound.repositories.production_order_cost_repository import (
-    IProductionOrderCostRepository,
-)
 from src.modules.platform.adapters.inbound.api.deps.database import get_unit_of_work
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
 
 
 def get_cost_rates_use_case(
     rates: ICostRateRepository = Depends(get_cost_rate_repo),
-    costs: IProductionOrderCostRepository = Depends(get_production_order_cost_repo),
 ) -> GetCostRates:
-    return GetCostRates(rates, costs)
+    return GetCostRates(rates)
 
 
 def get_current_cost_rates_use_case(
@@ -63,27 +59,24 @@ def get_current_cost_rates_use_case(
 
 def get_create_cost_rate_use_case(
     rates: ICostRateRepository = Depends(get_cost_rate_repo),
-    costs: IProductionOrderCostRepository = Depends(get_production_order_cost_repo),
     machines: IProductionMachineRepository = Depends(get_production_machine_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> CreateCostRate:
-    return CreateCostRate(rates, costs, machines, uow=uow)
+    return CreateCostRate(rates, machines, uow=uow)
 
 
 def get_update_cost_rate_use_case(
     rates: ICostRateRepository = Depends(get_cost_rate_repo),
-    costs: IProductionOrderCostRepository = Depends(get_production_order_cost_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> UpdateCostRate:
-    return UpdateCostRate(rates, costs, uow=uow)
+    return UpdateCostRate(rates, uow=uow)
 
 
 def get_delete_cost_rate_use_case(
     rates: ICostRateRepository = Depends(get_cost_rate_repo),
-    costs: IProductionOrderCostRepository = Depends(get_production_order_cost_repo),
     uow: IUnitOfWork = Depends(get_unit_of_work),
 ) -> DeleteCostRate:
-    return DeleteCostRate(rates, costs, uow=uow)
+    return DeleteCostRate(rates, uow=uow)
 
 
 def build_sync_production_order_costs(db: AsyncSession) -> SyncProductionOrderCosts:

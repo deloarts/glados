@@ -14,14 +14,18 @@ completed production order with the rates it was computed with. At most one
 row per order is active. It starts empty too, and a background job fills it
 once rates cover the orders' completion days.
 
+Adds engineering_time_table, the time people spent designing each made item
+revision, with the engineering rate and the cost frozen when a rate covers
+the day. It starts empty.
+
 Also hands out the new permissions read:costs and write:costs, without which
 nobody sees a price any more. Users and groups that hold write:orders get
 both, and those that hold write:projects or manage:projects get read:costs.
 Personal access tokens, API keys and the service accounts behind the keys are
 left alone, since someone chose what each of them may do.
 
-Downgrade drops both tables with every rate entered and every cost, and takes both
-permissions from every user, group and token, including grants made by hand.
+Downgrade drops the three tables with every rate, cost and engineering time
+entered, and takes both permissions from every user, group and token, including grants made by hand.
 """
 
 from collections.abc import Callable
@@ -39,6 +43,7 @@ depends_on: str | Sequence[str] | None = None
 
 _TABLE = "cost_rate_table"
 _COSTS = "production_order_cost_table"
+_ENGINEERING = "engineering_time_table"
 
 _READ = "read:costs"
 _WRITE = "write:costs"
@@ -227,17 +232,61 @@ def _create_order_costs() -> None:
     )
 
 
+def _create_engineering_time() -> None:
+    if _has_table(_ENGINEERING):
+        return
+    op.create_table(
+        _ENGINEERING,
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("created", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("changed", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("changes", sa.JSON(), nullable=False),
+        sa.Column("made_item_id", sa.Integer(), nullable=False),
+        sa.Column("person_id", sa.Integer(), nullable=False),
+        sa.Column("worked_on", sa.Date(), nullable=False),
+        sa.Column("minutes", sa.Integer(), nullable=False),
+        sa.Column("source", sa.String(), nullable=False),
+        sa.Column("note", sa.String(), nullable=True),
+        sa.Column("rate_id", sa.Integer(), nullable=True),
+        sa.Column("hourly", sa.Integer(), nullable=True),
+        sa.Column("amount", sa.Integer(), nullable=True),
+        sa.Column("creator_id", sa.Integer(), nullable=False),
+        sa.Column("changed_by_id", sa.Integer(), nullable=True),
+        sa.Column("public_id", sa.Uuid(), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["made_item_id"], ["made_item_table.id"], name="fk_engineering_time_made_item_id"
+        ),
+        sa.ForeignKeyConstraint(
+            ["person_id"], ["user_table.id"], name="fk_engineering_time_person_id"
+        ),
+        sa.ForeignKeyConstraint(
+            ["rate_id"], ["cost_rate_table.id"], name="fk_engineering_time_rate_id"
+        ),
+        sa.ForeignKeyConstraint(
+            ["creator_id"], ["user_table.id"], name="fk_engineering_time_creator_id"
+        ),
+        sa.ForeignKeyConstraint(
+            ["changed_by_id"], ["user_table.id"], name="fk_engineering_time_table_changed_by_id"
+        ),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    for column in ("made_item_id", "person_id", "rate_id", "creator_id", "changed_by_id"):
+        op.create_index(f"ix_{_ENGINEERING}_{column}", _ENGINEERING, [column], unique=False)
+    op.create_index(f"ix_{_ENGINEERING}_public_id", _ENGINEERING, ["public_id"], unique=True)
+
+
 def upgrade() -> None:
     _rewrite_permissions("user_table", _granted, people_only=True)
     _rewrite_permissions("user_group_table", _granted)
     _create_rates()
     _create_order_costs()
+    _create_engineering_time()
 
 
 def downgrade() -> None:
     for table in _PERMISSION_TABLES:
         _rewrite_permissions(table, _revoked)
-    # The costs refer to the rates, so they go first.
-    for table in (_COSTS, _TABLE):
+    # Costs and engineering time refer to the rates, so they go first.
+    for table in (_ENGINEERING, _COSTS, _TABLE):
         if _has_table(table):
             op.drop_table(table)

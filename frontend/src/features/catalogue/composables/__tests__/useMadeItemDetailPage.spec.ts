@@ -45,6 +45,11 @@ vi.mock('@/core/host/stores/hostStore', () => ({
   useHostStore: () => fakeHostStore,
 }))
 
+const fakeCanReadCosts = ref(true)
+vi.mock('@/core/composables/useCostAccess', () => ({
+  useCostAccess: () => ({ canReadCosts: fakeCanReadCosts }),
+}))
+
 const getMadeItemsMock = vi.fn<(...args: unknown[]) => Promise<unknown>>()
 vi.mock('@/features/made-items/api/getMadeItems', () => ({
   getMadeItems: (...args: unknown[]) => getMadeItemsMock(...args),
@@ -70,9 +75,11 @@ vi.mock('@/features/orders', () => ({
   getOrders: (...args: unknown[]) => getOrdersMock(...args),
 }))
 
+const getMadeItemCostMock = vi.fn<(...args: unknown[]) => Promise<unknown>>()
 const getLotsMock = vi.fn<(...args: unknown[]) => Promise<unknown>>()
 vi.mock('@/features/production', () => ({
   getLots: (...args: unknown[]) => getLotsMock(...args),
+  getMadeItemCost: (...args: unknown[]) => getMadeItemCostMock(...args),
 }))
 
 const getProjectsMock = vi.fn<(...args: unknown[]) => Promise<unknown>>()
@@ -264,6 +271,7 @@ function defaultMocks(): void {
   getMadeItemRevisionsMock.mockResolvedValue(makeRevisions())
   getOrdersMock.mockResolvedValue({ items: [], total: 0 })
   getLotsMock.mockResolvedValue({ items: [], total: 0 })
+  getMadeItemCostMock.mockResolvedValue({ made_item_id: 1 })
   getProjectsMock.mockResolvedValue({ items: [], total: 0 })
 }
 
@@ -278,6 +286,8 @@ describe('useMadeItemDetailPage', () => {
     getMadeItemRevisionsMock.mockReset()
     getOrdersMock.mockReset()
     getLotsMock.mockReset()
+    getMadeItemCostMock.mockReset()
+    fakeCanReadCosts.value = true
     getProjectsMock.mockReset()
     defaultMocks()
   })
@@ -426,6 +436,30 @@ describe('useMadeItemDetailPage', () => {
 
     expect(getLotsMock).not.toHaveBeenCalled()
     expect(page.lots.data).toHaveLength(0)
+    scope.stop()
+  })
+
+  it('loads the costs for a reader of costs and again when the lots change', async () => {
+    const scope = effectScope()
+    const page = scope.run(() => useMadeItemDetailPage(ref(1)))!
+    await flushAll()
+    expect(page.costs.data).toEqual({ made_item_id: 1 })
+
+    emit('production-lots', { resource: 'production-lots', id: 30, action: 'created', actor_id: null })
+    await flushAll()
+    expect(getMadeItemCostMock).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+
+  it('never asks for the costs without read:costs', async () => {
+    fakeCanReadCosts.value = false
+
+    const scope = effectScope()
+    const page = scope.run(() => useMadeItemDetailPage(ref(1)))!
+    await flushAll()
+
+    expect(page.showCosts.value).toBe(false)
+    expect(getMadeItemCostMock).not.toHaveBeenCalled()
     scope.stop()
   })
 

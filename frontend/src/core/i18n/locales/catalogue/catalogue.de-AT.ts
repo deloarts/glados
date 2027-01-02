@@ -8,6 +8,7 @@ export default {
     actions: {
       edit: 'Artikel bearbeiten',
       createDemand: 'Bedarf anlegen',
+      engineering: 'Konstruktionszeit',
       addToOrder: 'Zur Bestellung hinzufügen',
       print: 'Drucken',
       printLabel: 'Etikett',
@@ -29,6 +30,7 @@ export default {
       demands: 'Bedarfe',
       orders: 'Bestellungen',
       lots: 'Lose',
+      costs: 'Kosten',
       usedIn: 'Verwendung',
       changelog: 'Änderungsprotokoll',
       processes: 'Arbeitsplan',
@@ -70,6 +72,52 @@ export default {
         requiredDelivery: 'Benötigt bis',
         created: 'Erstellt',
       },
+    },
+    costs: {
+      perPiece: 'Kosten je Gutteil',
+      basis:
+        'Über {lots} fertiges Los und {pieces} Gutteile | Über {lots} fertige Lose und {pieces} Gutteile',
+      noFinishedLot: 'Noch kein Los ist fertig.',
+      engineering: 'Konstruktion',
+      engineeringShare: 'macht {amount} je bisher gefertigtem Gutteil',
+      kind: 'Kostenart',
+      kinds: {
+        material: 'Rohmaterial',
+        external_work: 'Fremdbearbeitung',
+        machine: 'Maschine',
+        labour: 'Personal',
+      },
+      total: 'Gesamt',
+      eachPiece: 'Je Stück',
+      completed: 'Fertig am',
+      goodPieces: 'Gutteile',
+      missing:
+        'Ein zugekaufter Teil hat keinen Preis, die echten Kosten sind also höher. | {count} zugekaufte Teile haben keinen Preis, die echten Kosten sind also höher.',
+      uncostedOrders:
+        'Ein fertiger Fertigungsauftrag hat keine Kosten. Entweder deckt kein Stundensatz seinen Tag ab, oder seine Zeit liegt zur Gänze außerhalb der Arbeitszeiten. Neue Kosten kommen wenige Minuten nach dem Abschluss. | {count} fertige Fertigungsaufträge haben keine Kosten. Entweder deckt kein Stundensatz ihre Tage ab, oder ihre Zeit liegt zur Gänze außerhalb der Arbeitszeiten. Neue Kosten kommen wenige Minuten nach dem Abschluss.',
+      uncostedEngineering:
+        '{hours} Konstruktion haben keine Kosten, weil kein Stundensatz der Konstruktion ihre Tage abdeckt.',
+      lotIncomplete: 'Etwas in diesem Los hat noch keine Kosten, die echten Kosten sind also höher.',
+      estimated:
+        'Teilweise geschätzt, aus einem letzten Einkaufspreis oder einer Aufteilung der Arbeitszeit, die niemand bewertet hat.',
+    },
+    engineering: {
+      title: 'Konstruktionszeit, {item}',
+      explain: 'Die Kosten eines Fertigungsteils erklären',
+      total: '{hours} insgesamt',
+      day: 'Tag',
+      person: 'Person',
+      hours: 'Stunden',
+      cost: 'Kosten',
+      note: 'Notiz',
+      noRate: 'Diesen Tag deckt noch kein Stundensatz der Konstruktion ab.',
+      empty: 'Noch keine Konstruktionszeit.',
+      add: 'Neuer Eintrag',
+      correct: 'Eintrag korrigieren',
+      required: 'Bitte alle Pflichtfelder ausfüllen.',
+      saveFailed: 'Der Eintrag konnte nicht gespeichert werden.',
+      deleteFailed: 'Der Eintrag konnte nicht gelöscht werden.',
+      deleteConfirm: 'Die {hours} von {name} am {date} löschen?',
     },
     files: {
       empty: 'Keine Dateien für diesen Artikel.',

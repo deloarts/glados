@@ -18,7 +18,7 @@ import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { useRowDragReorder } from '@/shared/composables/useRowDragReorder'
 
 import { useShiftsStore } from '../stores/shiftsStore'
-import { formatHours } from '../utils/formatHours'
+import { formatHours } from '@/shared/utils/formatHours'
 
 import type { ShiftResponse } from '../types/crewTypes'
 

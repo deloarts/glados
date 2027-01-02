@@ -4,8 +4,13 @@ SQLAlchemy implementation of IProductionOrderCostRepository.
 
 from dataclasses import asdict
 from datetime import datetime
+from datetime import tzinfo
+from typing import Any
+from typing import TypeVar
 
+from sqlalchemy import Select
 from sqlalchemy import exists
+from sqlalchemy import func
 from sqlalchemy import select
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,12 +30,53 @@ from src.modules.fulfillment.domain.entities.production_order_cost import CostTe
 from src.modules.fulfillment.domain.entities.production_order_cost import ProductionOrderCost
 from src.modules.fulfillment.domain.entities.production_order_cost import WorkMinutes
 from src.modules.fulfillment.ports.outbound.repositories.production_order_cost_repository import (
+    CompletedOrderCost,
+)
+from src.modules.fulfillment.ports.outbound.repositories.production_order_cost_repository import (
+    CostScope,
+)
+from src.modules.fulfillment.ports.outbound.repositories.production_order_cost_repository import (
+    ProjectCostSums,
+)
+from src.modules.fulfillment.ports.outbound.repositories.production_order_cost_repository import (
     UncostedOrder,
 )
+from src.modules.platform.adapters.outbound.persistence.date_range import day_after_utc
+from src.modules.platform.adapters.outbound.persistence.date_range import day_start_utc
 from src.modules.platform.adapters.outbound.persistence.mapping_common import utc_aware
+from src.modules.workspace.adapters.outbound.persistence.models.project_model import ProjectOrmModel
 
 _Model = ProductionOrderCostOrmModel
 _Sample = LearnedEstimateSampleOrmModel
+_Order = ProductionOrderOrmModel
+
+_Q = TypeVar("_Q", bound="Select[Any]")
+
+
+def _scoped(q: _Q, source: type[_Model] | type[_Sample], scope: CostScope, zone: tzinfo) -> _Q:
+    """Narrows a read of `source` joined with its order to the scope."""
+    q = q.where(
+        source.completed_at >= day_start_utc(scope.date_from, zone),
+        source.completed_at < day_after_utc(scope.date_to, zone),
+    )
+    if scope.machine_id is not None:
+        machine = _Model.machine_id if source is _Model else _Order.machine_id
+        q = q.where(machine == scope.machine_id)
+    if scope.machine_pool_id is not None:
+        q = q.where(_Order.machine_pool_id == scope.machine_pool_id)
+    if scope.project_id is not None:
+        q = q.where(source.project_id == scope.project_id)
+    if scope.customer_id is not None:
+        q = q.where(
+            source.project_id.in_(
+                select(ProjectOrmModel.id).where(ProjectOrmModel.customer_id == scope.customer_id)
+            )
+        )
+    return q
+
+
+def _has_cost() -> Any:
+    return exists().where(_Model.sample_id == _Sample.id, _Model.superseded_at.is_(None))
 
 
 def _to_entity(o: _Model) -> ProductionOrderCost:
@@ -151,6 +197,69 @@ class SqlAlchemyProductionOrderCostRepository:
         )
         return [_to_entity(r) for r in rows]
 
+    async def sum_project(self, project_id: int) -> ProjectCostSums:
+        machine, labour = (
+            await self._db.execute(
+                select(
+                    func.coalesce(
+                        func.sum(
+                            _Model.machine_setup
+                            + _Model.machine_attended
+                            + _Model.machine_unattended
+                        ),
+                        0,
+                    ),
+                    func.coalesce(func.sum(_Model.labour_setup + _Model.labour_attended), 0),
+                ).where(_Model.superseded_at.is_(None), _Model.project_id == project_id)
+            )
+        ).one()
+        active = (
+            select(func.count())
+            .select_from(_Sample)
+            .where(_Sample.superseded_at.is_(None), _Sample.project_id == project_id)
+        )
+        return ProjectCostSums(
+            machine=int(machine),
+            labour=int(labour),
+            completed_orders=await self._db.scalar(active) or 0,
+            uncosted_orders=await self._db.scalar(active.where(~_has_cost())) or 0,
+        )
+
+    async def get_completed_between(
+        self, scope: CostScope, zone: tzinfo
+    ) -> list[CompletedOrderCost]:
+        # An outer join, because a cost outlives its order.
+        q = (
+            select(
+                _Model.machine_id,
+                _Model.completed_at,
+                _Model.machine_setup + _Model.machine_attended + _Model.machine_unattended,
+                _Model.labour_setup + _Model.labour_attended,
+            )
+            .outerjoin(_Order, _Order.id == _Model.production_order_id)
+            .where(_Model.superseded_at.is_(None))
+        )
+        return [
+            CompletedOrderCost(
+                machine_id=machine_id,
+                completed_at=utc_aware(completed),
+                machine=machine,
+                labour=labour,
+            )
+            for machine_id, completed, machine, labour in await self._db.execute(
+                _scoped(q, _Model, scope, zone)
+            )
+        ]
+
+    async def count_uncosted_between(self, scope: CostScope, zone: tzinfo) -> int:
+        q = (
+            select(func.count())
+            .select_from(_Sample)
+            .outerjoin(_Order, _Order.id == _Sample.production_order_id)
+            .where(_Sample.superseded_at.is_(None), ~_has_cost())
+        )
+        return await self._db.scalar(_scoped(q, _Sample, scope, zone)) or 0
+
     async def get_awaiting_replacement(self) -> dict[int, ProductionOrderCost]:
         active = aliased(_Model)
         rows = await self._db.scalars(
@@ -167,12 +276,3 @@ class SqlAlchemyProductionOrderCostRepository:
         )
         # Later rows overwrite earlier ones, so the newest of each order stays.
         return {r.production_order_id: _to_entity(r) for r in rows if r.production_order_id}
-
-    async def get_used_rate_ids(self, rate_ids: list[int]) -> set[int]:
-        used: set[int] = set()
-        if not rate_ids:
-            return used
-        for column in (_Model.machine_rate_id, _Model.labour_rate_id):
-            rows = await self._db.scalars(select(column).where(column.in_(rate_ids)).distinct())
-            used |= {r for r in rows if r is not None}
-        return used

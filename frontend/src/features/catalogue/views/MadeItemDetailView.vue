@@ -21,6 +21,7 @@ import { useHostStore } from '@/core/host/stores/hostStore'
 import { usePageTitle } from '@/core/composables/usePageTitle'
 
 import CatalogueItemChangelogCard from '@/shared/components/changelog/ChangelogCard.vue'
+import CatalogueItemCostsCard from '../components/CatalogueItemCostsCard.vue'
 import CatalogueItemDemandsCard from '../components/CatalogueItemDemandsCard.vue'
 import CatalogueItemDetailGrid from '../components/CatalogueItemDetailGrid.vue'
 import CatalogueItemFilesCard from '../components/CatalogueItemFilesCard.vue'
@@ -28,6 +29,7 @@ import CatalogueItemLotsCard from '../components/CatalogueItemLotsCard.vue'
 import CatalogueItemMedia from '../components/CatalogueItemMedia.vue'
 import CatalogueItemOrdersCard from '../components/CatalogueItemOrdersCard.vue'
 import CatalogueItemUsageCard from '../components/CatalogueItemUsageCard.vue'
+import EngineeringTimeDialog from '../components/EngineeringTimeDialog.vue'
 import { useCatalogueItemFiles } from '../composables/useCatalogueItemFiles'
 import { useCatalogueItemPrint } from '../composables/useCatalogueItemPrint'
 import { OrderDetailDialog } from '@/features/orders'
@@ -77,6 +79,8 @@ const {
   demands,
   orders,
   lots,
+  costs,
+  showCosts,
   changelog,
   demandRows,
   usageRows,
@@ -87,6 +91,7 @@ const {
   reloadDemands,
   reloadOrders,
   reloadLots,
+  reloadCosts,
 } = useMadeItemDetailPage(itemId)
 
 watchLoadingBar(loading)
@@ -99,6 +104,10 @@ watch(pageHeading, setPageTitle, { immediate: true })
 
 const canEdit = computed(() => hasPermission(Permission.WRITE_MADE_ITEMS))
 const canCreateDemand = computed(() => hasPermission(Permission.WRITE_DEMAND_ITEMS))
+// The entries name people and their hours, so the dialog opens for whoever
+// keeps them or reads costs.
+const canSeeEngineering = computed(() => canEdit.value || hasPermission(Permission.READ_COSTS))
+const showEngineering = ref(false)
 const canPrint = computed(() => hasPermission(Permission.PRINT_DOCUMENTS))
 const { missing } = useMissingPermission()
 
@@ -314,6 +323,20 @@ const printMenuItems = computed<MenuItem[]>(() => {
                 @click="showCreateDemand = true"
               />
             </span>
+            <span
+              v-tooltip.bottom="
+                canSeeEngineering ? undefined : missing(Permission.WRITE_MADE_ITEMS) || undefined
+              "
+            >
+              <Button
+                icon="mdi mdi-ruler-square"
+                :label="t('catalogue.itemDetail.actions.engineering')"
+                severity="contrast"
+                text
+                :disabled="!canSeeEngineering"
+                @click="showEngineering = true"
+              />
+            </span>
             <span v-tooltip.bottom="t('madeItems.catalogue.page.addToOrderUnavailable')">
               <Button
                 icon="mdi mdi-cart-arrow-right"
@@ -485,6 +508,15 @@ const printMenuItems = computed<MenuItem[]>(() => {
           @open-lot="onOpenLot"
         />
       </template>
+
+      <template v-if="showCosts" #costs>
+        <CatalogueItemCostsCard
+          :cost="costs.data"
+          :loading="costs.loading"
+          :error="costs.error"
+          @open-lot="onOpenLot"
+        />
+      </template>
     </CatalogueItemDetailGrid>
   </PageLayout>
 
@@ -494,6 +526,14 @@ const printMenuItems = computed<MenuItem[]>(() => {
     v-model:visible="showCreateDemand"
     :preset-item="item"
     @created="onDemandCreated"
+  />
+
+  <EngineeringTimeDialog
+    v-if="item"
+    v-model:visible="showEngineering"
+    :item-id="item.id"
+    :item-label="pageHeading"
+    @changed="reloadCosts({ quiet: true })"
   />
 
   <MadeItemDemandDetailDialog

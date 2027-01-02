@@ -176,6 +176,13 @@ class IOrderItemRepository(Protocol):
     ) -> list[OrderItem]: ...
 
     async def get_by_source_item_id(self, source_item_id: int) -> list[OrderItem]: ...
+    async def get_last_priced_line(
+        self, *, source_item_id: int | None, bought_item_id: int | None, by: datetime
+    ) -> OrderItem | None:
+        """The latest line with a price that had bought the item by `by`,
+        canceled lines left out. One of the two ids names the item."""
+        ...
+
     async def get_settled_short(self, limit: int) -> list[OrderItem]:
         """Up to `limit` bought and source lines that are not canceled and
         lost pieces at receipt or were closed short, the most recently

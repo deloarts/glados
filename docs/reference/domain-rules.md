@@ -31,8 +31,8 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
   - [17.4 printing, sending and snapshots](#174-printing-sending-and-snapshots)
 - [18 crews and shifts](#18-crews-and-shifts)
 - [19 learned estimates](#19-learned-estimates)
-- [20 cost rates](#20-cost-rates)
-- [21 who sees costs](#21-who-sees-costs)
+- [21 cost rates](#21-cost-rates)
+- [22 who sees costs](#22-who-sees-costs)
 
 ## 1 items and part numbers
 
@@ -323,7 +323,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A snapshot is one run's input: the queues, calendars and pool members, the engine's planning inputs, and the moment treated as now.
 - A walk is one dating run of the whole schedule. A walk the engine cannot finish writes nothing, and the last stored dates stay.
 
-## 20 cost rates
+## 21 cost rates
 
 - A cost rate (`cost_rate_table`) is what one hour costs from a day on, in net cents. Its kind is `machine`, which names the machine and covers it without staff, `production_labour` or `engineering_labour`, which hold for one person anywhere in the company.
 - A rate holds until the next one of the same machine or kind of labour starts. A change of costs is a new rate, so the earlier ones stay known.
@@ -331,7 +331,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - The day is a calendar day in the tenant's timezone.
 - Once the cost of finished work was computed with a rate, superseded costs included, its amount and start are fixed and it cannot be deleted (`CostRateInUseError`, 409). Its note may still change.
 - The cost of a machine with staff is never stored. It is the machine rate plus the production labour rate times the machine's tending load (`hourly_with_staff` in `cost_rate_rules.py`), and empty while no production labour rate holds.
-- Reading needs `read:costs` and every change `write:costs`, both apart from `write:machines` ([section 21](#21-who-sees-costs)). The rates are on the web surface only, not on `pat`, MCP, terminals or infoscreens.
+- Reading needs `read:costs` and every change `write:costs`, both apart from `write:machines` ([section 22](#22-who-sees-costs)). The rates are on the web surface only, not on `pat`, MCP, terminals or infoscreens.
 
 ### The frozen cost of a production order
 
@@ -343,7 +343,30 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A cost never changes because a rate, a tending load or a method does. When a late assessment changes the minutes, the new row keeps the rates, persons and tending load of the row it replaces. When a reversal sends the order back to work, its cost is superseded, and the new completion day decides the rates again.
 - An order that moved between machines is costed on its last one. Work on an order that was canceled later is not costed.
 
-## 21 who sees costs
+### What a lot cost
+
+- `GET /production-costs/lots/{id}` sums a lot's raw material, its external work and the frozen costs of its production orders (`lot_cost_rules.py`, `LotCosts`). Nothing of it is stored: a price on an order line changes only when somebody corrects that line.
+- Only lines that were ordered count, canceled ones never. External work costs its whole line, and material costs the demand's share of a line that may cover several lots.
+- An extra cost that names a line belongs to it. The others are spread over the order's lines that are not canceled, by their value, or evenly while none has a price.
+- Material from stock has no price of its own. It takes the last price paid for the same item before it was taken, so a later purchase does not change it, and the cost is marked as estimated. The rest of a demand that was marked fulfilled by hand counts as taken from stock, unless the lot ended early.
+- A purchased part without a price, stock that was never bought at a price, and the made item a rework lot starts from have no amount. They are counted in `missing`, and completed production orders without a cost in `uncosted_orders`, so a sum is never taken for complete when it is not.
+- The cost per piece divides by the good pieces of a completed lot, so scrap raises it.
+
+### Engineering time
+
+- An engineering time entry (`engineering_time_table`) holds the minutes one person spent on one day designing a made item, for the revision it names. Its source is `manual` or `add_in`. A day that has not come yet is refused (`EngineeringTimeInFutureError`, 422).
+- Its cost is frozen with the `engineering_labour` rate of that day when the entry is saved (`engineering_time_rules.py`). Without a rate it has no cost until `CostEngineeringTimes`, which runs after the production order costs, finds one. Correcting the minutes keeps the frozen rate, and moving the entry to another day looks the rate up again.
+- The frozen rate counts as used, so it is locked like one that production was costed with. Deleting the last entry that used it unlocks it.
+- Entering, correcting and deleting need `write:made_items`. Reading needs that or `read:costs`, and without `read:costs` the amounts are withheld.
+- Merging a made item into another moves its entries along.
+
+### What a made item cost
+
+- `GET /production-costs/made-items/{id}` holds one revision: every lot, the sum over its finished lots, and its engineering (`made_item_cost_rules.py`). Completed and scrapped lots are finished. A running lot is listed but left out of the sum, and a canceled lot is listed only when it cost something.
+- The cost per good piece divides the sum of all finished lots by all their good pieces, so a large lot weighs more than a small one and scrap raises it.
+- Engineering is spent once, so it is never part of the cost per piece. Its share per piece is the total over all good pieces made, and falls with every lot.
+
+## 22 who sees costs
 
 - `read:costs` covers every cost in every module: prices of order lines, extra costs and order totals, offers and awards of quote requests, the costs of projects and products, the dashboard's spend, and the hourly rates. `write:costs` covers changing them, and works only together with `read:costs` (`platform/domain/services/cost_permission_rules.py`).
 - A new field that carries money is withheld from a reader without `read:costs` by the backend, never only hidden in the frontend. Order and quote request results are cleaned in `fulfillment/application/services/cost_visibility.py`, which `LifecycleActions` runs on every order result. `costs_hidden` in the answer tells a withheld price from a missing one.

@@ -88,6 +88,9 @@ from src.modules.external_data.domain.value_objects.pdm_sync_trigger import PdmS
 from src.modules.fulfillment.adapters.inbound.api.deps.cost_rates import (
     build_sync_production_order_costs,
 )
+from src.modules.fulfillment.adapters.inbound.api.deps.engineering_times import (
+    build_cost_engineering_times,
+)
 from src.modules.fulfillment.adapters.inbound.api.deps.learning import (
     build_sync_learned_estimate_samples,
 )
@@ -536,6 +539,8 @@ async def _sync_learning_samples() -> None:
                 await build_sync_learned_estimate_samples(db).execute()
             async with SessionLocal() as db:
                 await build_sync_production_order_costs(db).execute()
+            async with SessionLocal() as db:
+                await build_cost_engineering_times(db).execute()
     except Exception:
         log.exception("Learning sample sync or cost pass failed.")
 

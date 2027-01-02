@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useLiveStore } from '@/core/realtime/liveStore'
 import { LiveResource } from '@/core/realtime/resources'
@@ -8,12 +9,12 @@ import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { createSection, runSection } from '../composables/useCatalogueItemSections'
 import { aggregateItemUsage } from '../utils/itemUsage'
 import { getOrders } from '@/features/orders'
-import { getLots } from '@/features/production'
+import { getLots, getMadeItemCost } from '@/features/production'
 import { getProjects } from '@/features/projects'
 
 import type { LiveSignal } from '@/core/realtime/types'
 import type { ItemDemandRow, ItemOrderRow, ItemUsageDemand } from '../types/itemDetail'
-import type { LotSummaryResponse } from '@/features/production'
+import type { LotSummaryResponse, MadeItemCostResponse } from '@/features/production'
 import type { ProjectResponse } from '@/features/projects'
 import {
   getMadeItemChangelog,
@@ -45,6 +46,7 @@ export function useMadeItemDetailPage(itemId: Ref<number>) {
   const hostStore = useHostStore()
   const { format: madeItemLabel } = useMadeItemLabel()
   const live = useLiveStore()
+  const { canReadCosts } = useCostAccess()
 
   const item = ref<MadeItemResponse | null>(null)
   const loading = ref(true)
@@ -57,6 +59,7 @@ export function useMadeItemDetailPage(itemId: Ref<number>) {
   const demands = createSection<MadeItemDemandResponse[]>([])
   const orders = createSection<ItemOrderRow[]>([])
   const lots = createSection<LotSummaryResponse[]>([])
+  const costs = createSection<MadeItemCostResponse | null>(null)
   const changelog = createSection<MadeItemChangelogEntry[]>([])
 
   // Rebuilt on every load and read only through usageRows, so it needs no
@@ -165,6 +168,18 @@ export function useMadeItemDetailPage(itemId: Ref<number>) {
     )
   }
 
+  // Costs come with the lots, and only for a reader of costs.
+  const showCosts = computed(() => hostStore.productionPlanningEnabled && canReadCosts.value)
+
+  async function loadCosts(opts?: { quiet?: boolean }): Promise<void> {
+    if (!showCosts.value) return
+    const id = itemId.value
+    await runSection(costs, () => getMadeItemCost(id), {
+      quiet: opts?.quiet,
+      isCurrent: () => itemId.value === id,
+    })
+  }
+
   async function loadChangelog(opts?: { quiet?: boolean }): Promise<void> {
     const id = itemId.value
     await runSection(changelog, () => getMadeItemChangelog(id), {
@@ -253,14 +268,15 @@ export function useMadeItemDetailPage(itemId: Ref<number>) {
     await loadDemands(opts)
   }
 
-  // A new order can reference an unseen project that usageRows needs.
+  // A new order can reference an unseen project that usageRows needs, and its
+  // prices are part of the costs.
   async function reloadOrders(opts?: { quiet?: boolean }): Promise<void> {
-    await loadOrders(opts)
+    await Promise.all([loadOrders(opts), loadCosts(opts)])
     await loadProjects()
   }
 
   async function reloadLots(opts?: { quiet?: boolean }): Promise<void> {
-    await loadLots(opts)
+    await Promise.all([loadLots(opts), loadCosts(opts)])
   }
 
   async function reload(opts?: { quiet?: boolean }): Promise<void> {
@@ -270,6 +286,7 @@ export function useMadeItemDetailPage(itemId: Ref<number>) {
       loadDemands({ quiet }),
       loadOrders({ quiet }),
       loadLots({ quiet }),
+      loadCosts({ quiet }),
       loadChangelog({ quiet }),
       loadRevisions(),
     ])
@@ -301,6 +318,9 @@ export function useMadeItemDetailPage(itemId: Ref<number>) {
         lots.error = false
         lots.truncated = false
         lots.loading = false
+        costs.data = null
+        costs.error = false
+        costs.loading = false
         changelog.data = []
         changelog.error = false
         changelog.truncated = false
@@ -360,6 +380,8 @@ export function useMadeItemDetailPage(itemId: Ref<number>) {
     demands,
     orders,
     lots,
+    costs,
+    showCosts,
     changelog,
     demandRows,
     usageRows,
@@ -370,5 +392,6 @@ export function useMadeItemDetailPage(itemId: Ref<number>) {
     reloadDemands,
     reloadOrders,
     reloadLots,
+    reloadCosts: loadCosts,
   }
 }

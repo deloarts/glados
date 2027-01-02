@@ -2,6 +2,7 @@
 Concrete SQLAlchemy implementation for the OrderItem aggregate.
 """
 
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import ColumnElement
@@ -268,6 +269,28 @@ class SqlAlchemyOrderItemRepository:
             )
         ).all()
         return [order_item_orm_to_entity(r) for r in rows]
+
+    async def get_last_priced_line(
+        self, *, source_item_id: int | None, bought_item_id: int | None, by: datetime
+    ) -> OrderItem | None:
+        item = (
+            OrderItemOrmModel.source_item_id == source_item_id
+            if source_item_id is not None
+            else OrderItemOrmModel.bought_item_id == bought_item_id
+        )
+        orm = await self._db.scalar(
+            select(OrderItemOrmModel)
+            .options(*order_item_load_options())
+            .where(
+                item,
+                OrderItemOrmModel.price.is_not(None),
+                OrderItemOrmModel.status != OrderItemStatus.CANCELED.value,
+                OrderItemOrmModel.ordered_date <= by,
+            )
+            .order_by(OrderItemOrmModel.ordered_date.desc(), OrderItemOrmModel.id.desc())
+            .limit(1)
+        )
+        return order_item_orm_to_entity(orm) if orm else None
 
     async def save(self, item: OrderItem) -> OrderItem:
         if item.id == 0:

@@ -440,6 +440,17 @@ class SqlAlchemySourceItemDemandRepository(ISourceItemDemandRepository):
     async def count_by_status(self) -> dict[str, int]:
         return await demand_status_counts(self._db, SourceItemDemandItemOrmModel.status)
 
+    async def get_by_lot_ids(self, lot_ids: list[int]) -> list[SourceItemDemandItem]:
+        if not lot_ids:
+            return []
+        rows = await self._db.scalars(
+            select(SourceItemDemandItemOrmModel)
+            .where(SourceItemDemandItemOrmModel.lot_id.in_(lot_ids))
+            .order_by(SourceItemDemandItemOrmModel.id)
+            .options(*source_item_demand_load_options())
+        )
+        return [_orm_to_entity(r) for r in rows]
+
     async def get_multi(
         self, filters: SourceItemDemandFilterDto
     ) -> tuple[int, list[SourceItemDemandItem]]:

@@ -7,17 +7,18 @@
 // stretch to that height, which gives the record-card--scroll cells the
 // definite height they need. A 16rem floor covers a short Item card.
 //
-// .lower-grid holds orders, demands, lots, usedIn and changelog in a
+// .lower-grid holds orders, demands, lots, costs, usedIn and changelog in a
 // six-column grid whose minmax(16rem, 1fr) rows share the remaining height
 // evenly; every cell there scrolls.
 //
-// processes and lots exist for made items only, source is made-only too,
+// processes, lots and costs exist for made items only, costs next to lots and
+// for a reader of costs, source is made-only too,
 // and files depends on storage. Each slot is wrapped in this component's own
 // record-card div, since the slotted content is opaque and attrs fallthrough
 // cannot reach its Panel. Every wrapper scrolls except item, which must stay
 // measurable, and processes, which sizes to its content. The optional
-// pieces show up as the --no-files, --processes, --lots and --source
-// modifiers on .record-grid.
+// pieces show up as the --no-files, --processes, --lots, --costs and
+// --source modifiers on .record-grid.
 </script>
 
 <template>
@@ -27,6 +28,7 @@
       'record-grid--no-files': !$slots.files,
       'record-grid--processes': !!$slots.processes,
       'record-grid--lots': !!$slots.lots,
+      'record-grid--costs': !!$slots.costs,
       'record-grid--source': !!$slots.source,
     }"
   >
@@ -53,7 +55,7 @@
     </div>
 
     <div
-      v-if="$slots.orders || $slots.demands || $slots.lots || $slots.usedIn || $slots.changelog"
+      v-if="$slots.orders || $slots.demands || $slots.lots || $slots.costs || $slots.usedIn || $slots.changelog"
       class="lower-grid"
     >
       <div v-if="$slots.orders" class="record-card record-card--stretch record-card--scroll area-orders">
@@ -64,6 +66,9 @@
       </div>
       <div v-if="$slots.lots" class="record-card record-card--stretch record-card--scroll area-lots">
         <slot name="lots" />
+      </div>
+      <div v-if="$slots.costs" class="record-card record-card--stretch record-card--scroll area-costs">
+        <slot name="costs" />
       </div>
       <div v-if="$slots.usedIn" class="record-card record-card--stretch record-card--scroll area-usedin">
         <slot name="usedIn" />
@@ -157,7 +162,8 @@
 }
 
 // ── Lower grid: orders / demands / lots / usedIn / changelog ───────────
-// Rows share the remaining height evenly; only --lots affects it.
+// Rows share the remaining height evenly; only --lots and --costs affect it,
+// and the costs row is taller, since it stacks sums and a table.
 .lower-grid {
   flex: 1;
   min-height: 0;
@@ -199,6 +205,26 @@
   }
 }
 
+.record-grid--costs .lower-grid {
+  grid-template-rows: minmax(16rem, 1fr) minmax(16rem, 1fr) minmax(28rem, 1.5fr) minmax(16rem, 1fr);
+  grid-template-areas:
+    'orders orders orders demands   demands   demands'
+    'lots   lots   lots   lots      lots      lots'
+    'costs  costs  costs  costs     costs     costs'
+    'usedin usedin usedin changelog changelog changelog';
+
+  @media (max-width: $bp-lg) {
+    grid-template-rows: none;
+    grid-template-areas:
+      'orders'
+      'demands'
+      'lots'
+      'costs'
+      'usedin'
+      'changelog';
+  }
+}
+
 .area-orders {
   grid-area: orders;
 }
@@ -207,6 +233,9 @@
 }
 .area-lots {
   grid-area: lots;
+}
+.area-costs {
+  grid-area: costs;
 }
 .area-usedin {
   grid-area: usedin;

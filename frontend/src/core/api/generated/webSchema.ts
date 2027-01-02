@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2027-01-01T21:52:57.270Z
+ * Generated: 2027-01-02T11:18:21.188Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -3888,6 +3888,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/web/engineering-times/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Engineering Times
+         * @description The entries of one made item revision, newest day first.
+         */
+        get: operations["read_engineering_times_api_v1_web_engineering_times__get"];
+        put?: never;
+        /** Create Engineering Time */
+        post: operations["create_engineering_time_api_v1_web_engineering_times__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/engineering-times/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Engineering Time */
+        put: operations["update_engineering_time_api_v1_web_engineering_times__entry_id__put"];
+        post?: never;
+        /** Delete Engineering Time */
+        delete: operations["delete_engineering_time_api_v1_web_engineering_times__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/web/external-work/": {
         parameters: {
             query?: never;
@@ -7552,6 +7591,107 @@ export interface paths {
         put?: never;
         /** Restore Product Family */
         post: operations["restore_product_family_api_v1_web_product_families__product_family_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-costs/lots/{lot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Lot Cost
+         * @description What a lot cost so far: material, external work, machine and labour, and
+         *     what its open orders are expected to cost.
+         */
+        get: operations["read_lot_cost_api_v1_web_production_costs_lots__lot_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-costs/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Machine Costs
+         * @description What the orders completed in a period cost, per machine and month.
+         */
+        get: operations["read_machine_costs_api_v1_web_production_costs_machines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-costs/made-items/{made_item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Made Item Cost
+         * @description What a made item revision cost: each lot, all finished lots, and engineering.
+         */
+        get: operations["read_made_item_cost_api_v1_web_production_costs_made_items__made_item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-costs/production-orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Production Order Cost
+         * @description What a completed order cost, or what an open one is expected to cost.
+         */
+        get: operations["read_production_order_cost_api_v1_web_production_costs_production_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-costs/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Project Cost
+         * @description What the in-house work on a project cost so far.
+         */
+        get: operations["read_project_cost_api_v1_web_production_costs_projects__project_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16473,6 +16613,11 @@ export interface components {
             reason?: string | null;
             rejection?: components["schemas"]["RejectionAfterReceiptRequest"] | null;
         };
+        /**
+         * CostGap
+         * @enum {string}
+         */
+        CostGap: "machine" | "machine_rate" | "labour_rate" | "time";
         /** CostRateCreateRequest */
         CostRateCreateRequest: {
             /** Amount */
@@ -17568,6 +17713,101 @@ export interface components {
             /** Hits */
             hits: components["schemas"]["EdpSearchHitResponse"][];
         };
+        /** EngineeringCostResult */
+        EngineeringCostResult: {
+            /** Amount */
+            amount: number;
+            /** Minutes */
+            minutes: number;
+            /** Per Piece */
+            per_piece: number | null;
+            /** Uncosted Minutes */
+            uncosted_minutes: number;
+        };
+        /** EngineeringTimeCreateRequest */
+        EngineeringTimeCreateRequest: {
+            /** Made Item Id */
+            made_item_id: number;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note?: string | null;
+            /** Person Id */
+            person_id: number;
+            /**
+             * Worked On
+             * Format: date
+             */
+            worked_on: string;
+        };
+        /** EngineeringTimeResult */
+        EngineeringTimeResult: {
+            /** Amount */
+            amount: number | null;
+            /** Changed */
+            changed: string | null;
+            /** Changed By Full Name */
+            changed_by_full_name: string | null;
+            /** Changed By Id */
+            changed_by_id: number | null;
+            /** Changes */
+            changes: string[];
+            /** Costs Hidden */
+            costs_hidden: boolean;
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Creator Full Name */
+            creator_full_name: string;
+            /** Creator Id */
+            creator_id: number;
+            /** Hourly */
+            hourly: number | null;
+            /** Id */
+            id: number;
+            /** Made Item Id */
+            made_item_id: number;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note: string | null;
+            /** Person Full Name */
+            person_full_name: string;
+            /** Person Id */
+            person_id: number;
+            /**
+             * Public Id
+             * Format: uuid
+             */
+            public_id: string;
+            source: components["schemas"]["EngineeringTimeSource"];
+            /**
+             * Worked On
+             * Format: date
+             */
+            worked_on: string;
+        };
+        /**
+         * EngineeringTimeSource
+         * @enum {string}
+         */
+        EngineeringTimeSource: "manual" | "add_in";
+        /** EngineeringTimeUpdateRequest */
+        EngineeringTimeUpdateRequest: {
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note?: string | null;
+            /** Person Id */
+            person_id: number;
+            /**
+             * Worked On
+             * Format: date
+             */
+            worked_on: string;
+        };
         /**
          * ErrorResponse
          * @description `code` is the refusing error's class name, which a client branches
@@ -18203,6 +18443,31 @@ export interface components {
         FindAgentCreatedRecordsRequest: {
             /** Refs */
             refs: string[];
+        };
+        /** FinishedLotsCostResult */
+        FinishedLotsCostResult: {
+            /** Estimated */
+            estimated: boolean;
+            /** External Work */
+            external_work: number;
+            /** Good Pieces */
+            good_pieces: number;
+            /** Labour */
+            labour: number;
+            /** Lots */
+            lots: number;
+            /** Machine */
+            machine: number;
+            /** Material */
+            material: number;
+            /** Missing */
+            missing: number;
+            /** Per Piece */
+            per_piece: number | null;
+            /** Total */
+            total: number;
+            /** Uncosted Orders */
+            uncosted_orders: number;
         };
         /** FollowUpLotResponse */
         FollowUpLotResponse: {
@@ -19391,6 +19656,36 @@ export interface components {
             /** Suppliers */
             suppliers: components["schemas"]["SupplierResponse"][];
         };
+        /** LotCostWithOpenOrdersResult */
+        LotCostWithOpenOrdersResult: {
+            /** Estimated */
+            estimated: boolean;
+            /** External Work */
+            external_work: number;
+            /** Good Pieces */
+            good_pieces: number;
+            /** Labour */
+            labour: number;
+            /** Lot Id */
+            lot_id: number;
+            /** Lot Number */
+            lot_number: string;
+            /** Machine */
+            machine: number;
+            /** Material */
+            material: number;
+            /** Missing */
+            missing: number;
+            open: components["schemas"]["OpenOrdersCostResult"];
+            /** Per Piece */
+            per_piece: number | null;
+            /** Purchases */
+            purchases: components["schemas"]["LotPurchaseResult"][];
+            /** Total */
+            total: number;
+            /** Uncosted Orders */
+            uncosted_orders: number;
+        };
         /** LotCreateRequest */
         LotCreateRequest: {
             /** Demand Allocations */
@@ -19817,6 +20112,34 @@ export interface components {
             status_since: string;
             /** Target Date */
             target_date: string | null;
+        };
+        /**
+         * LotPurchaseBasis
+         * @description Where the amount comes from, or why there is none.
+         * @enum {string}
+         */
+        LotPurchaseBasis: "order" | "last_price" | "no_price" | "no_purchase" | "made_item";
+        /**
+         * LotPurchaseKind
+         * @enum {string}
+         */
+        LotPurchaseKind: "material" | "external_work";
+        /** LotPurchaseResult */
+        LotPurchaseResult: {
+            /** Amount */
+            amount: number | null;
+            basis: components["schemas"]["LotPurchaseBasis"];
+            kind: components["schemas"]["LotPurchaseKind"];
+            /** Name */
+            name: string;
+            /** Order Id */
+            order_id: number | null;
+            /** Order Item Id */
+            order_item_id: number | null;
+            /** Quantity */
+            quantity: number;
+            /** Unit */
+            unit: string;
         };
         /** LotResponse */
         LotResponse: {
@@ -20507,6 +20830,30 @@ export interface components {
              */
             overbooked_minutes: number;
         };
+        /** MachineCostResult */
+        MachineCostResult: {
+            /** Labour */
+            labour: number;
+            /** Machine */
+            machine: number;
+            /** Machine Id */
+            machine_id: number | null;
+            /** Machine Name */
+            machine_name: string | null;
+            /** Months */
+            months: components["schemas"]["MachineMonthCostResult"][];
+            /** Total */
+            total: number;
+        };
+        /** MachineCostsResult */
+        MachineCostsResult: {
+            /** Months */
+            months: string[];
+            /** Rows */
+            rows: components["schemas"]["MachineCostResult"][];
+            /** Uncosted Orders */
+            uncosted_orders: number;
+        };
         /** MachineDetailWidgetConfig */
         MachineDetailWidgetConfig: {
             /** Machine Id */
@@ -20653,6 +21000,20 @@ export interface components {
             with_staff: number | null;
             /** Without Staff */
             without_staff: number;
+        };
+        /** MachineMonthCostResult */
+        MachineMonthCostResult: {
+            /** Labour */
+            labour: number;
+            /** Machine */
+            machine: number;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Total */
+            total: number;
         };
         /** MachinePlanningRequest */
         MachinePlanningRequest: {
@@ -20829,6 +21190,15 @@ export interface components {
          * @enum {string}
          */
         MadeItemCatalogueStatus: "active" | "inactive" | "replaced";
+        /** MadeItemCostResult */
+        MadeItemCostResult: {
+            engineering: components["schemas"]["EngineeringCostResult"];
+            finished: components["schemas"]["FinishedLotsCostResult"];
+            /** Lots */
+            lots: components["schemas"]["MadeItemLotCostResult"][];
+            /** Made Item Id */
+            made_item_id: number;
+        };
         /** MadeItemCreateRequest */
         MadeItemCreateRequest: {
             /** Article Group Ids */
@@ -21175,6 +21545,44 @@ export interface components {
             /** Groups */
             groups: components["schemas"]["LearnedProcessGroupEstimateResponse"][];
             mode: components["schemas"]["LearningMode"];
+        };
+        /** MadeItemLotCostResult */
+        MadeItemLotCostResult: {
+            /** Completed At */
+            completed_at: string | null;
+            /** Estimated */
+            estimated: boolean;
+            /** External Work */
+            external_work: number;
+            /** Good Pieces */
+            good_pieces: number;
+            /** Labour */
+            labour: number;
+            /** Lot Id */
+            lot_id: number;
+            /** Lot Number */
+            lot_number: string;
+            /** Machine */
+            machine: number;
+            /** Material */
+            material: number;
+            /** Missing */
+            missing: number;
+            /** Per Piece */
+            per_piece: number | null;
+            /** Project Id */
+            project_id: number;
+            /** Project Number */
+            project_number: string;
+            /** Purchases */
+            purchases: components["schemas"]["LotPurchaseResult"][];
+            /** Quantity */
+            quantity: number;
+            status: components["schemas"]["LotStatus"];
+            /** Total */
+            total: number;
+            /** Uncosted Orders */
+            uncosted_orders: number;
         };
         /**
          * MadeItemMergeTargetResponse
@@ -23252,6 +23660,23 @@ export interface components {
              */
             started_at: string;
         };
+        /**
+         * OpenOrdersCostResult
+         * @description What the lot's orders that are not completed yet are expected to cost
+         *     at today's rates.
+         */
+        OpenOrdersCostResult: {
+            /** Labour */
+            labour: number;
+            /** Machine */
+            machine: number;
+            /** Orders */
+            orders: number;
+            /** Total */
+            total: number;
+            /** Unknown Orders */
+            unknown_orders: number;
+        };
         /** OpenQuoteRequestRefResponse */
         OpenQuoteRequestRefResponse: {
             /** Id */
@@ -23263,6 +23688,43 @@ export interface components {
         OperatorIdentifyRequest: {
             /** Rfid */
             rfid: string;
+        };
+        /** OrderCostPartResult */
+        OrderCostPartResult: {
+            /** Labour */
+            labour: number;
+            /** Machine */
+            machine: number;
+            /** Minutes */
+            minutes: number;
+        };
+        /** OrderCostResult */
+        OrderCostResult: {
+            attended: components["schemas"]["OrderCostPartResult"];
+            /** Is Actual */
+            is_actual: boolean;
+            /** Labour */
+            labour: number;
+            /** Labour Hourly */
+            labour_hourly: number;
+            /** Labour Rate From */
+            labour_rate_from: string | null;
+            /** Machine */
+            machine: number;
+            /** Machine Hourly */
+            machine_hourly: number | null;
+            /** Machine Rate From */
+            machine_rate_from: string | null;
+            /** Persons */
+            persons: number;
+            setup: components["schemas"]["OrderCostPartResult"];
+            /** Split Estimated */
+            split_estimated: boolean;
+            /** Tending Load */
+            tending_load: number;
+            /** Total */
+            total: number;
+            unattended: components["schemas"]["OrderCostPartResult"];
         };
         /** OrderCreateRequest */
         OrderCreateRequest: {
@@ -27475,6 +27937,14 @@ export interface components {
             reverses_completion_id: number | null;
             scrap_reason: components["schemas"]["ScrapReason"] | null;
         };
+        /** ProductionOrderCostResult */
+        ProductionOrderCostResult: {
+            cost: components["schemas"]["OrderCostResult"] | null;
+            /** Gaps */
+            gaps: components["schemas"]["CostGap"][];
+            /** Production Order Id */
+            production_order_id: number;
+        };
         /**
          * ProductionOrderFileCategory
          * @description Evidence files attached to a production order completion. A
@@ -27751,6 +28221,24 @@ export interface components {
             supplier_id: number;
             /** Supplier Name */
             supplier_name: string;
+        };
+        /**
+         * ProjectCostResult
+         * @description The in-house work of a project's completed orders.
+         */
+        ProjectCostResult: {
+            /** Completed Orders */
+            completed_orders: number;
+            /** Labour */
+            labour: number;
+            /** Machine */
+            machine: number;
+            /** Project Id */
+            project_id: number;
+            /** Total */
+            total: number;
+            /** Uncosted Orders */
+            uncosted_orders: number;
         };
         /** ProjectCreateRequest */
         ProjectCreateRequest: {
@@ -41260,6 +41748,134 @@ export interface operations {
             };
         };
     };
+    read_engineering_times_api_v1_web_engineering_times__get: {
+        parameters: {
+            query: {
+                made_item_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineeringTimeResult"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_engineering_time_api_v1_web_engineering_times__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngineeringTimeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineeringTimeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_engineering_time_api_v1_web_engineering_times__entry_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngineeringTimeUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineeringTimeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_engineering_time_api_v1_web_engineering_times__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_external_work_api_v1_web_external_work__get: {
         parameters: {
             query?: {
@@ -49023,6 +49639,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductFamilyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_lot_cost_api_v1_web_production_costs_lots__lot_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lot_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotCostWithOpenOrdersResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_machine_costs_api_v1_web_production_costs_machines_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                machine_id?: number | null;
+                machine_pool_id?: number | null;
+                project_id?: number | null;
+                customer_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineCostsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_made_item_cost_api_v1_web_production_costs_made_items__made_item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                made_item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeItemCostResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_production_order_cost_api_v1_web_production_costs_production_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionOrderCostResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_project_cost_api_v1_web_production_costs_projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectCostResult"];
                 };
             };
             /** @description Validation Error */

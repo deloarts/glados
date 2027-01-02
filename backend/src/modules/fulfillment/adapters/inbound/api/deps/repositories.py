@@ -23,6 +23,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_rep
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.crew_repository import (
     SqlAlchemyShiftRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.engineering_time_repository import (
+    SqlAlchemyEngineeringTimeRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.fulfillment_settings_repository import (
     SqlAlchemyFulfillmentSettingsRepository,
 )
@@ -121,6 +124,9 @@ from src.modules.fulfillment.ports.outbound.repositories.cost_rate_repository im
 )
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import ICrewRepository
 from src.modules.fulfillment.ports.outbound.repositories.crew_repository import IShiftRepository
+from src.modules.fulfillment.ports.outbound.repositories.engineering_time_repository import (
+    IEngineeringTimeRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.learned_estimate_sample_repository import (
     ILearnedEstimateSampleRepository,
 )
@@ -250,6 +256,9 @@ get_machine_calendar_repo: Callable[[AsyncSession], IMachineCalendarRepository] 
 )
 get_cost_rate_repo: Callable[[AsyncSession], ICostRateRepository] = repo_factory(
     SqlAlchemyCostRateRepository
+)
+get_engineering_time_repo: Callable[[AsyncSession], IEngineeringTimeRepository] = repo_factory(
+    SqlAlchemyEngineeringTimeRepository
 )
 get_production_order_cost_repo: Callable[[AsyncSession], IProductionOrderCostRepository] = (
     repo_factory(SqlAlchemyProductionOrderCostRepository)

@@ -106,6 +106,7 @@ class MergeMadeItem:
         # order has it, then its successor links, so the delete below leaves
         # nothing pointing at it.
         await self._usages.merge_lots_and_demands(source_id, target_id)
+        await self._usages.merge_engineering_time(source_id, target_id)
         await self._items.merge_references(source_id, target_id)
 
         # Union article groups: source groups not already on target are added to target.

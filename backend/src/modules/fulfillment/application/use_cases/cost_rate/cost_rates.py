@@ -33,9 +33,6 @@ from src.modules.fulfillment.ports.outbound.repositories.person_planning_reposit
 from src.modules.fulfillment.ports.outbound.repositories.production_machine_repository import (
     IProductionMachineRepository,
 )
-from src.modules.fulfillment.ports.outbound.repositories.production_order_cost_repository import (
-    IProductionOrderCostRepository,
-)
 from src.modules.platform.application.services.lookup import found_or_raise
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.domain.entities.user import User
@@ -58,9 +55,8 @@ def _in_use(rate: CostRate) -> CostRateInUseError:
 class GetCostRates:
     """The history of one machine or kind of labour, newest start first."""
 
-    def __init__(self, rates: ICostRateRepository, costs: IProductionOrderCostRepository) -> None:
+    def __init__(self, rates: ICostRateRepository) -> None:
         self._rates = rates
-        self._costs = costs
 
     async def execute(
         self, actor: User, kind: CostRateKind, machine_id: int | None
@@ -68,7 +64,7 @@ class GetCostRates:
         assert_can_read_costs(actor)
         CostRateRules.assert_machine_matches_kind(kind, machine_id)
         history = await self._rates.get_history(kind, machine_id)
-        used = await self._costs.get_used_rate_ids([r.id for r in history])
+        used = await self._rates.get_used_ids([r.id for r in history])
         return [_result(r, used) for r in history]
 
 
@@ -118,15 +114,8 @@ class GetCurrentCostRates:
 
 
 class _CostRateWrite:
-    def __init__(
-        self,
-        rates: ICostRateRepository,
-        costs: IProductionOrderCostRepository,
-        *,
-        uow: IUnitOfWork,
-    ) -> None:
+    def __init__(self, rates: ICostRateRepository, *, uow: IUnitOfWork) -> None:
         self._rates = rates
-        self._costs = costs
         self._uow = uow
 
     async def _get(self, rate_id: int) -> CostRate:
@@ -137,7 +126,7 @@ class _CostRateWrite:
         )
 
     async def _used(self, rate: CostRate) -> set[int]:
-        return await self._costs.get_used_rate_ids([rate.id])
+        return await self._rates.get_used_ids([rate.id])
 
     async def _assert_day_free(self, rate: CostRate) -> None:
         for other in await self._rates.get_history(rate.kind, rate.machine_id):
@@ -151,12 +140,11 @@ class CreateCostRate(_CostRateWrite):
     def __init__(
         self,
         rates: ICostRateRepository,
-        costs: IProductionOrderCostRepository,
         machines: IProductionMachineRepository,
         *,
         uow: IUnitOfWork,
     ) -> None:
-        super().__init__(rates, costs, uow=uow)
+        super().__init__(rates, uow=uow)
         self._machines = machines
 
     async def execute(self, actor: User, cmd: CreateCostRateCommand) -> CostRateResult:

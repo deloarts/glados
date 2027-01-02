@@ -9,7 +9,10 @@ sourceRefs:
   - backend/src/modules/catalogue/domain/policies/item_field_ownership.py
   - backend/src/modules/catalogue/domain/policies/pdm_ownership.py
   - frontend/src/features/production/learning/components/MadeItemLearnedEstimates.vue
-lastVerified: 2026-12-11
+  - frontend/src/features/catalogue/components/CatalogueItemCostsCard.vue
+  - frontend/src/features/catalogue/components/EngineeringTimeDialog.vue
+  - backend/src/modules/fulfillment/domain/services/made_item_cost_rules.py
+lastVerified: 2027-01-02
 ---
 
 Der Fertigungsteilkatalog listet die Teile, die deine Werkstatt selbst fertigt. Jede Revision eines Teils ist eine eigene Zeile, damit ein Bedarf oder ein Los immer genau die Revision nennt, die es baut. Die Liste ist der Reiter **Fertigungsteile** im Katalog und zeigt die neueste Revision jedes Teils; **Alle Revisionen anzeigen** listet auch die älteren. Ein Klick auf eine Zeile öffnet die Seite des Teils, auf der eine Auswahl neben der Teilenummer zwischen seinen Revisionen wechselt.
@@ -26,6 +29,16 @@ Die Seite zeigt das Teil, seinen **Arbeitsplan**, seine **Materialquelle**, sein
 
 Solange das Lernen eingeschaltet ist, listet **Gelernt je Stück** im **Arbeitsplan** jede Prozessgruppe mit dem, was ein Stück voraussichtlich braucht, dahinter die Begründung, die [Gelernte Schätzungen](/handbook/production/learned-estimates) erklärt. Der Wert enthält die Rüstzeit einmal. Eine Gruppe mit 20 Minuten Rüstzeit und 3 Minuten je Stück wird ausgehend von 23 Minuten korrigiert, nicht von 3, lies ihn also als ein einzeln gefertigtes Stück. Er lernt aus der PDM-Schätzung des Teils und aus früheren Aufträgen, nie aus der erwarteten Komplexität eines Loses. Eine Gruppe ohne genug Aufträge zeigt **Noch zu wenige Proben**, und die Schätzung in PDM bleibt, wie sie ist.
 
+## Was ein Fertigungsteil wirklich gekostet hat {#real-cost}
+
+**Kosten** auf der Seite des Teils zeigt, was diese Revision gekostet hat. **Kosten je Gutteil** zählt die fertigen Lose zusammen und teilt durch ihre Gutteile, Ausschuss macht ein Stück also teurer. Laufende Lose stehen in der Liste, zählen aber noch nicht mit. Die Summe hat vier Teile. **Rohmaterial** und **Fremdbearbeitung** kommen aus den Preisen deiner Bestellungen, samt ihrem Anteil an Versand und anderen Zusatzkosten. **Maschine** und **Personal** kommen aus der gebuchten Zeit und den [Stundensätzen](/handbook/resources/machines#hourly-rates) des Tages, an dem die Arbeit fertig wurde, und ein späterer Satz ändert sie nicht.
+
+Material aus dem Lager zählt mit dem letzten Preis, der davor dafür bezahlt wurde, und das Los ist als teilweise geschätzt markiert. Was keinen Preis oder Stundensatz hat, zählt nie stillschweigend als null: Es steht ein Strich da, und ein gelber Hinweis sagt, was fehlt. Ein Auftrag, der zur Gänze außerhalb der Arbeitszeiten gefertigt wurde, hat keine Kosten, bis jemand seine Zeit bewertet. Die Kosten sind Herstellkosten ohne Gemeinkosten.
+
+**Konstruktion** ist die Zeit, die in den Entwurf des Teils geflossen ist. Sie fällt einmal an, steht darum getrennt von den Kosten je Stück, und ihr Anteil sinkt mit jedem Stück, das du fertigst. **Konstruktionszeit** oben listet die Einträge und legt neue an, mit Person, Tag und Stunden. Der Stundensatz der Konstruktion dieses Tages bleibt beim Eintrag. Gibt es noch keinen, kommen die Kosten, sobald du einen einträgst.
+
+Kosten siehst du nur mit **Kosten lesen**. Konstruktionszeit eintragen braucht **Fertigungsteile schreiben**.
+
 ## Felder aus PDM und Felder aus dem Web
 
 Ein in SolidWorks modelliertes Teil zeigt **PDM** als **Datenquelle**. Teilenummer, Revision, Revisionsdatum und Revisionsnotiz kommen aus PDM. Artikelname, Material, Masse, Grundgröße, Notiz, Weblink, Artikelgruppen, Kundendaten, Arbeitsplan und Materialquelle werden in der SolidWorks-Datei geschrieben und kommen mit jeder freigegebenen Version. Sein Status folgt dem PDM-Workflow. Solange dein Administrator PDM-Teile schreibgeschützt hält, sind diese Felder gesperrt mit „Von PDM verwaltet", und du änderst sie in der Datei. Eine Ausnahme ist ein Rohblock als Materialquelle: Den kannst du im Web ändern, und deine Wahl bleibt, bis die Konstruktion in der Datei einen anderen setzt. Nachfolger, Dateien und hochgeladene Fotos bleiben bei dir.
@@ -37,5 +50,7 @@ Ein im Web angelegtes Teil zeigt **Web**, und du bearbeitest alles hier. Standar
 **Ein Webteil bekommt ein neues Material.** Das Materialfeld ist im Bearbeiten-Dialog gesperrt. **Neue Revision** legt Revision B mit dem neuen Material an, und Revision A wird auf **Ersetzt** gesetzt.
 
 **Ein Teil aus PDM.** Der Artikelname ist gesperrt mit „Von PDM verwaltet". Die Konstruktion korrigiert ihn in der SolidWorks-Datei, und die nächste Freigabe bringt ihn herein.
+
+**Ist ein zweites Los günstiger?** Das erste Los mit 4 Stück hat 200,00 gekostet, also 50,00 je Stück. Das zweite mit 16 Stück hat 400,00 gekostet, also 25,00 je Stück. **Kosten je Gutteil** zeigt 30,00, das sind 600,00 auf 20 Stück.
 
 **Eine andere Stange für ein PDM-Teil.** Du wählst im Web einen anderen Rohblock als Materialquelle. Er bleibt, bis die Konstruktion in der Datei einen anderen setzt.

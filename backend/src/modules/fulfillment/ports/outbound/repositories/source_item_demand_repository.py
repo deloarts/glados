@@ -100,6 +100,10 @@ class ISourceItemDemandRepository(Protocol):
         lock."""
         ...
 
+    async def get_by_lot_ids(self, lot_ids: list[int]) -> list[SourceItemDemandItem]:
+        """Every demand of the lots, canceled ones included, by id."""
+        ...
+
     async def get_multi(
         self, filters: SourceItemDemandFilterDto
     ) -> tuple[int, list[SourceItemDemandItem]]: ...

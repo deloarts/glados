@@ -13,6 +13,12 @@ from sqlalchemy.orm.interfaces import ORMOption
 from src.modules.fulfillment.adapters.outbound.persistence.models.cost_rate_model import (
     CostRateOrmModel,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.models.engineering_time_model import (
+    EngineeringTimeOrmModel,
+)
+from src.modules.fulfillment.adapters.outbound.persistence.models.production_order_cost_model import (
+    ProductionOrderCostOrmModel,
+)
 from src.modules.fulfillment.domain.entities.cost_rate import CostRate
 from src.modules.fulfillment.domain.value_objects.cost_rate_kind import CostRateKind
 from src.modules.platform.adapters.outbound.persistence.mapping_common import utc_aware
@@ -91,6 +97,19 @@ class SqlAlchemyCostRateRepository:
             .options(*_load_options())
         )
         return [_orm_to_entity(r) for r in rows]
+
+    async def get_used_ids(self, rate_ids: list[int]) -> set[int]:
+        used: set[int] = set()
+        if not rate_ids:
+            return used
+        for column in (
+            ProductionOrderCostOrmModel.machine_rate_id,
+            ProductionOrderCostOrmModel.labour_rate_id,
+            EngineeringTimeOrmModel.rate_id,
+        ):
+            rows = await self._db.scalars(select(column).where(column.in_(rate_ids)).distinct())
+            used |= {r for r in rows if r is not None}
+        return used
 
     async def save(self, item: CostRate) -> CostRate:
         if item.id == 0:
