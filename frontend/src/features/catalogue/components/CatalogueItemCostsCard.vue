@@ -2,8 +2,8 @@
 // What a made item cost: the cost per good piece over its finished lots by
 // kind of cost, its engineering apart from that, and every lot. What nobody
 // knows the cost of is named, so a sum is never read as complete when it is
-// not.
-import { computed } from 'vue'
+// not. A second view shows what the item would cost if it were made today.
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import type { DataTableRowClickEvent } from 'openvue/datatable'
@@ -12,13 +12,15 @@ import { useLayoutStore } from '@/core/stores/layoutStore'
 import { formatPrice } from '@/core/utils/currency'
 import { formatDateOrDash } from '@/core/utils/dates'
 import { formatQuantity } from '@/core/utils/numbers'
-import { lotStatusSeverity } from '@/features/production'
+import { ExpectedItemCosts, lotStatusSeverity } from '@/features/production'
 import EmptyState from '@/shared/components/EmptyState.vue'
 import { formatHours } from '@/shared/utils/formatHours'
 
 import type { MadeItemCostResponse, MadeItemLotCostResponse } from '@/features/production'
+import type { MadeItemResponse } from '@/features/made-items'
 
 const props = defineProps<{
+  item: MadeItemResponse
   cost: MadeItemCostResponse | null
   loading: boolean
   error: boolean
@@ -28,6 +30,16 @@ const emit = defineEmits<{ 'open-lot': [id: number] }>()
 
 const { t } = useI18n()
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
+
+const view = ref<'real' | 'expected'>('real')
+const views = computed(() => [
+  { value: 'real', label: t('catalogue.itemDetail.costs.real') },
+  { value: 'expected', label: t('catalogue.itemDetail.costs.expected') },
+])
+// The lots come newest first.
+const lastQuantity = computed(() => Math.max(1, Math.round(props.cost?.lots[0]?.quantity ?? 1)))
+// New rates or prices reload the real costs, and an edited work plan the item.
+const refreshOn = computed(() => [props.item, props.cost])
 
 const KINDS = ['material', 'external_work', 'machine', 'labour'] as const
 type Kind = (typeof KINDS)[number]
@@ -115,138 +127,158 @@ function onRowClick(event: DataTableRowClickEvent): void {
         <i class="mdi mdi-alert-outline" aria-hidden="true" />
         {{ t('catalogue.itemDetail.sectionError') }}
       </div>
-      <div v-else-if="cost && finished && engineering" class="costs">
-        <section class="summary">
-          <dl class="figures">
-            <div>
-              <dt>{{ t('catalogue.itemDetail.costs.perPiece') }}</dt>
-              <dd data-testid="cost-per-piece">{{ formatPrice(finished.per_piece) }}</dd>
-              <dd class="figure-hint">
-                {{
-                  finished.lots > 0
-                    ? t(
-                        'catalogue.itemDetail.costs.basis',
-                        { lots: finished.lots, pieces: formatQuantity(finished.good_pieces) },
-                        finished.lots,
-                      )
-                    : t('catalogue.itemDetail.costs.noFinishedLot')
-                }}
-              </dd>
-            </div>
-            <div>
-              <dt>{{ t('catalogue.itemDetail.costs.engineering') }}</dt>
-              <dd data-testid="cost-engineering">{{ formatPrice(engineeringAmount) }}</dd>
-              <dd class="figure-hint">
-                {{ formatHours(engineering.minutes) }}
-                <template v-if="engineering.per_piece !== null && engineering.amount > 0">
+      <template v-else-if="cost && finished && engineering">
+        <SelectButton
+          v-model="view"
+          class="view"
+          :options="views"
+          option-value="value"
+          option-label="label"
+          :allow-empty="false"
+          size="small"
+          :aria-label="t('catalogue.itemDetail.costs.view')"
+          data-testid="cost-view"
+        />
+        <ExpectedItemCosts
+          v-if="view === 'expected'"
+          :key="item.id"
+          :item-id="item.id"
+          :start-quantity="lastQuantity"
+          :refresh-on="refreshOn"
+        />
+        <div v-else class="costs">
+          <section class="summary">
+            <dl class="figures">
+              <div>
+                <dt>{{ t('catalogue.itemDetail.costs.perPiece') }}</dt>
+                <dd data-testid="cost-per-piece">{{ formatPrice(finished.per_piece) }}</dd>
+                <dd class="figure-hint">
                   {{
-                    t('catalogue.itemDetail.costs.engineeringShare', {
-                      amount: formatPrice(engineering.per_piece),
-                    })
+                    finished.lots > 0
+                      ? t(
+                          'catalogue.itemDetail.costs.basis',
+                          { lots: finished.lots, pieces: formatQuantity(finished.good_pieces) },
+                          finished.lots,
+                        )
+                      : t('catalogue.itemDetail.costs.noFinishedLot')
                   }}
-                </template>
-              </dd>
-            </div>
-          </dl>
+                </dd>
+              </div>
+              <div>
+                <dt>{{ t('catalogue.itemDetail.costs.engineering') }}</dt>
+                <dd data-testid="cost-engineering">{{ formatPrice(engineeringAmount) }}</dd>
+                <dd class="figure-hint">
+                  {{ formatHours(engineering.minutes) }}
+                  <template v-if="engineering.per_piece !== null && engineering.amount > 0">
+                    {{
+                      t('catalogue.itemDetail.costs.engineeringShare', {
+                        amount: formatPrice(engineering.per_piece),
+                      })
+                    }}
+                  </template>
+                </dd>
+              </div>
+            </dl>
 
-          <table v-if="finished.lots > 0" class="breakdown" data-testid="cost-breakdown">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('catalogue.itemDetail.costs.kind') }}</th>
-                <th scope="col">{{ t('catalogue.itemDetail.costs.total') }}</th>
-                <th scope="col">{{ t('catalogue.itemDetail.costs.eachPiece') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in breakdown" :key="row.kind">
-                <th scope="row">{{ t(`catalogue.itemDetail.costs.kinds.${row.kind}`) }}</th>
-                <td>{{ formatPrice(row.total) }}</td>
-                <td>{{ formatPrice(row.perPiece) }}</td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">{{ t('catalogue.itemDetail.costs.total') }}</th>
-                <td>{{ formatPrice(finished.total) }}</td>
-                <td>{{ formatPrice(finished.per_piece) }}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </section>
+            <table v-if="finished.lots > 0" class="breakdown" data-testid="cost-breakdown">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('catalogue.itemDetail.costs.kind') }}</th>
+                  <th scope="col">{{ t('catalogue.itemDetail.costs.total') }}</th>
+                  <th scope="col">{{ t('catalogue.itemDetail.costs.eachPiece') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in breakdown" :key="row.kind">
+                  <th scope="row">{{ t(`catalogue.itemDetail.costs.kinds.${row.kind}`) }}</th>
+                  <td>{{ formatPrice(row.total) }}</td>
+                  <td>{{ formatPrice(row.perPiece) }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">{{ t('catalogue.itemDetail.costs.total') }}</th>
+                  <td>{{ formatPrice(finished.total) }}</td>
+                  <td>{{ formatPrice(finished.per_piece) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </section>
 
-        <section class="lots">
-          <Message v-if="notes.length > 0" severity="warn" :closable="false" data-testid="cost-notes">
-            <div v-for="note in notes" :key="note">{{ note }}</div>
-          </Message>
-          <p v-else-if="finished.estimated" class="figure-hint" data-testid="cost-estimated">
-            {{ t('catalogue.itemDetail.costs.estimated') }}
-          </p>
+          <section class="lots">
+            <Message v-if="notes.length > 0" severity="warn" :closable="false" data-testid="cost-notes">
+              <div v-for="note in notes" :key="note">{{ note }}</div>
+            </Message>
+            <p v-else-if="finished.estimated" class="figure-hint" data-testid="cost-estimated">
+              {{ t('catalogue.itemDetail.costs.estimated') }}
+            </p>
 
-          <DataTable
-            class="clickable-rows"
-            :value="cost.lots"
-            data-key="lot_id"
-            size="small"
-            :show-gridlines="isTableGridlinesEnabled"
-            :striped-rows="isTableStripedEnabled"
-            @row-click="onRowClick"
-          >
-            <template #empty>
-              <EmptyState :message="t('catalogue.itemDetail.lots.empty')" />
-            </template>
-            <Column :header="t('catalogue.itemDetail.lots.columns.lotNumber')">
-              <template #body="{ data }">
-                <span class="lot-number">{{ (data as MadeItemLotCostResponse).lot_number }}</span>
-              </template>
-            </Column>
-            <Column :header="t('catalogue.itemDetail.lots.columns.status')">
-              <template #body="{ data }">
-                <Tag
-                  :value="t(`production.lots.status.${(data as MadeItemLotCostResponse).status}`)"
-                  :severity="lotStatusSeverity[(data as MadeItemLotCostResponse).status]"
-                />
-              </template>
-            </Column>
-            <Column :header="t('catalogue.itemDetail.costs.completed')">
-              <template #body="{ data }">{{
-                formatDateOrDash((data as MadeItemLotCostResponse).completed_at)
-              }}</template>
-            </Column>
-            <Column :header="t('catalogue.itemDetail.costs.goodPieces')" class="number">
-              <template #body="{ data }">{{
-                formatQuantity((data as MadeItemLotCostResponse).good_pieces)
-              }}</template>
-            </Column>
-            <Column
-              v-for="kind in KINDS"
-              :key="kind"
-              :header="t(`catalogue.itemDetail.costs.kinds.${kind}`)"
-              class="number"
+            <DataTable
+              class="clickable-rows"
+              :value="cost.lots"
+              data-key="lot_id"
+              size="small"
+              :show-gridlines="isTableGridlinesEnabled"
+              :striped-rows="isTableStripedEnabled"
+              @row-click="onRowClick"
             >
-              <template #body="{ data }">{{
-                formatPrice(lotKindCost(data as MadeItemLotCostResponse, kind))
-              }}</template>
-            </Column>
-            <Column :header="t('catalogue.itemDetail.costs.total')" class="number">
-              <template #body="{ data }">
-                <i
-                  v-if="lotNote(data as MadeItemLotCostResponse)"
-                  v-tooltip.top="lotNote(data as MadeItemLotCostResponse)"
-                  class="mdi mdi-information-outline"
-                  role="img"
-                  :aria-label="lotNote(data as MadeItemLotCostResponse)"
-                />
-                {{ formatPrice((data as MadeItemLotCostResponse).total) }}
+              <template #empty>
+                <EmptyState :message="t('catalogue.itemDetail.lots.empty')" />
               </template>
-            </Column>
-            <Column :header="t('catalogue.itemDetail.costs.eachPiece')" class="number">
-              <template #body="{ data }">{{
-                formatPrice((data as MadeItemLotCostResponse).per_piece)
-              }}</template>
-            </Column>
-          </DataTable>
-        </section>
-      </div>
+              <Column :header="t('catalogue.itemDetail.lots.columns.lotNumber')">
+                <template #body="{ data }">
+                  <span class="lot-number">{{ (data as MadeItemLotCostResponse).lot_number }}</span>
+                </template>
+              </Column>
+              <Column :header="t('catalogue.itemDetail.lots.columns.status')">
+                <template #body="{ data }">
+                  <Tag
+                    :value="t(`production.lots.status.${(data as MadeItemLotCostResponse).status}`)"
+                    :severity="lotStatusSeverity[(data as MadeItemLotCostResponse).status]"
+                  />
+                </template>
+              </Column>
+              <Column :header="t('catalogue.itemDetail.costs.completed')">
+                <template #body="{ data }">{{
+                  formatDateOrDash((data as MadeItemLotCostResponse).completed_at)
+                }}</template>
+              </Column>
+              <Column :header="t('catalogue.itemDetail.costs.goodPieces')" class="number">
+                <template #body="{ data }">{{
+                  formatQuantity((data as MadeItemLotCostResponse).good_pieces)
+                }}</template>
+              </Column>
+              <Column
+                v-for="kind in KINDS"
+                :key="kind"
+                :header="t(`catalogue.itemDetail.costs.kinds.${kind}`)"
+                class="number"
+              >
+                <template #body="{ data }">{{
+                  formatPrice(lotKindCost(data as MadeItemLotCostResponse, kind))
+                }}</template>
+              </Column>
+              <Column :header="t('catalogue.itemDetail.costs.total')" class="number">
+                <template #body="{ data }">
+                  <i
+                    v-if="lotNote(data as MadeItemLotCostResponse)"
+                    v-tooltip.top="lotNote(data as MadeItemLotCostResponse)"
+                    class="mdi mdi-information-outline"
+                    role="img"
+                    :aria-label="lotNote(data as MadeItemLotCostResponse)"
+                  />
+                  {{ formatPrice((data as MadeItemLotCostResponse).total) }}
+                </template>
+              </Column>
+              <Column :header="t('catalogue.itemDetail.costs.eachPiece')" class="number">
+                <template #body="{ data }">{{
+                  formatPrice((data as MadeItemLotCostResponse).per_piece)
+                }}</template>
+              </Column>
+            </DataTable>
+          </section>
+        </div>
+      </template>
     </div>
   </Panel>
 </template>
@@ -267,6 +299,10 @@ function onRowClick(event: DataTableRowClickEvent): void {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.view {
+  margin-bottom: var(--space-4);
 }
 
 .costs {

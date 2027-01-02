@@ -509,8 +509,9 @@ const printMenuItems = computed<MenuItem[]>(() => {
         />
       </template>
 
-      <template v-if="showCosts" #costs>
+      <template v-if="showCosts && item" #costs>
         <CatalogueItemCostsCard
+          :item="item"
           :cost="costs.data"
           :loading="costs.loading"
           :error="costs.error"

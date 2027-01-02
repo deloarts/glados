@@ -377,6 +377,15 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - The cost per good piece divides the sum of all finished lots by all their good pieces, so a large lot weighs more than a small one and scrap raises it.
 - Engineering is spent once, so it is never part of the cost per piece. Its share per piece is the total over all good pieces made, and falls with every lot.
 
+### What a made item would cost today
+
+- `GET /production-costs/made-items/{id}/expected?quantity=N` projects one lot of N pieces made today (`made_item_projection_rules.py`, `MadeItemProjections`). It is never stored and never mixed with a real cost.
+- A run is what would become one lot position: consecutive processes of the same group, plus the final inspection when `require_qa` adds one. An item without a work plan has no run and gets no final inspection either.
+- A run is done where the newest lot of the same revision did the same work, told by its role and methods. Work never done goes to a supplier when every method of the run is required external, else to its inspection method's default machine, else to the first capable machine in the hand-kept order. A machine that is archived or no longer capable is passed over.
+- In-house work costs its planned time at today's rates: setup once, the time per piece N times, with the machine's tending load and unattended share and the people its methods need. External work costs the last price per unit paid for it on a placed line of this revision. Material is one piece per made piece at the last price, and none when the supplier of the first run is expected to bring it.
+- Extra costs of earlier orders, scrap, engineering and overheads are not in it.
+- A missing rate, machine, time per piece or price is named and counted in `missing`, never taken as zero. One step without a time per piece leaves the whole run without a cost.
+
 ## 22 who sees costs
 
 - `read:costs` covers every cost in every module: prices of order lines, extra costs and order totals, offers and awards of quote requests, the costs of projects and products, the dashboard's spend, and the hourly rates. `write:costs` covers changing them, and works only together with `read:costs` (`platform/domain/services/cost_permission_rules.py`).

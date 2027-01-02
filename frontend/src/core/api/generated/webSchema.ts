@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2027-01-02T11:18:21.188Z
+ * Generated: 2027-01-02T14:13:57.850Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -7650,6 +7650,26 @@ export interface paths {
          * @description What a made item revision cost: each lot, all finished lots, and engineering.
          */
         get: operations["read_made_item_cost_api_v1_web_production_costs_made_items__made_item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/web/production-costs/made-items/{made_item_id}/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Expected Made Item Cost
+         * @description What a lot of this many pieces would cost if it were made today.
+         */
+        get: operations["read_expected_made_item_cost_api_v1_web_production_costs_made_items__made_item_id__expected_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17838,6 +17858,61 @@ export interface components {
          * @enum {string}
          */
         EstimateSource: "pdm" | "glados" | "budget" | "planner" | "none";
+        /**
+         * ExpectedMadeItemCostResult
+         * @description What a made item would cost if a lot of it were made today.
+         */
+        ExpectedMadeItemCostResult: {
+            /** External Work */
+            external_work: number;
+            /** Labour */
+            labour: number;
+            /** Machine */
+            machine: number;
+            /** Made Item Id */
+            made_item_id: number;
+            /** Material */
+            material: number;
+            /** Missing */
+            missing: number;
+            /** Per Piece */
+            per_piece: number;
+            purchase: components["schemas"]["LotPurchaseResult"] | null;
+            /** Quantity */
+            quantity: number;
+            /** Runs */
+            runs: components["schemas"]["ExpectedRunResult"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * ExpectedRunResult
+         * @description One run of the work plan, what becomes one position of a lot.
+         */
+        ExpectedRunResult: {
+            /** External */
+            external: boolean;
+            /** External Work */
+            external_work: number | null;
+            /** Gaps */
+            gaps: components["schemas"]["CostGap"][];
+            /** Labour */
+            labour: number | null;
+            /** Machine */
+            machine: number | null;
+            /** Machine Id */
+            machine_id: number | null;
+            /** Machine Name */
+            machine_name: string | null;
+            /** Processing Minutes */
+            processing_minutes: number | null;
+            /** Setup Minutes */
+            setup_minutes: number | null;
+            /** Steps */
+            steps: {
+                [key: string]: string;
+            }[];
+        };
         /** ExportColumnSchema */
         ExportColumnSchema: {
             /** Header */
@@ -49737,6 +49812,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MadeItemCostResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_expected_made_item_cost_api_v1_web_production_costs_made_items__made_item_id__expected_get: {
+        parameters: {
+            query?: {
+                quantity?: number;
+            };
+            header?: never;
+            path: {
+                made_item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpectedMadeItemCostResult"];
                 };
             };
             /** @description Validation Error */

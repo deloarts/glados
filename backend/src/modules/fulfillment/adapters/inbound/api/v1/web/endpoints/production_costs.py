@@ -4,8 +4,12 @@ use cases.
 """
 
 from fastapi import Depends
+from fastapi import Query
 from fastapi.routing import APIRouter
 
+from src.modules.fulfillment.adapters.inbound.api.deps.production_costs import (
+    get_expected_made_item_cost_use_case,
+)
 from src.modules.fulfillment.adapters.inbound.api.deps.production_costs import get_lot_cost_use_case
 from src.modules.fulfillment.adapters.inbound.api.deps.production_costs import (
     get_machine_costs_use_case,
@@ -22,11 +26,15 @@ from src.modules.fulfillment.adapters.inbound.api.deps.production_costs import (
 from src.modules.fulfillment.adapters.inbound.api.schemas.production_cost_schema import (
     MachineCostFilterParams,
 )
+from src.modules.fulfillment.application.dto.production_cost_dto import ExpectedMadeItemCostResult
 from src.modules.fulfillment.application.dto.production_cost_dto import LotCostWithOpenOrdersResult
 from src.modules.fulfillment.application.dto.production_cost_dto import MachineCostsResult
 from src.modules.fulfillment.application.dto.production_cost_dto import MadeItemCostResult
 from src.modules.fulfillment.application.dto.production_cost_dto import ProductionOrderCostResult
 from src.modules.fulfillment.application.dto.production_cost_dto import ProjectCostResult
+from src.modules.fulfillment.application.use_cases.production_cost.get_expected_made_item_cost import (
+    GetExpectedMadeItemCost,
+)
 from src.modules.fulfillment.application.use_cases.production_cost.get_lot_cost import GetLotCost
 from src.modules.fulfillment.application.use_cases.production_cost.get_machine_costs import (
     GetMachineCosts,
@@ -65,6 +73,17 @@ async def read_made_item_cost(
 ) -> MadeItemCostResult:
     """What a made item revision cost: each lot, all finished lots, and engineering."""
     return await use_case.execute(current_user, made_item_id)
+
+
+@router.get("/made-items/{made_item_id}/expected", response_model=ExpectedMadeItemCostResult)
+async def read_expected_made_item_cost(
+    made_item_id: int,
+    quantity: int = Query(default=1, ge=1, le=1_000_000),
+    current_user: User = Depends(get_current_active_user),
+    use_case: GetExpectedMadeItemCost = Depends(get_expected_made_item_cost_use_case),
+) -> ExpectedMadeItemCostResult:
+    """What a lot of this many pieces would cost if it were made today."""
+    return await use_case.execute(current_user, made_item_id, quantity)
 
 
 @router.get("/production-orders/{order_id}", response_model=ProductionOrderCostResult)

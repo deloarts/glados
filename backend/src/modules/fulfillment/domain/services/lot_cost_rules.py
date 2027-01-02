@@ -117,17 +117,22 @@ def line_purchase(
 
 
 def stock_purchase(
-    name: str, quantity: float, unit: str, items_per_unit: float, last: OrderItem | None
+    name: str,
+    quantity: float,
+    unit: str,
+    items_per_unit: float,
+    last: OrderItem | None,
+    kind: LotPurchaseKind = LotPurchaseKind.MATERIAL,
 ) -> LotPurchase:
-    """Material from stock at the price of `last`, the line that bought the
-    same item before. A line in another unit cannot be converted, so it
-    counts as none."""
+    """Something at the price of `last`, the line that bought the same
+    before, such as material from stock. A line in another unit cannot be
+    converted, so it counts as none."""
     amount: int | None = None
     if last is not None and last.price is not None and last.unit == unit:
         per_item = last.price / (last.items_per_unit or 1)
         amount = round(per_item * (items_per_unit or 1) * quantity)
     return LotPurchase(
-        kind=LotPurchaseKind.MATERIAL,
+        kind=kind,
         basis=LotPurchaseBasis.NO_PURCHASE if amount is None else LotPurchaseBasis.LAST_PRICE,
         name=name,
         quantity=quantity,

@@ -37,6 +37,12 @@ Material taken from stock counts with the last price paid for it before, and the
 
 **Engineering** is the time spent designing the item. It is spent once, so it stands apart from the cost per piece, and its share falls with every piece you make. **Engineering Time** at the top lists the entries and adds new ones, with the person, the day and the hours. The engineering rate of that day is kept with the entry. If there is none yet, the cost follows once you enter one.
 
+### What it would cost today {#expected-cost}
+
+**If made today** on the same card estimates one lot made today. Enter the number of pieces at **Pieces in the lot**, and the table follows: the setup counts once, so a larger lot makes each piece cheaper. Use it for a quote, or to compare an old part with today's rates.
+
+The times come from the item's work plan, the rates are those of today, and raw material and external work count with the last price you paid. Each step counts on the machine or at the supplier that did it last. A step never made before goes to a supplier if its method is usually outsourced, and otherwise to the first machine in the list that can do it, so check **Done On**. What has no rate, no time or no price shows a dash, and a yellow note names it. Scrap, engineering and overheads are not included.
+
 You see costs only with **Read Costs**. Entering engineering time needs **Write Made Items**.
 
 ## Fields from PDM and fields from the web
@@ -52,5 +58,7 @@ An item created on the web shows **Web**, and you edit everything here. By defau
 **An item from PDM.** The article name is locked with "Managed by PDM". The engineer corrects it in the SolidWorks file, and the next release brings it in.
 
 **Is a second lot cheaper?** The first lot of 4 pieces cost 200.00, so 50.00 each. The second lot of 16 pieces cost 400.00, so 25.00 each. **Cost per good piece** shows 30.00, which is 600.00 over 20 pieces.
+
+**What do 50 pieces cost?** Setup takes 30 minutes and each piece 20 minutes, at 110.00 per hour for machine and labour together. A bar costs 23.00. For 10 pieces **If made today** shows 65.17 each, for 50 pieces 60.77, because the setup is spread over more of them.
 
 **A different bar for a PDM item.** You pick another source item as its material source on the web. It stays until the engineer sets a different one in the file.

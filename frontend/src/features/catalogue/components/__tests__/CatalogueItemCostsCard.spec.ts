@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { makeMadeItemResponse } from '@/test-utils/factories'
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import CatalogueItemCostsCard from '../CatalogueItemCostsCard.vue'
 
@@ -55,8 +56,17 @@ function cost(
   }
 }
 
+const ExpectedStub = {
+  name: 'ExpectedItemCosts',
+  props: ['itemId', 'startQuantity', 'refreshOn'],
+  template: '<div data-testid="expected-stub" />',
+}
+
 function mountCard(value: MadeItemCostResponse | null, error = false) {
-  return mountWithApp(CatalogueItemCostsCard, { props: { cost: value, loading: false, error } })
+  return mountWithApp(CatalogueItemCostsCard, {
+    props: { item: makeMadeItemResponse({ id: 1 }), cost: value, loading: false, error },
+    global: { stubs: { ExpectedItemCosts: ExpectedStub } },
+  })
 }
 
 describe('CatalogueItemCostsCard', () => {
@@ -99,6 +109,15 @@ describe('CatalogueItemCostsCard', () => {
     expect(wrapper.text()).toContain('No lot is finished yet.')
     expect(wrapper.find('[data-testid="cost-breakdown"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('L-7')
+  })
+
+  it('switches to the expected costs, starting with the quantity of the newest lot', async () => {
+    const wrapper = mountCard(cost({}, {}, [lot({ quantity: 12 }), lot({ quantity: 4 })]))
+    expect(wrapper.find('[data-testid="expected-stub"]').exists()).toBe(false)
+    await wrapper.findAll('[data-testid="cost-view"] button')[1]!.trigger('click')
+    const expected = wrapper.findComponent({ name: 'ExpectedItemCosts' })
+    expect(expected.props()).toMatchObject({ itemId: 1, startQuantity: 12 })
+    expect(wrapper.find('[data-testid="cost-per-piece"]').exists()).toBe(false)
   })
 
   it('opens the lot of a clicked row', async () => {

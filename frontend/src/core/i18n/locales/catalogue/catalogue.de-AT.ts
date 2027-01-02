@@ -74,6 +74,9 @@ export default {
       },
     },
     costs: {
+      view: 'Welche Kosten angezeigt werden',
+      real: 'Echte Kosten',
+      expected: 'Bei Fertigung heute',
       perPiece: 'Kosten je Gutteil',
       basis:
         'Über {lots} fertiges Los und {pieces} Gutteile | Über {lots} fertige Lose und {pieces} Gutteile',

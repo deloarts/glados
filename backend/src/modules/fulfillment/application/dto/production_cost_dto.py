@@ -158,3 +158,40 @@ class MachineCostsResult(ResultModel):
     months: list[date]
     rows: list[MachineCostResult]
     uncosted_orders: int
+
+
+class ExpectedRunResult(ResultModel):
+    """One run of the work plan, what becomes one position of a lot."""
+
+    # The names of its methods, in order.
+    steps: list[dict[str, str]]
+    external: bool
+    # None for work without a machine, and while none can do it.
+    machine_id: int | None
+    machine_name: str | None
+    setup_minutes: float | None
+    processing_minutes: float | None
+    # Net cents, None when nobody knows them. An external run has only
+    # `external_work`, and one in house the other two.
+    machine: int | None
+    labour: int | None
+    external_work: int | None
+    # What is missing to know the cost of a run in house.
+    gaps: list[CostGap]
+
+
+class ExpectedMadeItemCostResult(ResultModel):
+    """What a made item would cost if a lot of it were made today."""
+
+    made_item_id: int
+    quantity: int
+    runs: list[ExpectedRunResult]
+    # None when a lot would buy no material.
+    purchase: LotPurchaseResult | None
+    material: int
+    external_work: int
+    machine: int
+    labour: int
+    total: int
+    per_piece: int
+    missing: int  # runs and purchases nobody knows the cost of

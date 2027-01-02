@@ -15772,6 +15772,196 @@
         "title": "EstimateSource",
         "type": "string"
       },
+      "ExpectedMadeItemCostResult": {
+        "description": "What a made item would cost if a lot of it were made today.",
+        "properties": {
+          "external_work": {
+            "title": "External Work",
+            "type": "integer"
+          },
+          "labour": {
+            "title": "Labour",
+            "type": "integer"
+          },
+          "machine": {
+            "title": "Machine",
+            "type": "integer"
+          },
+          "made_item_id": {
+            "title": "Made Item Id",
+            "type": "integer"
+          },
+          "material": {
+            "title": "Material",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "per_piece": {
+            "title": "Per Piece",
+            "type": "integer"
+          },
+          "purchase": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LotPurchaseResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ExpectedRunResult"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "made_item_id",
+          "quantity",
+          "runs",
+          "purchase",
+          "material",
+          "external_work",
+          "machine",
+          "labour",
+          "total",
+          "per_piece",
+          "missing"
+        ],
+        "title": "ExpectedMadeItemCostResult",
+        "type": "object"
+      },
+      "ExpectedRunResult": {
+        "description": "One run of the work plan, what becomes one position of a lot.",
+        "properties": {
+          "external": {
+            "title": "External",
+            "type": "boolean"
+          },
+          "external_work": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Work"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/CostGap"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "labour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labour"
+          },
+          "machine": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
+          },
+          "machine_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Name"
+          },
+          "processing_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing Minutes"
+          },
+          "setup_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setup Minutes"
+          },
+          "steps": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps",
+          "external",
+          "machine_id",
+          "machine_name",
+          "setup_minutes",
+          "processing_minutes",
+          "machine",
+          "labour",
+          "external_work",
+          "gaps"
+        ],
+        "title": "ExpectedRunResult",
+        "type": "object"
+      },
       "ExportColumnSchema": {
         "properties": {
           "header": {
@@ -98147,6 +98337,66 @@
           }
         ],
         "summary": "Read Made Item Cost",
+        "tags": [
+          "web/production-costs"
+        ]
+      }
+    },
+    "/api/v1/web/production-costs/made-items/{made_item_id}/expected": {
+      "get": {
+        "description": "What a lot of this many pieces would cost if it were made today.",
+        "operationId": "read_expected_made_item_cost_api_v1_web_production_costs_made_items__made_item_id__expected_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "made_item_id",
+            "required": true,
+            "schema": {
+              "title": "Made Item Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quantity",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 1000000,
+              "minimum": 1,
+              "title": "Quantity",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpectedMadeItemCostResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Expected Made Item Cost",
         "tags": [
           "web/production-costs"
         ]

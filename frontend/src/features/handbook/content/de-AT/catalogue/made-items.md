@@ -37,6 +37,12 @@ Material aus dem Lager zählt mit dem letzten Preis, der davor dafür bezahlt wu
 
 **Konstruktion** ist die Zeit, die in den Entwurf des Teils geflossen ist. Sie fällt einmal an, steht darum getrennt von den Kosten je Stück, und ihr Anteil sinkt mit jedem Stück, das du fertigst. **Konstruktionszeit** oben listet die Einträge und legt neue an, mit Person, Tag und Stunden. Der Stundensatz der Konstruktion dieses Tages bleibt beim Eintrag. Gibt es noch keinen, kommen die Kosten, sobald du einen einträgst.
 
+### Was es heute kosten würde {#expected-cost}
+
+**Bei Fertigung heute** auf derselben Karte schätzt ein Los, das heute gefertigt würde. Gib bei **Stück im Los** die Stückzahl ein, und die Tabelle rechnet mit: Das Rüsten zählt einmal, ein größeres Los macht also jedes Stück günstiger. Nimm es für ein Angebot oder um ein altes Teil mit den heutigen Sätzen zu vergleichen.
+
+Die Zeiten kommen aus dem Arbeitsplan des Teils, die Stundensätze sind die heutigen, und Rohmaterial und Fremdbearbeitung zählen mit dem letzten Preis, den du bezahlt hast. Jeder Schritt zählt auf der Maschine oder beim Lieferanten, wo er zuletzt gemacht wurde. Ein Schritt, der noch nie gemacht wurde, geht an einen Lieferanten, wenn seine Methode üblicherweise vergeben wird, und sonst auf die erste Maschine der Liste, die ihn kann. Schau darum auf **Gefertigt auf**. Was keinen Satz, keine Zeit oder keinen Preis hat, zeigt einen Strich, und ein gelber Hinweis nennt es. Ausschuss, Konstruktion und Gemeinkosten sind nicht dabei.
+
 Kosten siehst du nur mit **Kosten lesen**. Konstruktionszeit eintragen braucht **Fertigungsteile schreiben**.
 
 ## Felder aus PDM und Felder aus dem Web
@@ -52,5 +58,7 @@ Ein im Web angelegtes Teil zeigt **Web**, und du bearbeitest alles hier. Standar
 **Ein Teil aus PDM.** Der Artikelname ist gesperrt mit „Von PDM verwaltet". Die Konstruktion korrigiert ihn in der SolidWorks-Datei, und die nächste Freigabe bringt ihn herein.
 
 **Ist ein zweites Los günstiger?** Das erste Los mit 4 Stück hat 200,00 gekostet, also 50,00 je Stück. Das zweite mit 16 Stück hat 400,00 gekostet, also 25,00 je Stück. **Kosten je Gutteil** zeigt 30,00, das sind 600,00 auf 20 Stück.
+
+**Was kosten 50 Stück?** Das Rüsten dauert 30 Minuten und jedes Stück 20 Minuten, zu 110,00 pro Stunde für Maschine und Personal zusammen. Eine Stange kostet 23,00. Für 10 Stück zeigt **Bei Fertigung heute** 65,17 je Stück, für 50 Stück 60,77, weil sich das Rüsten auf mehr Stück verteilt.
 
 **Eine andere Stange für ein PDM-Teil.** Du wählst im Web einen anderen Rohblock als Materialquelle. Er bleibt, bis die Konstruktion in der Datei einen anderen setzt.

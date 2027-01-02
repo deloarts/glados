@@ -4,6 +4,8 @@ import type { Schemas } from '@/core/api/generated'
 
 export type MadeItemCostResponse = Schemas['MadeItemCostResult']
 export type MadeItemLotCostResponse = Schemas['MadeItemLotCostResult']
+export type ExpectedMadeItemCostResponse = Schemas['ExpectedMadeItemCostResult']
+export type ExpectedRunResponse = Schemas['ExpectedRunResult']
 export type LotCostResponse = Schemas['LotCostWithOpenOrdersResult']
 export type LotPurchaseResponse = Schemas['LotPurchaseResult']
 export type ProductionOrderCostResponse = Schemas['ProductionOrderCostResult']

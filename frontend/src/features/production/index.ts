@@ -43,6 +43,7 @@ export type { ProjectedSpan } from './utils/productionPlanningTasks'
 
 export { default as LotCreateDialog } from './lots/components/LotCreateDialog.vue'
 export { default as CommittedDayMark } from './components/CommittedDayMark.vue'
+export { default as ExpectedItemCosts } from './costs/components/ExpectedItemCosts.vue'
 export { default as MadeItemLearnedEstimates } from './learning/components/MadeItemLearnedEstimates.vue'
 export { default as LotPositionAssignDialog } from './lots/components/LotPositionAssignDialog.vue'
 export { default as LotPositionProvisionDialog } from './lots/components/LotPositionProvisionDialog.vue'

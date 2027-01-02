@@ -74,6 +74,9 @@ export default {
       },
     },
     costs: {
+      view: 'Which costs to show',
+      real: 'Real costs',
+      expected: 'If made today',
       perPiece: 'Cost per good piece',
       basis:
         'Over {lots} finished lot and {pieces} good pieces | Over {lots} finished lots and {pieces} good pieces',
