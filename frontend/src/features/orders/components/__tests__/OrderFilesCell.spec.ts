@@ -1,16 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import Tooltip from 'openvue/tooltip'
 
+import { Permission } from '@/core/auth/permissions'
+import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { mountWithApp } from '@/test-utils/mountWithApp'
-import { makeOrderResponse } from '@/test-utils/factories'
+import { makeOrderResponse, userWithPermissions } from '@/test-utils/factories'
 
 // OrderFilesCell renders no per-cell spinner: each row fetches its files
 // independently (no bulk-files endpoint), so a spinner per cell would flash
 // staggered across the Files column during page loads. Zero-file rows render
 // nothing whether or not a fetch is in-flight.
 
+let pinia: Pinia
 let filesById: Record<number, unknown[]>
 let loadingIds: Set<number>
 
@@ -47,6 +50,7 @@ function makeFile(overrides: Partial<OrderFile> = {}): OrderFile {
 
 function mountCell(order: OrderResponse, canWrite = true) {
   return mountWithApp(OrderFilesCell, {
+    pinia,
     attachTo: document.body,
     props: { order, canWrite },
     global: {
@@ -58,7 +62,9 @@ function mountCell(order: OrderResponse, canWrite = true) {
 
 describe('OrderFilesCell', () => {
   beforeEach(() => {
-    setActivePinia(createPinia())
+    pinia = createPinia()
+    setActivePinia(pinia)
+    useCurrentUserStore().user = userWithPermissions([Permission.READ_COSTS])
     filesById = {}
     loadingIds = new Set()
   })
@@ -104,6 +110,19 @@ describe('OrderFilesCell', () => {
     expect(badge.classes()).toContain('has-files')
     expect(badge.text()).toContain('Inv.')
     expect(badge.text()).toContain('2')
+  })
+
+  it('shows no invoice badge to a user who may not see costs', () => {
+    useCurrentUserStore().user = userWithPermissions([])
+    filesById[4] = [
+      makeFile({ id: 1, order_id: 4, category: 'delivery_note' }),
+      makeFile({ id: 2, order_id: 4, category: 'invoice' }),
+    ]
+
+    const wrapper = mountCell(makeOrderResponse({ id: 4 }))
+
+    expect(wrapper.find('.category-badge.cat-delivery_note').exists()).toBe(true)
+    expect(wrapper.find('.category-badge.cat-invoice').exists()).toBe(false)
   })
 
   it('shows Delete disabled with the missing permission without write:orders', async () => {

@@ -91,6 +91,7 @@ export function makeRequest(overrides: Partial<QuoteRequestResponse> = {}): Quot
     id: 7,
     public_id: 'cccccccc-0000-0000-0000-000000000007',
     request_number: 'RFQ-26-00007',
+    costs_hidden: false,
     status: 'sent',
     actions: ['send', 'award', 'cancel'],
     created: '2026-10-29T08:00:00Z',

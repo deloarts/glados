@@ -724,3 +724,7 @@ class InvalidCostRateError(InvalidInputError):
 
 class CostRateDayTakenError(ConflictError):
     """Another rate of the same machine or labour starts on that day."""
+
+
+class CostRateInUseError(ConflictError):
+    """The cost of finished work was computed with the rate."""

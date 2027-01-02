@@ -273,7 +273,7 @@ export default {
       writeInspections: 'Qualitätsprüfungen erfassen',
       writeMachines: 'Fertigungsmaschinen schreiben',
       readCosts: 'Kosten lesen',
-      writeCostRates: 'Stundensätze schreiben',
+      writeCosts: 'Kosten schreiben',
       writeProductionOrders: 'Fertigungsaufträge schreiben',
       manageProductionOrders: 'Fertigungsaufträge verwalten',
       writeProductionPlan: 'Fertigung planen',

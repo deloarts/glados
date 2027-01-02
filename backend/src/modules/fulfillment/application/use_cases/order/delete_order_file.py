@@ -53,6 +53,7 @@ class DeleteOrderFile:
             f"Order file #{file_id} not found.",
         )
         OrderRules.assert_can_delete_order_file(actor, file.delivery_id)
+        OrderRules.assert_can_use_file_category(actor, file.category)
 
         order = found_or_raise(
             await self._orders.get_by_id_for_update(file.order_id),

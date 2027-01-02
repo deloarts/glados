@@ -94,6 +94,7 @@ export default {
     demands: '{count} Bedarf | {count} Bedarfe',
     order: 'Bestellung {number}',
     noOffer: 'Kein Angebot',
+    priceHidden: 'Preis verborgen',
     noPrice: 'Noch kein Preis',
     notAsked: 'Noch nicht angefragt',
     notSent: 'Noch nicht versendet',

@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import { makeOrderResponse, makeUserResponse } from '@/test-utils/factories'
+import { Permission } from '@/core/auth/permissions'
 import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import type { SupplierResponse } from '@/features/suppliers'
@@ -75,13 +76,14 @@ function makeSupplier(overrides: Partial<SupplierResponse> = {}): SupplierRespon
   }
 }
 
-function mountComposable() {
+function mountComposable(permissions: string[] = [Permission.READ_COSTS]) {
   let result!: ReturnType<typeof useOrderMailComposer>
   const pinia = createPinia()
   setActivePinia(pinia)
   useCurrentUserStore().user = makeUserResponse({
     full_name: 'Jane Smith',
     email: 'jane.smith@example.com',
+    permissions,
   })
 
   const wrapper = mountWithApp(
@@ -134,6 +136,27 @@ describe('useOrderMailComposer', () => {
     expect(result.dialogVisible.value).toBe(true)
     expect(result.dialogState.body).toContain('Default:')
     expect(result.dialogState.body).toContain('Sample Supplier Ltd')
+  })
+
+  it('composes no mail with prices for a user who may not see costs', async () => {
+    getSupplierMock.mockResolvedValue(makeSupplier({ order_template: 'Total: {{ total_price }}' }))
+    const { result } = mountComposable([])
+
+    await result.composeOrderMail(makeOrderResponse(), 'order')
+
+    expect(result.dialogVisible.value).toBe(false)
+    expect(toastAddMock).toHaveBeenCalledWith(expect.objectContaining({ severity: 'warn' }))
+  })
+
+  it('composes a mail without prices for a user who may not see costs', async () => {
+    getSupplierMock.mockResolvedValue(
+      makeSupplier({ request_template: '{{ table: article_name, quantity }}', order_template: null }),
+    )
+    const { result } = mountComposable([])
+
+    await result.composeOrderMail(makeOrderResponse(), 'request')
+
+    expect(result.dialogVisible.value).toBe(true)
   })
 
   it('shows the no-template warning (not an error) when the admin default comes back unconfigured', async () => {

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { TABLE_ROWS_PER_PAGE_OPTIONS } from '@/core/constants/table'
 import { useHostStore } from '@/core/host/stores/hostStore'
 import { useLayoutStore } from '@/core/stores/layoutStore'
@@ -51,6 +52,7 @@ import { ORDERS_TABLE_FILTERS } from './orders-table/ordersTableColumns'
 import type { OrderResponse } from '../types/ordersResponse'
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 
 const ordersStore = useOrdersStore()
 const filtersStore = useOrdersFiltersStore()
@@ -329,7 +331,12 @@ const {
       </template>
     </Column>
 
-    <Column :header="t('orders.columns.totalPrice')" style="width: 9rem" body-class="num-cell">
+    <Column
+      v-if="canReadCosts"
+      :header="t('orders.columns.totalPrice')"
+      style="width: 9rem"
+      body-class="num-cell"
+    >
       <template #body="{ data }: { data: OrderResponse }">
         {{ orderTotalPrice(data) }}
       </template>

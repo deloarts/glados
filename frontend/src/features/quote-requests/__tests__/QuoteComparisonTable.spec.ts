@@ -1,11 +1,19 @@
 import { describe, it, expect } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 
+import { Permission } from '@/core/auth/permissions'
+import { useCurrentUserStore } from '@/core/stores/currentUserStore'
+import { userWithPermissions } from '@/test-utils/factories'
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import QuoteComparisonTable from '../components/QuoteComparisonTable.vue'
 import { makeLine, makeRequest, makeRow, makeQuote } from './quoteRequestFixtures'
 
-function mountTable(request = makeRequest(), selection = new Map<number, number>()) {
+function mountTable(request = makeRequest(), selection = new Map<number, number>(), permissions = [Permission.READ_COSTS, Permission.WRITE_COSTS]) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useCurrentUserStore().user = userWithPermissions(permissions)
   return mountWithApp(QuoteComparisonTable, {
+    pinia,
     props: {
       request,
       writeBlocked: '',

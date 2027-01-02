@@ -500,19 +500,19 @@ export const dashboardSummary: Schemas['DashboardSummaryResponse'] = {
     { status: 'ordered', count: 4 },
     { status: 'fulfilled', count: 22 },
   ],
-  spend: {
-    window_from: day(-29),
-    window_to: TODAY,
-    order_count: 23,
-    net_total: 0,
-    days: [],
-  },
+  spend: null,
 }
 
 // A month of purchasing with a few busy days, in cents.
 const SPEND = [0, 1240, 0, 3890, 820, 0, 0, 5600, 2100, 0, 1480, 760, 0, 0, 9200, 0, 2350, 1100, 640, 0, 0, 4300, 1870, 0, 3150, 980, 0, 0, 6700, 2450]
-dashboardSummary.spend.days = SPEND.map((euros, index) => ({ day: day(index - 29), net_total: euros * 100 }))
-dashboardSummary.spend.net_total = dashboardSummary.spend.days.reduce((sum, entry) => sum + entry.net_total, 0)
+const spendDays = SPEND.map((euros, index) => ({ day: day(index - 29), net_total: euros * 100 }))
+dashboardSummary.spend = {
+  window_from: day(-29),
+  window_to: TODAY,
+  order_count: 23,
+  net_total: spendDays.reduce((sum, entry) => sum + entry.net_total, 0),
+  days: spendDays,
+}
 
 export const todoSources: Schemas['TodoSourcesResponse'] = {
   horizon: day(7),

@@ -130,6 +130,7 @@ from src.modules.platform.application.services.schedule_recompute_port import (
 from src.modules.platform.application.services.tenant_timezone import tenant_zone
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import ConcurrentModificationError
+from src.modules.platform.domain.services.cost_permission_rules import assert_can_write_costs
 from src.modules.platform.domain.services.edit_version import bump_edit_version
 from src.modules.platform.domain.services.quantities import quantity_gt
 from src.modules.platform.infrastructure.logging.logger import log
@@ -207,6 +208,7 @@ class AwardQuoteRequest:
         self, actor: User, request_id: int, cmd: AwardQuoteRequestCommand
     ) -> AwardQuoteRequestResult:
         assert_can_write_quote_requests(actor)
+        assert_can_write_costs(actor)
         request = found_or_raise(
             await self._r.requests.get_by_id(request_id),
             QuoteRequestNotFoundError,

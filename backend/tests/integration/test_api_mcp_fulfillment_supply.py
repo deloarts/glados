@@ -66,7 +66,7 @@ async def agent_owner(create_user: Callable[..., Awaitable[User]]) -> User:
     return await create_user(
         username="planner",
         email="planner@example.com",
-        permissions=[Permission.WRITE_PAT, Permission.USE_MCP],
+        permissions=[Permission.WRITE_PAT, Permission.USE_MCP, Permission.READ_COSTS],
     )
 
 
@@ -79,7 +79,7 @@ async def graph(db: AsyncSession, agent_owner: User, create_user: Any) -> Graph:
 @pytest.fixture
 async def token(db: AsyncSession, agent_owner: User) -> str:
     await save_agent_settings(db)
-    return await mint_agent_token(db, agent_owner, [Permission.USE_MCP])
+    return await mint_agent_token(db, agent_owner, [Permission.USE_MCP, Permission.READ_COSTS])
 
 
 async def _data(client: httpx.AsyncClient, token: str, tool: str, **arguments: Any) -> Any:
@@ -167,7 +167,12 @@ async def _quoted_request(graph: Graph, auth_client: Any) -> str:
     buyer = await auth_client(
         username="buyer",
         email="buyer@example.com",
-        permissions=[Permission.WRITE_ORDERS, Permission.MANAGE_ORDERS],
+        permissions=[
+            Permission.WRITE_ORDERS,
+            Permission.MANAGE_ORDERS,
+            Permission.READ_COSTS,
+            Permission.WRITE_COSTS,
+        ],
     )
     template = await graph.bought_demand()
     demand = await SqlAlchemyBoughtItemDemandItemRepository(graph.db).save(

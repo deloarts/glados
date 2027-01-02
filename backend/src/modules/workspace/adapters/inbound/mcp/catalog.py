@@ -76,7 +76,7 @@ async def _project_status(ctx: AgentToolContext, args: ProjectStatusInput) -> To
     actions = await ctx.use_case(get_project_actions)
     await actions.projects([project], ctx.actor)
     summary_use_case = await ctx.use_case(get_project_summary_use_case)
-    summary = await summary_use_case.execute(project.id)
+    summary = await summary_use_case.execute(ctx.actor, project.id)
     return ToolOutput({"project": project, "summary": summary})
 
 
@@ -100,7 +100,7 @@ class ProductStatusInput(ToolInput):
 async def _product_status(ctx: AgentToolContext, args: ProductStatusInput) -> ToolOutput:
     product = await _product(ctx, args.product_number)
     summary_use_case = await ctx.use_case(get_product_summary_use_case)
-    summary = await summary_use_case.execute(product.id)
+    summary = await summary_use_case.execute(ctx.actor, product.id)
     devices_use_case = await ctx.use_case(get_product_devices_use_case)
     names = {d.id: d.full_name_utf8 for d in await devices_use_case.execute(product.id, False)}
     completeness_use_case = await ctx.use_case(get_product_device_completeness_use_case)

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { useUsersStore } from '@/core/stores/usersStore'
 import { formatISODate } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
@@ -43,6 +44,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const usersStore = useUsersStore()
 const { formatPrice } = useOrderFormatters()
 
@@ -229,14 +231,16 @@ function shownCount(value: number | null | undefined): string {
             />
             <template v-if="!shownDemandStatuses.length">{{ getEmptyPlaceholder() }}</template>
           </dd>
-          <dt>{{ t('resources.projects.detail.overview.totalOrdered') }}</dt>
-          <dd :class="{ empty: !summary }" data-testid="project-total-ordered">
-            {{ summary ? formatPrice(summary.total_ordered_cost) : getEmptyPlaceholder() }}
-          </dd>
-          <dt>{{ t('resources.projects.detail.overview.totalDelivered') }}</dt>
-          <dd :class="{ empty: !summary }" data-testid="project-total-delivered">
-            {{ summary ? formatPrice(summary.total_delivered_cost) : getEmptyPlaceholder() }}
-          </dd>
+          <template v-if="canReadCosts">
+            <dt>{{ t('resources.projects.detail.overview.totalOrdered') }}</dt>
+            <dd :class="{ empty: !summary }" data-testid="project-total-ordered">
+              {{ summary ? formatPrice(summary.total_ordered_cost) : getEmptyPlaceholder() }}
+            </dd>
+            <dt>{{ t('resources.projects.detail.overview.totalDelivered') }}</dt>
+            <dd :class="{ empty: !summary }" data-testid="project-total-delivered">
+              {{ summary ? formatPrice(summary.total_delivered_cost) : getEmptyPlaceholder() }}
+            </dd>
+          </template>
           <dt>{{ t('resources.projects.fields.requiredDeliveryDateBought') }}</dt>
           <dd :class="{ empty: !project.required_delivery_date_bought }">
             {{ project.required_delivery_date_bought ? formatISODate(project.required_delivery_date_bought) : getEmptyPlaceholder() }}

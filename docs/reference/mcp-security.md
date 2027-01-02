@@ -69,7 +69,7 @@ Agent access needs three confirmations, each by the person who answers for it.
 - Tool results go to the agent's model provider, outside the company.
 - `redact` in `domain/services/agent_policy.py` runs on every result. A key that names a person (`full_name`, `username`, `email`, `phone`, the mail keys `recipients`, `cc`, `bcc` and `reply_to`, and their `*_` forms such as `operator_full_name`) reads `[hidden]`, null stays null. A key that carries money (a word such as `price`, `cost`, `amount`, `currency`, `discount`, `surcharge` or `budget`, unless it also says `quantity`, `qty`, `count`, `hours` or `minutes`) is dropped with its value.
 - A free text history, such as the `changes` changelog of an item or project, names the person behind each entry and may quote old and new prices, which redaction by key cannot see. It is dropped unless both names and money may leave.
-- `include_person_names` and `include_costs` in the agent settings let them in. Both are off by default.
+- `include_person_names` and `include_costs` in the agent settings let them in. Both are off by default. Costs also need `read:costs` on the token itself, which neither agent preset includes.
 - Redaction works on key names. A tool whose result names people or money under another key must leave that field out itself. `my_notifications` leaves out each `message`, a sentence that names people, while names are hidden.
 - The text of a refusal loses the full name and username of the caller while names are hidden (`hide_names`). The call log keeps the original, since it stays in Glados.
 - Free text people wrote, such as a note or a description, leaves as it was written. Glados cannot know whom it names, so the consent dialog says it.

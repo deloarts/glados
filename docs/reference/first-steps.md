@@ -14,20 +14,20 @@ The groups are a starting point, and none are created on their own. `tests/unit/
 | ----- | ----------- |
 | Administration | `read:settings`, `write:settings`, `manage:api_keys`, `manage:terminals`, `write:infoscreens`, `write:printers`, `print:documents`, `write:machines`, `write:crews`, `write:fabrication_methods`, `write:inspection_methods`, `write:source_item_types`, `write:article_groups`, `write:suppliers`, `write:projects` |
 | Planning | `write:lots`, `manage:lots`, `write:production_orders`, `manage:production_orders`, `write:production_plan`, `write:demand_items`, `write:allocations`, `write:machines`, `write:crews`, `print:documents` |
-| Purchasing | `write:orders`, `manage:orders`, `write:demand_items`, `manage:demand_items`, `write:allocations`, `write:suppliers`, `read:contacts`, `write:contacts`, `send:mail`, `write:bought_items`, `use:data_portal`, `print:documents` |
+| Purchasing | `write:orders`, `manage:orders`, `write:demand_items`, `manage:demand_items`, `write:allocations`, `write:suppliers`, `read:contacts`, `write:contacts`, `send:mail`, `write:bought_items`, `use:data_portal`, `print:documents`, `read:costs`, `write:costs` |
 | Goods in | `receive:deliveries`, `print:documents` |
 | Shop floor | `write:production_orders`, `print:documents` |
 | Inspection | `write:inspections` |
 | Engineering | `write:made_items`, `write:bought_items`, `write:source_items`, `write:pat`, `use:pdm_addin`, `use:data_portal`, `write:calculations`, `release:calculations`, `write:checklists`, `write:sequences`, `release:sequences` |
 | Quality lead | `write:inspection_methods`, `write:checklists`, `release:checklists`, `manage:checklists`, `write:inspections`, `write:production_orders` |
-| Project office | `write:projects`, `write:meetings`, `read:contacts` |
+| Project office | `write:projects`, `write:meetings`, `read:contacts`, `read:costs` |
 
 - Everyone who is signed in can read everything except contacts, costs and settings, so a group names only what its members change.
 - Inspection is an addition to another group. It books nothing alone, because recording a result also needs `write:production_orders`.
 - Scrapping at an inspection and reversing an inspection result need `write:inspections` too, so a planner who takes results back gets Inspection in addition to Planning.
 - Customers are created with `write:projects` and holidays with `write:machines`, which is why Administration holds both.
 - `write:production_orders` covers booking work and moving it, so the shop floor can also reorder, split, merge and reassign orders in the queue. No narrower permission exists.
-- `read:costs` shows the hourly rates and costs, and `write:cost_rates` changes the rates. No group holds them by default, because an hourly labour rate says something about wages.
+- `read:costs` shows every price, offer, cost and hourly rate, and the documents that quote them, and `write:costs` changes them. The hourly labour rates, which say something about wages, come with them. Without both, a member of Purchasing orders without prices and can neither record offers nor award them.
 - Give `manage:projects`, `manage:meetings`, the `delete:` permissions and `use:mcp` to single people instead of a group. `write:crew_capacity` lets the leader of a crew change its members without `write:crews`. Without `manage:projects` a project is edited by the person it is assigned to.
 - Nobody can change their own groups, nor the permissions of a group they belong to. The first administrator therefore holds `read:settings` and `write:settings` directly, and `system` adds them to Administration.
 

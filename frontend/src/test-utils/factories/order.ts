@@ -8,6 +8,7 @@ import type { OrderItemResponse, OrderResponse } from '@/features/orders/types/o
 export function makeOrderResponse(overrides: Partial<OrderResponse> = {}): OrderResponse {
   return {
     edit_version: 0,
+    costs_hidden: false,
     id: 42,
     public_id: 'cccccccc-0000-0000-0000-000000000042',
     order_number: 'ORD-42',
@@ -51,6 +52,7 @@ export function makeOrderItemResponse(
 ): OrderItemResponse {
   return {
     edit_version: 0,
+    costs_hidden: false,
     id: 1,
     public_id: 'aaaaaaaa-0000-0000-0000-000000000001',
     status: 'pending',

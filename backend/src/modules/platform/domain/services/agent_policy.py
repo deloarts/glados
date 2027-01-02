@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from src.modules.platform.domain.entities.admin_settings.agents import AdminAgentSettings
 from src.modules.platform.domain.entities.agent_consent import AgentConsent
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import can_read_costs
 from src.modules.platform.domain.value_objects.permission import Permission
 
 # ── Origins ─────────────────────────────────────────────────────────────
@@ -242,9 +243,10 @@ def hide_names(text: str, user: User) -> str:
     return text
 
 
-def redaction_flags(settings: AdminAgentSettings) -> dict[str, bool]:
-    """The redaction switches of the settings, as `redact` takes them."""
+def redaction_flags(settings: AdminAgentSettings, reader: User) -> dict[str, bool]:
+    """The redaction switches as `redact` takes them. Costs leave only when
+    the settings let them and the token itself holds read:costs."""
     return {
         "include_person_names": settings.include_person_names,
-        "include_costs": settings.include_costs,
+        "include_costs": settings.include_costs and can_read_costs(reader),
     }

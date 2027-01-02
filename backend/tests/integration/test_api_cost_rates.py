@@ -27,7 +27,7 @@ async def accountant(create_user) -> User:
     return await create_user(
         username="accountant",
         email="accountant@example.com",
-        permissions=[Permission.READ_COSTS, Permission.WRITE_COST_RATES, Permission.WRITE_MACHINES],
+        permissions=[Permission.READ_COSTS, Permission.WRITE_COSTS, Permission.WRITE_MACHINES],
     )
 
 

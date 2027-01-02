@@ -37,6 +37,8 @@ RFQ = f"{API_WEB}/quote-requests"
 ORDERS = f"{API_WEB}/orders"
 LOTS = f"{API_WEB}/production-lots"
 BUYER = [
+    Permission.READ_COSTS,
+    Permission.WRITE_COSTS,
     Permission.WRITE_ORDERS,
     Permission.MANAGE_ORDERS,
     Permission.WRITE_LOTS,

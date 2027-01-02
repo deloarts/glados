@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { extractApiError } from '@/core/utils/errors'
 import { formatDateOrDash, formatDateTimeOrDash } from '@/core/utils/dates'
 import { computed, ref, watch } from 'vue'
@@ -36,6 +37,7 @@ const props = defineProps<{
 const visible = defineModel<boolean>('visible', { default: false })
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const { hasPermission } = usePermissions()
 const { orderTotalPrice, orderStatusSeverity } = useOrderFormatters()
 const ordersStore = useOrdersStore()
@@ -222,7 +224,7 @@ function confirmRemoveItem(_orderId: number, item: OrderItemResponse): void {
             ><strong>{{ order.supplier_name }}</strong></span
           >
         </div>
-        <div class="detail-meta">
+        <div v-if="canReadCosts" class="detail-meta">
           <span class="meta-label">{{ t('orders.columns.totalPrice') }}</span>
           <span class="meta-value">{{ orderTotalPrice(order) }}</span>
         </div>

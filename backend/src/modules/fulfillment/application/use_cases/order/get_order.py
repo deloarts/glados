@@ -17,6 +17,7 @@ from src.modules.fulfillment.domain.entities.source_item_allocation import (
 )
 from src.modules.fulfillment.domain.entities.source_item_demand_item import SourceItemDemandItem
 from src.modules.fulfillment.domain.errors import OrderNotFoundError
+from src.modules.fulfillment.domain.services.extra_cost_rules import without_amounts
 from src.modules.fulfillment.ports.outbound.repositories.bought_item_demand_repository import (
     IBoughtItemAllocationRepository,
 )
@@ -38,6 +39,8 @@ from src.modules.fulfillment.ports.outbound.repositories.source_item_demand_repo
     ISourceItemDemandRepository,
 )
 from src.modules.platform.application.services.lookup import found_or_raise
+from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import can_read_costs
 from src.modules.platform.infrastructure.label_languages import resolve_label
 
 
@@ -156,15 +159,16 @@ class GetOrders:
                 result[source_alloc.order_item_id].append(sub)
         return result
 
-    async def changelog(self, order_id: int) -> list[str]:
-        """The order's changelog lines; a missing id raises
+    async def changelog(self, actor: User, order_id: int) -> list[str]:
+        """The order's changelog lines, without amounts for an actor who may
+        not read costs; a missing id raises
         OrderNotFoundError, as get_one does."""
         order = found_or_raise(
             await self._orders.get_by_id(order_id),
             OrderNotFoundError,
             f"Order #{order_id} not found.",
         )
-        return order.changes
+        return order.changes if can_read_costs(actor) else without_amounts(order.changes)
 
     async def get_one(self, order_id: int) -> OrderResult:
         order = found_or_raise(

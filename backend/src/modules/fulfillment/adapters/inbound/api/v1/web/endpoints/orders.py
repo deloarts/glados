@@ -180,10 +180,10 @@ async def read_order(
 @router.get("/{order_id}/changelog", response_model=list[str])
 async def read_order_changelog(
     order_id: int,
-    _: User = Depends(get_current_active_user),
+    actor: User = Depends(get_current_active_user),
     use_case: GetOrders = Depends(get_order_use_case),
 ) -> list[str]:
-    return await use_case.changelog(order_id)
+    return await use_case.changelog(actor, order_id)
 
 
 @router.put("/{order_id}", response_model=OrderResponse)

@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:api-types
  *
  * Source: backend/openapi/web-v0.1.json
- * Generated: 2027-01-01T16:55:23.129Z
+ * Generated: 2027-01-01T21:52:57.270Z
  */
 export interface paths {
     "/api/v1/auth/login/access-token": {
@@ -6285,9 +6285,10 @@ export interface paths {
         };
         /**
          * Download Order File
-         * @description Stream the file's raw bytes. Gated identically to the list route
-         *     above (login only): downloading is not write-gated, since it does not
-         *     alter the order.
+         * @description Stream the file's raw bytes. Gated like the list route above: a
+         *     login, and read:costs for a proposal, an order confirmation or an
+         *     invoice. Downloading is not write-gated, since it does not alter the
+         *     order.
          */
         get: operations["download_order_file_api_v1_web_orders__order_id__files__file_id__get"];
         put?: never;
@@ -9850,7 +9851,7 @@ export interface paths {
         };
         /**
          * Download Offer File
-         * @description Streams the file's bytes; gated like the list route (login only).
+         * @description Streams the file's bytes; needs read:costs.
          */
         get: operations["download_offer_file_api_v1_web_quote_request_suppliers__row_id__files__file_id__get"];
         put?: never;
@@ -16515,6 +16516,8 @@ export interface components {
             creator_id: number;
             /** Id */
             id: number;
+            /** In Use */
+            in_use: boolean;
             kind: components["schemas"]["CostRateKind"];
             /** Machine Id */
             machine_id: number | null;
@@ -16964,7 +16967,7 @@ export interface components {
             made_demands: components["schemas"]["MadeDemandStatusCountResponse"][];
             /** Source Demands */
             source_demands: components["schemas"]["SourceDemandStatusCountResponse"][];
-            spend: components["schemas"]["SpendSummaryResponse"];
+            spend: components["schemas"]["SpendSummaryResponse"] | null;
         };
         /** DataImportFieldResponse */
         DataImportFieldResponse: {
@@ -23431,6 +23434,11 @@ export interface components {
             /** Closed Short From */
             closed_short_from: number | null;
             /**
+             * Costs Hidden
+             * @default false
+             */
+            costs_hidden: boolean;
+            /**
              * Created
              * Format: date-time
              */
@@ -23634,6 +23642,11 @@ export interface components {
             changed_by: components["schemas"]["PublicUserResponse"] | null;
             /** Changed By Id */
             changed_by_id: number | null;
+            /**
+             * Costs Hidden
+             * @default false
+             */
+            costs_hidden: boolean;
             /**
              * Created
              * Format: date-time
@@ -27880,9 +27893,9 @@ export interface components {
             /** Order Count */
             order_count: number;
             /** Total Delivered Cost */
-            total_delivered_cost: number;
+            total_delivered_cost: number | null;
             /** Total Ordered Cost */
-            total_ordered_cost: number;
+            total_ordered_cost: number | null;
         };
         /** ProjectTimeAgainstSoldResponse */
         ProjectTimeAgainstSoldResponse: {
@@ -28468,6 +28481,11 @@ export interface components {
             cheapest_complete_supplier_id: number | null;
             /** Closed At */
             closed_at: string | null;
+            /**
+             * Costs Hidden
+             * @default false
+             */
+            costs_hidden: boolean;
             /**
              * Created
              * Format: date-time

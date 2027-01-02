@@ -89,7 +89,7 @@ async def _delete(store: _Store) -> None:
         row_repo=_Rows(),  # type: ignore[arg-type]
         request_repo=_Requests(store),  # type: ignore[arg-type]
         uow=FakeUnitOfWork(),
-    ).execute(make_user(permissions=[Permission.WRITE_ORDERS]), 7)
+    ).execute(make_user(permissions=[Permission.WRITE_ORDERS, Permission.READ_COSTS]), 7)
 
 
 async def test_deleting_an_offer_document_is_in_the_request_change_log() -> None:

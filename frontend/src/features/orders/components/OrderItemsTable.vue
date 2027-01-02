@@ -7,6 +7,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { formatDateOrDash, formatDateTimeOrEmpty } from '@/core/utils/dates'
 import { currencyInputPrefix } from '@/core/utils/currency'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
@@ -89,6 +90,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { canReadCosts, canWriteCosts } = useCostAccess()
 const ordersStore = useOrdersStore()
 const hostStore = useHostStore()
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
@@ -151,11 +153,7 @@ const actionsColumnVisible = computed(
 )
 
 // Writes a range filter's value from its own update event and reapplies it.
-function applyFilter(
-  filterModel: { value: unknown },
-  filterCallback: () => void,
-  value: unknown,
-): void {
+function applyFilter(filterModel: { value: unknown }, filterCallback: () => void, value: unknown): void {
   filterModel.value = value
   filterCallback()
 }
@@ -478,6 +476,7 @@ defineExpose({ clearFilters, hasActiveFilters })
       </Column>
 
       <Column
+        v-if="canReadCosts"
         field="price"
         filter-field="_priceMajor"
         :header="t('orders.items.columns.price')"
@@ -495,7 +494,7 @@ defineExpose({ clearFilters, hasActiveFilters })
         </template>
         <template #body="{ data }: { data: OrderItemResponse }">
           <InputNumber
-            v-if="isEditing(data.id)"
+            v-if="isEditing(data.id) && canWriteCosts"
             v-model="editState(data.id).price"
             :min="0"
             :min-fraction-digits="2"
@@ -508,7 +507,7 @@ defineExpose({ clearFilters, hasActiveFilters })
         </template>
       </Column>
 
-      <Column :header="t('orders.items.columns.pricePosition')" style="width: 7rem">
+      <Column v-if="canReadCosts" :header="t('orders.items.columns.pricePosition')" style="width: 7rem">
         <template #body="{ data }: { data: OrderItemResponse }">{{ formatPositionPrice(data) }}</template>
       </Column>
 

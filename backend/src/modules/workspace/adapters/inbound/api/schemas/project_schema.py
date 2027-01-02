@@ -114,8 +114,9 @@ class ProjectCostBySupplier(ResponseModel):
 
 
 class ProjectSummaryResponse(ResponseModel):
-    total_ordered_cost: int
-    total_delivered_cost: int
+    # Null, with no supplier rows, for a reader without read:costs.
+    total_ordered_cost: int | None
+    total_delivered_cost: int | None
     order_count: int
     cost_by_supplier: list[ProjectCostBySupplier]
     demand_counts: dict[str, int]

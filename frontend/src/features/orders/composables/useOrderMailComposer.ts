@@ -1,5 +1,8 @@
 import { ref, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useCostAccess } from '@/core/composables/useCostAccess'
+import { Permission } from '@/core/auth/permissions'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import { useAppToast } from '@/core/composables/useAppToast'
 import { flaggedSupplierRecipients } from '@/features/contacts'
 import type { SupplierMailKind } from '@/features/contacts'
@@ -9,7 +12,7 @@ import { useCurrentUserStore } from '@/core/stores/currentUserStore'
 import { appLocaleForLanguage } from '@/core/i18n'
 import { formatPrice } from '@/core/utils/currency'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
-import { TABLE_COLUMN_KEYS, resolveOrderTemplate } from '@/shared/order-mail'
+import { TABLE_COLUMN_KEYS, resolveOrderTemplate, templateShowsPrices } from '@/shared/order-mail'
 import type { TableColumnLabels } from '@/shared/order-mail'
 import { extraCostName, signedExtraCost } from '@/shared/utils/extraCosts'
 import { getDefaultMailTemplate } from '../api/getDefaultMailTemplate'
@@ -81,7 +84,9 @@ const SUBJECT_KEYS: Record<OrderMailType, string> = {
 
 export function useOrderMailComposer() {
   const { t } = useI18n()
+  const { canReadCosts } = useCostAccess()
   const toast = useAppToast()
+  const { missing } = useMissingPermission()
   const currentUserStore = useCurrentUserStore()
   const composing = ref(false)
   const dialogVisible = ref(false)
@@ -135,6 +140,13 @@ export function useOrderMailComposer() {
           t('orders.mail.noTemplateTitle'),
           t('orders.mail.noTemplateDetail', { supplier: supplier.name }),
         )
+        return
+      }
+
+      // Without read:costs the prices are not here to send, and a mail with
+      // gaps in their place would tell the supplier something else.
+      if (!canReadCosts.value && templateShowsPrices(template, { extraCosts: type !== 'request' })) {
+        toast.warn(t('orders.mail.costsHiddenTitle'), missing(Permission.READ_COSTS))
         return
       }
 

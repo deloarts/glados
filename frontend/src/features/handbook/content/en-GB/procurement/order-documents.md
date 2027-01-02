@@ -19,6 +19,8 @@ An order collects what goes to the supplier and what comes back: the mails you s
 
 **Request Mail** asks the supplier about the order, and **Order Mail** places it. Each opens **Compose Mail** with the address, subject and text already filled in from the supplier's settings, with the lines in a table. The request mail uses the supplier's request address, template and language where they are set, and falls back to the order ones otherwise, see [Suppliers](/handbook/resources/suppliers). A supplier without a template uses the default from the settings, and when neither exists, the app says that no template is configured. Check the text, change it if needed and choose **Send**. Sending needs **Send Mail**, and without it both buttons show disabled with a tooltip.
 
+A mail whose template contains prices can be sent only with the permission **Read Costs**.
+
 ## After the mail is sent {#post-send}
 
 Once a request or order mail has gone out, the dialog **Mail Sent, Update Status?** asks whether to record it on the lines. **Mark All as Requested** marks every pending line requested, and **Mark All as Ordered** marks every pending and requested line ordered, which is the usual choice after an order mail. The button that fits the mail you sent is highlighted. **Skip** changes nothing. You can mark the lines later from the order page, see [Order Line Actions](/handbook/procurement/order-line-actions#request-order). After a cancellation mail the dialog does not ask, since the order is already canceled.
@@ -34,6 +36,8 @@ On the order page **Print** opens a menu with **Download Docket** and **Print Do
 ## Order files {#files}
 
 When file storage is set up, **Add File** stores a PDF as **Proposal**, **Order Confirmation**, **Delivery Note**, **Invoice** or **General**, or an image under **Pictures**, and **Take Picture** uses the camera. Each file may be up to 25 MB. The files show in the panel beside the lines, and deleting one asks first. Adding and deleting files needs **Write Orders**. A deleted file or delivery picture is noted in the **Changelog** below the files.
+
+Proposals, order confirmations and invoices quote prices, so you see and upload them only with the permission **Read Costs**.
 
 ## Examples
 

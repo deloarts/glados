@@ -6,6 +6,7 @@
 import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import ChangelogCard from '@/shared/components/changelog/ChangelogCard.vue'
 import SectionCard from '@/shared/components/resource-view/SectionCard.vue'
 import { useChangelog } from '@/shared/composables/useChangelog'
@@ -22,6 +23,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 
 const { entries, loading, error, reload } = useChangelog(() => getOrderChangelog(props.order.id))
 const filesStore = useOrderFilesStore()
@@ -40,7 +42,7 @@ watch(
       <p v-if="order.note" class="note-text">{{ order.note }}</p>
       <p v-else class="note-empty">{{ t('orders.detail.noNoteSet') }}</p>
     </SectionCard>
-    <OrderExtraCostsCard :order="order" class="extra-costs-panel" />
+    <OrderExtraCostsCard v-if="canReadCosts" :order="order" class="extra-costs-panel" />
     <div v-if="showFiles" class="card files-panel">
       <OrderFilesSection :order="order" :can-write="canWrite" multi-layout="stack" />
     </div>

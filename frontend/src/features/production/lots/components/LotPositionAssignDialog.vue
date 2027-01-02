@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { HelpButton } from '@/shared/help'
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { extractApiError } from '@/core/utils/errors'
 import { dateToParam as formatDate } from '@/core/utils/dates'
 import { currencyInputPrefix } from '@/core/utils/currency'
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { canWriteCosts } = useCostAccess()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const detailStore = useProductionLotDetailStore()
@@ -179,7 +181,7 @@ async function onSubmit(): Promise<void> {
             fluid
           />
         </div>
-        <div class="field">
+        <div v-if="canWriteCosts" class="field">
           <label :for="`${uid}-price`">{{ t('production.lots.detail.assign.fields.price') }}</label>
           <InputNumber
             v-model="form.price"

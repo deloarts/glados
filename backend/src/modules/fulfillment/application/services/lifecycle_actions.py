@@ -34,6 +34,8 @@ from src.modules.fulfillment.application.dto.production_lot_dto import LotResult
 from src.modules.fulfillment.application.dto.production_lot_dto import LotSummaryResult
 from src.modules.fulfillment.application.dto.production_order_dto import ProductionOrderResult
 from src.modules.fulfillment.application.dto.source_item_demand_dto import SourceItemDemandResult
+from src.modules.fulfillment.application.services.cost_visibility import withhold_line_costs
+from src.modules.fulfillment.application.services.cost_visibility import withhold_order_costs
 from src.modules.fulfillment.application.services.scheduling_context import SchedulingRepos
 from src.modules.fulfillment.application.services.scheduling_context import (
     compute_conflicts_for_orders,
@@ -167,7 +169,9 @@ class LifecycleActions:
     # ── Orders and order items ─────────────────────────────────────────
 
     async def orders(self, results: Sequence[OrderResult], actor: User) -> None:
-        """Each order's actions and those of the lines it carries."""
+        """Each order's actions and those of the lines it carries. Costs the
+        actor may not read are taken out of both."""
+        withhold_order_costs(results, actor)
         lot_statuses = await self._lot_statuses(
             item.lot_id
             for order in results
@@ -182,7 +186,8 @@ class LifecycleActions:
 
     async def order_items(self, results: Sequence[OrderItemResult], actor: User) -> None:
         """The actions of lines returned without their order, which is read
-        here."""
+        here. Costs the actor may not read are taken out."""
+        withhold_line_costs(results, actor)
         if not results:
             return
         if self._orders is None:

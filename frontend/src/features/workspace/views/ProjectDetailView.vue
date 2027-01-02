@@ -15,6 +15,7 @@ import { getDemands } from '@/features/bought-items'
 import { getMadeItemDemands } from '@/features/made-items'
 import { getSourceItemDemands } from '@/features/source-items'
 import { getOrders } from '@/features/orders'
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { fetchAllPages } from '@/core/api/fetchAllPages'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
@@ -44,6 +45,7 @@ import { usePhoneLayout } from '@/core/composables/usePhoneLayout'
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const { hasPermission } = usePermissions()
 const usersStore = useUsersStore()
 const hostStore = useHostStore()
@@ -75,8 +77,9 @@ const PROJECT_TABS = new Set([
   'calculations',
   'checklists',
 ])
-// A tab of a switched-off feature is not offered.
+// A tab of a switched-off feature, or Costs without read:costs, is not offered.
 function tabAllowed(tab: string): boolean {
+  if (tab === 'costs') return canReadCosts.value
   if (tab === 'calculations') return hostStore.calculationsEnabled
   if (tab === 'checklists') return hostStore.checklistsEnabled
   return true
@@ -204,7 +207,7 @@ watch(pageHeading, setPageTitle, { immediate: true })
         <Tab v-if="tabOffered('orders')" value="orders">{{
           t('resources.projects.detail.tabs.orders')
         }}</Tab>
-        <Tab v-if="tabOffered('costs')" value="costs">{{
+        <Tab v-if="canReadCosts && tabOffered('costs')" value="costs">{{
           t('resources.projects.detail.tabs.costs')
         }}</Tab>
         <Tab

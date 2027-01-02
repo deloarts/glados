@@ -103,6 +103,7 @@ function makeOrder(overrides: Partial<ProductionOrderResponse> = {}): Production
 
 function makeOrderItem(overrides: Partial<OrderItemResponse> = {}): OrderItemResponse {
   return {
+    costs_hidden: false,
     edit_version: 0,
     id: 1,
     public_id: '33333333-3333-3333-3333-333333333333',

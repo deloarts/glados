@@ -305,7 +305,9 @@ FAMILIES: list[Family] = [
         OrderFileNotFoundError,
         "order_id",
         _order_entity,
-        lambda uc, parent_id, file_id: uc.execute(order_id=parent_id, file_id=file_id),
+        lambda uc, parent_id, file_id: uc.execute(
+            order_id=parent_id, file_id=file_id, reader=make_actor()
+        ),
     ),
     Family(
         "production_order",

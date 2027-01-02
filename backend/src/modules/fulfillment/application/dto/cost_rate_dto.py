@@ -36,6 +36,8 @@ class CostRateResult(ResultBase):
     changed_by_id: int | None
     changed_by_full_name: str | None
     changes: list[str]
+    # True once the cost of finished work was computed with the rate.
+    in_use: bool
 
 
 class MachineHourlyCostResult(ResultModel):

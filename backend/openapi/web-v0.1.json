@@ -12233,6 +12233,10 @@
             "title": "Id",
             "type": "integer"
           },
+          "in_use": {
+            "title": "In Use",
+            "type": "boolean"
+          },
           "kind": {
             "$ref": "#/components/schemas/CostRateKind"
           },
@@ -12283,7 +12287,8 @@
           "creator_full_name",
           "changed_by_id",
           "changed_by_full_name",
-          "changes"
+          "changes",
+          "in_use"
         ],
         "title": "CostRateResponse",
         "type": "object"
@@ -13588,7 +13593,14 @@
             "type": "array"
           },
           "spend": {
-            "$ref": "#/components/schemas/SpendSummaryResponse"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendSummaryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -34036,6 +34048,11 @@
             ],
             "title": "Closed Short From"
           },
+          "costs_hidden": {
+            "default": false,
+            "title": "Costs Hidden",
+            "type": "boolean"
+          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -34565,7 +34582,8 @@
           "closed_short_at",
           "closed_short_from",
           "demand_substitutions",
-          "delivery_records"
+          "delivery_records",
+          "costs_hidden"
         ],
         "title": "OrderItemResponse",
         "type": "object"
@@ -34867,6 +34885,11 @@
             ],
             "title": "Changed By Id"
           },
+          "costs_hidden": {
+            "default": false,
+            "title": "Costs Hidden",
+            "type": "boolean"
+          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -35079,7 +35102,8 @@
           "quote_requests",
           "lines_total",
           "extra_costs_total",
-          "net_total"
+          "net_total",
+          "costs_hidden"
         ],
         "title": "OrderResponse",
         "type": "object"
@@ -48003,12 +48027,26 @@
             "type": "integer"
           },
           "total_delivered_cost": {
-            "title": "Total Delivered Cost",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Delivered Cost"
           },
           "total_ordered_cost": {
-            "title": "Total Ordered Cost",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Ordered Cost"
           }
         },
         "required": [
@@ -49998,6 +50036,11 @@
             ],
             "title": "Closed At"
           },
+          "costs_hidden": {
+            "default": false,
+            "title": "Costs Hidden",
+            "type": "boolean"
+          },
           "created": {
             "format": "date-time",
             "title": "Created",
@@ -50094,7 +50137,8 @@
           "changed_by",
           "lines",
           "suppliers",
-          "cheapest_complete_supplier_id"
+          "cheapest_complete_supplier_id",
+          "costs_hidden"
         ],
         "title": "QuoteRequestResponse",
         "type": "object"
@@ -92008,7 +92052,7 @@
         ]
       },
       "get": {
-        "description": "Stream the file's raw bytes. Gated identically to the list route\nabove (login only): downloading is not write-gated, since it does not\nalter the order.",
+        "description": "Stream the file's raw bytes. Gated like the list route above: a\nlogin, and read:costs for a proposal, an order confirmation or an\ninvoice. Downloading is not write-gated, since it does not alter the\norder.",
         "operationId": "download_order_file_api_v1_web_orders__order_id__files__file_id__get",
         "parameters": [
           {
@@ -108447,7 +108491,7 @@
         ]
       },
       "get": {
-        "description": "Streams the file's bytes; gated like the list route (login only).",
+        "description": "Streams the file's bytes; needs read:costs.",
         "operationId": "download_offer_file_api_v1_web_quote_request_suppliers__row_id__files__file_id__get",
         "parameters": [
           {

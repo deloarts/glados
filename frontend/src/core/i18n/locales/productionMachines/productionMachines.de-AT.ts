@@ -97,6 +97,7 @@ export default {
     empty: 'Noch kein Stundensatz.',
     add: 'Neuer Stundensatz',
     correct: 'Stundensatz korrigieren',
+    inUse: 'Mit diesem Satz wurden bereits Kosten fertiger Arbeit berechnet, darum stehen Betrag und Beginn fest. Leg stattdessen einen neuen Satz an.',
     deleteConfirm: 'Den Stundensatz {amount} ab {date} löschen?',
     errors: {
       required: 'Bitte alle Pflichtfelder ausfüllen.',

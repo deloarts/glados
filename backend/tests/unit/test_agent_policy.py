@@ -15,6 +15,7 @@ from fastapi import Header
 from src.modules.platform.adapters.inbound.api.deps.database import get_db
 from src.modules.platform.adapters.inbound.mcp.resolve import DependencyResolver
 from src.modules.platform.adapters.inbound.mcp.resolve import UnresolvableDependencyError
+from src.modules.platform.domain.entities.admin_settings.agents import AdminAgentSettings
 from src.modules.platform.domain.services.agent_policy import REDACTED
 from src.modules.platform.domain.services.agent_policy import agent_token_lifetime_cap
 from src.modules.platform.domain.services.agent_policy import hide_names
@@ -24,6 +25,8 @@ from src.modules.platform.domain.services.agent_policy import is_person_key
 from src.modules.platform.domain.services.agent_policy import normalise_allowed_origins
 from src.modules.platform.domain.services.agent_policy import origin_allowed
 from src.modules.platform.domain.services.agent_policy import redact
+from src.modules.platform.domain.services.agent_policy import redaction_flags
+from src.modules.platform.domain.value_objects.permission import Permission
 from tests.factories import make_user
 
 _T0 = datetime(2026, 11, 1, tzinfo=UTC)
@@ -213,3 +216,16 @@ def test_a_refusal_loses_the_name_of_the_person_it_was_given_to() -> None:
     text = hide_names("User #7 (Anna Muster) cannot edit order anna.mx of anna.m.", user)
 
     assert text == f"User #7 ({REDACTED}) cannot edit order anna.mx of {REDACTED}."
+
+
+@pytest.mark.parametrize(
+    ("allowed", "held", "shown"),
+    [(True, True, True), (True, False, False), (False, True, False)],
+)
+def test_costs_leave_only_when_the_company_and_the_token_allow_it(
+    allowed: bool, held: bool, shown: bool
+) -> None:
+    settings = AdminAgentSettings(id=1, include_costs=allowed)
+    reader = make_user(permissions=[Permission.READ_COSTS] if held else [])
+
+    assert redaction_flags(settings, reader)["include_costs"] is shown

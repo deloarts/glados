@@ -15,6 +15,10 @@ class OrderFileCategory(str, Enum):
     GENERAL = "general"  # generic document
     PICTURE = "picture"  # photo documenting the order
 
+    def quotes_prices(self) -> bool:
+        """Whether documents of this category show what something costs."""
+        return self in (self.PROPOSAL, self.ORDER_CONFIRMATION, self.INVOICE)
+
     @classmethod
     def singletons(cls) -> set["OrderFileCategory"]:
         return set()

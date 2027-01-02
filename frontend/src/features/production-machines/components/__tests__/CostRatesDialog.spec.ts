@@ -41,6 +41,7 @@ function rate(id: number, validFrom: string, amount: number): CostRateResponse {
     changed_by_id: null,
     changed_by_full_name: null,
     changes: [],
+    in_use: false,
   }
 }
 
@@ -53,7 +54,7 @@ const CURRENT: CurrentCostRatesResponse = {
 
 async function mountDialog(
   machine: { id: number; internal_name: string } | null,
-  permissions: string[] = [Permission.READ_COSTS, Permission.WRITE_COST_RATES],
+  permissions: string[] = [Permission.READ_COSTS, Permission.WRITE_COSTS],
 ) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -136,7 +137,22 @@ describe('CostRatesDialog', () => {
     wrapper.unmount()
   })
 
-  it('locks every change without write:cost_rates', async () => {
+  it('leaves only the note to change on a rate finished work was costed with', async () => {
+    api.getCostRates.mockResolvedValue([{ ...rate(1, '2026-01-01', 4200), in_use: true }])
+    const wrapper = await mountDialog(MILL)
+
+    const [edit, remove] = document.body.querySelectorAll<HTMLButtonElement>('.row-actions button')
+    expect(remove!.disabled).toBe(true)
+    edit!.click()
+    await flushPromises()
+
+    const inputs = [...document.body.querySelectorAll<HTMLInputElement>('.rate-form input')]
+    expect(inputs.map((input) => input.disabled)).toEqual([true, true, false])
+    expect(document.body.querySelector('[data-testid="cost-rate-in-use"]')).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('locks every change without write:costs', async () => {
     const wrapper = await mountDialog(MILL, [Permission.READ_COSTS])
 
     expect(button('[data-testid="cost-rate-save"]').disabled).toBe(true)

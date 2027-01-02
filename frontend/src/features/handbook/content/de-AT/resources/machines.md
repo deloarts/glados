@@ -15,6 +15,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/entities/machine_planning.py
   - frontend/src/features/production-machines/components/MachinePlanningDialog.vue
   - backend/src/modules/fulfillment/application/use_cases/cost_rate/cost_rates.py
+  - backend/src/modules/fulfillment/application/use_cases/production_order_cost/sync_production_order_costs.py
   - frontend/src/features/production-machines/components/CostRatesDialog.vue
 lastVerified: 2027-01-01
 ---
@@ -49,7 +50,9 @@ Ein Stundensatz sagt, was eine Stunde kostet, ab dem Tag in **Gültig ab** und b
 
 **Maschinenstundensatz** findest du im Menü, das ein Rechtsklick auf die Zeile einer Maschine öffnet, und auf der Seite der Maschine. Er enthält die Kosten der Maschine allein, etwa Abschreibung, Energie, Raum und Wartung, und wird als **Ohne Personal** angezeigt. **Personalstundensätze** in der Werkzeugleiste enthält, was eine Person pro Stunde kostet, ein Satz für **Fertigung** und einer für **Konstruktion**. **Mit Personal** zählt den Satz der Fertigung zur Maschine dazu, im Ausmaß ihres **Bedienanteils**. Eine Maschine mit 42,00 kostet bei einem Personalstundensatz von 50,00 und einem Bedienanteil von 50 Prozent mit Personal 67,00.
 
-Du siehst die Sätze nur mit der Berechtigung **Kosten lesen** und änderst sie mit **Stundensätze schreiben**.
+Wenige Minuten nachdem ein Fertigungsauftrag fertig ist, berechnet Glados seine Kosten mit den Sätzen dieses Tages und behält sie. Ein späterer Satz ändert sie nicht. Ein Auftrag, für dessen Tag es noch keinen Satz gibt, bekommt seine Kosten, sobald du einen einträgst, der den Tag abdeckt. Ab dann stehen Betrag und Beginn der verwendeten Sätze fest und du kannst sie nicht löschen, nur ihre Notiz lässt sich noch ändern. Prüf einen neuen Satz also vor dem Speichern, vor allem wenn er in der Vergangenheit beginnt.
+
+Du siehst die Sätze nur mit der Berechtigung **Kosten lesen** und änderst sie mit **Kosten schreiben**.
 
 ## Die Liste verwalten
 

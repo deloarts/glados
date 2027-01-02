@@ -699,6 +699,41 @@ class TestOrderFileDownload:
 
         assert response.status_code == 404
 
+    async def test_an_invoice_needs_read_costs(
+        self, db, storage, any_authenticated_user, auth_client
+    ):
+        order = await _order(db, id_suffix="dl3")
+        key = f"orders/{order.id}/pdf/invoice.pdf"
+        _write_object(storage, key, b"%PDF-invoice")
+        file = await SqlAlchemyOrderFileRepository(db).save(
+            OrderFile(
+                id=0,
+                order_id=order.id,
+                file_name="invoice.pdf",
+                stored_name="invoice.pdf",
+                mime_type="application/pdf",
+                size_bytes=1,
+                storage_path=key,
+                sha256="x",
+                category=OrderFileCategory.INVOICE,
+                created=datetime.now(UTC),
+                uploaded_by_user_id=1,
+            )
+        )
+        await db.commit()
+        files = f"/api/v1/web/orders/{order.id}/files"
+        bookkeeper = await auth_client(
+            username="bookkeeper",
+            email="bookkeeper@example.com",
+            permissions=[Permission.READ_COSTS],
+        )
+
+        assert (await any_authenticated_user.get(files)).json() == []
+        refused = await any_authenticated_user.get(f"{files}/{file.id}")
+        assert refused.status_code == 403
+        assert [f["id"] for f in (await bookkeeper.get(files)).json()] == [file.id]
+        assert (await bookkeeper.get(f"{files}/{file.id}")).content == b"%PDF-invoice"
+
 
 class TestProductionOrderFileDownload:
     async def test_downloads_the_stored_bytes_for_an_inspector(self, db, storage, inspector):

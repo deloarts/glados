@@ -126,7 +126,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   {
     titleKey: 'accountMe.permissions.groups.costs',
     icon: 'mdi-cash-clock',
-    permissions: [perm(Permission.READ_COSTS), perm(Permission.WRITE_COST_RATES)],
+    permissions: [perm(Permission.READ_COSTS), perm(Permission.WRITE_COSTS)],
   },
   {
     titleKey: 'accountMe.permissions.groups.crews',

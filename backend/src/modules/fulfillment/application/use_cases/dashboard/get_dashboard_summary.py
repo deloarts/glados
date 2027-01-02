@@ -32,6 +32,8 @@ from src.modules.fulfillment.ports.outbound.repositories.production_lot_reposito
 from src.modules.fulfillment.ports.outbound.repositories.source_item_demand_repository import (
     ISourceItemDemandRepository,
 )
+from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import can_read_costs
 
 # A rolling window that includes today. A calendar month would reset the
 # spend chart to a single point on the first of every month.
@@ -74,15 +76,16 @@ class GetDashboardSummary:
         self._source_demands = source_demand_repo
         self._orders = order_repo
 
-    async def execute(self, today: date, zone: tzinfo) -> DashboardSummaryResult:
+    async def execute(self, reader: User, today: date, zone: tzinfo) -> DashboardSummaryResult:
         """`today` is the current day in `zone`, the tenant's timezone, which
-        also decides the day each order counts on."""
+        also decides the day each order counts on. The spend is None for a
+        reader without read:costs."""
         return DashboardSummaryResult(
             lots=_counts(await self._lots.count_by_status()),
             bought_demands=_counts(await self._bought_demands.count_by_status()),
             made_demands=_counts(await self._made_demands.count_by_status()),
             source_demands=_counts(await self._source_demands.count_by_status()),
-            spend=await self._spend(today, zone),
+            spend=await self._spend(today, zone) if can_read_costs(reader) else None,
         )
 
     async def _spend(self, today: date, zone: tzinfo) -> SpendSummaryResult:

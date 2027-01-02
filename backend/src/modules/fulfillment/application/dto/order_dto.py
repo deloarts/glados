@@ -118,6 +118,9 @@ class OrderResult(ResultBase):
     lines_total: int | None = None
     extra_costs_total: int = 0
     net_total: int | None = None
+    # Whether costs were withheld because the reader lacks read:costs, which
+    # tells an absent price from a hidden one.
+    costs_hidden: bool = False
 
     # ── Derived from the items (see OrderMapper.to_result) ────────────
     # An order has no orderer or receiver column of its own; those live
@@ -348,6 +351,9 @@ class OrderItemResult(ResultBase):
     closed_short_from: float | None = None
     demand_substitutions: list[DemandSubstitutionInfo] = Field(default_factory=list)
     delivery_records: list[DeliveryRecordInfo] = Field(default_factory=list)
+    # Whether costs were withheld because the reader lacks read:costs, which
+    # tells an absent price from a hidden one.
+    costs_hidden: bool = False
 
 
 OrderResult.model_rebuild()

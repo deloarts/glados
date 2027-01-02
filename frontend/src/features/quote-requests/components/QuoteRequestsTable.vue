@@ -7,6 +7,7 @@ import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { FilterMatchMode } from '@openvue/core/api'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { TABLE_ROWS_PER_PAGE_OPTIONS } from '@/core/constants/table'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { useRowOpenGuard } from '@/core/composables/useRowOpenGuard'
@@ -34,6 +35,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const store = useQuoteRequestsStore()
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
 watchLoadingBar(computed(() => store.loading))
@@ -228,7 +230,12 @@ defineExpose({ hasActiveFilters, clearFilters, fetchItems })
       </template>
     </Column>
 
-    <Column :header="t('quoteRequests.list.columns.bestTotal')" class="column-fit" body-class="num-cell">
+    <Column
+      v-if="canReadCosts"
+      :header="t('quoteRequests.list.columns.bestTotal')"
+      class="column-fit"
+      body-class="num-cell"
+    >
       <template #body="{ data }: { data: QuoteRequestResponse }">
         <span :class="{ muted: bestTotal(data) === null }">{{ formatPrice(bestTotal(data)) }}</span>
       </template>

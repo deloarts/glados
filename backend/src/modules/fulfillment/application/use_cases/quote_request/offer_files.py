@@ -1,7 +1,8 @@
 """
 The documents of a supplier's offer on a quote request, on the shared
 item-file core: list, upload, download and delete. Every category takes PDFs
-only. Listing and downloading need a login, writing needs write:orders.
+only. An offer quotes prices, so without read:costs the list is empty and a
+download is refused; writing needs write:orders as well.
 
 The request's change log keeps a delete, written under the request's row lock
 so a colleague's write is not written over. The edit version stays, since the
@@ -31,6 +32,8 @@ from src.modules.platform.application.services.storage_asset import (
     delete_storage_object_best_effort,
 )
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import assert_can_read_costs
+from src.modules.platform.domain.services.cost_permission_rules import can_read_costs
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.storage_port import IStoragePort
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -41,8 +44,11 @@ from src.shared_kernel.domain.services.clock import now_utc
 class GetOfferFiles(GetItemFilesBase[QuoteRequestFile, QuoteRequestFileResult]):
     _kind = QUOTE_FILE_KIND
 
-    async def execute(self, item_id: int) -> list[QuoteRequestFileResult]:
-        return await super().execute(item_id)
+    async def execute(  # type: ignore[override]
+        self, item_id: int, *, reader: User
+    ) -> list[QuoteRequestFileResult]:
+        files = await super().execute(item_id)
+        return files if can_read_costs(reader) else []
 
 
 class UploadOfferFile(UploadItemFileBase[QuoteRequestFile, QuoteRequestFileResult]):
@@ -57,13 +63,17 @@ class UploadOfferFile(UploadItemFileBase[QuoteRequestFile, QuoteRequestFileResul
         content_type: str,
         category: QuoteFileCategory,
     ) -> QuoteRequestFileResult:
+        assert_can_read_costs(actor)
         return await super().execute(actor, item_id, data, file_name, content_type, category)
 
 
 class DownloadOfferFile(DownloadItemFileBase[QuoteRequestFile]):
     _kind = QUOTE_FILE_KIND
 
-    async def execute(self, item_id: int, file_id: int) -> tuple[QuoteRequestFile, bytes, str]:
+    async def execute(  # type: ignore[override]
+        self, item_id: int, file_id: int, *, reader: User
+    ) -> tuple[QuoteRequestFile, bytes, str]:
+        assert_can_read_costs(reader)
         return await super().execute(item_id, file_id)
 
 
@@ -85,6 +95,7 @@ class DeleteOfferFile(DeleteItemFileBase[QuoteRequestFile]):
 
     async def execute(self, actor: User, file_id: int) -> None:
         QUOTE_FILE_KIND.assert_can_update(actor)
+        assert_can_read_costs(actor)
         file = await self._file(file_id)
         row = found_or_raise(
             await self._rows.get_by_id(file.supplier_row_id),

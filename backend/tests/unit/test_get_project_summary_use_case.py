@@ -11,10 +11,12 @@ Reuses make_project/FakeProjectRepository from tests/unit/test_project_use_cases
 
 import pytest
 
+from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.workspace.application.use_cases.project.get_project_summary import (
     GetProjectSummary,
 )
 from src.modules.workspace.domain.errors import ProjectNotFoundError
+from tests.factories import make_user
 from tests.unit.test_project_use_cases import FakeProjectRepository
 from tests.unit.test_project_use_cases import make_project
 
@@ -36,7 +38,7 @@ class TestGetProjectSummary:
         use_case = GetProjectSummary(FakeProjectRepository(), FakeOrderRepositoryForSummary())
 
         with pytest.raises(ProjectNotFoundError):
-            await use_case.execute(project_id=999)
+            await use_case.execute(make_user(permissions=[Permission.READ_COSTS]), project_id=999)
 
     async def test_returns_the_repository_summary_verbatim(self):
         project = make_project(id=1)
@@ -51,7 +53,9 @@ class TestGetProjectSummary:
         orders = FakeOrderRepositoryForSummary(summary)
         use_case = GetProjectSummary(projects, orders)
 
-        result = await use_case.execute(project_id=1)
+        result = await use_case.execute(
+            make_user(permissions=[Permission.READ_COSTS]), project_id=1
+        )
 
         assert result == summary
         assert orders.calls == [1]
@@ -61,6 +65,26 @@ class TestGetProjectSummary:
         use_case = GetProjectSummary(FakeProjectRepository(), orders)
 
         with pytest.raises(ProjectNotFoundError):
-            await use_case.execute(project_id=42)
+            await use_case.execute(make_user(permissions=[Permission.READ_COSTS]), project_id=42)
 
         assert orders.calls == []
+
+    async def test_withholds_the_costs_from_a_reader_without_read_costs(self):
+        summary = {
+            "total_ordered_cost": 1200,
+            "total_delivered_cost": 400,
+            "order_count": 3,
+            "cost_by_supplier": [{"supplier_id": 1, "supplier_name": "Acme", "cost": 1200}],
+            "demand_counts": {"open": 2},
+        }
+        use_case = GetProjectSummary(
+            FakeProjectRepository([make_project(id=1)]), FakeOrderRepositoryForSummary(summary)
+        )
+
+        assert await use_case.execute(make_user(permissions=[]), project_id=1) == {
+            "total_ordered_cost": None,
+            "total_delivered_cost": None,
+            "order_count": 3,
+            "cost_by_supplier": [],
+            "demand_counts": {"open": 2},
+        }

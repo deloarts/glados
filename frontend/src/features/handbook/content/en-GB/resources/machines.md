@@ -15,6 +15,7 @@ sourceRefs:
   - backend/src/modules/fulfillment/domain/entities/machine_planning.py
   - frontend/src/features/production-machines/components/MachinePlanningDialog.vue
   - backend/src/modules/fulfillment/application/use_cases/cost_rate/cost_rates.py
+  - backend/src/modules/fulfillment/application/use_cases/production_order_cost/sync_production_order_costs.py
   - frontend/src/features/production-machines/components/CostRatesDialog.vue
 lastVerified: 2027-01-01
 ---
@@ -49,7 +50,9 @@ An hourly rate says what one hour costs, from the day in **Valid From** until th
 
 **Machine Hourly Rate** is in the menu you open by right-clicking a machine's row, and on the machine page. It holds the cost of the machine alone, such as depreciation, energy, space and maintenance, and is shown as **Without Staff**. **Labour Rates** in the toolbar holds what a person costs per hour, one rate for **Production** and one for **Engineering**. **With Staff** adds the production rate to the machine, in proportion to its **Tending Load**. A machine at 42.00 with a labour rate of 50.00 and a tending load of 50 percent costs 67.00 with staff.
 
-You see the rates only with the permission **Read Costs**, and change them with **Write Cost Rates**.
+A few minutes after a production order is completed, Glados computes its cost with the rates of that day and keeps it. A later rate does not change it. An order whose day has no rate yet gets its cost once you enter one that covers the day. From then on the amount and start of the rates used are fixed and you cannot delete them, only their note can change. So check a new rate before you save it, above all one that starts in the past.
+
+You see the rates only with the permission **Read Costs**, and change them with **Write Costs**.
 
 ## Managing the list
 

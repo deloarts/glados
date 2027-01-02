@@ -2,6 +2,7 @@
 import { computed, reactive, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { hasAction } from '@/core/utils/lifecycleActions'
 import { extractApiError } from '@/core/utils/errors'
 import { dateToParam as formatDate } from '@/core/utils/dates'
@@ -26,6 +27,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { canWriteCosts } = useCostAccess()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const detailStore = useProductionLotDetailStore()
@@ -264,7 +266,7 @@ async function onConfirm(position: LotPositionResponse): Promise<void> {
                   fluid
                 />
               </div>
-              <div class="field">
+              <div v-if="canWriteCosts" class="field">
                 <label :for="`${uid}-price-${position.id}`">
                   {{ t('production.lots.detail.assign.fields.price') }}
                 </label>

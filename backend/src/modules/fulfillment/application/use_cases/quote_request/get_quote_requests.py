@@ -9,6 +9,7 @@ from src.modules.fulfillment.application.dto.quote_request_dto import OpenQuoteR
 from src.modules.fulfillment.application.dto.quote_request_dto import PaginatedQuoteRequests
 from src.modules.fulfillment.application.dto.quote_request_dto import QuoteRequestResult
 from src.modules.fulfillment.application.mappers.quote_request_mapper import QuoteRequestMapper
+from src.modules.fulfillment.application.services.cost_visibility import without_hidden_costs
 from src.modules.fulfillment.domain.entities.quote_request import QuoteRequest
 from src.modules.fulfillment.domain.errors import QuoteRequestNotFoundError
 from src.modules.fulfillment.domain.services.quote_request_rules import (
@@ -37,7 +38,10 @@ class GetQuoteRequests:
             QuoteRequestNotFoundError,
             f"Quote request #{request_id} not found.",
         )
-        return QuoteRequestMapper.to_result(request, allowed_quote_request_actions(request, actor))
+        return without_hidden_costs(
+            QuoteRequestMapper.to_result(request, allowed_quote_request_actions(request, actor)),
+            actor,
+        )
 
     async def entity(self, request_id: int) -> QuoteRequest:
         return found_or_raise(
@@ -56,7 +60,9 @@ class GetQuoteRequests:
         return PaginatedQuoteRequests(
             total=total,
             items=[
-                QuoteRequestMapper.to_result(r, allowed_quote_request_actions(r, actor))
+                without_hidden_costs(
+                    QuoteRequestMapper.to_result(r, allowed_quote_request_actions(r, actor)), actor
+                )
                 for r in requests
             ],
         )

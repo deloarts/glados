@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 import { getProjects, ProjectBomTab } from '@/features/projects'
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { API_MAX_PAGE_SIZE } from '@/core/constants/table'
 import { usePermissions } from '@/core/composables/usePermissions'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
@@ -46,6 +47,7 @@ import { useProductProcurement } from '../composables/useProductProcurement'
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const { hasPermission } = usePermissions()
 const usersStore = useUsersStore()
 const hostStore = useHostStore()
@@ -76,9 +78,12 @@ const PRODUCT_TABS = new Set([
   'calculations',
   'checklists',
 ])
-// A tab of a switched-off feature, or Files without storage, is not offered.
+// A tab of a switched-off feature, Files without storage, or Costs without
+// read:costs is not offered.
 function tabAllowed(tab: string): boolean {
   switch (tab) {
+    case 'costs':
+      return canReadCosts.value
     case 'files':
       return hostStore.storageEnabled
     case 'devices':
@@ -153,9 +158,14 @@ const {
 } = useProductProcurement(productId)
 watchLoadingBar(procurementLoading)
 const PROCUREMENT_TABS = ['bom', 'orders', 'costs']
-watch([activeTab, productId], ([tab]) => {
-  if (PROCUREMENT_TABS.includes(tab)) void ensureProcurementLoaded()
-})
+// Immediate, since a link or a reload opens the page on such a tab.
+watch(
+  [activeTab, productId],
+  ([tab]) => {
+    if (PROCUREMENT_TABS.includes(tab)) void ensureProcurementLoaded()
+  },
+  { immediate: true },
+)
 const projectIds = computed(() => projects.value.map((project) => project.id))
 
 const editRights = useDesignatedEditRights()
@@ -261,7 +271,7 @@ watch(pageHeading, setPageTitle, { immediate: true })
         <Tab value="meeting-notes">{{ t('resources.products.detail.tabs.meetingNotes') }}</Tab>
         <Tab value="bom">{{ t('resources.products.detail.tabs.bom') }}</Tab>
         <Tab value="orders">{{ t('resources.products.detail.tabs.orders') }}</Tab>
-        <Tab value="costs">{{ t('resources.products.detail.tabs.costs') }}</Tab>
+        <Tab v-if="canReadCosts" value="costs">{{ t('resources.products.detail.tabs.costs') }}</Tab>
         <Tab v-if="hostStore.storageEnabled" value="files">{{
           t('resources.products.detail.tabs.files')
         }}</Tab>

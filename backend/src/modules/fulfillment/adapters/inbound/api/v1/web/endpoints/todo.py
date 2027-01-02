@@ -12,6 +12,7 @@ from fastapi.routing import APIRouter
 from src.modules.fulfillment.adapters.inbound.api.deps.dashboard import get_todo_sources_use_case
 from src.modules.fulfillment.adapters.inbound.api.schemas.todo_schema import TodoSourcesResponse
 from src.modules.fulfillment.application.dto.todo_dto import TodoSourcesResult
+from src.modules.fulfillment.application.services.cost_visibility import withhold_order_costs
 from src.modules.fulfillment.application.use_cases.todo.get_todo_sources import GetTodoSources
 from src.modules.platform.adapters.inbound.api.auth_deps import get_current_active_user
 from src.modules.platform.adapters.inbound.api.deps.misc import get_tenant_zone
@@ -34,4 +35,6 @@ async def read_todo_sources(
     use_case: GetTodoSources = Depends(get_todo_sources_use_case),
 ) -> TodoSourcesResult:
     """The meeting todos are the signed-in user's own."""
-    return await use_case.execute(today_in(zone), include_lots=include_lots, user_id=actor.id)
+    result = await use_case.execute(today_in(zone), include_lots=include_lots, user_id=actor.id)
+    withhold_order_costs(result.orders, actor)
+    return result

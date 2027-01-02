@@ -27,6 +27,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.models.order_item_mod
     OrderItemOrmModel,
 )
 from src.modules.fulfillment.adapters.outbound.persistence.models.order_model import OrderOrmModel
+from src.modules.platform.domain.value_objects.permission import Permission
 from src.modules.workspace.adapters.outbound.persistence.models.project_model import ProjectOrmModel
 from src.modules.workspace.adapters.outbound.persistence.repositories.product_repository import (
     SqlAlchemyProductRepository,
@@ -169,7 +170,7 @@ async def arranged(db, create_user) -> Arrangement:
 
 @pytest.fixture
 async def reader(auth_client):
-    return await auth_client()
+    return await auth_client(permissions=[Permission.READ_COSTS])
 
 
 async def _ids(client, path: str, **params) -> list[int]:

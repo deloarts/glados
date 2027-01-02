@@ -160,6 +160,7 @@ export default {
     orderCanceledSubject: 'Bestellung storniert: {order_number} – {supplier}',
     supplierArchived: 'Der Lieferant {supplier} ist archiviert. Prüf die Adresse, bevor du sendest.',
     noTemplateTitle: 'Kein Template konfiguriert',
+    costsHiddenTitle: 'Mail enthält Preise',
     noTemplateDetail:
       'Für Lieferant „{supplier}" ist kein Bestelltemplate hinterlegt, und auch kein mandantenweiter Standard konfiguriert.',
     errorTitle: 'Mail konnte nicht erstellt werden',

@@ -35,7 +35,7 @@ export const Permission = {
   // Costs are confidential, so reading them needs a permission. Write covers
   // the hourly rates of machines, production and engineering labour.
   READ_COSTS: 'read:costs',
-  WRITE_COST_RATES: 'write:cost_rates',
+  WRITE_COSTS: 'write:costs',
 
   WRITE_PRODUCTION_ORDERS: 'write:production_orders',
   // Manage also covers reversing a recorded completion, a correction kept
@@ -161,7 +161,7 @@ export const Permission = {
     'write:inspections',
     'write:machines',
     'read:costs',
-    'write:cost_rates',
+    'write:costs',
     'write:production_orders',
     'manage:production_orders',
     'write:production_plan',

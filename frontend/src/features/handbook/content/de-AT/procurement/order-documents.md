@@ -19,6 +19,8 @@ Eine Bestellung sammelt, was zum Lieferanten geht und was zurückkommt: die Mail
 
 **Anfrage-Mail** fragt den Lieferanten zur Bestellung an, und **Bestell-Mail** gibt sie auf. Beide öffnen **E-Mail verfassen** mit Adresse, Betreff und Text, die schon aus den Einstellungen des Lieferanten ausgefüllt sind, mit den Positionen in einer Tabelle. Die Anfrage-Mail nimmt Anfrage-Adresse, Vorlage und Sprache des Lieferanten, wo sie gesetzt sind, und sonst die für Bestellungen, siehe [Lieferanten](/handbook/resources/suppliers). Ein Lieferant ohne Vorlage nimmt den Standard aus den Einstellungen, und gibt es beides nicht, meldet die App, dass kein Template konfiguriert ist. Prüf den Text, änder ihn bei Bedarf und wähle **Senden**. Zum Senden brauchst du **E-Mails versenden**, ohne diese Berechtigung sind beide Schaltflächen mit Tooltip deaktiviert.
 
+Eine Mail, deren Vorlage Preise enthält, kannst du nur mit der Berechtigung **Kosten lesen** senden.
+
 ## Nach dem Senden {#post-send}
 
 Sobald eine Anfrage- oder Bestell-Mail weg ist, fragt der Dialog **Mail gesendet, Status aktualisieren?**, ob du sie an den Positionen festhalten willst. **Alle als angefragt markieren** markiert jede ausstehende Position als angefragt, und **Alle als bestellt markieren** markiert jede ausstehende und angefragte Position als bestellt, was nach einer Bestell-Mail die übliche Wahl ist. Die Schaltfläche, die zu deiner Mail passt, ist hervorgehoben. **Überspringen** ändert nichts. Du kannst die Positionen später auf der Bestellseite markieren, siehe [Aktionen an Bestellpositionen](/handbook/procurement/order-line-actions#request-order). Nach einer Stornierungs-Mail fragt der Dialog nicht, weil die Bestellung schon storniert ist.
@@ -34,6 +36,8 @@ Auf der Bestellseite öffnet **Drucken** ein Menü mit **Laufzettel herunterlade
 ## Bestelldateien {#files}
 
 Ist ein Dateispeicher eingerichtet, legt **Datei hinzufügen** ein PDF als **Angebot**, **Auftragsbestätigung**, **Lieferschein**, **Rechnung** oder **Allgemein** ab, oder ein Bild unter **Bilder**, und **Foto aufnehmen** nutzt die Kamera. Jede Datei darf bis zu 25 MB groß sein. Die Dateien stehen im Panel neben den Positionen, und vor dem Löschen fragt die App nach. Dateien hinzufügen und löschen braucht **Bestellungen schreiben**. Eine gelöschte Datei oder ein gelöschtes Lieferfoto steht im **Änderungsprotokoll** unter den Dateien.
+
+Angebote, Auftragsbestätigungen und Rechnungen enthalten Preise, deshalb siehst du sie nur mit der Berechtigung **Kosten lesen** und kannst sie nur damit hochladen.
 
 ## Beispiele
 

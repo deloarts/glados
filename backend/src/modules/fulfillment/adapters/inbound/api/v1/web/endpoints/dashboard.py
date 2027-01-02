@@ -28,8 +28,8 @@ router = APIRouter()
 
 @router.get("/summary", response_model=DashboardSummaryResponse)
 async def read_dashboard_summary(
-    _: User = Depends(get_current_active_user),
+    reader: User = Depends(get_current_active_user),
     zone: tzinfo = Depends(get_tenant_zone),
     use_case: GetDashboardSummary = Depends(get_dashboard_summary_use_case),
 ) -> DashboardSummaryResult:
-    return await use_case.execute(today_in(zone), zone)
+    return await use_case.execute(reader, today_in(zone), zone)

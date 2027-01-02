@@ -70,6 +70,7 @@ from src.modules.platform.application.dto.agent_dto import AgentPrincipal
 from src.modules.platform.const import MAX_JSON_BODY_BYTES
 from src.modules.platform.domain.entities.admin_settings.agents import AdminAgentSettings
 from src.modules.platform.domain.entities.agent_call import AgentCall
+from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import AgentBudgetExceededError
 from src.modules.platform.domain.exceptions import AgentToolNotAllowedError
 from src.modules.platform.domain.exceptions import DomainError
@@ -360,19 +361,26 @@ class AgentServer:
                 if earlier is not None:
                     record.created_refs = list(earlier.created_refs)
                     return self._render(
-                        {"replayed": True, "created": earlier.created_refs}, settings
+                        {"replayed": True, "created": earlier.created_refs},
+                        settings,
+                        principal.user,
                     )
 
         bind_acting_user(db, principal.user.id)
         output = await tool.handler(AgentToolContext(principal, db, settings, overrides), args)
         record.created_refs = list(output.created_refs)
-        return self._render(output.data, settings, record)
+        return self._render(output.data, settings, principal.user, record)
 
     @staticmethod
     def _render(
-        data: Any, settings: AdminAgentSettings, record: _CallRecord | None = None
+        data: Any,
+        settings: AdminAgentSettings,
+        reader: User,
+        record: _CallRecord | None = None,
     ) -> types.CallToolResult:
-        cleaned = redact(resolved_labels(to_jsonable_python(data)), **redaction_flags(settings))
+        cleaned = redact(
+            resolved_labels(to_jsonable_python(data)), **redaction_flags(settings, reader)
+        )
         text = json.dumps(cleaned, ensure_ascii=False, separators=(",", ":"))
         if len(text) > MAX_RESULT_CHARS:
             message = (

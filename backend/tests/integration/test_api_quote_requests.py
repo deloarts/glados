@@ -38,7 +38,12 @@ from tests.integration.repository_reads._graph import make
 
 RFQ = f"{API_WEB}/quote-requests"
 ORDERS = f"{API_WEB}/orders"
-BUYER = [Permission.WRITE_ORDERS, Permission.MANAGE_ORDERS]
+BUYER = [
+    Permission.WRITE_ORDERS,
+    Permission.MANAGE_ORDERS,
+    Permission.READ_COSTS,
+    Permission.WRITE_COSTS,
+]
 
 
 @pytest.fixture

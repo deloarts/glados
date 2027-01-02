@@ -51,10 +51,10 @@ router = APIRouter()
 @router.get("/{row_id}/files", response_model=list[QuoteRequestFileResponse])
 async def list_offer_files(
     row_id: int,
-    _: User = Depends(get_current_active_user),
+    reader: User = Depends(get_current_active_user),
     use_case: GetOfferFiles = Depends(get_offer_files_use_case),
 ) -> list[QuoteRequestFileResult]:
-    return await use_case.execute(row_id)
+    return await use_case.execute(row_id, reader=reader)
 
 
 @router.get("/{row_id}/files/{file_id}")
@@ -62,11 +62,11 @@ async def download_offer_file(
     row_id: int,
     file_id: int,
     disposition: str = "attachment",
-    _: User = Depends(get_current_active_user),
+    reader: User = Depends(get_current_active_user),
     use_case: DownloadOfferFile = Depends(get_download_offer_file_use_case),
 ) -> Response:
-    """Streams the file's bytes; gated like the list route (login only)."""
-    file, data, content_type = await use_case.execute(row_id, file_id)
+    """Streams the file's bytes; needs read:costs."""
+    file, data, content_type = await use_case.execute(row_id, file_id, reader=reader)
     return file_download_response(
         data, file.file_name, content_type=content_type, disposition=disposition
     )

@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest'
 import {
   buildTableHtml,
   resolveOrderTemplate,
+  templateShowsPrices,
   DEFAULT_TABLE_COLUMNS,
   type TableColumnKey,
   type TableColumnLabels,
@@ -249,6 +250,19 @@ describe('resolveOrderTemplate', () => {
     expect(html).toContain('<p>Hi Acme &amp; Co</p>')
     expect(html).toContain('<table')
     expect(html).toContain('Widget')
+  })
+})
+
+describe('templateShowsPrices', () => {
+  it.each([
+    ['the total price', 'Total: {{ total_price }}', false, true],
+    ['the default table, which has a price column', '{{ table }}', false, true],
+    ['a table with the price column', '{{ table: article_name, price }}', false, true],
+    ['a table without the price column', '{{ table: article_name, quantity }}', false, false],
+    ['a table without the price column but with extra costs below', '{{ table: article_name }}', true, true],
+    ['neither a table nor the total', 'Hello {{ supplier_name }}', true, false],
+  ])('finds prices in %s', (_, template, extraCosts, expected) => {
+    expect(templateShowsPrices(template, { extraCosts })).toBe(expected)
   })
 })
 

@@ -47,6 +47,7 @@ from src.modules.fulfillment.application.dto.quote_request_dto import (
 from src.modules.fulfillment.application.dto.quote_request_dto import UpdateQuoteRequestCommand
 from src.modules.fulfillment.application.dto.quote_request_dto import UpdateQuoteRequestLineCommand
 from src.modules.fulfillment.application.mappers.quote_request_mapper import QuoteRequestMapper
+from src.modules.fulfillment.application.services.cost_visibility import without_hidden_costs
 from src.modules.fulfillment.application.services.lifecycle_reconciler import LifecycleReconciler
 from src.modules.fulfillment.application.use_cases.quote_request._lines import LineRepositories
 from src.modules.fulfillment.application.use_cases.quote_request._lines import build_line
@@ -98,6 +99,7 @@ from src.modules.platform.application.services.storage_asset import (
     delete_storage_object_best_effort,
 )
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import assert_can_write_costs
 from src.modules.platform.domain.services.edit_version import assert_edit_version
 from src.modules.platform.domain.services.edit_version import bump_edit_version
 from src.modules.platform.domain.services.quantities import assert_whole_pieces
@@ -180,7 +182,9 @@ class _QuoteRequestWriter:
             QuoteRequestNotFoundError,
             f"Quote request #{request_id} not found.",
         )
-        return QuoteRequestMapper.to_result(saved, allowed_quote_request_actions(saved, actor))
+        return without_hidden_costs(
+            QuoteRequestMapper.to_result(saved, allowed_quote_request_actions(saved, actor)), actor
+        )
 
 
 async def _assert_line_project_active(projects: IProjectQueries, line: QuoteRequestLine) -> None:
@@ -639,6 +643,7 @@ class SaveOffer(_QuoteRequestWriter):
         self, actor: User, request_id: int, row_id: int, cmd: SaveOfferCommand
     ) -> QuoteRequestResult:
         assert_can_write_quote_requests(actor)
+        assert_can_write_costs(actor)
         request = await self._locked(request_id)
         assert_quote_request_open(request)
         row = find_supplier_row(request, row_id)

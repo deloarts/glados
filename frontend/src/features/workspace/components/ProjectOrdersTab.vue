@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import type { DataTableRowContextMenuEvent } from 'openvue/datatable'
 import type { MenuItem } from 'openvue/menuitem'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { formatISODate } from '@/core/utils/dates'
 import { storeToRefs } from 'pinia'
 import { useLayoutStore } from '@/core/stores/layoutStore'
@@ -35,6 +36,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const { copyToClipboard } = useClipboard()
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
 const { formatPrice, orderStatusSeverity } = useOrderFormatters()
@@ -145,6 +147,7 @@ const contextMenuItems = computed<MenuItem[]>(() => {
       </template>
     </Column>
     <Column
+      v-if="canReadCosts"
       :header="costLabel"
       style="width: 10rem"
       :show-filter-menu="false"

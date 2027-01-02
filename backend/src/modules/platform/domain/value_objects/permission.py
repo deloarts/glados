@@ -83,10 +83,11 @@ class Permission:
     WRITE_MACHINES = "write:machines"
 
     # Costs are confidential, so unlike most data reading them needs a
-    # permission of its own. Write covers the hourly rates of machines,
-    # production labour and engineering labour.
+    # permission of its own. Both cover every price, offer, extra cost,
+    # hourly rate and sum of them in every module, and the documents that
+    # quote them. Write works only together with read.
     READ_COSTS = "read:costs"
-    WRITE_COST_RATES = "write:cost_rates"
+    WRITE_COSTS = "write:costs"
 
     # Production orders
     WRITE_PRODUCTION_ORDERS = "write:production_orders"
@@ -249,7 +250,7 @@ class Permission:
         WRITE_INSPECTIONS,
         WRITE_MACHINES,
         READ_COSTS,
-        WRITE_COST_RATES,
+        WRITE_COSTS,
         WRITE_PRODUCTION_ORDERS,
         MANAGE_PRODUCTION_ORDERS,
         WRITE_PRODUCTION_PLAN,

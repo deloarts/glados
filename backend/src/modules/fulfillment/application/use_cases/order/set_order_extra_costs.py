@@ -32,6 +32,7 @@ from src.modules.fulfillment.ports.outbound.repositories.order_repository import
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import IOrderRepository
 from src.modules.platform.application.services.lookup import found_or_raise
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import assert_can_write_costs
 from src.modules.platform.domain.services.edit_version import assert_edit_version
 from src.modules.platform.domain.services.edit_version import bump_edit_version
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -57,6 +58,7 @@ class SetOrderExtraCosts:
         self, actor: User, order_id: int, cmd: SetOrderExtraCostsCommand
     ) -> OrderResult:
         OrderRules.assert_can_write_orders(actor)
+        assert_can_write_costs(actor)
         if self._lock_plan is not None:
             await self._lock_plan.acquire(AggregateIds.of({LifecycleAggregate.ORDERS: [order_id]}))
         order = found_or_raise(

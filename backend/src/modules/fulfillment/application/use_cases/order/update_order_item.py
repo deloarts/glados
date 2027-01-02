@@ -197,7 +197,7 @@ class UpdateOrderItem:
         item.quantity = cmd.quantity
         item.unit = cmd.unit
         item.items_per_unit = cmd.items_per_unit
-        item.price = cmd.price
+        item.price = OrderRules.price_after_edit(actor, item.price, cmd.price)
         item.note = cmd.note
         item.expected_delivery_date = cmd.expected_delivery_date
         item.expected_pickup_date = cmd.expected_pickup_date

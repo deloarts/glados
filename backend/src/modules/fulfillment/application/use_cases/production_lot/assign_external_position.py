@@ -65,6 +65,7 @@ from src.modules.platform.application.services.schedule_recompute_port import (
     recompute_schedule_after_commit,
 )
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import assert_can_write_costs
 from src.modules.platform.domain.services.quantities import quantity_gt
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.event_bus_port import IEventBus
@@ -109,6 +110,8 @@ class AssignExternalPosition:
     async def execute(
         self, actor: User, lot_id: int, position_id: int, cmd: AssignExternalPositionCommand
     ) -> LotPositionResult:
+        if cmd.price is not None:
+            assert_can_write_costs(actor)
         # Checked before the lot lock, so a position that cannot be assigned
         # fails early.
         self._assert_assignable(

@@ -9,6 +9,7 @@ import type { OrderItemResponse, OrderResponse } from '@/features/orders'
 
 function makeOrderItem(overrides: Partial<OrderItemResponse> = {}): OrderItemResponse {
   return {
+    costs_hidden: false,
     edit_version: 0,
     id: 1,
     public_id: '11111111-1111-1111-1111-111111111111',
@@ -94,6 +95,7 @@ const boughtItem = makeOrderItem({
 
 const draftOrder: OrderResponse = {
   edit_version: 0,
+  costs_hidden: false,
   id: 10,
   public_id: 'dddddddd-0000-0000-0000-000000000010',
   order_number: 'ORD-10',

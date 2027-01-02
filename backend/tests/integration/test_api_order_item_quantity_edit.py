@@ -38,6 +38,8 @@ async def manager(db, auth_client) -> Any:
             Permission.WRITE_ORDERS,
             Permission.MANAGE_ORDERS,
             Permission.RECEIVE_DELIVERIES,
+            Permission.READ_COSTS,
+            Permission.WRITE_COSTS,
         ]
     )
 

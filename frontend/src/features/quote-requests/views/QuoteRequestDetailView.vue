@@ -94,6 +94,8 @@ const editBlocked = computed(() => writeBlocked.value || stateBlocked.value)
 
 function actionBlocked(action: 'award' | 'close' | 'cancel'): string {
   if (writeBlocked.value) return writeBlocked.value
+  const costsBlocked = missing(Permission.READ_COSTS, Permission.WRITE_COSTS)
+  if (action === 'award' && costsBlocked) return costsBlocked
   if (actions.value.includes(action)) return ''
   if (stateBlocked.value) return stateBlocked.value
   if (action === 'award') return t('quoteRequests.blocked.noOpenLine')

@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import type { MenuItem } from 'openvue/menuitem'
 
 /** The part of the items table the views bar reads and resets. */
@@ -18,6 +19,7 @@ interface ItemsTableFilters {
  */
 export function useOrderDetailViews(itemsTable: Ref<ItemsTableFilters | null>) {
   const { t } = useI18n()
+  const { canReadCosts } = useCostAccess()
 
   const groupBy = ref<'status' | 'project' | null>(null)
   const sortField = ref<string | undefined>(undefined)
@@ -81,16 +83,21 @@ export function useOrderDetailViews(itemsTable: Ref<ItemsTableFilters | null>) {
       icon: 'mdi mdi-sort-clock-ascending',
       command: () => setSort('expected_delivery_date', 1),
     },
-    {
-      label: t('orders.items.views.sortByItems.priceDesc'),
-      icon: 'mdi mdi-sort-numeric-descending',
-      command: () => setSort('price', -1),
-    },
-    {
-      label: t('orders.items.views.sortByItems.priceAsc'),
-      icon: 'mdi mdi-sort-numeric-ascending',
-      command: () => setSort('price', 1),
-    },
+    // Sorting by a hidden price would do nothing.
+    ...(canReadCosts.value
+      ? [
+          {
+            label: t('orders.items.views.sortByItems.priceDesc'),
+            icon: 'mdi mdi-sort-numeric-descending',
+            command: () => setSort('price', -1),
+          },
+          {
+            label: t('orders.items.views.sortByItems.priceAsc'),
+            icon: 'mdi mdi-sort-numeric-ascending',
+            command: () => setSort('price', 1),
+          },
+        ]
+      : []),
   ])
 
   const hasActiveViewFilters = computed(

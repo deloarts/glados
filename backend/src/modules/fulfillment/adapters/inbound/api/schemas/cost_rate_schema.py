@@ -41,6 +41,9 @@ class CostRateResponse(EntityResponse):
     changed_by_id: int | None
     changed_by_full_name: str | None
     changes: list[str]
+    # True once the cost of finished work was computed with the rate, which
+    # fixes its amount and start and keeps it from being deleted.
+    in_use: bool
 
 
 class MachineHourlyCostResponse(ResponseModel):

@@ -271,7 +271,7 @@ export default {
       writeInspections: 'Record QA Inspections',
       writeMachines: 'Write Production Machines',
       readCosts: 'Read Costs',
-      writeCostRates: 'Write Cost Rates',
+      writeCosts: 'Write Costs',
       writeProductionOrders: 'Write Production Orders',
       manageProductionOrders: 'Manage Production Orders',
       writeProductionPlan: 'Plan Production',

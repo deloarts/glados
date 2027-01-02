@@ -10,6 +10,7 @@ from src.modules.fulfillment.application.use_cases.order._file_kind import ORDER
 from src.modules.fulfillment.domain.entities.order_file import OrderFile
 from src.modules.fulfillment.domain.errors import OrderFileInvalidTypeError
 from src.modules.fulfillment.domain.errors import OrderFileTooLargeError
+from src.modules.fulfillment.domain.services.order_rules import OrderRules
 from src.modules.fulfillment.domain.value_objects.order_file_category import OrderFileCategory
 from src.modules.fulfillment.ports.outbound.repositories.order_file_repository import (
     IOrderFileRepository,
@@ -68,4 +69,5 @@ class UploadOrderFile(UploadItemFileBase[OrderFile, OrderFileResult]):
         content_type: str,
         category: OrderFileCategory,
     ) -> OrderFileResult:
+        OrderRules.assert_can_use_file_category(actor, category)
         return await super().execute(actor, order_id, data, file_name, content_type, category)

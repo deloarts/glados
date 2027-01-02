@@ -32,6 +32,7 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - [18 crews and shifts](#18-crews-and-shifts)
 - [19 learned estimates](#19-learned-estimates)
 - [20 cost rates](#20-cost-rates)
+- [21 who sees costs](#21-who-sees-costs)
 
 ## 1 items and part numbers
 
@@ -328,5 +329,26 @@ The rule-like detail behind the terms of the domain glossary: how demands, lots,
 - A rate holds until the next one of the same machine or kind of labour starts. A change of costs is a new rate, so the earlier ones stay known.
 - A rate may start in the past. Only one rate of a machine or kind of labour may start on a day (`CostRateDayTakenError`, 409).
 - The day is a calendar day in the tenant's timezone.
+- Once the cost of finished work was computed with a rate, superseded costs included, its amount and start are fixed and it cannot be deleted (`CostRateInUseError`, 409). Its note may still change.
 - The cost of a machine with staff is never stored. It is the machine rate plus the production labour rate times the machine's tending load (`hourly_with_staff` in `cost_rate_rules.py`), and empty while no production labour rate holds.
-- Reading needs `read:costs` and every change `write:cost_rates`, both apart from `write:machines`. The rates are on the web surface only, not on `pat`, MCP, terminals or infoscreens.
+- Reading needs `read:costs` and every change `write:costs`, both apart from `write:machines` ([section 21](#21-who-sees-costs)). The rates are on the web surface only, not on `pat`, MCP, terminals or infoscreens.
+
+### The frozen cost of a production order
+
+- A completed production order gets one active row in `production_order_cost_table`, machine and labour apart, in net cents. The arithmetic is in `production_order_cost_rules.py`, and `SyncProductionOrderCosts` writes the rows in the same job as the learning samples, right after them.
+- The minutes come from the order's learning sample, samples excluded from learning included. An order without any booked time gets no cost, since its time is unknown rather than zero.
+- The machine is charged for setup, attended and unattended processing. Labour is charged for setup by the persons the steps need, and for attended processing by those persons times the tending load. Work without a machine, such as manual work and inspection, costs labour only, at a tending load of 100 percent.
+- Without an assessment only the total time is known. It is split by the planned unattended share, setup counts as attended, and `split_estimated` is set.
+- The rates are those in force on the order's completion day. While the machine rate or the production labour rate of that day is missing, the order has no cost. It is filled in once a rate covers the day, also one entered later with an earlier start.
+- A cost never changes because a rate, a tending load or a method does. When a late assessment changes the minutes, the new row keeps the rates, persons and tending load of the row it replaces. When a reversal sends the order back to work, its cost is superseded, and the new completion day decides the rates again.
+- An order that moved between machines is costed on its last one. Work on an order that was canceled later is not costed.
+
+## 21 who sees costs
+
+- `read:costs` covers every cost in every module: prices of order lines, extra costs and order totals, offers and awards of quote requests, the costs of projects and products, the dashboard's spend, and the hourly rates. `write:costs` covers changing them, and works only together with `read:costs` (`platform/domain/services/cost_permission_rules.py`).
+- A new field that carries money is withheld from a reader without `read:costs` by the backend, never only hidden in the frontend. Order and quote request results are cleaned in `fulfillment/application/services/cost_visibility.py`, which `LifecycleActions` runs on every order result. `costs_hidden` in the answer tells a withheld price from a missing one.
+- What gives a price away is withheld with it: which offer is the cheapest, and the amounts in an order's changelog.
+- Proposals, order confirmations, invoices and the documents of an offer quote prices. Without `read:costs` they are left out of the file list, and uploading, downloading or deleting one answers 403. Delivery notes, general documents and pictures stay open to everyone.
+- An order can be created, edited and received without the cost permissions. A save without a price then keeps the stored one, and one with a different price answers 403 (`OrderRules.price_after_edit`). Setting extra costs, recording an offer and awarding need both permissions.
+- An agent sees money only when the agent settings let costs leave and its token holds `read:costs`.
+- Notes and other free text stay as they were written, whatever they mention.

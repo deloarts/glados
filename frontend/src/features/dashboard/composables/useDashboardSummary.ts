@@ -226,14 +226,14 @@ export function useDashboardSummary() {
     () => productionQueueStore.loading || summaryLoading.value || wipLoading.value,
   )
 
-  const recentOrdersCount = computed(() => summary.value?.spend.order_count ?? 0)
+  const recentOrdersCount = computed(() => summary.value?.spend?.order_count ?? 0)
   // In cents, like every other price in the app; formatted at render.
-  const spentRecentlyCents = computed(() => summary.value?.spend.net_total ?? 0)
+  const spentRecentlyCents = computed(() => summary.value?.spend?.net_total ?? 0)
   // A running total of daily spend over the server's window, in the tenant's
   // days. Each point carries its date, since the window spans two months.
   const dailySpendSeries = computed(() => {
     let cumulative = 0
-    return (summary.value?.spend.days ?? []).map((entry, i) => {
+    return (summary.value?.spend?.days ?? []).map((entry, i) => {
       cumulative += entry.net_total
       return { day: i + 1, cumulative, date: toLocalDayStart(entry.day) }
     })

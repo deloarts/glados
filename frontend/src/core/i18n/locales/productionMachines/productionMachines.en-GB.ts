@@ -97,6 +97,7 @@ export default {
     empty: 'No hourly rate yet.',
     add: 'New Hourly Rate',
     correct: 'Correct Hourly Rate',
+    inUse: 'Finished work was costed with this rate, so its amount and start are fixed. Add a new rate instead.',
     deleteConfirm: 'Delete the hourly rate {amount} from {date}?',
     errors: {
       required: 'Please fill in all required fields.',

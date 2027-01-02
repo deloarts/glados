@@ -1,5 +1,6 @@
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { getDisplayCurrency } from '@/core/utils/currency'
 import { exportFilename, useSpreadsheetExport } from '@/shared/spreadsheet-export'
 
@@ -18,6 +19,7 @@ import type { OrderLineRow } from '../utils/ordersExport'
  */
 export function useOrdersExport() {
   const { t } = useI18n()
+  const { canReadCosts } = useCostAccess()
   const ordersStore = useOrdersStore()
   const { listParams } = useOrdersQuery()
 
@@ -26,7 +28,7 @@ export function useOrdersExport() {
     selected: () => [],
     fetchPage: (window, signal) => getOrders({ ...listParams(), ...window }, { signal }),
     toSheetRows: orderLineRows,
-    columns: () => ordersExportColumns(t, getDisplayCurrency()),
+    columns: () => ordersExportColumns(t, getDisplayCurrency(), canReadCosts.value),
     format: () => ({
       sheetName: t('orders.export.sheetName'),
       filename: exportFilename(t('orders.export.filename')),

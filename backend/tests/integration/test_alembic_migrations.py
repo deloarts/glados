@@ -20,6 +20,7 @@ the whole schema is never a downgrade.
 """
 
 import importlib
+import json
 from pathlib import Path
 from uuid import uuid4
 
@@ -321,5 +322,65 @@ def test_a_lot_can_have_an_ended_demand_beside_the_live_one(
         engine.dispose()
         command.upgrade(config, "head")
         assert _demand_indexes(engine) == {new}
+    finally:
+        engine.dispose()
+
+
+def test_the_cost_permissions_reach_who_worked_with_prices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """People who write orders get both cost permissions, those with projects
+    may read costs, and service accounts and everyone else stay as they are.
+    The downgrade takes the permissions back."""
+    db_path = tmp_path / "alembic_cost_permissions_test.db"
+    monkeypatch.setattr(cfg.database, "url", f"sqlite:///{db_path}")
+    config = _alembic_config()
+    command.upgrade(config, "7f71691cc254")
+    engine = create_engine(f"sqlite:///{db_path}")
+    held = {
+        "buyer": ["write:orders", "write:projects"],
+        "writer": ["write:projects"],
+        "manager": ["manage:projects"],
+        "floor": ["write:production_orders"],
+        "key": ["write:orders"],
+    }
+
+    def _permissions() -> dict[str, list[str]]:
+        with engine.connect() as connection:
+            rows = connection.execute(text("SELECT username, permissions FROM user_table")).all()
+        return {row.username: json.loads(row.permissions) for row in rows}
+
+    try:
+        with engine.begin() as connection:
+            for number, (name, permissions) in enumerate(held.items(), start=1):
+                connection.execute(
+                    text(
+                        "INSERT INTO user_table (id, created, username, full_name, email, "
+                        "hashed_password, is_active, is_service_account, permissions, public_id) "
+                        "VALUES (:id, '2026-03-02 08:00:00', :name, 'Someone', :email, 'x', 1, "
+                        ":service, :permissions, :public_id)"
+                    ),
+                    {
+                        "id": number,
+                        "name": name,
+                        "email": f"{name}@example.com",
+                        "service": name == "key",
+                        "permissions": json.dumps(permissions),
+                        "public_id": uuid4().hex,
+                    },
+                )
+        engine.dispose()
+        command.upgrade(config, "b41d7c60e9a2")
+        assert _permissions() == {
+            "buyer": ["write:orders", "write:projects", "read:costs", "write:costs"],
+            "writer": ["write:projects", "read:costs"],
+            "manager": ["manage:projects", "read:costs"],
+            "floor": ["write:production_orders"],
+            "key": ["write:orders"],
+        }
+
+        engine.dispose()
+        command.downgrade(config, "7f71691cc254")
+        assert _permissions() == held
     finally:
         engine.dispose()

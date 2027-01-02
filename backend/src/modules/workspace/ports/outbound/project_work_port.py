@@ -13,6 +13,7 @@ from typing import TypedDict
 from typing import runtime_checkable
 
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import can_read_costs
 from src.modules.workspace.domain.entities.project import Project
 from src.modules.workspace.domain.value_objects.project_live_work import ProjectLiveWork
 
@@ -31,8 +32,9 @@ class ProjectSummaryRow(TypedDict):
     imported from there since application/ports code must not depend on the
     adapters layer."""
 
-    total_ordered_cost: int
-    total_delivered_cost: int
+    # None, with no supplier rows, for a reader without read:costs.
+    total_ordered_cost: int | None
+    total_delivered_cost: int | None
     order_count: int
     cost_by_supplier: list[ProjectCostBySupplierRow]
     demand_counts: dict[str, int]
@@ -52,6 +54,19 @@ class IProjectWork(Protocol):
     async def get_summary(self, project_id: int) -> ProjectSummaryRow:
         """The project's order cost and demand-status rollup."""
         ...
+
+
+def summary_for(summary: ProjectSummaryRow, reader: User) -> ProjectSummaryRow:
+    """The rollup as `reader` may see it, without the costs unless they hold
+    read:costs."""
+    if can_read_costs(reader):
+        return summary
+    return {
+        **summary,
+        "total_ordered_cost": None,
+        "total_delivered_cost": None,
+        "cost_by_supplier": [],
+    }
 
 
 @runtime_checkable

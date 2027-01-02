@@ -160,6 +160,7 @@ export default {
     orderCanceledSubject: 'Order canceled: {order_number} – {supplier}',
     supplierArchived: 'The supplier {supplier} is archived. Check the address before you send.',
     noTemplateTitle: 'No template configured',
+    costsHiddenTitle: 'Mail contains prices',
     noTemplateDetail:
       'No order template is set for supplier "{supplier}", and no tenant default is configured either.',
     errorTitle: 'Failed to compose mail',

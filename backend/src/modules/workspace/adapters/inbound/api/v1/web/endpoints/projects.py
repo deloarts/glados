@@ -137,10 +137,10 @@ async def read_my_projects(
 @router.get("/{project_id}/summary", response_model=ProjectSummaryResponse)
 async def get_project_summary(
     project_id: int,
-    _: User = Depends(get_current_active_user),
+    reader: User = Depends(get_current_active_user),
     use_case: GetProjectSummary = Depends(get_project_summary_use_case),
 ) -> ProjectSummaryRow:
-    return await use_case.execute(project_id)
+    return await use_case.execute(reader, project_id)
 
 
 # ── GET /projects/{project_id} ────────────────────────────────────────

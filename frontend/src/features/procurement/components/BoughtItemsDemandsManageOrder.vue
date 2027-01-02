@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { extractApiError } from '@/core/utils/errors'
 import { roundTo } from '@/core/utils/numbers'
 import { dateToParam, earlierDate, toLocalDayStart } from '@/core/utils/dates'
@@ -29,6 +30,7 @@ import { saveRowsInOrder, withoutSavedDemands } from '@/shared/utils/saveRows'
 defineOptions({ inheritAttrs: false })
 
 const { t } = useI18n()
+const { canWriteCosts } = useCostAccess()
 const toast = useAppToast()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
@@ -375,7 +377,7 @@ onMounted(() => {
               <span class="row-unit">{{ formatUnit(row.unit) }}</span>
             </div>
 
-            <div class="row-price">
+            <div v-if="canWriteCosts" class="row-price">
               <InputNumber
                 v-model="row.price"
                 :min="0"

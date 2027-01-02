@@ -216,9 +216,9 @@ export default {
         'Create and change crews, their leads and methods, shifts, and every person\'s default shift, daily maximum, plannable share, absences and shift exceptions.',
       write_crew_capacity:
         'As a lead of a crew, add and remove its members and keep their default shifts, absences and shift exceptions up to date.',
-      read_costs: 'View hourly rates and costs.',
-      write_cost_rates:
-        'Add, correct and delete the hourly rates of machines, production and engineering.',
+      read_costs: 'View prices, offers, costs and hourly rates, and the documents that quote them.',
+      write_costs:
+        'Add, change and delete prices, offers, extra costs and hourly rates. Needs Read Costs as well.',
       write_machines:
         'Create, update, archive and restore production machines and machine pools, and add, change and delete holidays.',
       read_calculations: 'View the calculations of projects and products, and your own.',

@@ -144,6 +144,9 @@ class OrderResponse(EntityResponse):
     lines_total: int | None
     extra_costs_total: int
     net_total: int | None
+    # Whether costs were withheld because the reader lacks read:costs, which
+    # tells an absent price from a hidden one.
+    costs_hidden: bool = False
 
 
 class OrderFilterParams:
@@ -511,6 +514,9 @@ class OrderItemResponse(EntityResponse):
     closed_short_from: float | None = None
     demand_substitutions: list[DemandSubstitutionInfo] = Field(default_factory=list)
     delivery_records: list[DeliveryRecordInfo] = Field(default_factory=list)
+    # Whether costs were withheld because the reader lacks read:costs, which
+    # tells an absent price from a hidden one.
+    costs_hidden: bool = False
 
 
 OrderResponse.model_rebuild()

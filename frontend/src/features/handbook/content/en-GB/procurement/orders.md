@@ -30,6 +30,8 @@ The supplier order numbers are the numbers the supplier gives your order, for ex
 
 Who may change what in which status is explained in [Order Lifecycle](/handbook/procurement/order-lifecycle#permissions). An action your permissions do not allow shows disabled, and where the app knows the missing permission, its tooltip names it.
 
+You see prices, extra costs and totals only with the permission **Read Costs**, and change them with **Write Costs** as well. Without them you can still create, edit and receive orders, and a price a colleague entered stays as it is.
+
 ## Where each action is explained
 
 The statuses are in [Order Lifecycle](/handbook/procurement/order-lifecycle), and requesting, ordering, moving, closing short and canceling are in [Order Line Actions](/handbook/procurement/order-line-actions). Goods receipt is in [Marking an Order Line as Delivered](/handbook/procurement/order-item-delivery), and mails, dockets, extra costs and files are in [Order Mails, Dockets and Files](/handbook/procurement/order-documents). Asking several suppliers for prices first is described in [Quote Requests](/handbook/procurement/quotes).

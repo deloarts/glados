@@ -33,7 +33,14 @@ async def _supplier(db) -> None:
 
 @pytest.fixture
 async def client(db, auth_client) -> Any:
-    client = await auth_client(permissions=[Permission.WRITE_ORDERS, Permission.MANAGE_ORDERS])
+    client = await auth_client(
+        permissions=[
+            Permission.WRITE_ORDERS,
+            Permission.MANAGE_ORDERS,
+            Permission.READ_COSTS,
+            Permission.WRITE_COSTS,
+        ]
+    )
     project = await SqlAlchemyProjectRepository(db).save(
         Project(id=0, created=datetime.now(UTC), creator_id=1, project_number="P-410")
     )

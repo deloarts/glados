@@ -71,6 +71,9 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_machine_repository import (
     SqlAlchemyProductionMachineRepository,
 )
+from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_cost_repository import (
+    SqlAlchemyProductionOrderCostRepository,
+)
 from src.modules.fulfillment.adapters.outbound.persistence.repositories.production_order_file_repository import (
     SqlAlchemyProductionOrderFileRepository,
 )
@@ -161,6 +164,9 @@ from src.modules.fulfillment.ports.outbound.repositories.production_lot_reposito
 from src.modules.fulfillment.ports.outbound.repositories.production_machine_repository import (
     IProductionMachineRepository,
 )
+from src.modules.fulfillment.ports.outbound.repositories.production_order_cost_repository import (
+    IProductionOrderCostRepository,
+)
 from src.modules.fulfillment.ports.outbound.repositories.production_order_file_repository import (
     IProductionOrderFileRepository,
 )
@@ -244,6 +250,9 @@ get_machine_calendar_repo: Callable[[AsyncSession], IMachineCalendarRepository] 
 )
 get_cost_rate_repo: Callable[[AsyncSession], ICostRateRepository] = repo_factory(
     SqlAlchemyCostRateRepository
+)
+get_production_order_cost_repo: Callable[[AsyncSession], IProductionOrderCostRepository] = (
+    repo_factory(SqlAlchemyProductionOrderCostRepository)
 )
 get_machine_downtime_repo: Callable[[AsyncSession], IMachineDowntimeRepository] = repo_factory(
     SqlAlchemyMachineDowntimeRepository

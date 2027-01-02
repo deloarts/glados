@@ -1,6 +1,6 @@
 """
 Hourly cost rates of machines and labour. Reading needs read:costs and
-changing write:cost_rates, both checked in the use cases.
+changing write:costs, both checked in the use cases.
 """
 
 from typing import Annotated

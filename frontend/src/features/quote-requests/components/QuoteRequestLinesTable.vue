@@ -7,6 +7,7 @@
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { formatPrice } from '@/core/utils/currency'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
@@ -21,6 +22,7 @@ import type {
 const props = defineProps<{ request: QuoteRequestResponse }>()
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
 
 function pricedQuotes(line: QuoteRequestLineResponse): number[] {
@@ -118,7 +120,7 @@ function rowClass(line: QuoteRequestLineResponse): string | undefined {
         </template>
       </Column>
 
-      <Column :header="t('quoteRequests.lines.bestPrice')" style="width: 8rem">
+      <Column v-if="canReadCosts" :header="t('quoteRequests.lines.bestPrice')" style="width: 8rem">
         <template #body="{ data }: { data: QuoteRequestLineResponse }">
           <div class="stack-cell">
             <span class="num-cell" :class="{ muted: bestPrice(data) === null }">
@@ -135,7 +137,7 @@ function rowClass(line: QuoteRequestLineResponse): string | undefined {
         <template #body="{ data }: { data: QuoteRequestLineResponse }">
           <div v-if="supplierName(data.awarded_supplier_id)" class="stack-cell">
             <span class="strong">{{ supplierName(data.awarded_supplier_id) }}</span>
-            <span class="sub num-cell">{{ formatPrice(data.awarded_price) }}</span>
+            <span v-if="canReadCosts" class="sub num-cell">{{ formatPrice(data.awarded_price) }}</span>
             <Tag
               v-if="data.award_voided"
               v-tooltip.top="t('quoteRequests.lines.voidedHint')"

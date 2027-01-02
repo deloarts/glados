@@ -32,9 +32,14 @@ from src.modules.fulfillment.domain.value_objects.promise_status import PromiseS
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import OrderSpendFacts
 from src.modules.fulfillment.ports.outbound.repositories.production_lot_repository import TodoLotRow
 from src.modules.platform.const import MAX_PAGE_SIZE
+from src.modules.platform.domain.value_objects.permission import Permission
+from tests.factories import make_user
 
 VIENNA = ZoneInfo("Europe/Vienna")
 TODAY = date(2026, 11, 4)
+
+
+_BOOKKEEPER = make_user(permissions=[Permission.READ_COSTS])
 
 
 class _Counts:
@@ -70,7 +75,7 @@ def _summary(orders: _Orders) -> GetDashboardSummary:
 async def test_the_spend_window_is_thirty_tenant_days_ending_today() -> None:
     orders = _Orders([])
 
-    result = await _summary(orders).execute(TODAY, VIENNA)
+    result = await _summary(orders).execute(_BOOKKEEPER, TODAY, VIENNA)
 
     window_from = TODAY - timedelta(days=SPEND_WINDOW_DAYS - 1)
     # Midnight in Vienna, an hour before midnight UTC in winter.
@@ -101,7 +106,7 @@ async def test_an_order_counts_on_its_day_in_the_tenants_timezone() -> None:
     unpriced = OrderSpendFacts(ordered_date=datetime(2026, 11, 3, 9, 0, tzinfo=UTC))
     orders = _Orders([late_evening, unpriced])
 
-    result = await _summary(orders).execute(TODAY, VIENNA)
+    result = await _summary(orders).execute(_BOOKKEEPER, TODAY, VIENNA)
 
     by_day = {d.day: d.net_total for d in result.spend.days}
     assert by_day[date(2026, 11, 3)] == 2000 + 300 - 100
@@ -111,7 +116,7 @@ async def test_an_order_counts_on_its_day_in_the_tenants_timezone() -> None:
 
 
 async def test_the_status_counts_are_listed_by_status() -> None:
-    result = await _summary(_Orders([])).execute(TODAY, VIENNA)
+    result = await _summary(_Orders([])).execute(_BOOKKEEPER, TODAY, VIENNA)
 
     assert [(c.status, c.count) for c in result.lots] == [("draft", 1), ("planned", 2)]
     assert [(c.status, c.count) for c in result.bought_demands] == [("open", 3)]
@@ -258,3 +263,9 @@ async def test_the_todo_lots_are_the_horizon_rows_and_the_red_ones() -> None:
     promise = result.lots[1].promise
     assert promise is not None
     assert (promise.status, promise.frozen) == (PromiseStatus.RED, False)
+
+
+async def test_the_spend_is_left_out_for_a_reader_without_read_costs() -> None:
+    result = await _summary(_Orders([])).execute(make_user(permissions=[]), TODAY, VIENNA)
+
+    assert result.spend is None

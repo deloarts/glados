@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { useLayoutStore } from '@/core/stores/layoutStore'
 import { formatDateOrDash, formatDateTimeOrEmpty } from '@/core/utils/dates'
 import { formatQuantity } from '@/core/utils/numbers'
@@ -22,6 +23,7 @@ defineProps<{
 const emit = defineEmits<{ 'open-order': [orderId: number] }>()
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const { isTableGridlinesEnabled, isTableStripedEnabled } = storeToRefs(useLayoutStore())
 const { formatPositionPrice, orderStatusSeverity, orderItemStatusSeverity } = useOrderFormatters()
 </script>
@@ -115,7 +117,11 @@ const { formatPositionPrice, orderStatusSeverity, orderItemStatusSeverity } = us
               </span>
             </template>
           </Column>
-          <Column :header="t('catalogue.itemDetail.orders.columns.price')" style="width: 8rem">
+          <Column
+            v-if="canReadCosts"
+            :header="t('catalogue.itemDetail.orders.columns.price')"
+            style="width: 8rem"
+          >
             <template #body="{ data }">
               {{ formatPositionPrice((data as ItemOrderRow).orderItem) }}
             </template>

@@ -136,7 +136,7 @@ async function mountView(options: MountOptions = {}) {
   useCurrentUserStore().user = {
     id: options.userId ?? 1,
     is_systemuser: false,
-    permissions: options.permissions ?? [],
+    permissions: options.permissions ?? [Permission.READ_COSTS],
   } as unknown as UserResponse
   useHostStore().storageEnabled = options.storageEnabled ?? false
 
@@ -239,6 +239,14 @@ describe('ProductDetailView', () => {
     ])
   })
 
+  it('leaves the Costs tab out for a user who may not see costs', async () => {
+    const { wrapper } = await mountView({ permissions: [] })
+
+    const names = wrapper.findAll('[role="tab"]').map((item) => item.text())
+    expect(names).toContain('Orders')
+    expect(names).not.toContain('Costs')
+  })
+
   it('adds the files tab when file storage is enabled', async () => {
     const { wrapper } = await mountView({ storageEnabled: true })
 
@@ -280,6 +288,15 @@ describe('ProductDetailView', () => {
     await tab(wrapper, 'Bill of Material').trigger('click')
     await flushPromises()
     expect(wrapper.findComponent({ name: 'ProjectBomTab' }).props('byProject')).toBe(true)
+  })
+
+  it('loads them at once when the page opens on one of their tabs', async () => {
+    const summary = { cost_by_supplier: [], demand_counts: {}, order_count: 3, total_delivered_cost: 0, total_ordered_cost: 0 }
+    getProductSummaryMock.mockResolvedValue(summary)
+
+    const { wrapper } = await mountView({ id: '1/costs' })
+
+    expect(wrapper.findComponent({ name: 'ProjectCostsTab' }).props('summary')).toEqual(summary)
   })
 
   it('shows an error on those tabs when their data cannot be loaded', async () => {
@@ -374,7 +391,7 @@ describe('ProductDetailView', () => {
   })
 
   it('offers Back to Products and Edit Product on the overview only', async () => {
-    const { wrapper } = await mountView({ permissions: [Permission.MANAGE_PROJECTS] })
+    const { wrapper } = await mountView({ permissions: [Permission.MANAGE_PROJECTS, Permission.READ_COSTS] })
     expect(buttonLabelled(wrapper, 'Back to Products')).toBeTruthy()
     expect(buttonLabelled(wrapper, 'Edit Product')).toBeTruthy()
 

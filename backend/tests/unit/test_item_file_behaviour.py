@@ -98,6 +98,7 @@ from src.modules.fulfillment.application.use_cases.order.delete_order_file impor
 from src.modules.fulfillment.application.use_cases.production_order.delete_production_order_file import (
     DeleteProductionOrderFile,
 )
+from src.modules.fulfillment.domain.value_objects.order_file_category import OrderFileCategory
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import StorageNotEnabledError
 from src.modules.platform.domain.value_objects.date_format import DateFormat
@@ -1079,6 +1080,7 @@ class TestDeleteOtherFileKinds:
             production_order_id=1,
             order_id=1,
             delivery_id=None,
+            category=OrderFileCategory.GENERAL,
             file_name="f.pdf",
             storage_path="kind/1/f.pdf",
             sha256="0" * 64,
@@ -1104,6 +1106,7 @@ class TestDeleteOtherFileKinds:
             production_order_id=1,
             order_id=1,
             delivery_id=None,
+            category=OrderFileCategory.GENERAL,
             file_name="f.pdf",
             storage_path="kind/1/f.pdf",
             sha256="0" * 64,

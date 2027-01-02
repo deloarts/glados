@@ -1,5 +1,5 @@
 """
-Permission guards and arithmetic of the hourly cost rates. No I/O.
+Validity rules and arithmetic of the hourly cost rates. No I/O.
 """
 
 from collections.abc import Iterable
@@ -8,22 +8,11 @@ from datetime import date
 from src.modules.fulfillment.domain.entities.cost_rate import CostRate
 from src.modules.fulfillment.domain.errors import InvalidCostRateError
 from src.modules.fulfillment.domain.value_objects.cost_rate_kind import CostRateKind
-from src.modules.platform.domain.entities.user import User
-from src.modules.platform.domain.services.crud_permission_rules import assert_has_permission
-from src.modules.platform.domain.value_objects.permission import Permission
 
 type RateKey = tuple[CostRateKind, int | None]
 
 
 class CostRateRules:
-    @staticmethod
-    def assert_can_read(actor: User) -> None:
-        assert_has_permission(actor, Permission.READ_COSTS, "read", "costs")
-
-    @staticmethod
-    def assert_can_write(actor: User) -> None:
-        assert_has_permission(actor, Permission.WRITE_COST_RATES, "change", "cost rates")
-
     @staticmethod
     def assert_machine_matches_kind(kind: CostRateKind, machine_id: int | None) -> None:
         if (kind == CostRateKind.MACHINE) != (machine_id is not None):

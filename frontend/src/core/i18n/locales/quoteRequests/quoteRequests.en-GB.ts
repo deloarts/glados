@@ -94,6 +94,7 @@ export default {
     demands: '{count} demand | {count} demands',
     order: 'Order {number}',
     noOffer: 'No offer',
+    priceHidden: 'Price hidden',
     noPrice: 'No price yet',
     notAsked: 'Not asked yet',
     notSent: 'Not sent yet',

@@ -51,10 +51,10 @@ router = APIRouter()
 @router.get("/{order_id}/files", response_model=list[OrderFileResponse])
 async def list_order_files(
     order_id: int,
-    _: User = Depends(get_current_active_user),
+    reader: User = Depends(get_current_active_user),
     use_case: GetOrderFiles = Depends(get_order_files_use_case),
 ) -> list[OrderFileResult]:
-    return await use_case.execute(order_id=order_id)
+    return await use_case.execute(order_id, reader=reader)
 
 
 @router.get("/{order_id}/files/{file_id}")
@@ -62,13 +62,14 @@ async def download_order_file(
     order_id: int,
     file_id: int,
     disposition: str = "attachment",
-    _: User = Depends(get_current_active_user),
+    reader: User = Depends(get_current_active_user),
     use_case: DownloadOrderFile = Depends(get_download_order_file_use_case),
 ) -> Response:
-    """Stream the file's raw bytes. Gated identically to the list route
-    above (login only): downloading is not write-gated, since it does not
-    alter the order."""
-    file, data, content_type = await use_case.execute(order_id=order_id, file_id=file_id)
+    """Stream the file's raw bytes. Gated like the list route above: a
+    login, and read:costs for a proposal, an order confirmation or an
+    invoice. Downloading is not write-gated, since it does not alter the
+    order."""
+    file, data, content_type = await use_case.execute(order_id, file_id, reader=reader)
     return file_download_response(
         data, file.file_name, content_type=content_type, disposition=disposition
     )

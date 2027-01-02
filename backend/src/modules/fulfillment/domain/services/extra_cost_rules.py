@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from src.modules.fulfillment.domain.errors import ExtraCostInvalidError
 from src.modules.fulfillment.domain.value_objects.extra_cost_kind import ExtraCostKind
+from src.shared_kernel.domain.value_objects.change_entry import ChangeEntry
 
 MAX_LABEL_LENGTH = 120
 
@@ -95,6 +96,8 @@ def net_total(lines: int | None, costs: int, *, has_costs: bool) -> int | None:
     return (lines or 0) + costs
 
 
+_COSTS_SET = "Extra costs set: "
+
 type CostSummary = tuple[str, int, str | None, str | None, int | None]
 
 
@@ -115,4 +118,16 @@ def describe_extra_cost_change(
         return None
     if not new:
         return "Extra costs removed."
-    return "Extra costs set: " + ", ".join(_describe(c) for c in new) + "."
+    return _COSTS_SET + ", ".join(_describe(c) for c in new) + "."
+
+
+def without_amounts(changes: Iterable[str]) -> list[str]:
+    """A changelog for a reader who may not see costs: a line that lists
+    extra costs still says that they changed, without the amounts."""
+    shown: list[str] = []
+    for line in changes:
+        entry = ChangeEntry.parse(line)
+        if _COSTS_SET in entry.text:
+            entry = ChangeEntry("Extra costs changed.", at=entry.at, actor=entry.actor)
+        shown.append(entry)
+    return shown

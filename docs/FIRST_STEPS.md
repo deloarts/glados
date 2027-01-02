@@ -66,7 +66,7 @@ The people on the floor usually share one account that is signed in on every ter
 
 1. Create one account per person first. They never sign in with it; it is the name they pick.
 2. Create the shared account, tick **Shared Account** and add these people as its members. [first-steps.md section 2](reference/first-steps.md#2-the-shared-account-of-the-shop-floor) has the details for a directory account, for inspections and for the day someone leaves.
-3. Know what the account can read: everyone who is signed in sees everything except contacts and settings, so an unlocked terminal also shows prices, offers, project costs and meeting cards marked as internal. A permission changes only what somebody may write.
+3. Know what the account can read: everyone who is signed in sees everything except contacts, costs and settings, so an unlocked terminal also shows meeting cards marked as internal. Do not give this account `read:costs`, or the terminal shows prices, offers and hourly rates as well.
 4. Sign in with it on each terminal. For screens that only show something, see [TERMINAL_INTEGRATION.md](TERMINAL_INTEGRATION.md).
 
 ## 9 the first part

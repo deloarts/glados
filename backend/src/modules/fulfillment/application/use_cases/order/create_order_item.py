@@ -83,6 +83,7 @@ from src.modules.platform.application.services.schedule_recompute_port import (
     recompute_schedule_after_commit,
 )
 from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import assert_can_write_costs
 from src.modules.platform.domain.services.quantities import assert_whole_pieces
 from src.modules.platform.infrastructure.logging.logger import log
 from src.modules.platform.ports.outbound.unit_of_work_port import IUnitOfWork
@@ -142,6 +143,8 @@ class CreateOrderItem:
             f"Order #{cmd.order_id} not found.",
         )
         OrderRules.assert_can_update_line(actor, order, OrderItemStatus.PENDING, "A new line")
+        if cmd.price is not None:
+            assert_can_write_costs(actor)
         identity = await self.check_item(
             bought_item_id=cmd.bought_item_id,
             source_item_id=cmd.source_item_id,

@@ -170,7 +170,9 @@ async def _my_briefing(ctx: AgentToolContext, args: MyBriefingInput) -> ToolOutp
     todo = await (await ctx.use_case(get_todo_sources_use_case)).execute(
         today, include_lots=args.include_lots
     )
-    summary = await (await ctx.use_case(get_dashboard_summary_use_case)).execute(today, zone)
+    summary = await (await ctx.use_case(get_dashboard_summary_use_case)).execute(
+        ctx.actor, today, zone
+    )
     exceptions = await (await ctx.use_case(get_planning_exceptions_use_case)).execute()
     return ToolOutput(
         {

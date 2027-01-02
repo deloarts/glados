@@ -45,4 +45,4 @@ class DashboardSummaryResult(ResultModel):
     bought_demands: list[StatusCountResult] = Field(default_factory=list)
     made_demands: list[StatusCountResult] = Field(default_factory=list)
     source_demands: list[StatusCountResult] = Field(default_factory=list)
-    spend: SpendSummaryResult
+    spend: SpendSummaryResult | None

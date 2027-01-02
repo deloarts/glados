@@ -29,6 +29,8 @@ A project is edited by its designated user or by anyone with **Manage Projects**
 
 The **Overview** shows the details, the procurement and production figures such as **Total ordered** and **Total delivered**, and links to the other tabs. **Bill of Material** lists the bought items, made items and source items with their demand status, one row per item and unit. **Orders** lists the supplier orders with the cost for the project, and **Costs** splits it by supplier. **Calculations** and **Checklists** appear while those features are switched on and hold the project's documents, with **New Calculation** and **New Checklist**; see [Revisions and Release](/handbook/workspace/document-revisions).
 
+The **Costs** tab and every cost figure need the permission **Read Costs**.
+
 ## All Made Parts Ready {#promise}
 
 While production planning is switched on, the **Overview** shows **All Made Parts Ready**, the promise of the whole project. It takes the latest forecast of the project's open lots, so the lot that finishes last decides, and **Set by lot** names it. That forecast is measured against the project's **Required Delivery Date (Made Items)**, not against the lots' own dates, with the same colours as a lot: **On Track**, **Tight**, **Late**, **Unknown** and **No Target**. A note such as **3 of 5 lots green** counts the open lots whose promise is on track. When one lot is **Unknown**, the project is too. A project without lots shows a dash, and once its last lot is completed it keeps its last promise. See [Promise](/handbook/production/promise#project).

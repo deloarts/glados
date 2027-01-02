@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { Permission } from '@/core/auth/permissions'
 import { extractApiError } from '@/core/utils/errors'
 import { formatBytes } from '@/core/utils/bytes'
@@ -23,12 +24,21 @@ const ORDER_FILE_CATEGORIES: OrderFileCategory[] = [
   'picture',
 ]
 
+// The documents that quote prices need read:costs, to see and to upload.
+const PRICED_CATEGORIES: readonly OrderFileCategory[] = ['proposal', 'order_confirmation', 'invoice']
+
 const props = defineProps<{
   order: OrderResponse
   canWrite: boolean
 }>()
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
+const offeredCategories = computed(() =>
+  canReadCosts.value
+    ? ORDER_FILE_CATEGORIES
+    : ORDER_FILE_CATEGORIES.filter((cat) => !PRICED_CATEGORIES.includes(cat)),
+)
 const filesStore = useOrderFilesStore()
 const { missing } = useMissingPermission()
 // canWrite is write:orders; without it Delete stays visible but disabled.
@@ -58,7 +68,7 @@ function filesForCategory(cat: OrderFileCategory): OrderFile[] {
 // in-flight upload or a failed one still needs a badge to show it, even
 // with zero files landed yet.
 const visibleCategories = computed(() =>
-  ORDER_FILE_CATEGORIES.filter(
+  offeredCategories.value.filter(
     (cat) =>
       filesForCategory(cat).length > 0 ||
       uploadingCategories.value.has(cat) ||
@@ -203,7 +213,7 @@ async function onDelete(f: OrderFile): Promise<void> {
     <template v-else>
       <div class="drop-zones">
         <div
-          v-for="cat in ORDER_FILE_CATEGORIES"
+          v-for="cat in offeredCategories"
           :key="cat"
           class="drop-zone"
           :class="[`cat-${cat}`, { 'drop-zone-active': dragOverCategory === cat }]"
@@ -224,7 +234,7 @@ async function onDelete(f: OrderFile): Promise<void> {
     :pt="{ content: { style: 'padding: 0.1rem 0.75rem' } }"
   >
     <div class="file-popover">
-      <div v-for="cat in ORDER_FILE_CATEGORIES" :key="cat">
+      <div v-for="cat in offeredCategories" :key="cat">
         <template v-if="filesForCategory(cat).length > 0">
           <div class="popover-category-label">
             {{ t(`orders.files.categories.${cat}`) }}

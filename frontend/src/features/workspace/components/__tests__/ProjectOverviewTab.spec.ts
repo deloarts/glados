@@ -4,6 +4,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import Tooltip from 'openvue/tooltip'
 
+import { Permission } from '@/core/auth/permissions'
+import { useCurrentUserStore } from '@/core/stores/currentUserStore'
+import { userWithPermissions } from '@/test-utils/factories'
 import { mountWithApp } from '@/test-utils/mountWithApp'
 import type { ProjectResponse, ProjectSummaryResponse } from '@/features/projects'
 
@@ -60,9 +63,10 @@ function makeSummary(overrides: Partial<ProjectSummaryResponse> = {}): ProjectSu
   }
 }
 
-function mountTab(project: ProjectResponse, summary: ProjectSummaryResponse | null = makeSummary(), bomCount = 0) {
+function mountTab(project: ProjectResponse, summary: ProjectSummaryResponse | null = makeSummary(), bomCount = 0, permissions: string[] = [Permission.READ_COSTS]) {
   const pinia = createPinia()
   setActivePinia(pinia)
+  useCurrentUserStore().user = userWithPermissions(permissions)
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -134,6 +138,18 @@ describe('ProjectOverviewTab', () => {
     expect(count(wrapper, 'calculations')).toBe('4')
     expect(count(wrapper, 'checklists')).toBe('5')
     expect(wrapper.get('[data-testid="project-checklists-failed"]').text()).toBe('2 with findings')
+  })
+
+  it('leaves the ordered and delivered totals out for a user who may not see costs', () => {
+    const wrapper = mountTab(
+      makeProject(),
+      makeSummary({ total_ordered_cost: null, total_delivered_cost: null }),
+      0,
+      [],
+    )
+
+    expect(wrapper.find('[data-testid="project-total-ordered"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="project-total-delivered"]').exists()).toBe(false)
   })
 
   it('shows empty figures while the summary is missing', () => {

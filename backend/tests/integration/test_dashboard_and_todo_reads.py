@@ -56,6 +56,7 @@ from src.modules.fulfillment.adapters.outbound.persistence.repositories.producti
 )
 from src.modules.platform.const import API_WEB
 from src.modules.platform.const import SERVER_DEFAULT_TIMEZONE
+from src.modules.platform.domain.value_objects.permission import Permission
 from tests.integration._tenant_day import tenant_today
 from tests.integration._terminal_helpers import seed_production
 from tests.integration.repository_reads._graph import Graph
@@ -349,7 +350,11 @@ async def test_the_dashboard_summary_matches_the_counts_taken_over_the_whole_lis
     seed: _Seed, auth_client: Any
 ) -> None:
     await _seed_mixed(seed)
-    client = await auth_client(username="viewer", email="viewer@example.com")
+    client = await auth_client(
+        username="viewer",
+        email="viewer@example.com",
+        permissions=[Permission.READ_COSTS],
+    )
     today = seed.today
     window_from = today - timedelta(days=SPEND_WINDOW_DAYS - 1)
 

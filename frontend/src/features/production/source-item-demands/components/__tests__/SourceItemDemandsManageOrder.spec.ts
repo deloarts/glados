@@ -9,6 +9,7 @@ import { useSourceItemDemandsSelectionStore } from '../../stores/sourceItemDeman
 import type { OrderResponse } from '@/features/orders'
 
 const draftOrder: OrderResponse = {
+  costs_hidden: false,
   edit_version: 0,
   id: 10,
   public_id: 'dddddddd-0000-0000-0000-000000000010',

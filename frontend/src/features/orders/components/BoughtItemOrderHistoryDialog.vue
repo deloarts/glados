@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { formatDateOrDash, formatDateTimeOrEmpty } from '@/core/utils/dates'
 import { getOrders } from '../api/getOrders'
 import { useOrderFormatters } from '../composables/useOrderFormatters'
@@ -21,6 +22,7 @@ const visible = defineModel<boolean>('visible', { default: false })
 const ORDER_HISTORY_LIMIT = 200
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const { formatPositionPrice, orderStatusSeverity, orderItemStatusSeverity } = useOrderFormatters()
 
 const loading = ref(false)
@@ -87,7 +89,7 @@ watch(
           <th>{{ t('boughtItems.catalogue.orderHistory.columns.itemStatus') }}</th>
           <th>{{ t('boughtItems.catalogue.orderHistory.columns.orderedDate') }}</th>
           <th>{{ t('boughtItems.catalogue.orderHistory.columns.deliveryDate') }}</th>
-          <th>{{ t('boughtItems.catalogue.orderHistory.columns.price') }}</th>
+          <th v-if="canReadCosts">{{ t('boughtItems.catalogue.orderHistory.columns.price') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -121,7 +123,7 @@ watch(
           <td :title="formatDateTimeOrEmpty(row.orderItem.delivery_date)">
             {{ formatDateOrDash(row.orderItem.delivery_date) }}
           </td>
-          <td class="num-cell">{{ formatPositionPrice(row.orderItem) }}</td>
+          <td v-if="canReadCosts" class="num-cell">{{ formatPositionPrice(row.orderItem) }}</td>
         </tr>
       </tbody>
     </table>

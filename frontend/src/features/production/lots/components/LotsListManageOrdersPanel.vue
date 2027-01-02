@@ -2,6 +2,7 @@
 import { computed, reactive, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { extractApiError } from '@/core/utils/errors'
 import { dateToParam as formatDate } from '@/core/utils/dates'
 import { currencyInputPrefix } from '@/core/utils/currency'
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { canWriteCosts } = useCostAccess()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 const lotsStore = useProductionLotsStore()
@@ -217,6 +219,7 @@ function onClear(): void {
               size="small"
             />
             <InputNumber
+              v-if="canWriteCosts"
               v-model="rowForms[rowKey(item)]!.price"
               :min="0"
               :min-fraction-digits="2"

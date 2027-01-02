@@ -64,4 +64,5 @@ class DashboardSummaryResponse(ResponseModel):
     bought_demands: list[BoughtDemandStatusCountResponse] = Field(default_factory=list)
     made_demands: list[MadeDemandStatusCountResponse] = Field(default_factory=list)
     source_demands: list[SourceDemandStatusCountResponse] = Field(default_factory=list)
-    spend: SpendSummaryResponse
+    # Null for a reader without read:costs.
+    spend: SpendSummaryResponse | None

@@ -27,6 +27,8 @@ Every status change with its cause is listed in [Quote Request Transitions](/han
 
 **Enter Offer** records what a supplier quoted: a **Unit price**, **Lead time in days** and **Minimum quantity** per line, or **No offer** for a line it skips. **Offer Alternative** records another item the supplier offers instead. **Extra Costs**, **Documents**, **Valid until** and **Note** cover the whole offer, and **The supplier declined to quote** marks a refusal. The table marks the cheapest price per line and the **Cheapest overall** offer; the costs of a dropped line do not count. Deleting a document is noted in the change log of the request.
 
+Offers and their documents are visible only with the permission **Read Costs**. Entering and awarding them also needs **Write Costs**.
+
 ## Awarding {#award}
 
 Click an offer cell to choose that supplier for a line, or use **Choose Cheapest**. **Award Selected** awards the chosen lines, and **Award All To** gives every open line to one supplier. The **Award Lines** dialog names an **Order** per winning supplier, either a **New draft order** or one of its draft or partly ordered orders, and the **Extra costs on the order**, filled in from the offer. Each line goes onto that order with the demands it was asked for, cut to what each demand still needs.

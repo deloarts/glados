@@ -46,7 +46,7 @@ const uid = useId()
 const toast = useAppToast()
 const confirm = useConfirm()
 const { missing } = useMissingPermission()
-const blockedReason = computed(() => missing(Permission.WRITE_COST_RATES))
+const blockedReason = computed(() => missing(Permission.WRITE_COSTS))
 const explainVisible = ref(false)
 
 const labourKind = ref<CostRateKind>('production_labour')
@@ -102,11 +102,29 @@ const form = reactive<{ validFrom: Date | null; amount: number | null; note: str
   amount: null,
   note: '',
 })
-const { submitting, errorMessage, run } = useSubmitAction((e) =>
-  extractApiErrorCode(e) === 'CostRateDayTakenError'
-    ? t('productionMachines.costRates.errors.dayTaken')
-    : null,
+// Finished work was costed with the rate being corrected, so only its note
+// may still change.
+const editingInUse = computed(
+  () => rates.value.find((r) => r.id === editingId.value)?.in_use ?? false,
 )
+
+function deleteBlocked(rate: CostRateResponse): string {
+  if (blockedReason.value) return blockedReason.value
+  return rate.in_use ? t('productionMachines.costRates.inUse') : ''
+}
+
+function knownError(e: unknown): string | null {
+  switch (extractApiErrorCode(e)) {
+    case 'CostRateDayTakenError':
+      return t('productionMachines.costRates.errors.dayTaken')
+    case 'CostRateInUseError':
+      return t('productionMachines.costRates.inUse')
+    default:
+      return null
+  }
+}
+
+const { submitting, errorMessage, run } = useSubmitAction(knownError)
 
 function resetForm(): void {
   editingId.value = null
@@ -159,7 +177,7 @@ function onDelete(rate: CostRateResponse): void {
       if (editingId.value === rate.id) resetForm()
       emit('changed')
     } catch (e) {
-      toast.error(extractApiError(e) ?? t('productionMachines.errors.unknown'))
+      toast.error(knownError(e) ?? extractApiError(e) ?? t('productionMachines.errors.unknown'))
     }
     await load()
   }
@@ -271,16 +289,18 @@ function onDelete(rate: CostRateResponse): void {
                 :aria-label="t('productionMachines.costRates.correct')"
                 @click="onEdit(data as CostRateResponse)"
               />
-              <Button
-                icon="mdi mdi-delete-outline"
-                size="small"
-                severity="danger"
-                text
-                :disabled="!!blockedReason"
-                v-tooltip.top.focus="t('common.delete')"
-                :aria-label="t('common.delete')"
-                @click="onDelete(data as CostRateResponse)"
-              />
+              <span v-tooltip.top="deleteBlocked(data as CostRateResponse) || undefined">
+                <Button
+                  icon="mdi mdi-delete-outline"
+                  size="small"
+                  severity="danger"
+                  text
+                  :disabled="!!deleteBlocked(data as CostRateResponse)"
+                  v-tooltip.top.focus="t('common.delete')"
+                  :aria-label="t('common.delete')"
+                  @click="onDelete(data as CostRateResponse)"
+                />
+              </span>
             </div>
           </template>
         </Column>
@@ -303,7 +323,7 @@ function onDelete(rate: CostRateResponse): void {
             <DatePicker
               v-model="form.validFrom"
               :input-id="`${uid}-from`"
-              :disabled="!!blockedReason"
+              :disabled="!!blockedReason || editingInUse"
               show-icon
               fluid
             />
@@ -318,7 +338,7 @@ function onDelete(rate: CostRateResponse): void {
               :min-fraction-digits="2"
               :max-fraction-digits="2"
               :prefix="currencyInputPrefix()"
-              :disabled="!!blockedReason"
+              :disabled="!!blockedReason || editingInUse"
               fluid
             />
           </div>
@@ -332,6 +352,9 @@ function onDelete(rate: CostRateResponse): void {
             />
           </div>
         </div>
+        <p v-if="editingInUse" class="field-hint" data-testid="cost-rate-in-use">
+          {{ t('productionMachines.costRates.inUse') }}
+        </p>
         <Message v-if="errorMessage" severity="error" data-testid="cost-rate-error">{{ errorMessage }}</Message>
         <div class="form-footer">
           <Button

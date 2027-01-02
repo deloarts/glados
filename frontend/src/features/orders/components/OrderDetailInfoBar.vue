@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { formatDateOrDash, formatDateTimeOrEmpty } from '@/core/utils/dates'
 import { getEmptyPlaceholder } from '@/core/utils/emptyValue'
 import { useHostStore } from '@/core/host/stores/hostStore'
@@ -17,6 +18,7 @@ import type { OrderResponse } from '../types/ordersResponse'
 const props = defineProps<{ order: OrderResponse | null }>()
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const hostStore = useHostStore()
 const filesStore = useOrderFilesStore()
 const { orderTotalPrice, orderStatusSeverity } = useOrderFormatters()
@@ -59,8 +61,10 @@ const supplierOrderNumbersValue = computed(
 // Reads the files the side panel's OrderFilesSection already loaded, so the
 // hint costs no request of its own. Only a fully delivered order without a
 // single invoice file counts; partial invoicing is not visible from files.
+// Without read:costs the files never list an invoice, so there is no hint.
 const invoiceMissing = computed(
   () =>
+    canReadCosts.value &&
     !!props.order &&
     props.order.status === 'delivered' &&
     hostStore.storageEnabled &&
@@ -83,8 +87,10 @@ const invoiceMissing = computed(
         v-if="order.supplier_archived"
         :tooltip="t('orders.detail.supplierArchived')"
       />
-      <span class="info-sep" />
-      <span class="info-muted">{{ orderTotalPrice(order) }}</span>
+      <template v-if="canReadCosts">
+        <span class="info-sep" />
+        <span class="info-muted">{{ orderTotalPrice(order) }}</span>
+      </template>
       <span class="info-sep" />
       <span class="info-field" :title="deliveryTooltip">
         <i class="mdi mdi-truck-outline" aria-hidden="true" v-tooltip.bottom="deliveryLabel" />

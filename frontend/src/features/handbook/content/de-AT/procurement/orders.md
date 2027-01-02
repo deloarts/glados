@@ -30,6 +30,8 @@ Die Lieferantenauftragsnummern sind die Nummern, unter denen der Lieferant deine
 
 Wer was in welchem Status ändern darf, steht in [Lebenszyklus einer Bestellung](/handbook/procurement/order-lifecycle#permissions). Eine Aktion, die deine Berechtigungen nicht erlauben, erscheint deaktiviert, und wo die App die fehlende Berechtigung kennt, nennt ihr Tooltip sie.
 
+Preise, Zusatzkosten und Summen siehst du nur mit der Berechtigung **Kosten lesen**, und zum Ändern brauchst du zusätzlich **Kosten schreiben**. Ohne sie kannst du Bestellungen trotzdem anlegen, bearbeiten und Lieferungen buchen, und ein Preis, den jemand anderer eingetragen hat, bleibt unverändert.
+
 ## Wo jede Aktion erklärt ist
 
 Die Status stehen in [Lebenszyklus einer Bestellung](/handbook/procurement/order-lifecycle), Anfragen, Bestellen, Verschieben, Restmenge ausbuchen und Stornieren in [Aktionen an Bestellpositionen](/handbook/procurement/order-line-actions). Der Wareneingang steht in [Eine Bestellposition als geliefert markieren](/handbook/procurement/order-item-delivery), Mails, Laufzettel, Zusatzkosten und Dateien in [Bestell-Mails, Laufzettel und Dateien](/handbook/procurement/order-documents). Wie du zuerst mehrere Lieferanten nach Preisen fragst, beschreibt [Angebotsanfragen](/handbook/procurement/quotes).

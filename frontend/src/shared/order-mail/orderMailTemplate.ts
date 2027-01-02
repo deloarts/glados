@@ -198,6 +198,18 @@ export function parseCols(colList: string | undefined): TableColumnKey[] {
   return parsed.length > 0 ? parsed : DEFAULT_TABLE_COLUMNS
 }
 
+/**
+ * Whether the mail made from the template shows prices: the total, or a table
+ * with the price column. With `extraCosts` every table counts, since an
+ * order's extra costs are listed below any of them.
+ */
+export function templateShowsPrices(template: string, { extraCosts }: { extraCosts: boolean }): boolean {
+  if (/\{\{\s*total_price\s*\}\}/.test(template)) return true
+  return [...template.matchAll(TABLE_TOKEN_RE)].some(
+    ([, cols]) => extraCosts || parseCols(cols).includes('price'),
+  )
+}
+
 /** Resolves template to an HTML string (for EML / preview). */
 export function resolveOrderTemplate(
   template: string,

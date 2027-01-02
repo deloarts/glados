@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue'
 
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { Permission } from '@/core/auth/permissions'
 import FilesSection from '@/shared/components/files/FilesSection.vue'
 import { useMissingPermission } from '@/shared/composables/useMissingPermission'
@@ -28,6 +29,7 @@ const props = withDefaults(
 
 const filesStore = useOrderFilesStore()
 const { missing } = useMissingPermission()
+const { canReadCosts } = useCostAccess()
 // canWrite is write:orders, so a missing right names that permission.
 const missingHint = computed(() => (props.canWrite ? '' : missing(Permission.WRITE_ORDERS)))
 
@@ -69,13 +71,20 @@ const MULTI: MultiCategorySpec[] = [
     icon: 'mdi mdi-image-outline',
   },
 ]
+
+// The documents that quote prices are withheld without read:costs, and
+// uploading one is refused, so their sections are left out.
+const PRICED: readonly string[] = ['proposal', 'order_confirmation', 'invoice']
+const categories = computed(() =>
+  canReadCosts.value ? MULTI : MULTI.filter((spec) => !PRICED.includes(spec.key)),
+)
 </script>
 
 <template>
   <FilesSection
     :item-id="props.order.id"
     :files-store="filesStore"
-    :multi="MULTI"
+    :multi="categories"
     :can-edit="props.canWrite"
     :missing-hint="missingHint"
     :multi-layout="props.multiLayout"

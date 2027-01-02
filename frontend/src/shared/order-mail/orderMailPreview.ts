@@ -13,6 +13,7 @@ type SampleOrderLine = Omit<Schemas['OrderItemResponse'], 'quantity_rejected' | 
 const SAMPLE_ITEMS: SampleOrderLine[] = [
   {
     edit_version: 0,
+    costs_hidden: false,
     id: 1,
     public_id: '11111111-1111-1111-1111-111111111111',
     status: 'pending',
@@ -82,6 +83,7 @@ const SAMPLE_ITEMS: SampleOrderLine[] = [
   },
   {
     edit_version: 0,
+    costs_hidden: false,
     id: 2,
     public_id: '22222222-2222-2222-2222-222222222222',
     status: 'pending',
@@ -151,6 +153,7 @@ const SAMPLE_ITEMS: SampleOrderLine[] = [
   },
   {
     edit_version: 0,
+    costs_hidden: false,
     id: 3,
     public_id: '33333333-3333-3333-3333-333333333333',
     status: 'pending',
@@ -222,6 +225,7 @@ const SAMPLE_ITEMS: SampleOrderLine[] = [
   },
   {
     edit_version: 0,
+    costs_hidden: false,
     id: 4,
     public_id: '44444444-4444-4444-4444-444444444444',
     status: 'pending',

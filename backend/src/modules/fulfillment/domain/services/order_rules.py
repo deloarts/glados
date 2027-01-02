@@ -42,6 +42,7 @@ from src.modules.fulfillment.domain.services.lifecycle.intents import OrderItemC
 from src.modules.fulfillment.domain.services.lifecycle.intents import may_change_line
 from src.modules.fulfillment.domain.services.lifecycle.intents import may_change_order
 from src.modules.fulfillment.domain.value_objects.lot_status import LotStatus
+from src.modules.fulfillment.domain.value_objects.order_file_category import OrderFileCategory
 from src.modules.fulfillment.domain.value_objects.order_status import OrderItemStatus
 from src.modules.fulfillment.domain.value_objects.order_status import OrderLineType
 from src.modules.fulfillment.domain.value_objects.order_status import OrderStatus
@@ -50,6 +51,9 @@ from src.modules.fulfillment.domain.value_objects.rejection_after_receipt import
 )
 from src.modules.platform.domain.entities.user import User
 from src.modules.platform.domain.exceptions import InsufficientPermissionsError
+from src.modules.platform.domain.services.cost_permission_rules import assert_can_read_costs
+from src.modules.platform.domain.services.cost_permission_rules import assert_can_write_costs
+from src.modules.platform.domain.services.cost_permission_rules import can_write_costs
 from src.modules.platform.domain.services.crud_permission_rules import assert_has_permission
 from src.modules.platform.domain.services.intent_table import HasStatus
 from src.modules.platform.domain.services.intent_table import IntentRule
@@ -204,6 +208,25 @@ class OrderRules:
         is read; the status-dependent rule of assert_can_update follows on
         the read."""
         assert_has_permission(actor, Permission.WRITE_ORDERS, "update", "orders")
+
+    @staticmethod
+    def price_after_edit(actor: User, stored: int | None, requested: int | None) -> int | None:
+        """The price a line keeps or takes on a save. Someone who may not
+        write costs saves the other fields around a price they may not even
+        see, so a missing price leaves the stored one alone for them, and a
+        different one is refused."""
+        if can_write_costs(actor):
+            return requested
+        if requested is not None and requested != stored:
+            assert_can_write_costs(actor)
+        return stored
+
+    @staticmethod
+    def assert_can_use_file_category(actor: User, category: OrderFileCategory) -> None:
+        """A document that quotes prices needs read:costs, whatever is done
+        with it."""
+        if category.quotes_prices():
+            assert_can_read_costs(actor)
 
     @staticmethod
     def assert_can_manage_files(actor: User) -> None:

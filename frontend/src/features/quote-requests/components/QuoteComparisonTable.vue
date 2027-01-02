@@ -14,9 +14,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
+import { Permission } from '@/core/auth/permissions'
 import { formatPrice } from '@/core/utils/currency'
 import { formatDateOrDash } from '@/core/utils/dates'
 import { formatUnit } from '@/shared/utils/units'
+import { useMissingPermission } from '@/shared/composables/useMissingPermission'
 import ArchivedOptionTag from '@/shared/components/archivable/ArchivedOptionTag.vue'
 import {
   isQuoteRequestOpen,
@@ -54,6 +56,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { missing } = useMissingPermission()
 const router = useRouter()
 
 const statusLabel = computed(() => t(`quoteRequests.status.${props.request.status}`).toLowerCase())
@@ -64,6 +67,10 @@ const stateBlocked = computed(() =>
 /** Why lines, suppliers and offers may not change, '' when they may. */
 const editBlocked = computed(() => props.writeBlocked || stateBlocked.value)
 const editable = computed(() => editBlocked.value === '')
+/** Why no offer may be entered or chosen, '' when it may. */
+const offerBlocked = computed(
+  () => editBlocked.value || missing(Permission.READ_COSTS, Permission.WRITE_COSTS),
+)
 /** Why a dropped line may not be taken back, '' when it may. */
 const restoreBlocked = computed(() => {
   if (props.writeBlocked) return props.writeBlocked
@@ -85,7 +92,7 @@ function notAsked(row: QuoteRequestSupplierResponse, line: QuoteRequestLineRespo
 }
 
 function selectable(row: QuoteRequestSupplierResponse, line: QuoteRequestLineResponse): boolean {
-  return editable.value && line.state === 'open' && !quoteOf(row, line)?.no_offer
+  return offerBlocked.value === '' && line.state === 'open' && !quoteOf(row, line)?.no_offer
 }
 
 function choose(row: QuoteRequestSupplierResponse, line: QuoteRequestLineResponse): void {
@@ -187,7 +194,7 @@ function sentLabel(row: QuoteRequestSupplierResponse): string {
                   @click="emit('mark-sent', row)"
                 />
               </span>
-              <span v-tooltip.top="editBlocked || t('quoteRequests.actions.enterOffer')">
+              <span v-tooltip.top="offerBlocked || t('quoteRequests.actions.enterOffer')">
                 <Button
                   icon="mdi mdi-cash-edit"
                   severity="secondary"
@@ -195,7 +202,7 @@ function sentLabel(row: QuoteRequestSupplierResponse): string {
                   rounded
                   size="small"
                   :aria-label="t('quoteRequests.actions.enterOffer')"
-                  :disabled="!editable"
+                  :disabled="offerBlocked !== ''"
                   data-testid="enter-offer"
                   @click="emit('enter-offer', row)"
                 />
@@ -337,8 +344,9 @@ function sentLabel(row: QuoteRequestSupplierResponse): string {
             <template v-if="quoteOf(row, line)?.no_offer">
               <Tag :value="t('quoteRequests.comparison.noOffer')" severity="secondary" />
             </template>
-            <template v-else-if="quoteOf(row, line)?.unit_price != null">
-              <div class="price">{{ formatPrice(quoteOf(row, line)!.unit_price) }}</div>
+            <template v-else-if="quoteOf(row, line) && (request.costs_hidden || quoteOf(row, line)!.unit_price != null)">
+              <div v-if="request.costs_hidden" class="muted">{{ t('quoteRequests.comparison.priceHidden') }}</div>
+              <div v-else class="price">{{ formatPrice(quoteOf(row, line)!.unit_price) }}</div>
               <div class="muted small">{{ lineTotal(quoteOf(row, line), line) }}</div>
               <div v-if="quoteOf(row, line)!.lead_time_days != null" class="muted small">
                 {{ t('quoteRequests.comparison.leadTime', { days: quoteOf(row, line)!.lead_time_days }) }}
@@ -390,7 +398,7 @@ function sentLabel(row: QuoteRequestSupplierResponse): string {
           </td>
         </tr>
       </tbody>
-      <tfoot v-if="suppliers.length > 0">
+      <tfoot v-if="suppliers.length > 0 && !request.costs_hidden">
         <tr>
           <th>{{ t('quoteRequests.comparison.linesTotal') }}</th>
           <td v-for="row in suppliers" :key="row.id">{{ formatPrice(row.lines_total) }}</td>

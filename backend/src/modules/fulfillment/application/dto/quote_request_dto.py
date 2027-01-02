@@ -297,6 +297,9 @@ class QuoteRequestResult(ResultBase):
     # The supplier row whose offer prices every live line at the lowest
     # total, extra costs included.
     cheapest_complete_supplier_id: int | None
+    # Whether costs were withheld because the reader lacks read:costs, which
+    # tells an absent price from a hidden one.
+    costs_hidden: bool = False
 
 
 class AwardedOrderResult(ResultModel):

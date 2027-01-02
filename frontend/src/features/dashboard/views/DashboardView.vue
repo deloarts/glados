@@ -15,11 +15,13 @@ import TodoSummaryPanel from '../components/TodoSummaryPanel.vue'
 import QuickLinksPanel from '../components/QuickLinksPanel.vue'
 import { useDashboardSummary } from '../composables/useDashboardSummary'
 import { useTodoTasks } from '@/features/todo'
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { watchLoadingBar } from '@/core/composables/useLoadingBar'
 import { useProductionPlanning } from '@/core/composables/useProductionPlanning'
 import { useHostStore } from '@/core/host/stores/hostStore'
 
 const { t } = useI18n()
+const { canReadCosts } = useCostAccess()
 const { productionPlanningEnabled } = useProductionPlanning()
 const hostStore = useHostStore()
 const router = useRouter()
@@ -208,6 +210,7 @@ const totalActiveOrders = computed(
 
       <!-- Row 3: the spend chart earns the extra width; quick links need none -->
       <SpendingPanel
+        v-if="canReadCosts"
         class="dashboard-panel-wide dashboard-anim"
         style="--dashboard-anim-index: 14"
         :spent-recently-cents="spentRecentlyCents"

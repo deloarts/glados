@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSubmitAction } from '@/shared/composables/useSubmitAction'
+import { useCostAccess } from '@/core/composables/useCostAccess'
 import { dateToParam as formatDate } from '@/core/utils/dates'
 import { currencyInputPrefix } from '@/core/utils/currency'
 import { computed, reactive, useId, watch } from 'vue'
@@ -35,6 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { canWriteCosts } = useCostAccess()
 // Prefixes the ids that tie each label to its control.
 const uid = useId()
 
@@ -246,7 +248,7 @@ async function onSubmit(): Promise<void> {
           />
         </div>
 
-        <div class="field">
+        <div v-if="canWriteCosts" class="field">
           <label :for="`${uid}-price`">{{ t('orders.items.create.fields.price') }}</label>
           <InputNumber
             v-model="form.price"

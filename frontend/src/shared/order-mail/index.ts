@@ -7,6 +7,7 @@ export {
   TABLE_COLUMN_KEYS,
   buildTableHtml,
   resolveOrderTemplate,
+  templateShowsPrices,
 } from './orderMailTemplate'
 export { buildOrderMailPreviewHtml, SAMPLE_ORDER_MAIL_VARS } from './orderMailPreview'
 

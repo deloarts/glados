@@ -11,6 +11,8 @@ from src.modules.fulfillment.ports.outbound.repositories.order_file_repository i
 )
 from src.modules.fulfillment.ports.outbound.repositories.order_repository import IOrderRepository
 from src.modules.platform.application.services.file_attachments.base import GetItemFilesBase
+from src.modules.platform.domain.entities.user import User
+from src.modules.platform.domain.services.cost_permission_rules import can_read_costs
 from src.modules.platform.ports.outbound.storage_port import IStoragePort
 
 
@@ -25,5 +27,9 @@ class GetOrderFiles(GetItemFilesBase[OrderFile, OrderFileResult]):
     ) -> None:
         super().__init__(order_repo, file_repo, storage)
 
-    async def execute(self, order_id: int) -> list[OrderFileResult]:
-        return await super().execute(order_id)
+    async def execute(self, order_id: int, *, reader: User) -> list[OrderFileResult]:  # type: ignore[override]
+        """Without read:costs the documents that quote prices are left out."""
+        files = await super().execute(order_id)
+        if can_read_costs(reader):
+            return files
+        return [f for f in files if not f.category.quotes_prices()]

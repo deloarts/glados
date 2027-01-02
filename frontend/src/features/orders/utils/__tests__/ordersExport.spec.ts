@@ -25,8 +25,8 @@ describe('orderLineRows', () => {
 })
 
 describe('ordersExportColumns', () => {
-  function exported(row: ReturnType<typeof orderLineRows>[number]) {
-    const columns = ordersExportColumns(t, 'EUR')
+  function exported(row: ReturnType<typeof orderLineRows>[number], withPrices = true) {
+    const columns = ordersExportColumns(t, 'EUR', withPrices)
     return Object.fromEntries(columns.map((column) => [column.header, column.value(row)]))
   }
 
@@ -48,6 +48,14 @@ describe('ordersExportColumns', () => {
       text: `${window.location.origin}/resolve/${order.public_id}`,
       url: `${window.location.origin}/resolve/${order.public_id}`,
     })
+  })
+
+  it('leaves the price columns out for a user who may not see costs', () => {
+    const values = exported({ order: makeOrderResponse(), line: makeOrderItemResponse({ price: 1250 }) }, false)
+
+    expect(Object.keys(values)).not.toContain(`${t('orders.items.columns.price')} (EUR)`)
+    expect(Object.keys(values)).not.toContain(`${t('orders.items.columns.pricePosition')} (EUR)`)
+    expect(Object.keys(values)).toContain(t('orders.items.columns.quantity'))
   })
 
   it('leaves the line columns empty for an order without lines and an unpriced line without prices', () => {

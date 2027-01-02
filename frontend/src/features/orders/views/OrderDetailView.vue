@@ -93,14 +93,16 @@ const { missing, missingForAction } = useMissingPermission()
 const sendMailBlocked = computed(() => missing(Permission.SEND_MAIL))
 
 // Extra costs follow the order's edit rule: write:orders while it is a
-// draft or requested, manage:orders after that; a canceled order takes none.
+// draft or requested, manage:orders after that, and both cost permissions;
+// a canceled order takes none.
 const extraCostsDialog = ref<InstanceType<typeof OrderExtraCostsDialog> | null>(null)
 const extraCostsBlocked = computed(() => {
   if (!order.value) return ''
   const submitted = !['draft', 'requested'].includes(order.value.status)
-  return submitted
-    ? missing(Permission.WRITE_ORDERS, Permission.MANAGE_ORDERS)
-    : missing(Permission.WRITE_ORDERS)
+  const orderRights = submitted
+    ? [Permission.WRITE_ORDERS, Permission.MANAGE_ORDERS]
+    : [Permission.WRITE_ORDERS]
+  return missing(...orderRights, Permission.READ_COSTS, Permission.WRITE_COSTS)
 })
 const extraCostsDisabled = computed(
   () => extraCostsBlocked.value !== '' || order.value?.canceled_at !== null,

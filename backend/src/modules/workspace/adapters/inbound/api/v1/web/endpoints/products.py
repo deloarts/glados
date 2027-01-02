@@ -109,11 +109,11 @@ async def read_my_products(
 @router.get("/{product_id}/summary", response_model=ProjectSummaryResponse)
 async def get_product_summary(
     product_id: int,
-    _: User = Depends(get_current_active_user),
+    reader: User = Depends(get_current_active_user),
     use_case: GetProductSummary = Depends(get_product_summary_use_case),
 ) -> ProjectSummaryRow:
     """The project summary rolled up over all projects built on the product."""
-    return await use_case.execute(product_id)
+    return await use_case.execute(reader, product_id)
 
 
 # ── GET /products/{product_id} ────────────────────────────────────────

@@ -29,6 +29,8 @@ Ein Projekt bearbeitet seine zuständige Person oder jede Person mit **Projekte 
 
 Die **Übersicht** zeigt die Details, die Zahlen zu Beschaffung und Fertigung wie **Gesamt bestellt** und **Gesamt geliefert** und Links zu den anderen Reitern. **Stückliste** listet Zukaufteile, Fertigungsteile und Rohblöcke mit dem Status ihres Bedarfs, eine Zeile je Artikel und Einheit. **Bestellungen** listet die Lieferantenbestellungen mit den Kosten für das Projekt, und **Kosten** teilt sie nach Lieferanten auf. **Berechnungen** und **Prüflisten** erscheinen, solange diese Funktionen eingeschaltet sind, und enthalten die Dokumente des Projekts, mit **Neue Berechnung** und **Neue Prüfliste**; siehe [Revisionen und Freigabe](/handbook/workspace/document-revisions).
 
+Für den Tab **Kosten** und alle Kostenangaben brauchst du die Berechtigung **Kosten lesen**.
+
 ## Alle Fertigungsteile bereit {#promise}
 
 Solange die Fertigungsplanung eingeschaltet ist, zeigt die **Übersicht** **Alle Fertigungsteile bereit**, die Terminzusage des ganzen Projekts. Sie nimmt die späteste Prognose der offenen Lose des Projekts, das Los, das zuletzt fertig wird, entscheidet also, und **Bestimmt durch Los** nennt es. Gemessen wird diese Prognose am **Liefertermin (Eigenfertigung)** des Projekts, nicht an den eigenen Terminen der Lose, mit denselben Farben wie bei einem Los: **Im Plan**, **Knapp**, **Verspätet**, **Unbekannt** und **Kein Zieltermin**. Ein Hinweis wie **3 von 5 Losen grün** zählt die offenen Lose, deren Terminzusage im Plan ist. Ist ein Los **Unbekannt**, ist es auch das Projekt. Ein Projekt ohne Lose zeigt einen Strich, und nach dem Abschluss seines letzten Loses behält es seine letzte Terminzusage. Siehe [Terminzusage](/handbook/production/promise#project).
